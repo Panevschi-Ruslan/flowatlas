@@ -84,7 +84,9 @@ comparison costs one build of what you have.
 A checkout here that is on another commit than CI built says so, as any
 checkout does (`checkout-moved`), and an answer citing a file of yours that
 changed since says `stale`. A service that is not checked out is neither: there
-is nothing here to compare it with.
+is nothing here to compare it with. A source file added since in a repository
+read here (`--on-pulled`) says `unread`; the pulled graph asked alone never
+does, since CI's directory times say nothing about the files on this disk.
 
 ## Where the bundle comes from
 

@@ -26,6 +26,21 @@ only one of them moved.
   nothing is a `pattern-selects-nothing` row; one that cannot be run, a
   `pattern-unreadable` row. The readers that write patterns per transport come
   next.
+- **Files the build never read (P413).** An answer says `unread` when a
+  service it draws on holds a source file added since the build: `{ files,
+  first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a
+  `dead` route or a symbol not found is never given from a graph that cannot
+  see the new caller. `freshness.json` (format 2; a format 1 file still reads,
+  and says nothing) records the directories each service's files were in, with
+  their times, and how its files were chosen; an answer stats those
+  directories (at most once every 2 seconds) and puts any new name in one that
+  moved to the build's own file selection, so a README, a test or a
+  declaration file is never unread. Questions about what reaches a thing
+  (`who_calls`, `impact`, `dead`, `findings`, `who_emits`, `who_consumes`,
+  `cant_follow`) look at every service. `mcp.rebuild: on-change` rebuilds on
+  it as on `stale`; `start_here` says it under `added`, `doctor` as
+  `files-unread` (info), and the asking commands on stderr. A pulled team graph
+  is not checked.
 
 ## [0.7.0][] - 2026-11-26
 

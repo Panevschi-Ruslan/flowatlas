@@ -16,7 +16,7 @@ shape does, and the schema's name carries the version.
 | `diff.json` | what `flowatlas diff` found | `diffFormatVersion` | [`diff.v5`](../schema/diff.v5.schema.json) |
 | `diff-comment.json` | the figures of `diff --format comment` | — | — |
 | `docs.json` | the doc blocks and mentions `flowatlas docs` read | `docsFormatVersion` | [`docs.v2`](../schema/docs.v2.schema.json) |
-| `freshness.json` | each service's checkout and every file a build read, for answers to say when the code moved | `freshnessFormatVersion` | [`freshness.v1`](../schema/freshness.v1.schema.json) |
+| `freshness.json` | each service's checkout, every file a build read and the directories they are in with how they were chosen, for answers to say when the code moved or a file was added | `freshnessFormatVersion` | [`freshness.v2`](../schema/freshness.v2.schema.json) |
 | `names.json` | the names the search hook can say something about | `namesFormatVersion` | — |
 | `card-names.json` | the names a prompt card can answer for, by kind, and when the graph was built (P386) | `cardNamesFormatVersion` | — |
 | `edits.json` | each file's names another repository uses, which the edit hook reads (P387) | `editsFormatVersion` | — |

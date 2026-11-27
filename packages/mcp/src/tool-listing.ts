@@ -18,6 +18,7 @@ import { serviceNamed, type ServiceNamed } from './query/service-name.js';
 import { canAnswer, isToolName, NEEDS, TOOL_NAMES, TOOL_NEEDS, type Need, type ToolFacts, type ToolName } from './tool-needs.js';
 import { changeDocumentsBeside } from './tools/changes.js';
 import { pluralAsked, respond, verboseInput } from './tools/common.js';
+import { askedAs, type Asked } from './query/fresh.js';
 import { CORE_TOOLS, isCoreTool, withAlwaysLoad } from './upfront.js';
 
 /**
@@ -466,10 +467,16 @@ export class ToolListing {
         if (callersIn !== undefined && 'service' in callersIn) asked['callersIn'] = callersIn.service;
         const notNamed = named !== undefined && 'error' in named ? named : callersIn !== undefined && 'error' in callersIn ? callersIn : undefined;
         const toTool = request.params.arguments === undefined ? request : { ...request, params: { ...request.params, arguments: asked } };
+        // What was asked, at hand while the tool answers: which services an answer draws on, for `unread` (P413).
+        const scope: Asked = {
+          tool: request.params.name,
+          ...(typeof asked['service'] === 'string' ? { service: asked['service'] } : {}),
+          ...(typeof asked['callersIn'] === 'string' ? { callersIn: asked['callersIn'] } : {}),
+        };
         const answered = () =>
           notNamed !== undefined
             ? respond(notNamed)
-            : this.#offered(handler(toTool as never, extra), compact, request.params.name, request.params.arguments ?? {});
+            : this.#offered(askedAs(scope, () => handler(toTool as never, extra)), compact, request.params.name, request.params.arguments ?? {});
         if (!this.#log.enabled) return answered();
         // Logged here, once for every tool, so a tool added later is logged too (P235).
         const handle = this.#handle;

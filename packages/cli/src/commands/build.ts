@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   DEFAULT_OUTPUT,
+  dirStamps,
   FlowatlasError,
   loadConfig,
   allDependencies,
@@ -29,6 +30,7 @@ import {
   standInsFingerprintOfBuild,
   unmatchedPatternRows,
   standInsOfBuild,
+  type FileSelection,
   type FlowatlasConfig,
   type PackageJson,
   type RepoGraph,
@@ -400,12 +402,19 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
   // Listed from disk even when the repository is already open: a file created
   // since it was opened is exactly the change the survey must not miss.
   const deployed = extractor === null ? [] : deploymentFiles(repoDir, { config, service });
-  const sources = listRepoSources(
-    repoDir,
-    service.readTestDirectories,
-    sourceRootOptionsOf(service, repoDir, config),
-  );
+  const roots = sourceRootOptionsOf(service, repoDir, config);
+  const sources = listRepoSources(repoDir, service.readTestDirectories, roots);
   const files = [...sources, ...deployed];
+  // How the files were chosen and where they are, for an answer to say a file
+  // was added since (P413): the directories' times taken now, before anything
+  // is read, so a file added during the build is one it did not read.
+  const select: FileSelection = {
+    ...(roots.tsconfig === undefined ? {} : { tsconfig: roots.tsconfig }),
+    ...(roots.deployed === undefined ? {} : { deployed: [...roots.deployed] }),
+    ...(roots.fallback === undefined ? {} : { fallback: roots.fallback }),
+    ...(roots.companions === undefined ? {} : { companions: [...roots.companions] }),
+    ...(service.readTestDirectories === undefined ? {} : { readTestDirectories: [...service.readTestDirectories] }),
+  };
 
   return {
     service: service.name,
@@ -425,6 +434,8 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     files: stampFiles(repoDir, files, previous?.files, {
       ...(options.trustTimestamps === undefined ? {} : { trustTimestamps: options.trustTimestamps }),
     }),
+    dirs: dirStamps(repoDir, files),
+    select,
     graphPath,
     graphHash: existsSync(graphPath) ? hashGraphFile(graphPath) : null,
   };
@@ -1339,7 +1350,9 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
   saveBuildCache(cachePath, next);
   // What this graph was read from, for an answer to say when the code moved
   // since (P230); about the graph that is there, so not written over a kept one.
-  if (!keeping) writeFreshness(outputDir, result.project.builtAt, next, (name) => loaded.repoDir(name));
+  if (!keeping) {
+    writeFreshness(outputDir, result.project.builtAt, next, (name) => loaded.repoDir(name), (name) => surveys.find((survey) => survey.service === name));
+  }
   // The pages that describe or mention a node (P120, P234), read again against the graph just
   // written, so the tools name them without a separate run. Read-only: nothing in a page changes.
   if (!keeping && loaded.config.docs !== undefined) {

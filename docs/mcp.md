@@ -2260,6 +2260,23 @@ the graph was built, and `fix: "run flowatlas build"`. A fresh answer has no
 which checkouts are on another commit or branch than the one the graph was built
 on (`web: built on main@4f1c2a9, now feature-x@91be03d`).
 
+**When a file was added since.** An answer about absence cites nothing: a
+`who_calls` with no callers, a `dead` route, a channel with no handler, a symbol
+not found. So it also says `unread` when a service it draws on holds a source
+file added since the build: `{ files, first, since, fix: "run flowatlas build" }`,
+absent when there is none. The build records the directories its files were in,
+with their times, in `freshness.json`; an answer looks only at a directory whose
+time moved, and counts a file there only if the build's own file selection would
+read it (same extensions, roots, tests and declaration files), so a README or a
+new test is never unread. The services drawn on are those of the files the
+answer cites and the one asked about; `who_calls`, `impact`, `dead`, `findings`,
+`who_emits`, `who_consumes` and `cant_follow` look at every service (unless
+`callersIn` keeps one), since the caller they would miss can be anywhere, and so
+does an answer that cites and names nothing. The look is made at most once every
+2 seconds. `start_here` says the same per service under `added`. A file in a
+directory the build never read from (a new top-level folder) stays invisible
+until a rebuild or `build --watch`; a pulled team graph is never checked.
+
 Three ways to keep it from falling behind, from least to most automatic:
 
 - `flowatlas build --watch` while you work: rebuilds on every save.
@@ -2269,8 +2286,9 @@ Three ways to keep it from falling behind, from least to most automatic:
   the server pulls the team's graph when it starts; `start_here` says `pulled`,
   with where it came from and when it was built.
 - `"mcp": { "rebuild": "on-change" }` in the configuration: an answer that finds
-  its files changed starts a background build, and says `rebuilding: true` in its
-  `stale`; the server reopens the new graph when it is written. Off by default,
+  its files changed, or a file added since, starts a background build, and says
+  `rebuilding: true` in its `stale` or `unread`; the server reopens the new graph
+  when it is written. Off by default,
   since work that starts on its own is a surprise unless somebody chose it.
 
 - `"log": { "questions": true }` in the configuration, or

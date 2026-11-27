@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { nextFor, withNext } from '../query/next.js';
 import { blindSpotsBeside } from '../query/observed.js';
 import { staleDocsCount } from '../query/docs.js';
-import { checkoutLines, pulledLine } from '../query/fresh.js';
+import { checkoutLines, pulledLine, unreadLines } from '../query/fresh.js';
 import { START_LIMITS, summariseProject, type StartSummary } from '../query/start.js';
 import { nextOutput, nodeOutput, READ_ONLY, serviceInput, withDb, type ToolContext } from './common.js';
 import { checksBeside } from './changes.js';
@@ -70,6 +70,12 @@ export const startOutput = {
    * describes the commit it was built on. Absent when none moved.
    */
   moved: z.string().optional(),
+  /**
+   * The services holding source files added since the build that the graph
+   * never read, as one line (`payments: 1 source file added since the build
+   * is not in the graph (src/refund.client.ts)`, P413). Absent when none does.
+   */
+  added: z.string().optional(),
   /** Where the graph came from when it is the team's (P236): `flowatlas pull`'s source and when it was built. */
   pulled: z.string().optional(),
   next: nextOutput,
@@ -165,7 +171,9 @@ export const registerStart = (server: McpServer, ctx: ToolContext): void => {
         const checks = checksBeside(ctx.handle.path);
         const blocked = Object.keys(checks).find((environment) => checks[environment] === 'not deployable');
         const hidden = ctx.listing?.hiddenLine();
-        const moved = checkoutLines(ctx.handle.path).filter((line) => input.service === undefined || line.startsWith(`${input.service}:`));
+        const ofService = (line: string): boolean => input.service === undefined || line.startsWith(`${input.service}:`);
+        const moved = checkoutLines(ctx.handle.path).filter(ofService);
+        const added = unreadLines(ctx.handle.path).filter(ofService);
         const pulled = pulledLine(ctx.handle.path);
         return withNext(
           {
@@ -176,6 +184,7 @@ export const registerStart = (server: McpServer, ctx: ToolContext): void => {
             ...(Object.keys(checks).length === 0 ? {} : { checks: Object.entries(checks).map(([environment, verdict]) => `${environment}: ${verdict}`).join(' · ') }),
             ...(hidden === undefined ? {} : { hidden }),
             ...(moved.length === 0 ? {} : { moved: moved.join(' · ') }),
+            ...(added.length === 0 ? {} : { added: added.join(' · ') }),
             ...(pulled === undefined ? {} : { pulled }),
           },
           [

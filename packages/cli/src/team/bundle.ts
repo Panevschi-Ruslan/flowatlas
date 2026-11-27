@@ -192,6 +192,9 @@ export const installBundle = (
       for (const [name, service] of Object.entries(freshness.services)) {
         const here = dirOf(name);
         if (here !== undefined) service.dir = here;
+        // CI's directory times say nothing about the files here: a pulled graph never says a file is unread (P413).
+        delete service.dirs;
+        delete service.select;
       }
       writeFileSync(freshnessPath, `${JSON.stringify(freshness)}\n`);
     }

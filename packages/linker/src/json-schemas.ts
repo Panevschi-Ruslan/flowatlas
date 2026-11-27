@@ -1,4 +1,4 @@
-import { freshnessSchema, projectGraphSchema, repoGraphSchema, SCHEMA_VERSION } from '@flowatlas/core';
+import { FRESHNESS_FORMAT_VERSION, freshnessSchema, projectGraphSchema, repoGraphSchema, SCHEMA_VERSION } from '@flowatlas/core';
 import { z } from 'zod';
 import { DIFF_FORMAT_VERSION } from './diff/types.js';
 import { graphDiffSchema } from './diff/schema.js';
@@ -36,5 +36,9 @@ export const PUBLISHED_SCHEMAS = (): PublishedSchema[] => [
   published(`repo-graph.v${SCHEMA_VERSION}.schema.json`, "<output>/services/<name>/graph.json, one service's own graph", repoGraphSchema),
   published(`diff.v${DIFF_FORMAT_VERSION}.schema.json`, '<output>/diff.json, what flowatlas diff found', graphDiffSchema),
   published(`docs.v${DOCS_FORMAT_VERSION}.schema.json`, '<output>/docs.json, the doc blocks and mentions flowatlas docs read', docsIndexSchema),
-  published('freshness.v1.schema.json', "<output>/freshness.json, each service's checkout and every file a build read", freshnessSchema),
+  published(
+    `freshness.v${FRESHNESS_FORMAT_VERSION}.schema.json`,
+    "<output>/freshness.json, each service's checkout, every file a build read and the directories they are in",
+    freshnessSchema,
+  ),
 ];

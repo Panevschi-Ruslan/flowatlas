@@ -1213,16 +1213,21 @@ export {
   checkoutsMoved,
   citedFiles,
   contentHash,
+  dirStamps,
   FRESHNESS_FILE,
   FRESHNESS_FORMAT_VERSION,
   freshnessPathFor,
   freshnessSchema,
   headOf,
   MAX_CITED_FILES,
+  MAX_UNREAD_DIRS,
   readFreshness,
   staleOf,
+  unreadByService,
+  unreadIn,
+  unreadLine,
 } from './freshness.js';
-export type { Checkout, CheckoutMoved, CitedFile, Freshness, FreshnessService, Stale } from './freshness.js';
+export type { Checkout, CheckoutMoved, CitedFile, FileSelection, Freshness, FreshnessService, Stale, Unread, UnreadService } from './freshness.js';
 export { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES, agentQuestionsLine, TEXT_IS_A_GREP } from './agent-guide.js';
 export type { AgentQuestion } from './agent-guide.js';
 export { attachNotes, DEFAULT_NOTE_TAGS, leadingNotes, MAX_NOTE_CHARS, MAX_NOTES, NOTES_META, projectText } from './notes.js';

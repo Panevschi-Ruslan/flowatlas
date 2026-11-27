@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { RepoGraph } from '@flowatlas/core';
+import type { FileSelection, RepoGraph } from '@flowatlas/core';
 import type { BuildCache, DependencyState, FileStamp, StandInsState } from './cache.js';
 import { diffRepoFiles, hashText } from './cache.js';
 import { dependencyChange, packageChange, standInsChange } from './dependencies.js';
@@ -120,6 +120,13 @@ export interface RepoSurvey {
   /** Files whose change affects the whole repository, from the extractor. */
   globalFiles: string[];
   files: Record<string, FileStamp>;
+  /**
+   * The directories holding those files, with their times as the survey found
+   * them, and how the files were chosen (P413): written to `freshness.json`, so
+   * an answer can say a file was added since. Never planned on.
+   */
+  dirs?: Record<string, number>;
+  select?: FileSelection;
   graphPath: string;
   /** Hash of the graph on disk, or null when there is none to reuse. */
   graphHash: string | null;

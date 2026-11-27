@@ -783,6 +783,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'checkout-moved': () =>
     'The graph describes the commit each repository was on when it was built. Run flowatlas build after a checkout or a merge, or flowatlas hook install to have it rebuilt in the background every time.',
 
+  // Source files added since the build that it never read (doctor/checkout.ts, P413), asked at doctor time.
+  'files-unread': () =>
+    'The build never read these files, so nothing in them is in the graph: a caller there is missing from who_calls, impact and dead. Run flowatlas build; the graph server says the same as `unread` on an answer, and mcp.rebuild: on-change rebuilds on it.',
+
   // The edit hook's index missing beside the graph, or recorded as not written (doctor/edit-index.ts, P396).
   'edit-index-unwritten': () =>
     'The edit hook reads edits.json, which build writes beside the graph; without it the hook says nothing after an edit. Run flowatlas build: its summary names why the index could not be written, and an issue with that line helps fix the reading.',

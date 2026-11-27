@@ -35,8 +35,8 @@ export {
 } from './query/flow.js';
 export type { CrossingLeft, FlowOptions, FlowResult } from './query/flow.js';
 export { DEFAULT_PATH_NODES, findPath } from './query/path.js';
-export { checkoutLines, freshnessBeside, pulledLine, staleFor, withStale } from './query/fresh.js';
-export type { StaleRef } from './query/fresh.js';
+export { askedAs, checkoutLines, freshnessBeside, pulledLine, staleFor, UNREAD_RECHECK_MS, unreadBeside, unreadFor, unreadLines, withStale } from './query/fresh.js';
+export type { Asked, StaleRef, UnreadRef } from './query/fresh.js';
 export {
   DEFAULT_QUESTIONS_BYTES,
   QUESTIONS_FILE,

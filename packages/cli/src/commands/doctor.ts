@@ -14,7 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
+import { checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
 import type { RulesReport } from '@flowatlas/linker';
 import type { CheckOptions } from '@flowatlas/contracts';
 import { acceptedSplitOf, withAnsweredDemoted, type GraphDb, type KindOfStoredRow, type MissingService } from '@flowatlas/linker';
@@ -23,7 +23,7 @@ import { openProjectDb } from '../analysis/open.js';
 import { dbPathFor } from '../db.js';
 import { CliError, EXIT } from '../exit.js';
 import { documentAgeRows, gitAgeReader, type DeclaredDocument } from '../doctor/age.js';
-import { checkoutRows } from '../doctor/checkout.js';
+import { checkoutRows, unreadRows } from '../doctor/checkout.js';
 import { editIndexRows } from '../doctor/edit-index.js';
 import { sharedStoreRows } from '../doctor/shared-store.js';
 import { expandReasons, isKnownReason, KNOWN_REASONS, nearestReasons } from '../doctor/hints.js';
@@ -604,7 +604,10 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
     // kind, and the best guesses it went through (P110): the row explaining a
     // guess is left out while traffic confirms it.
     // A checkout that moved since the build (P230), asked now as the ages are.
-    const moved = checkoutRows(checkoutsMoved(readFreshness(dbPathFor(options))));
+    const freshness = readFreshness(dbPathFor(options));
+    const moved = checkoutRows(checkoutsMoved(freshness));
+    // Source files added since the build that it never read (P413), asked now as above.
+    moved.push(...unreadRows(unreadByService(freshness)));
     // The edit hook's index beside the graph, missing or recorded as not written (P396): asked now, as above.
     moved.push(...editIndexRows(dirname(dbPathFor(options)), db.report()?.builtAt));
     // A store more than one service writes (P228): a note, asked of the graph now.
