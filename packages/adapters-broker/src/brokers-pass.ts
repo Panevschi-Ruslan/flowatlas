@@ -95,7 +95,9 @@ import { rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
 import { clientTransport, handlerTransport, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
-import { readSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
+import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
+import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
+import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
 
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
@@ -338,6 +340,45 @@ const functionLikeOf = (handler: HandlerNode) => {
   return written !== undefined && (Node.isArrowFunction(written) || Node.isFunctionExpression(written)) ? written : undefined;
 };
 
+/**
+ * The handler a later call on the same receiver hands over in its options
+ * (P412): `consumer.run({ eachMessage })`, the first of the properties the
+ * description names that is written - as a function, a name, or a method of
+ * the object.
+ */
+const runnerHandler = (
+  calls: readonly CallExpression[],
+  receiverText: string,
+  runner: NonNullable<SubscriberPattern['runner']>,
+): { handler: TsNode; property: string } | undefined => {
+  for (const call of calls) {
+    const callee = call.getExpression();
+    if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== runner.method) continue;
+    // Two consumers in one method each have their own run.
+    if (callee.getExpression().getText() !== receiverText) continue;
+    const options = call.getArguments()[runner.arg];
+    if (options === undefined || !Node.isObjectLiteralExpression(options)) continue;
+    for (const property of runner.handlers) {
+      const written = options.getProperty(property);
+      if (written === undefined) continue;
+      if (Node.isPropertyAssignment(written)) {
+        const value = written.getInitializer();
+        if (value !== undefined) return { handler: value, property };
+      }
+      if (Node.isShorthandPropertyAssignment(written)) return { handler: written.getNameNode(), property };
+      if (Node.isMethodDeclaration(written)) return { handler: written, property };
+    }
+  }
+  return undefined;
+};
+
+/** The function written in place a handler is, where it is one: an arrow, a function, a method of an object. */
+const choosingFunction = (handler: TsNode): TopicHandlerFunction | undefined => {
+  let at = handler;
+  while (Node.isParenthesizedExpression(at) || Node.isAsExpression(at)) at = at.getExpression();
+  return Node.isArrowFunction(at) || Node.isFunctionExpression(at) || Node.isMethodDeclaration(at) ? at : undefined;
+};
+
 /** Every adapter that applies: the detected ones plus any described in configuration. */
 export const brokerSpecsFor = (ctx: PassContext): BrokerSpec[] => {
   const detected = new Set(ctx.adapters.broker.map((adapter) => adapter.name));
@@ -551,6 +592,21 @@ export const extractBrokers = (ctx: PassContext): void => {
       symbol,
       adapter,
     });
+  };
+
+  /** A subscription by a regular expression built from something not read (P412): joined to nothing, said once each. */
+  const reportUnreadRegexes = (unread: readonly string[], file: string, line: number, symbol: string, adapter: string): void => {
+    for (const text of unread) {
+      ctx.report({
+        file,
+        line,
+        reason: 'pattern-unreadable',
+        message: `${symbol} subscribes by the regular expression ${text}, which is not read`,
+        hint: 'The regular expression is built from a value worked out when the code runs, so which topics it selects is not known; nothing is drawn for it. Write it as a literal, a const holding one, or new RegExp with arguments the code states.',
+        symbol,
+        adapter,
+      });
+    }
   };
 
   /** A channel drawn for a pattern says so, as the edge onto its consumer does. */
@@ -1492,6 +1548,85 @@ export const extractBrokers = (ctx: PassContext): void => {
     return first;
   };
 
+  /**
+   * The branches of a choice on the topic a subscription's handler makes
+   * (P412), each drawn as a consumer of the topics it chooses: the method a
+   * branch runs consumes those topics alone, beside the subscription's own
+   * consumer, which stands for the whole of what it subscribes to. A topic
+   * the subscription neither names nor selects by a regular expression -
+   * the expression run once, over the topic the code writes - is drawn on
+   * nothing, said in a row, as is a branch not read.
+   */
+  const drawTopicChoice = (
+    choice: TopicChoice,
+    at: {
+      readonly names: readonly string[];
+      readonly byRegex: readonly Subscribed[];
+      readonly spec: BrokerSpec;
+      readonly kind: string;
+      readonly through: string;
+      readonly stated: boolean;
+      readonly file: string;
+      readonly symbol: string;
+    },
+  ): void => {
+    const { names, spec, file, symbol } = at;
+    const tests = at.byRegex.flatMap((each) => (each.pattern?.kind === 'regex' ? [compiledRegex(each.pattern.source, each.pattern.flags)] : []));
+    const subscribes = (topic: string): boolean => names.includes(topic) || tests.some((test) => test !== undefined && test.test(topic));
+    const unread = (line: number, message: string): void => {
+      ctx.report({
+        file,
+        line,
+        reason: 'topic-choice-unread',
+        level: 'info',
+        message,
+        hint: 'Each branch of a choice on the topic is drawn on the topics it chooses, where the case is a topic the code states, the subscription takes it, and the branch calls a method of the class.',
+        symbol,
+        adapter: spec.name,
+      });
+    };
+    for (const each of choice.unread) unread(each.line, `${symbol} chooses on the topic, and ${each.text} is not read: ${each.why}`);
+    for (const branch of choice.branches) {
+      const chosen = branch.topics.filter(subscribes);
+      for (const topic of branch.topics.filter((each) => !subscribes(each))) {
+        unread(branch.line, `${symbol} chooses the topic ${topic}, which the subscription neither names nor selects`);
+      }
+      if (chosen.length === 0) continue;
+      const handler = branch.handler;
+      const handlerId = ctx.methodIdOf(handler);
+      const owner = handler.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
+      const ownerName = owner?.getName();
+      if (handlerId === undefined || ownerName === undefined) continue;
+      const handlerFile = ctx.fileOf(handler);
+      const consumerId = `consumer:${makeSymbolId(ctx.repo, handlerFile, ownerName, handler.getName())}`;
+      ctx.ensureMethodNode(handler);
+      const entryId = entryOfHandler(chosen, at.kind, handler, handlerId, spec, file, branch.line);
+      ctx.builder.addNode({
+        id: consumerId,
+        type: 'consumer',
+        label: `${ownerName}.${handler.getName()}`,
+        repo: ctx.repo,
+        file,
+        line: branch.line,
+        kind: at.kind,
+        meta: { kind: at.kind, adapter: spec.name, decorator: at.through, entryId, chosenOn: 'topic' },
+      });
+      ctx.builder.addEdge({ from: consumerId, to: handlerId, type: 'handles', confidence: 'static', file, line: branch.line });
+      for (const topic of chosen) {
+        const channel = channelNodeOf(topic, spec, file, branch.line);
+        alreadyStatic.add(pairKey(handlerId, topic));
+        ctx.builder.addEdge({
+          from: channel.id,
+          to: consumerId,
+          type: 'consumes',
+          confidence: at.stated ? 'heuristic' : 'static',
+          file,
+          line: branch.line,
+        });
+      }
+    }
+  };
+
   const emitSubscribers = (
     method: MethodDeclaration,
     owner: ClassDeclaration,
@@ -1558,8 +1693,22 @@ export const extractBrokers = (ctx: PassContext): void => {
           const spelling = callee.getName();
 
           const args = call.getArguments();
+          const context = contextOf(callee.getExpression(), owner);
+          // A transport that subscribes by regular expressions reads each
+          // element itself: a regular expression is a pattern, a string a
+          // name (P412).
+          const topics =
+            spec.subscriptionSpelling?.pattern.kind === 'regex'
+              ? readWrittenTopics(
+                  call,
+                  pattern.channel ?? (pattern.channelArg < 0 ? [] : [{ kind: 'argument', index: pattern.channelArg }]),
+                  context,
+                  ctx.config,
+                  call.getText().slice(0, 60),
+                )
+              : undefined;
           const resolution = nameForKind(
-            channelAt(call, pattern, contextOf(callee.getExpression(), owner), ctx.config, call.getText().slice(0, 60)),
+            topics?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
             spec.channelKind,
           );
           const { line } = lineColOf(call);
@@ -1574,6 +1723,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // registered with the same call as an application event. Listening
           // for one is not consuming anything the application named.
           if (isResolved(resolution) && !isUnreadable(shaping) && names.length === 0) continue;
+          const byRegex = (topics?.regexes ?? []).map((regex) => regexSubscribed(regex.source, regex.flags, spec.name));
 
           // The handler is either this call's own argument or one registered
           // separately on the same receiver.
@@ -1618,10 +1768,24 @@ export const extractBrokers = (ctx: PassContext): void => {
               break;
             }
           }
+          // Handed over by a later call on the same receiver, in its options (P412).
+          let runnerProperty: string | undefined;
+          if (handler === undefined && pattern.runner !== undefined) {
+            const found = runnerHandler(calls, callee.getExpression().getText(), pattern.runner);
+            handler = found?.handler;
+            runnerProperty = found?.property;
+          }
 
-          const target = handler === undefined ? undefined : targetOfHandler(handler, owner);
+          // A handler handed every topic of the subscription that chooses on
+          // the topic itself: the method that subscribes stands for it, and
+          // each branch is drawn on the topics it chooses (P412).
+          const inPlace = runnerProperty === undefined || handler === undefined ? undefined : choosingFunction(handler);
+          const inPlaceChoice = inPlace === undefined ? undefined : readTopicChoice(inPlace, owner);
+          const target = handler === undefined || inPlaceChoice !== undefined ? undefined : targetOfHandler(handler, owner);
           const handlerMethod = target ?? method;
-          if (handler !== undefined && target === undefined) {
+          const targetFunction = runnerProperty === undefined || target === undefined ? undefined : functionLikeOf(target);
+          const choice = inPlaceChoice ?? (targetFunction === undefined ? undefined : readTopicChoice(targetFunction, owner));
+          if (handler !== undefined && target === undefined && inPlaceChoice === undefined) {
             ctx.report({
               file,
               line,
@@ -1639,7 +1803,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // Drawn before the consumer, because the consumer records which entry
           // it answers and a `null` there is exactly what this used to say.
           const entryId = entryOfHandler(
-            names,
+            [...names, ...byRegex.map((each) => each.name)],
             pattern.kind,
             handlerMethod,
             handlerId,
@@ -1683,8 +1847,11 @@ export const extractBrokers = (ctx: PassContext): void => {
             line,
           });
 
-          if (names.length === 0) {
+          reportUnreadRegexes(topics?.unread ?? [], file, line, `${className}.${method.getName()}`, spec.name);
+          if (names.length === 0 && byRegex.length === 0) {
             const symbol = `${className}.${method.getName()}`;
+            // Every element a regular expression not read: its row says so, and there is no name to refuse.
+            if (topics?.onlyRegexes === true) continue;
             if (isUnreadable(shaping)) reportEndpoint(shaping, spec, file, line, { named: symbol });
             else reportChannel(resolution, file, line, { named: symbol });
             continue;
@@ -1694,7 +1861,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // subscription, which is usually `onModuleInit` and annotates nothing.
           const via = isResolved(resolution) ? resolution.via : undefined;
           reportUnreadPattern(subscribed, writtenName, file, line, `${className}.${method.getName()}`, spec.name);
-          for (const { name, pattern: subscribedBy } of subscribed) {
+          for (const { name, pattern: subscribedBy } of [...subscribed, ...byRegex]) {
             const channel = channelNodeOf(name, spec, file, line, via);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
@@ -1713,6 +1880,18 @@ export const extractBrokers = (ctx: PassContext): void => {
                 : inProcessPattern === undefined
                   ? {}
                   : { meta: inProcessPattern }),
+            });
+          }
+          if (choice !== undefined) {
+            drawTopicChoice(choice, {
+              names,
+              byRegex,
+              spec,
+              kind: pattern.kind,
+              through: runnerProperty ?? spelling,
+              stated: stated.has(call),
+              file,
+              symbol: `${className}.${handlerMethod.getName()}`,
             });
           }
         }

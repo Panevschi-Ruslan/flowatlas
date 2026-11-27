@@ -456,6 +456,7 @@ export const PAGE_WORDS = Object.freeze({
     'pattern-unreadable': 'subscription pattern cannot be run',
     'payload-type-unknown': 'no payload on the channel',
     'message-type-unread': 'type of message not read',
+    'topic-choice-unread': 'branch of a choice on the topic not drawn',
     'message-type-differs': 'handler typed for another message',
     'procedure-ambiguous': 'procedure declared twice',
     'procedure-branch-unread': 'procedure branch not followed',

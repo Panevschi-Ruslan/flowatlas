@@ -116,6 +116,18 @@ export interface SubscriberPattern {
   byName?: true;
   /** Method that registers a handler separately, e.g. an event listener. */
   listenerMethod?: string;
+  /**
+   * A call on the same receiver, after the subscription, that hands over the
+   * handler as one property of an options object (P412): `consumer.run({
+   * eachMessage })` after `consumer.subscribe({ topics })`. The properties
+   * are tried in order; the handler is handed every message of every topic
+   * the receiver subscribes to.
+   */
+  runner?: {
+    readonly method: string;
+    readonly arg: number;
+    readonly handlers: readonly string[];
+  };
   /** Event name that listener is registered for. */
   listenerEvent?: string;
   /**
@@ -241,10 +253,14 @@ export interface RegisteredTransport {
  *   wildcards - NATS, MQTT. A name is a pattern where a segment is one.
  * - `glob` (P409): a pattern over characters, `*` `?` `[..]` `[^..]` and
  *   `\` escapes - Redis. A name is a pattern where it holds one of them.
+ * - `regex` (P412): a regular expression the code writes as one - a
+ *   literal, a `const` holding one, `new RegExp` with arguments it states -
+ *   beside names written as strings - Kafka. A string is never a pattern.
  */
 export type PatternSpelling =
   | ({ readonly kind: 'segments' } & Pick<SegmentsPattern, 'delimiter' | 'one' | 'many' | 'manyAt' | 'manyMayBeEmpty' | 'hiddenFirst'>)
-  | { readonly kind: 'glob' };
+  | { readonly kind: 'glob' }
+  | { readonly kind: 'regex' };
 
 /**
  * How a subscription on this transport writes a pattern (P410, P409): the

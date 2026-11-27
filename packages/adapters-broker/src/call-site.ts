@@ -166,7 +166,8 @@ export const targetOfHandler = (
   owner: ClassDeclaration,
 ): ClassMethod | undefined => {
   const body =
-    Node.isArrowFunction(handler) || Node.isFunctionExpression(handler)
+    // A method of an options object, `{ async eachMessage(payload) { … } }` (P412).
+    Node.isArrowFunction(handler) || Node.isFunctionExpression(handler) || Node.isMethodDeclaration(handler)
       ? handler.getBody()
       : undefined;
   if (body === undefined) return undefined;

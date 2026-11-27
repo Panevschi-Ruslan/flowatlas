@@ -103,20 +103,63 @@ const SHARED_BY_TRANSPORTS: ReadonlySet<object> = new Set<object>([...CLIENT_PRO
 /** Whether a described shape is one every transport of the framework writes the same (P410). */
 export const isSharedByTransports = (pattern: object): boolean => SHARED_BY_TRANSPORTS.has(pattern);
 
+/** The native Kafka client. */
+const KAFKA_PACKAGES = ['kafkajs'];
+
 /**
- * The framework's client-proxy shapes, and the transport they are read under
- * where no other description claims the transport a client or a server is
- * registered with, or none is read: what every one of them was read under
- * before the transports were told apart (P410).
+ * Kafka: the framework's client-proxy shapes, and the transport they are read
+ * under where no other description claims the transport a client or a server
+ * is registered with, or none is read - what every one of them was read under
+ * before the transports were told apart (P410) - and the native client
+ * (P412). Its producer sends to the topic an options object names, one topic
+ * or one per entry of a batch; its consumer subscribes to topics by name or
+ * by a regular expression and is handed every message through the handler
+ * its `run` takes.
  */
 const kafka: BrokerSpec = {
   name: 'nestjs-kafka',
   detect: (pkg) => hasAnyDependency(pkg, ['kafkajs', '@nestjs/microservices']),
-  producerPatterns: CLIENT_PROXY_PRODUCERS,
+  producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
+    // `producer.send({ topic, messages: [{ value }] })`.
+    {
+      method: 'send',
+      channelArg: -1,
+      channel: [{ kind: 'argument-property', index: 0, key: 'topic' }],
+      payload: [{ kind: 'argument-path', index: 0, path: ['messages', '0', 'value'] }],
+      kind: 'message',
+      receiverPackages: KAFKA_PACKAGES,
+    },
+    // `producer.sendBatch({ topicMessages: [{ topic, messages }] })`: one publish per entry.
+    {
+      method: 'sendBatch',
+      channelArg: -1,
+      channel: [{ kind: 'argument-path', index: 0, path: ['topicMessages', '*', 'topic'] }],
+      payload: [{ kind: 'argument-path', index: 0, path: ['topicMessages', '*', 'messages', '0', 'value'] }],
+      kind: 'message',
+      receiverPackages: KAFKA_PACKAGES,
+    },
+  ],
   consumerDecorators: ['EventPattern', 'MessagePattern'],
   consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  subscriberPatterns: [
+    // `consumer.subscribe({ topic })` or `({ topics: [...] })`, each a name
+    // or a regular expression; then `consumer.run({ eachMessage })`.
+    {
+      method: 'subscribe',
+      channelArg: -1,
+      channel: [
+        { kind: 'argument-property', index: 0, key: 'topic' },
+        { kind: 'argument-path', index: 0, path: ['topics', '*'] },
+      ],
+      runner: { method: 'run', arg: 0, handlers: ['eachMessage', 'eachBatch'] },
+      receiverPackages: KAFKA_PACKAGES,
+      kind: 'message',
+    },
+  ],
   channelKind: 'topic',
   registeredTransport: { names: ['KAFKA'], otherwise: true },
+  subscriptionSpelling: { pattern: { kind: 'regex' } },
 };
 
 const rabbitmq: BrokerSpec = {

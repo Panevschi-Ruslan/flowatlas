@@ -396,6 +396,24 @@ const classSet = (inside: readonly string[]): CharSet => {
 /** The flags a regular expression is run with: `g` and `y` would make one test depend on the last. */
 const runFlags = (flags: string): string => flags.replace(/[gy]/g, '');
 
+/** Each regular expression compiled once (P407 D4), by its source and flags: the error where it does not compile. */
+const COMPILED = new Map<string, RegExp | Error>();
+
+/** A regular expression a pattern writes, compiled once however many names it is run over. */
+const compiledOf = (pattern: RegexPattern): RegExp | Error => {
+  const key = `${pattern.flags}/${pattern.source}`;
+  let compiled = COMPILED.get(key);
+  if (compiled === undefined) {
+    try {
+      compiled = new RegExp(pattern.source, runFlags(pattern.flags));
+    } catch (error) {
+      compiled = error as Error;
+    }
+    COMPILED.set(key, compiled);
+  }
+  return compiled;
+};
+
 /**
  * Why a pattern cannot be read, or `undefined` where it can: a segments
  * pattern whose separator is not one character or whose several-segment
@@ -404,12 +422,8 @@ const runFlags = (flags: string): string => flags.replace(/[gy]/g, '');
  */
 export const patternProblem = (pattern: SubscriptionPattern): string | undefined => {
   if (pattern.kind === 'regex') {
-    try {
-      new RegExp(pattern.source, runFlags(pattern.flags));
-      return undefined;
-    } catch (error) {
-      return `the regular expression ${patternText(pattern)} does not compile: ${(error as Error).message}`;
-    }
+    const compiled = compiledOf(pattern);
+    return compiled instanceof Error ? `the regular expression ${patternText(pattern)} does not compile: ${compiled.message}` : undefined;
   }
   if (pattern.kind === 'glob') return undefined;
   if ([...pattern.delimiter].length !== 1) return `the separator ${JSON.stringify(pattern.delimiter)} is not one character`;
@@ -448,12 +462,8 @@ const hiddenFrom = (pattern: SegmentsPattern, pieces: readonly Piece[]): 'no' | 
 const REGEX_TRIALS = ['', 'x', '0', 'x.x', 'x-x', 'x_x', 'x/x', 'x:x'];
 
 const regexMatch = (name: string, pattern: RegexPattern, pieces: readonly Piece[]): SubscriptionMatch => {
-  let test: RegExp;
-  try {
-    test = new RegExp(pattern.source, runFlags(pattern.flags));
-  } catch {
-    return { matches: false };
-  }
+  const test = compiledOf(pattern);
+  if (test instanceof Error) return { matches: false };
   const text = patternText(pattern);
   if (!pieces.some((piece) => 'unread' in piece)) {
     return test.test(name) ? { matches: true, because: `${JSON.stringify(name)} matches ${text}` } : { matches: false };

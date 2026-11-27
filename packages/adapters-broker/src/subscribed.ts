@@ -1,4 +1,4 @@
-import type { SubscriptionPattern } from '@flowatlas/core';
+import { patternText, type SubscriptionPattern } from '@flowatlas/core';
 import type { PatternSpelling, SubscriptionSpelling } from './adapters/types.js';
 
 /**
@@ -62,7 +62,17 @@ const patternOf = (
     }
     case 'glob':
       return GLOB_CHARACTERS.test(name) ? { kind: 'glob', text: name, ...scope } : undefined;
+    case 'regex':
+      // A name written as a string is that name: a regular expression is told
+      // apart by how it is written, not by its characters (`regexSubscribed`).
+      return undefined;
   }
+};
+
+/** A subscription by a regular expression the code writes (P412), drawn on the channel named by its text. */
+export const regexSubscribed = (source: string, flags: string, adapter: string): Subscribed => {
+  const pattern: SubscriptionPattern = { kind: 'regex', source, flags, scope: { adapter } };
+  return { name: patternText(pattern), pattern };
 };
 
 /**

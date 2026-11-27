@@ -66,13 +66,13 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>363 fixtures</span>
-    <span>999 snapshot files</span>
+    <span>364 fixtures</span>
+    <span>1002 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
   <section data-area>
-    <h2>Channels and messages <span class="count" data-total="21">21</span></h2>
+    <h2>Channels and messages <span class="count" data-total="22">22</span></h2>
     <ul>
       <li class="fixture" data-search="aws-sdk-not-installed channels and messages a library catalogue that publishes through the aws sdk in a clone nobody has installed, which is how a serverless repository is usually first read: there is no `node_modules`, so every client is `any` to the checker and none of them can say which package declared it.">
         <div class="head">
@@ -112,6 +112,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">one service</span>
         </div>
         <p>One subscription, written once, that reaches three channels — and three <code>@Consumes</code> on the handler that restate what it already says.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="kafka-regex channels and messages the native kafka client (p412): a producer's `send` and `sendbatch`, and consumers subscribed by name and by regular expression, read with the p407 join.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/kafka-regex">kafka-regex</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>The native Kafka client (P412): a producer's <code>send</code> and <code>sendBatch</code>, and consumers subscribed by name and by regular expression, read with the P407 join.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="nest-broker-markers channels and messages the repo with no broker at all: `package.json` names `@nestjs/common` and `@nestjs/core` and nothing else.">

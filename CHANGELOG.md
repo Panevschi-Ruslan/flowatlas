@@ -78,6 +78,22 @@ only one of them moved.
   join through them is `heuristic` and says why. A `nest-transport-unread`
   row is now written where a Redis reading is in play too. A pattern with a part worked out when the code
   runs stays a name, with a `pattern-unreadable` row (`fixtures/redis-patterns`).
+- **The native Kafka client, and Kafka subscriptions by a regular expression
+  (P412).** `kafkajs` is read: `producer.send({ topic, messages })` and
+  `producer.sendBatch({ topicMessages })` (one publish per entry) publish;
+  `consumer.subscribe({ topic })` or `({ topics: [...] })` subscribes, each
+  element a name or a regular expression - a literal, a `const` holding one
+  (through imports), `new RegExp` with arguments the code states - and the
+  handler is the `eachMessage` or `eachBatch` of the same consumer's `run`. A
+  regular expression is drawn on a channel named by its text and joined to
+  every topic it selects, compiled once with its flags and run over the
+  graph's own topic names; one built from a value not read is a
+  `pattern-unreadable` row. Where the handler chooses on the topic it is
+  handed (a `switch` or an `if`), each branch's method is also drawn on the
+  topics it chooses, so a handler for `orders.created` inside a `/^orders\./`
+  subscription is on that topic alone; a branch not read, or choosing a topic
+  the subscription does not take, is a `topic-choice-unread` row
+  (`fixtures/kafka-regex`).
 - **Files the build never read (P413).** An answer says `unread` when a
   service it draws on holds a source file added since the build: `{ files,
   first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a

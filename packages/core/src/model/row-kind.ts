@@ -359,6 +359,8 @@ const GAPS: readonly string[] = [
   'bot-button-unplaced',
   // The type of a message, at a publish or where a consumer chooses by it, not read (P358)
   'message-type-unread',
+  // A consumer's choice on the topic a message arrived on, a branch of it not drawn (P412)
+  'topic-choice-unread',
   'start-from-environment',
   'start-name-unread',
   'starter-undescribed',

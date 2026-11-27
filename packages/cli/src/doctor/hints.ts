@@ -516,6 +516,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'message-type-unread': () =>
     'The type of this message is not written where it is sent, or the choice a consumer makes on it is not one the code states. Write the type as a literal, a constant or an enum member at the send, and choose on it with a switch, an if or a record written out.',
+  'topic-choice-unread': () =>
+    "A consumer's handler chooses on the topic a message arrived on, and a branch of the choice is drawn on nothing: its case is not a topic the code states, the subscription neither names nor selects the topic, or the branch calls no method of the class. The subscription's own consumer still takes every topic it subscribes to. Write the case as a literal or a constant, and call a method of the class in the branch.",
   'message-type-unselected': () =>
     'This type of message is published on a channel whose consumers choose what to do by type, and none of them chooses it. Handle it, or stop publishing it.',
   'message-type-differs': () =>

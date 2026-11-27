@@ -7427,7 +7427,7 @@ itself. The options may be written in place or in a constant.
 
 | Transport | Read as | Also read | Subscribes by a pattern |
 |---|---|---|---|
-| `Transport.KAFKA` | `nestjs-kafka` | - | no |
+| `Transport.KAFKA` | `nestjs-kafka` | the `kafkajs` client: `producer.send({ topic, messages })`, `producer.sendBatch({ topicMessages: [{ topic, … }] })` (one publish per entry), `consumer.subscribe({ topic \| topics })` with the `eachMessage` or `eachBatch` its `run` takes (P412) | a native subscription by a regular expression - a literal, a `const` holding one, `new RegExp` with arguments the code states - run over the graph's topic names; a string is a name |
 | `Transport.REDIS` | `redis-pubsub` | the `redis` and `ioredis` clients: `publish`, `subscribe`, `pSubscribe`/`psubscribe`/`PSUBSCRIBE`, `sSubscribe` (P409) | the pattern verb always, a handler where its server's `wildcards` is `true`: a glob over characters, `*` `?` `[..]` `[^..]` `\` |
 | `Transport.NATS` | `nats` | the `nats` client: `publish`, `request`, `subscribe(subject, { queue, callback })` and a `for await` over a subscription | `.` separates tokens; `*` is one, `>` one or more and only last |
 | `Transport.MQTT` | `mqtt` | the `mqtt` client: `publish`, `publishAsync`, `subscribe(topic \| topics \| { [topic]: options })` with its `message` listener | `/` separates levels; `+` is one, `#` any number (none too) and only last; no wildcard at the first level hears a topic starting with `$` |
@@ -7445,6 +7445,24 @@ transports, it is read as before and says so in a `nest-transport-unread` row
 (`info`), written only where a NATS, MQTT or Redis reading is in play.
 `fixtures/nest-nats`, `fixtures/nest-mqtt` and `fixtures/redis-patterns` show
 each case.
+
+A Kafka consumer subscribed by a regular expression (`consumer.subscribe({
+topics: [/^orders\./, 'audit'] })`) is drawn on a channel named by the
+expression's text (`/^orders\./`) and joined to every topic it selects, the
+expression compiled once with its flags and run over the graph's own topic
+names only. One built from a value worked out when the code runs (`new
+RegExp(prefix)`) is drawn on nothing, with a `pattern-unreadable` row. The
+handler is the `eachMessage` (or `eachBatch`) of the `run` called on the same
+consumer in the same method: where it only delegates, the method it calls;
+where it is written in place, the method that subscribes. Where the handler (or
+the method it delegates to) chooses on the topic - a `switch` or an `if` on the
+`topic` it is handed, destructured or read off the payload - each branch's
+method is also drawn as a consumer of the topics it chooses, so a handler for
+`orders.created` inside a `/^orders\./` subscription is on that topic only. A
+branch choosing a topic the subscription neither names nor selects, a case not
+written as a literal or a constant, or a branch that calls no method of the
+class is drawn on nothing, with a `topic-choice-unread` row (`info`).
+`fixtures/kafka-regex` shows each case.
 
 ### Where the channel name is written
 
