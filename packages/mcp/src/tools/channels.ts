@@ -1,8 +1,8 @@
 import {
   isMessageTypeNode,
+  isPatternVia,
   isSubscriptionPattern,
   makeMessageTypeId,
-  PATTERN_VIA,
   patternText,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
@@ -386,8 +386,9 @@ const filterLeft = (count: number, key: 'producers' | 'consumers', service: stri
 /** How an end was joined to the channel by a pattern (P407), said on its row: nothing where it was not. */
 const patternJoinOf = (edge: GraphEdge): { via?: string; pattern?: string; maybe?: true } => {
   const pattern = edge.meta?.['pattern'];
-  if (edge.meta?.['via'] !== PATTERN_VIA || typeof pattern !== 'string') return {};
-  return { via: PATTERN_VIA, pattern, ...(edge.meta?.['maybe'] === true ? { maybe: true as const } : {}) };
+  const via = edge.meta?.['via'];
+  if (!isPatternVia(via) || typeof via !== 'string' || typeof pattern !== 'string') return {};
+  return { via, pattern, ...(edge.meta?.['maybe'] === true ? { maybe: true as const } : {}) };
 };
 
 /** The most channels a pattern's selection lists, and ends per channel. */

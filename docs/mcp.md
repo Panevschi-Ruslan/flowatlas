@@ -1802,7 +1802,7 @@ maybe where some value of the part fits and some does not.
 
 | Asked | Says |
 |---|---|
-| `who_consumes(channel)` | a consumer joined by a pattern with `via: pattern`, `pattern`, and `maybe: true` where the channel's name has a part not read |
+| `who_consumes(channel)` | a consumer joined by a pattern with `via: pattern`, `pattern`, and `maybe: true` where the channel's name has a part not read; a binding on a fanout exchange, which hears every publish to it whatever the key, with `via: fanout` (P411) |
 | `who_emits(<the pattern's channel>)` | `pattern`, and `selects`: each channel it selects with its publishes (`maybe` on a channel the pattern may select); `who_consumes` of a publish's pattern lists the handlers of each channel it reaches the same way |
 | `check_contract(<the pattern's channel>)` | the fields its handlers read against what each selected channel's publishes send; a `missing` row names the `channel` that never sends the field |
 | `impact`, `who_calls` | walk through a pattern join as through any channel; a channel taken only through a maybe is `{channel, maybe: true}` in `throughChannels` |

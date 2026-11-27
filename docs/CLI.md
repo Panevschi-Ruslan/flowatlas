@@ -7431,7 +7431,8 @@ itself. The options may be written in place or in a constant.
 | `Transport.REDIS` | `redis-pubsub` | the `redis` and `ioredis` clients: `publish`, `subscribe`, `pSubscribe`/`psubscribe`/`PSUBSCRIBE`, `sSubscribe` (P409) | the pattern verb always, a handler where its server's `wildcards` is `true`: a glob over characters, `*` `?` `[..]` `[^..]` `\` |
 | `Transport.NATS` | `nats` | the `nats` client: `publish`, `request`, `subscribe(subject, { queue, callback })` and a `for await` over a subscription | `.` separates tokens; `*` is one, `>` one or more and only last |
 | `Transport.MQTT` | `mqtt` | the `mqtt` client: `publish`, `publishAsync`, `subscribe(topic \| topics \| { [topic]: options })` with its `message` listener | `/` separates levels; `+` is one, `#` any number (none too) and only last; no wildcard at the first level hears a topic starting with `$` |
-| any other, or none read | as before (`nestjs-kafka`, and `nestjs-rabbitmq` where it is installed) | - | no |
+| `Transport.RMQ` | `nestjs-rabbitmq` | `@golevelup/nestjs-rabbitmq` (`AmqpConnection.publish(exchange, key, …)`, `@RabbitSubscribe({ exchange, routingKey })`) | where the server's `wildcards` option is on: `.` separates words; `*` is one, `#` the rest (none too) and only last - see "RabbitMQ exchanges" below |
+| any other, or none read | as before (`nestjs-kafka`) | - | no |
 
 A consumer whose messages are shared among a group's members carries
 `meta.group`: a NATS queue group (the client's `{ queue }`, the microservice's
@@ -7463,6 +7464,35 @@ branch choosing a topic the subscription neither names nor selects, a case not
 written as a literal or a constant, or a branch that calls no method of the
 class is drawn on nothing, with a `topic-choice-unread` row (`info`).
 `fixtures/kafka-regex` shows each case.
+
+### RabbitMQ exchanges
+
+A RabbitMQ channel is the routing key; the exchange is `meta.exchange` on the
+producer and, for a `@RabbitSubscribe` binding, on the consumer. How a
+binding's key is read depends on the type of its exchange (P411), read where
+the exchange is declared: `RabbitMQModule.forRoot({ exchanges: [{ name, type }] })`
+(the options in place, in a constant - followed through imports - or answered
+by `forRootAsync`'s `useFactory`; an entry with no type takes
+`defaultExchangeType`, else `topic`), `channel.assertExchange(name, type)` on an
+`amqplib` or `amqp-connection-manager` channel, and the options of an RMQ
+microservice (`exchange`, else the queue's name where `wildcards` is on;
+`exchangeType`, else `topic`).
+
+| Exchange type | A binding's key |
+|---|---|
+| `topic` | a pattern scoped to the exchange: `.` separates words, `*` is one word, `#` zero or more anywhere (`order.*`, `order.#`, `#`, `*.created`); a list of keys is one consumer with each key read on its own. The pattern is drawn on a channel of its own, `order.* (exchange orders)`, so a publish whose key has a part not read (`` `order.${kind}` ``, the channel `order.*`) is selected by `order.#` and is a maybe for `order.*` |
+| `direct` | a name, compared whole: `payment.*` hears only a publish with that very key |
+| `fanout` | ignored: the binding hears every publish to the exchange, joined with `via: fanout`, static |
+| `headers` | a name, compared whole, with an `exchange-by-headers` row (`info`): the message's headers decide |
+| not read | a name, compared whole; where it holds a `*` or `#` word, also a pattern joined `heuristic`, its `because` saying the exchange's type is not read |
+
+A handler of an RMQ microservice reads its pattern by the server's options:
+with `wildcards: true` (and an exchange type of `topic` or `fanout`) it is a
+pattern by the framework's own matching - `#` last only - scoped to the
+transport, since the client publishing to it is registered with options of its
+own; without `wildcards` it is a name. A publish with an empty key names the
+exchange itself: `publish('audit', '', …)` is the channel `audit`.
+`fixtures/rabbit-topics` shows each case.
 
 ### Where the channel name is written
 

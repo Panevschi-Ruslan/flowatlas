@@ -332,7 +332,9 @@ export type {
   PatternMatch,
 } from './channel-pattern.js';
 export {
+  FANOUT_VIA,
   isMaybeMatch,
+  isPatternVia,
   isSelected,
   isSubscriptionPattern,
   matchSubscription,

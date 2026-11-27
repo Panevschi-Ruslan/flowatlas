@@ -121,7 +121,7 @@ const declarationOfName = (name: TsNode): TsNode | undefined => {
 };
 
 /** What a name holds, followed through constants and imports; the node itself where nothing further is written. */
-const follow = (node: TsNode, depth = 0): TsNode => {
+export const follow = (node: TsNode, depth = 0): TsNode => {
   const at = bare(node);
   if (depth >= MOST_FOLLOWS || !Node.isIdentifier(at)) return at;
   const declaration = declarationOfName(at);
@@ -141,7 +141,7 @@ export const transportNamed = (expression: TsNode): string | undefined => {
 };
 
 /** A property's value in an object written out, where it is assigned there. */
-const propertyValue = (object: ObjectLiteralExpression, name: string): TsNode | undefined => {
+export const propertyValue = (object: ObjectLiteralExpression, name: string): TsNode | undefined => {
   const property = object.getProperty(name);
   if (property === undefined) return undefined;
   if (Node.isPropertyAssignment(property)) return property.getInitializer();
@@ -150,7 +150,7 @@ const propertyValue = (object: ObjectLiteralExpression, name: string): TsNode | 
 };
 
 /** What a factory answers, where it is a function whose answer is written: `() => ({ … })`, `() => { return … }`. */
-const answerOf = (factory: TsNode): TsNode | undefined => {
+export const answerOf = (factory: TsNode): TsNode | undefined => {
   const fn = follow(factory);
   if (!Node.isArrowFunction(fn) && !Node.isFunctionExpression(fn)) return undefined;
   const body = fn.getBody();
@@ -162,7 +162,7 @@ const answerOf = (factory: TsNode): TsNode | undefined => {
 };
 
 /** A string a name or a value holds, where it is read. */
-const stringOf = (node: TsNode | undefined): string | undefined => {
+export const stringOf = (node: TsNode | undefined): string | undefined => {
   if (node === undefined) return undefined;
   const value = evaluateExpression(follow(node));
   return value.resolved && typeof value.value === 'string' ? value.value : undefined;
@@ -239,7 +239,7 @@ const memberKey = (owner: ClassDeclaration, name: string): string =>
   `${owner.getSourceFile().getFilePath()}:${owner.getStart()}#${name}`;
 
 /** The receiver's text ends in this name: `ClientsModule.register`, `ms.ClientsModule.register`. */
-const calledOn = (call: CallExpression, receiver: string, methods: readonly string[]): boolean => {
+export const calledOn = (call: CallExpression, receiver: string, methods: readonly string[]): boolean => {
   const callee = call.getExpression();
   if (!Node.isPropertyAccessExpression(callee) || !methods.includes(callee.getName())) return false;
   const on = bare(callee.getExpression());

@@ -191,6 +191,42 @@ describe('joinSubscribedPatterns (P407)', () => {
     expect(joined).toEqual([`channel:order.placed -> ${onOrders.id} static`]);
   });
 
+  it('a fan-out joins every channel published on its exchange, whatever the name, saying the fan-out (P411)', () => {
+    const fanout: SubscriptionPattern = {
+      kind: 'segments',
+      text: '#',
+      delimiter: '.',
+      one: '*',
+      many: '#',
+      manyAt: 'anywhere',
+      manyMayBeEmpty: true,
+      scope: { adapter: 'topic-bus', exchange: 'audit' },
+      via: 'fanout',
+    };
+    const onAudit = consumer('onAudit', 'shop', 'topic-bus');
+    const login = producer('login', 'shop', 'topic-bus', { exchange: 'audit' });
+    const hole = producer('anything', 'shop', 'topic-bus', { exchange: 'audit' });
+    const placed = producer('placed', 'shop', 'topic-bus', { exchange: 'orders' });
+    const logins = channel('audit.login');
+    const anything = channel('audit.*');
+    const orders = channel('order.placed');
+    const pattern = channel('# (exchange audit)', { [SUBSCRIBED_PATTERN_META]: fanout });
+    const { byId, edges, rows } = run(
+      [logins, anything, orders, pattern, login, hole, placed, onAudit],
+      [emits(login, logins), emits(hole, anything), emits(placed, orders), consumes(pattern, onAudit, { [SUBSCRIBED_PATTERN_META]: fanout })],
+    );
+    expect(rows).toEqual([]);
+    const joined = [...edges.values()].filter((edge) => edge.meta?.['via'] === 'fanout').map((edge) => `${edge.from} ${edge.confidence}`).sort();
+    expect(joined).toEqual(['channel:audit.* static', 'channel:audit.login static']);
+    expect(edges.get(`channel:audit.login consumes ${onAudit.id}`)?.meta).toMatchObject({
+      via: 'fanout',
+      pattern: '#',
+      because: ['every publish of topic-bus on exchange audit reaches every binding of it, whatever its name'],
+    });
+    // Counted as a pattern join: neither channel is left without a handler.
+    expect(surveyChannels(byId.values(), edges.values()).noConsumers).toEqual(['channel:order.placed']);
+  });
+
   it('a producer name with a part not read is a maybe, never read as a pattern', () => {
     // `order.${x}`, written `order.*` by the broker reader: a hole, not a subscription.
     const hole = channel('order.*');

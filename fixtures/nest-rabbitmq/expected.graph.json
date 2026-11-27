@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-rabbitmq",
-  "generatedAt": "2026-11-23T14:44:27.899Z",
+  "generatedAt": "2026-11-27T20:12:06.341Z",
   "nodes": [
     {
       "id": "channel:order.cancelled",
@@ -11,9 +11,8 @@
       "file": "src/orders/orders.controller.ts",
       "line": 13,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "exchange",
         "adapters": [
-          "nestjs-kafka",
           "nestjs-rabbitmq"
         ]
       }
@@ -58,7 +57,8 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "RabbitSubscribe",
-        "entryId": "entry:nest-rabbitmq:event:order.created"
+        "entryId": "entry:nest-rabbitmq:event:order.created",
+        "exchange": "orders-x"
       }
     },
     {
@@ -73,7 +73,8 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "RabbitSubscribe",
-        "entryId": "entry:nest-rabbitmq:event:order.refunded"
+        "entryId": "entry:nest-rabbitmq:event:order.refunded",
+        "exchange": "orders-x"
       }
     },
     {
@@ -86,7 +87,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-rabbitmq",
         "decorator": "EventPattern",
         "entryId": "entry:nest-rabbitmq:event:order.cancelled"
       }
@@ -450,7 +451,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-rabbitmq",
         "channelVia": "literal",
         "method": "emit"
       }

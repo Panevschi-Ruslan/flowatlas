@@ -2,11 +2,11 @@ import {
   DISCRIMINATOR_META,
   FORWARDS_UNREAD_META,
   isMessageTypeNode,
+  isPatternVia,
   makeMessageTypeId,
   MESSAGE_TYPE_KIND,
   MESSAGE_TYPE_UNREAD_META,
   messageTypesOf,
-  PATTERN_VIA,
   restSelectionsOf,
   SELECTED_BY_META,
   SELECTION_DIFFERS_META,
@@ -251,7 +251,7 @@ export const joinMessageTypes = (nodes: Map<string, GraphNode>, edges: Map<strin
       // that type, or sends a type not read (a guess, drawn `heuristic`), never
       // on a channel whose publishes send no type at all (P374).
       // So did a consumer joined to it by a pattern (P407): the pattern chose it, not the code.
-      const everyChannel = edge.meta?.['via'] === EVERY_CHANNEL_VIA || (edge.meta?.['via'] === PATTERN_VIA && typeof edge.meta?.['pattern'] === 'string');
+      const everyChannel = edge.meta?.['via'] === EVERY_CHANNEL_VIA || (isPatternVia(edge.meta?.['via']) && typeof edge.meta?.['pattern'] === 'string');
       for (const selection of selections) {
         if (!nodes.has(selection.consumer)) continue;
         const read = carried.types.has(selection.type) || (carried.types.size === 0 && !everyChannel);

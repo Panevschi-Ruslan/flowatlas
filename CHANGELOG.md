@@ -94,6 +94,23 @@ only one of them moved.
   subscription is on that topic alone; a branch not read, or choosing a topic
   the subscription does not take, is a `topic-choice-unread` row
   (`fixtures/kafka-regex`).
+- **RabbitMQ exchanges read by their type (P411).** The type of an exchange is
+  read where it is declared - `RabbitMQModule.forRoot({ exchanges })` in place,
+  in a constant from another file or answered by `forRootAsync`,
+  `channel.assertExchange(name, type)`, an RMQ microservice's `exchange` and
+  `exchangeType` - and a `@RabbitSubscribe` binding's key is read by it: on a
+  topic exchange `order.*`, `order.#`, `#` and `*.created` are patterns joined
+  to every key of that exchange they select (`*` one word, `#` zero or more,
+  anywhere), a list of keys one consumer; on a fanout exchange the key is
+  ignored and the binding hears every publish to the exchange, `via: fanout`;
+  on a direct one the key is a name; on a headers one it is a name with an
+  `exchange-by-headers` row. Where the type is not read, a key holding a
+  wildcard word is also joined as a pattern, `heuristic`, saying why. Consumers
+  carry `meta.exchange`. A client or handler of the framework is now read under
+  `nestjs-rabbitmq` only where it is registered with `Transport.RMQ`, and an
+  RMQ server's handlers with `wildcards: true` join by pattern. A publish with
+  an empty routing key is drawn on the exchange's name instead of stopping the
+  service's extraction with `Invalid channel name ""`.
 - **Files the build never read (P413).** An answer says `unread` when a
   service it draws on holds a source file added since the build: `{ files,
   first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a

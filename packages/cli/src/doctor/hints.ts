@@ -512,6 +512,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'The call carries no payload argument, so nothing describes what travels on this channel. Pass a typed value.',
   'nest-transport-unread': () =>
     "The framework's client or handler shapes are the same on every transport, and the transport this one is registered with is not read, or it is on several; it is read as before, under the description that reads them where no transport is said. Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant.",
+  'exchange-by-headers': () =>
+    "The handler is bound on an exchange that routes by the message's headers, so which messages reach it is decided by the headers a publish sets and the binding's arguments, not by the key. It is joined by the key as written; check the headers where the join matters.",
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'message-type-unread': () =>

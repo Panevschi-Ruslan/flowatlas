@@ -46,6 +46,16 @@ export const PATTERN_SELECTS_META = 'patternSelects';
 /** The `via` on an edge joining a pattern's consumer (or publish) to a channel it selects. */
 export const PATTERN_VIA = 'pattern';
 
+/**
+ * The `via` in place of {@link PATTERN_VIA} where the subscription takes every
+ * channel of its scope whatever the name (P411): a fan-out, which hands every
+ * publish to every binding of it and reads no name at all.
+ */
+export const FANOUT_VIA = 'fanout';
+
+/** Whether an edge's `via` says it was joined through a pattern: by the name it selects, or by a fan-out. */
+export const isPatternVia = (via: unknown): boolean => via === PATTERN_VIA || via === FANOUT_VIA;
+
 /** The mark a channel's name carries where a part of it was not read. */
 export const UNREAD_PART = '*';
 
@@ -71,6 +81,12 @@ interface PatternBase {
    * saying this.
    */
   readonly assumed?: string;
+  /**
+   * {@link FANOUT_VIA} where the subscription takes every channel of its
+   * scope whatever the name (P411); the pattern is then one that selects
+   * every name, and the join says the fan-out rather than the pattern.
+   */
+  readonly via?: typeof FANOUT_VIA;
 }
 
 /** A name split into segments, some segments wildcards. */

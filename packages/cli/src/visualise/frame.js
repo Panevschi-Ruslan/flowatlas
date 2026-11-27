@@ -330,6 +330,7 @@ export const PAGE_WORDS = Object.freeze({
     'construct-unreached': 'declared and never created',
     'consumer-handler-unresolved': 'listener does more than delegate',
     'nest-transport-unread': 'transport of a client or handler not read',
+    'exchange-by-headers': 'bound on an exchange that routes by headers',
     'db-call-at-module-level': 'query runs on import',
     'db-handover-unstated': 'data handover not typed',
     'db-layer-unread': 'data layer not recognised',

@@ -1,4 +1,4 @@
-import { isMessageTypeNode, PATTERN_VIA, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { isMessageTypeNode, isPatternVia, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { cmp } from './order.js';
 import { patternSelection } from './subscribed-pattern-link.js';
 
@@ -97,8 +97,8 @@ export const surveyChannels = (
   };
 };
 
-/** An edge the subscribed-pattern join drew (P407): `via: pattern` with the pattern it rests on. */
-const isPatternJoin = (edge: GraphEdge): boolean => edge.meta?.['via'] === PATTERN_VIA && typeof edge.meta?.['pattern'] === 'string';
+/** An edge the subscribed-pattern join drew (P407): `via: pattern` (or a fan-out's, P411) with the pattern it rests on. */
+const isPatternJoin = (edge: GraphEdge): boolean => isPatternVia(edge.meta?.['via']) && typeof edge.meta?.['pattern'] === 'string';
 
 /** The strings of a list kept on a node's meta, or none. */
 const stringsOf = (value: unknown): string[] =>

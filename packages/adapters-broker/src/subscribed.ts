@@ -8,7 +8,11 @@ import type { PatternSpelling, SubscriptionSpelling } from './adapters/types.js'
  * name is one by its transport's syntax.
  */
 export interface Subscribed {
-  /** The name the channel is drawn under: the filter of a shared subscription, else the name as written. */
+  /**
+   * The name the channel is drawn under: the filter of a shared subscription,
+   * else the name as written; a pattern bound on an exchange of a known type,
+   * with the exchange beside it (P411).
+   */
   readonly name: string;
   /** The group a shared subscription names. */
   readonly group?: string;
@@ -28,7 +32,17 @@ export interface PatternsAt {
   readonly off?: boolean;
   /** Why patterns are only taken to be on: the setting that turns them on is not read. */
   readonly assumed?: string;
+  /** The exchange the subscription is bound on, its pattern scoped to it (P411). */
+  readonly exchange?: string;
+  /** Where the binding's own dispatch lets a segments pattern's many-wildcard stand, where it narrows the spelling's (P411). */
+  readonly manyAt?: 'anywhere' | 'end';
 }
+
+/** A pattern scoped to the exchange it is bound on, and read by its binding's dispatch, where `at` says (P411). */
+const boundTo = (pattern: SubscriptionPattern, at: PatternsAt): SubscriptionPattern => {
+  const scoped = at.exchange === undefined ? pattern : { ...pattern, scope: { ...pattern.scope, exchange: at.exchange } };
+  return at.manyAt === undefined || scoped.kind !== 'segments' ? scoped : { ...scoped, manyAt: at.manyAt };
+};
 
 /** The characters that make a glob more than a name. */
 const GLOB_CHARACTERS = /[*?[\\]/;
@@ -109,5 +123,5 @@ export const readSubscribed = (
   if (at.off === true) return { name, ...shared };
   if (!wholeRead) return syntax.kind === 'glob' && GLOB_CHARACTERS.test(name) ? { name, ...shared, unread: true } : { name, ...shared };
   const pattern = patternOf(syntax, name, adapter, at.assumed);
-  return pattern === undefined ? { name, ...shared } : { name, ...shared, pattern };
+  return pattern === undefined ? { name, ...shared } : { name, ...shared, pattern: boundTo(pattern, at) };
 };

@@ -1,5 +1,6 @@
 import {
   channelNameOf,
+  FANOUT_VIA,
   isMaybeMatch,
   isMessageTypeNode,
   isSelected,
@@ -219,12 +220,14 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
         continue;
       }
       const maybe = isMaybeMatch(match);
-      const because = [match.because, ...(written.pattern.assumed === undefined ? [] : [written.pattern.assumed])];
+      // A fan-out reads no name: the scope is the whole of why (P411).
+      const why = written.pattern.via === FANOUT_VIA ? `every publish ${scopeSaid(written.pattern.scope)} reaches every binding of it, whatever its name` : match.because;
+      const because = [why, ...(written.pattern.assumed === undefined ? [] : [written.pattern.assumed])];
       edges.set(edgeKey(edge), {
         ...edge,
         confidence: maybe || written.pattern.assumed !== undefined ? 'heuristic' : 'static',
         ...at(written),
-        meta: { via: PATTERN_VIA, pattern: text, because, ...(maybe ? { maybe: true } : {}), patternChannel: written.channel.id },
+        meta: { via: written.pattern.via ?? PATTERN_VIA, pattern: text, because, ...(maybe ? { maybe: true } : {}), patternChannel: written.channel.id },
       });
     }
     // A publish whose name has a part not read can land on the pattern's own

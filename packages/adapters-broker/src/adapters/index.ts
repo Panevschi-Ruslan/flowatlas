@@ -183,13 +183,51 @@ const rabbitmq: BrokerSpec = {
     {
       decorator: 'RabbitSubscribe',
       channel: [{ kind: 'argument-property', index: 0, key: 'routingKey' }],
+      exchange: [{ kind: 'argument-property', index: 0, key: 'exchange' }],
       kind: 'message',
     },
   ],
   channelKind: 'exchange',
-  // The framework's RMQ transport is claimed by no description yet, so its
-  // shared shapes are read here wherever they were before (P410).
-  registeredTransport: { names: [], otherwise: true },
+  // The framework's shared shapes are read here only where the client or the
+  // server is registered with `Transport.RMQ` (P411); elsewhere they are the
+  // description's that reads them where no transport is said.
+  registeredTransport: { names: ['RMQ'], otherwise: false },
+  // A binding's key is read by its exchange's type (P411): on a topic
+  // exchange `.` splits it into words, `*` is one word and `#` any number of
+  // them, none included, anywhere in the key.
+  subscriptionSpelling: {
+    pattern: { kind: 'segments', delimiter: '.', one: '*', many: '#', manyAt: 'anywhere', manyMayBeEmpty: true },
+    // A server of the framework's RMQ transport binds its handlers' patterns
+    // only with `wildcards` on; without it a handler's pattern is a name.
+    handlersOption: 'wildcards',
+    exchange: {
+      types: { topic: 'pattern', direct: 'exact', fanout: 'every', headers: 'headers' },
+      modules: [
+        {
+          class: 'RabbitMQModule',
+          methods: ['forRoot', 'forRootAsync'],
+          list: 'exchanges',
+          name: 'name',
+          type: 'type',
+          // An entry with no type is the module's default type, `topic` unless it says otherwise.
+          defaultType: { option: 'defaultExchangeType', otherwise: 'topic' },
+        },
+      ],
+      calls: [{ method: 'assertExchange', nameArg: 0, typeArg: 1, receiverPackages: ['amqplib', 'amqp-connection-manager'] }],
+      // With `wildcards` on, the server binds each handler's pattern as a key
+      // of its exchange (the queue's name where none is written), `topic`
+      // unless `exchangeType` says otherwise; its own dispatch lets `#` stand
+      // last only.
+      server: {
+        transport: 'RMQ',
+        exchange: 'exchange',
+        exchangeFallback: 'queue',
+        type: 'exchangeType',
+        defaultType: 'topic',
+        manyAt: 'end',
+      },
+    },
+  },
 };
 
 const bullmq: BrokerSpec = {

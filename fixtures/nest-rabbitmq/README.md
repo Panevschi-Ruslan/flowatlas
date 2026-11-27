@@ -15,7 +15,10 @@ hand-written stubs (committed). `@nestjs/microservices` is installed for real in
 `fixtures/node_modules`.
 
 The channel is the **routing key**, never the exchange: the exchange is
-`producer.meta.exchange` and the queue is `consumer.meta.queue`. That is what
+`meta.exchange` on the producer and on a `@RabbitSubscribe` consumer (P411),
+and the queue is `consumer.meta.queue`. `orders-x` is declared a topic exchange
+in `src/app.module.ts`, and every key bound on it here is a name, so no
+pattern is drawn. That is what
 lets `channel:order.created` here be the same id as `channel:order.created` in
 `nest-kafka` — channel ids carry no repo, no service and no transport (I6, §12).
 
@@ -32,6 +35,11 @@ not which adapters ran:
   (`src/app.module.ts:22`) and `Transport.KAFKA` appears nowhere in the source,
   so the resolvable-token tie-breaker points at `nestjs-rabbitmq`: that is the
   `meta.adapter` on the producer.
+- The microservice is connected with `Transport.RMQ` (`src/main.ts`), so the
+  `@EventPattern('order.cancelled')` handler is `nestjs-rabbitmq`'s too, and
+  `channel:order.cancelled` carries that adapter alone: since P411 the
+  `nestjs-rabbitmq` description reads the framework's shared shapes only where
+  `Transport.RMQ` is read, and `nestjs-kafka` no longer reads them there.
 - If both adapters are nonetheless recorded, they belong in the channel's
   `meta.adapters` array (D4) — one channel node either way, since `channel:` ids
   carry no adapter name.

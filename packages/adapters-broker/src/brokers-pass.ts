@@ -18,6 +18,7 @@ import {
   decoratorArgs,
   definePass,
   evaluateExpression,
+  FANOUT_VIA,
   findDecorators,
   forEachCall,
   type Forwarded,
@@ -72,6 +73,7 @@ import { repoSourceFiles, scopesOf, type Holder, type PassContext, type Scope } 
 import type { ArrowFunction, CallExpression, ClassDeclaration, FunctionExpression, MethodDeclaration, NewExpression, Node as TsNode, ParameterDeclaration } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { brokerAdapters, createCustomBrokerAdapter, isSharedByTransports, type BrokerSpec, type ConsumerPattern, type SubscriberPattern } from './adapters/index.js';
+import type { ExchangeRouting } from './adapters/types.js';
 import { createStarterAdapter } from './adapters/starters.js';
 import {
   hasAcknowledgement,
@@ -98,6 +100,7 @@ import { clientTransport, handlerTransport, optionBoolean, optionString, readNes
 import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
 import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
+import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
 
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
@@ -551,11 +554,55 @@ export const extractBrokers = (ctx: PassContext): void => {
     resolution: ChannelResolution,
     written?: TsNode,
     at?: PatternsAt,
+    binding?: Binding,
   ): Subscribed[] => {
     // Read whole: no template, or one whose every part is read and whose `*`
     // is therefore the code's own, not a hole's (P409).
     const whole = isResolved(resolution) && (resolution.via !== 'template' || (written !== undefined && everyPartRead(written)));
-    return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, at));
+    // A transport binding on exchanges reads a key by its exchange's type;
+    // the binding not read, a pattern only as a guess (P411).
+    const read = binding ?? (spec.subscriptionSpelling?.exchange === undefined ? undefined : bindingUnread('the exchange the subscription is bound on is not read'));
+    if (read === undefined) return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, at));
+    if (read.route === 'every') {
+      const every = fanoutOf(spec, read.exchange);
+      return every === undefined ? names.map((name) => ({ name })) : [every];
+    }
+    if (read.route !== 'pattern') return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, { off: true }));
+    return names.map((name) => {
+      const subscribed = readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, read.bound);
+      // A pattern on an exchange of a known type is that exchange's, and no
+      // name: drawn apart from the channel a publish to a key spelled the same
+      // lands on - `order.${kind}` is `order.*` too - so that publish is one a
+      // pattern selects. A guess keeps the key's own channel: the exchange may
+      // compare it whole.
+      const { exchange, assumed } = read.bound;
+      return subscribed.pattern === undefined || exchange === undefined || assumed !== undefined ? subscribed : { ...subscribed, name: boundName(subscribed.name, exchange) };
+    });
+  };
+
+  /**
+   * A binding on a fanout exchange (P411): every publish to the exchange
+   * reaches it, whatever its key, drawn once as the pattern selecting every
+   * name of the exchange, joined `via: fanout`.
+   */
+  const fanoutOf = (spec: BrokerSpec, exchange: string): Subscribed | undefined => {
+    const syntax = spec.subscriptionSpelling?.pattern;
+    if (syntax?.kind !== 'segments') return undefined;
+    const every = syntax.many ?? syntax.one;
+    return {
+      name: boundName(every, exchange),
+      pattern: {
+        kind: 'segments',
+        text: every,
+        delimiter: syntax.delimiter,
+        one: syntax.one,
+        many: every,
+        manyAt: 'anywhere',
+        manyMayBeEmpty: true,
+        scope: { adapter: spec.name, exchange },
+        via: FANOUT_VIA,
+      },
+    };
   };
 
   /**
@@ -607,6 +654,39 @@ export const extractBrokers = (ctx: PassContext): void => {
         adapter,
       });
     }
+  };
+
+  /** The channel a binding on an exchange is drawn on where it is no name a publish writes: `order.* (exchange orders)`. */
+  const boundName = (key: string, exchange: string): string => `${key} (exchange ${exchange})`;
+
+  /** The exchanges each description that binds on them finds declared in this repository, read once (P411). */
+  const exchangeTypes = new Map<ExchangeRouting, ExchangeTypes>();
+  const exchangeTypesOf = (spec: BrokerSpec, routing: ExchangeRouting): ExchangeTypes => {
+    const known = exchangeTypes.get(routing);
+    if (known !== undefined) return known;
+    const read = readExchangeTypes(repoSourceFiles(ctx), routing, transports?.servers ?? [], spec.subscriptionSpelling?.handlersOption);
+    exchangeTypes.set(routing, read);
+    return read;
+  };
+
+  /**
+   * How a decorated handler's binding reads its key (P411): by the type of
+   * the exchange its decorator names, or - for a handler of the framework's
+   * transport - by whether its server turns patterns on (`at`, P409) and the
+   * exchange type its options name.
+   */
+  const bindingAt = (spec: BrokerSpec, routing: ExchangeRouting, pattern: ConsumerPattern, method: MethodDeclaration, at: PatternsAt | undefined): Binding => {
+    if (pattern.exchange !== undefined) {
+      const site = getDecorator(method, pattern.decorator);
+      const read = site === undefined ? undefined : channelAt(site, { channel: pattern.exchange, channelArg: -1 }, {}, ctx.config, site.getText().slice(0, 60));
+      const [exchange] = read !== undefined && isResolved(read) ? read.names : [];
+      if (read === undefined || !isResolved(read) || read.names.length !== 1 || exchange === undefined) return bindingUnread('the exchange the binding is on is not read, or not written');
+      return bindingOn(exchange, exchangeTypesOf(spec, routing), routing);
+    }
+    if (isSharedByTransports(pattern) && at !== undefined && routing.server !== undefined) {
+      return serverBinding(at, handlerOwners.get(method)?.decision.options ?? [], routing.server, routing);
+    }
+    return bindingUnread('the exchange the binding is on is not read');
   };
 
   /** A channel drawn for a pattern says so, as the edge onto its consumer does. */
@@ -1062,7 +1142,10 @@ export const extractBrokers = (ctx: PassContext): void => {
       for (const element of elements) {
         if (!isResolved(element.resolution)) continue;
         for (const name of shapeChannelNames(element.resolution.names, shaping)) {
-          if (!reached.has(name)) reached.set(name, element);
+          // An empty key names the exchange it is published to, and nothing
+          // where neither names anything (P411).
+          const address = keyAddress(name, exchange);
+          if (address !== undefined && !reached.has(address)) reached.set(address, element);
         }
       }
     }
@@ -1351,12 +1434,19 @@ export const extractBrokers = (ctx: PassContext): void => {
     const { line } = lineColOf(method);
     const { resolution, jobName } = consumerChannel(pattern, method, owner, spec.channelKind);
     const shaping = endpointShapingAt(spec, owner);
-    const names = isResolved(resolution) && !isUnreadable(shaping)
+    // How the binding reads its key, where the transport binds on exchanges (P411).
+    const routing = spec.subscriptionSpelling?.exchange;
+    const binding = routing === undefined ? undefined : bindingAt(spec, routing, pattern, method, patternsAt);
+    const shaped = isResolved(resolution) && !isUnreadable(shaping)
       ? shapeChannelNames(resolution.names, shaping)
       : [];
+    // An empty key names the exchange itself, as a publish's does.
+    const names = binding === undefined ? shaped : shaped.flatMap((name) => keyAddress(name, binding.exchange) ?? []);
+    // A fanout binding reads no key: it takes every publish to its exchange.
+    const every = binding?.route === 'every';
     // A handler for one of the transport's own signals handles nothing the
     // application named, so there is no consumer of anything to record.
-    if (isResolved(resolution) && !isUnreadable(shaping) && names.length === 0) return;
+    if (isResolved(resolution) && !isUnreadable(shaping) && names.length === 0 && !every) return;
     const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, method.getName())}`;
 
     // The framework's own transports already produced an entry for this
@@ -1382,9 +1472,9 @@ export const extractBrokers = (ctx: PassContext): void => {
         : entryOfHandler(names, pattern.kind, method, methodId, spec, file, line, receivedPayload(pattern, method)));
     const returns = ctx.types.collectSignature(method).returns;
     // Each name as the transport spells a subscription (P410), patterns on
-    // where the handler's server turns them on (P409).
+    // where the handler's server turns them on (P409), by its exchange's type (P411).
     const written = pattern.classDecorator === undefined ? getDecorator(method, pattern.decorator)?.getArguments()[0] : undefined;
-    const subscribed = subscribedNames(spec, names, resolution, written, patternsAt);
+    const subscribed = subscribedNames(spec, names, resolution, written, patternsAt, binding);
     const shared = group ?? subscribed.find((each) => each.group !== undefined)?.group;
 
     ctx.builder.addNode({
@@ -1402,6 +1492,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         entryId,
         ...(jobName === undefined ? {} : { jobName }),
         ...(shared === undefined ? {} : { group: shared }),
+        ...(binding?.exchange === undefined ? {} : { exchange: binding.exchange }),
         ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
       },
     });
@@ -1416,7 +1507,18 @@ export const extractBrokers = (ctx: PassContext): void => {
       returns,
     });
 
-    if (names.length === 0) {
+    if (binding?.route === 'headers') {
+      ctx.report({
+        file,
+        line,
+        reason: 'exchange-by-headers',
+        level: 'info',
+        message: `${className}.${method.getName()} is bound on the exchange ${binding.exchange}, which routes by the message's headers: it is joined by its key as written.`,
+        hint: "Which messages reach the handler is decided by the headers a publish sets and the binding's arguments, not by the key; check them where the join matters.",
+        symbol: `${className}.${method.getName()}`,
+      });
+    }
+    if (names.length === 0 && !every) {
       const symbol = `${className}.${method.getName()}`;
       if (isUnreadable(shaping)) reportEndpoint(shaping, spec, file, line, { named: symbol });
       else if (!entryReaderRefused(file, line, symbol)) reportChannel(resolution, file, line, { named: symbol });

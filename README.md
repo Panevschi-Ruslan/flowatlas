@@ -1257,7 +1257,10 @@ prove, and the path is given so you can run it.
   its consumer (`fixtures/nest-nats`, `fixtures/nest-mqtt`). A native Kafka
   producer and consumer are read too, and a consumer subscribed by a regular
   expression joins every topic it selects, each branch of a choice on the
-  topic in its handler drawn on the topics it chooses (`fixtures/kafka-regex`). A queue a service
+  topic in its handler drawn on the topics it chooses (`fixtures/kafka-regex`). A RabbitMQ
+  binding's key is read by its exchange's type: a pattern scoped to the
+  exchange on a topic exchange, every publish to it on a fanout one, a name on
+  a direct one (`fixtures/rabbit-topics`). A queue a service
   runs through a layer of its own is read where each caller names it: the
   broker's call is followed out through the layer's parameters and the queue
   its instance was built with, to the decorator that asked the container for

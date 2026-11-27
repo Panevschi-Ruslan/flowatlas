@@ -20,6 +20,11 @@ export interface ConsumerPattern {
    * decorator — with one list that can name all three and say which to try first.
    */
   channel: readonly NameLocator[];
+  /**
+   * Where the decorator names the exchange its binding is on (P411), for a
+   * transport whose subscriptions bind on one: `@RabbitSubscribe({ exchange })`.
+   */
+  exchange?: readonly NameLocator[];
   /** Argument naming one unit of work, when the transport has them. */
   nameArgIndex?: number;
   /**
@@ -283,6 +288,73 @@ export interface SubscriptionSpelling {
    * by the members of `workers`.
    */
   readonly sharedPrefix?: string;
+  /**
+   * Where a subscription binds on an exchange (P411): its key is read by the
+   * exchange's type, and a pattern is scoped to that exchange.
+   */
+  readonly exchange?: ExchangeRouting;
+}
+
+/**
+ * How a transport that routes through exchanges reads a binding's key (P411):
+ * what each type of exchange makes of it, and where an exchange's type is
+ * declared. An exchange whose type is not read keeps its keys as names, and a
+ * key holding a wildcard is joined as a pattern only as a guess, saying so.
+ */
+export interface ExchangeRouting {
+  /** What each type of exchange does with a binding's key; a type not listed is one this does not read. */
+  readonly types: Readonly<Record<string, ExchangeRoute>>;
+  /** Module calls handed the exchanges in their options: `Module.forRoot({ exchanges: [{ name, type }] })`. */
+  readonly modules: readonly ExchangeModule[];
+  /** Calls that declare one exchange: `channel.assertExchange(name, type)`. */
+  readonly calls: readonly ExchangeCall[];
+  /**
+   * The options of a server of the framework's transport that bind its
+   * handlers' patterns on an exchange, where the spelling's `handlersOption`
+   * turns them on.
+   */
+  readonly server?: ExchangeServer;
+}
+
+/**
+ * What an exchange's type makes of a binding's key: a pattern (`pattern`), a
+ * name compared whole (`exact`), nothing - every publish to the exchange
+ * reaches every binding (`every`) - or nothing the code states, the message's
+ * headers deciding (`headers`).
+ */
+export type ExchangeRoute = 'pattern' | 'exact' | 'every' | 'headers';
+
+export interface ExchangeModule {
+  /** The module class: `RabbitMQModule`. */
+  readonly class: string;
+  /** Its static methods taking the options, or a factory answering them in `useFactory`. */
+  readonly methods: readonly string[];
+  /** The option listing the exchanges, and each entry's name and type. */
+  readonly list: string;
+  readonly name: string;
+  readonly type: string;
+  /** The option naming the type of an entry that names none, and the type where it is not written either. */
+  readonly defaultType: { readonly option: string; readonly otherwise: string };
+}
+
+export interface ExchangeCall {
+  readonly method: string;
+  readonly nameArg: number;
+  readonly typeArg: number;
+  readonly receiverPackages: readonly string[];
+}
+
+export interface ExchangeServer {
+  /** The framework's name for the transport: `RMQ`. */
+  readonly transport: string;
+  /** The option naming the exchange, and the one whose value it falls back on (the queue). */
+  readonly exchange: string;
+  readonly exchangeFallback: string;
+  /** The option naming its type, and the type where it is not written. */
+  readonly type: string;
+  readonly defaultType: string;
+  /** Where the framework's own dispatch lets the many-segments wildcard stand. */
+  readonly manyAt: 'anywhere' | 'end';
 }
 
 export interface BrokerSpec extends BrokerAdapter {
