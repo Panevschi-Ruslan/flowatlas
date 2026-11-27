@@ -94,11 +94,23 @@ export class DuplicateTypeError extends FlowatlasError {
 
 /** No configuration file was found. */
 export class ConfigNotFoundError extends FlowatlasError {
-  constructor(searchedFrom: string) {
+  /**
+   * `search` is where the search ended (R182): inside a checkout, a
+   * configuration above it that lists no service in it is walked past, and
+   * the message names each one so a file that was there is never unexplained.
+   */
+  constructor(searchedFrom: string, search?: { readonly checkoutTop: string | undefined; readonly passed: readonly string[] }) {
+    const passed = search?.passed ?? [];
+    const top = search?.checkoutTop;
+    const notUsed = passed.length === 0 || top === undefined
+      ? ''
+      : ` Not used, because none of its services is in the checkout at ${top}: ${passed.join(', ')}.`;
     super(
       'config-not-found',
-      `No flowatlas.config.json found in ${searchedFrom} or any parent directory.`,
-      'Run `flowatlas init` to create one.',
+      `No flowatlas.config.json found in ${searchedFrom} or any parent directory.${notUsed}`,
+      passed.length === 0
+        ? 'Run `flowatlas init` to create one.'
+        : `Run \`flowatlas init\` to create one here, add this checkout to that configuration as a service (\`flowatlas link\`), or pass --config ${JSON.stringify(passed[0])} to use it as it is.`,
     );
   }
 }

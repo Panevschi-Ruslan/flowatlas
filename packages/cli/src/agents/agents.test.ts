@@ -318,9 +318,11 @@ describe('flowatlas agents install, status and remove', () => {
     const unrelated = join(root, 'tools', 'scratch-repo');
     mkdirSync(join(unrelated, '.git'), { recursive: true });
     mkdirSync(join(unrelated, 'src'), { recursive: true });
+    // Since R182 the search for the configuration walks past the project's, which
+    // lists no service in this checkout, and names it: nothing is found to write for.
     for (const cwd of [unrelated, join(unrelated, 'src')]) {
-      expect(() => installAgents({ cwd, instructions: true, hook: true })).toThrow(/is not one of the repositories of the flowatlas project found above it/);
-      expect(() => removeAgents({ cwd })).toThrow(/flowatlas\.config\.json\)?; nothing was written\. .*pass --config ".*flowatlas\.config\.json"/);
+      expect(() => installAgents({ cwd, instructions: true, hook: true })).toThrow(/Not used, because none of its services is in the checkout at .*scratch-repo: .*flowatlas\.config\.json\./);
+      expect(() => removeAgents({ cwd })).toThrow(expect.objectContaining({ hint: expect.stringMatching(/pass --config ".*flowatlas\.config\.json"/) }));
     }
     expect(existsSync(join(dir('gateway'), '.claude'))).toBe(false);
     expect(existsSync(join(dir('web'), 'AGENTS.md'))).toBe(false);

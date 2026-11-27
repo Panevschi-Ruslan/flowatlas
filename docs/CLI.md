@@ -177,6 +177,26 @@ The zero-argument alternative to `link`: looks for repositories beside where the
 configuration will go and asks which belong to the project. It looks one level
 down from `--dir`, at each directory with a `package.json`.
 
+**`--dir` may be one repository's root (R182).** A directory that is the root of
+a checkout (it holds `.git`, a directory or a worktree's file) or of a workspace
+(`workspaces` in its manifest, `pnpm-workspace.yaml`, `nx.json`, `turbo.json`,
+`lerna.json`, `rush.json`) is read as the one repository it is, exactly as it
+would be read as one directory under a folder above it, and `init` says so.
+That is the quickstart run inside a monorepo, `cd shop && flowatlas init --dir
+.`: its applications in `apps/` are proposed, each `repo` written as
+`./apps/<name>`. Looked into one level down, its children - `apps/`,
+`packages/`, `docs/` - are none of them a repository. Where the root offers
+nothing that is read (a checkout with no manifest at its top), the folders
+directly under it are looked into instead. A plain folder holding repositories
+is looked into as before.
+
+**Finding nothing writes nothing.** When no repository is found, `init` says
+where it looked - the directory as one repository, and how many folders
+directly under it - names any folder one level further down that holds
+directories with a `package.json` as the `--dir` to try (`src holds 5
+folder(s) with a package.json: try --dir /work/shop/src`), and exits 2 without
+writing. `--force` writes the empty configuration anyway.
+
 **A workspace is several services, and `init` proposes each.** A repository that
 declares one, through `workspaces` in its manifest or a `pnpm-workspace.yaml`, is
 read as the services it holds: one per member that looks like an application,
@@ -187,10 +207,8 @@ is the ordinary shape of a server whose dependencies are kept at the root. A
 repository that declares no workspace, and a workspace with no application in it,
 are one service. `fixtures/next-monorepo` is a workspace with one application in
 `apps/web` and its handler bodies in `packages/`, and `init` pointed at the
-directory holding it proposes `web` and nothing else. Point `--dir` at the
-directory the repository sits in, not at the workspace root itself: `init` looks
-one level below `--dir`, so from inside a root whose members are two levels down,
-as `apps/web` is, it finds nothing.
+directory holding it, or at the workspace root itself, proposes `web` and
+nothing else.
 
 A workspace that keeps one manifest for everything (see `link`) is proposed as
 the applications its build tool's description names - `nest-cli.json`,
@@ -201,10 +219,10 @@ too (R180).
 
 | Flag | Default | Does |
 |---|---|---|
-| `--dir <path>` | the parent of the output | where to look for repositories |
+| `--dir <path>` | the parent of the output | the folder holding the repositories, or one repository or workspace root |
 | `--out <file>` | `./flowatlas.config.json` | where to write the configuration |
 | `-y, --yes` | off | accept every suggestion without asking. Required when the terminal is not interactive |
-| `--force` | off | overwrite an existing configuration |
+| `--force` | off | overwrite an existing configuration; write an empty one when nothing was found |
 | `--list-unknown` | off | name every repository nothing reads, however many there are |
 | `--no-mcp` | off | skip registering the graph server |
 | `--git-hooks` | off | also install the [git hooks](#flowatlas-hook-install--status--remove) that rebuild after a checkout or a merge |
@@ -1772,6 +1790,30 @@ Writes three files to the output directory, `.flowatlas` by default:
 `link-report.json` says what joined and what did not, `graph.db` is the same
 graph as SQLite and is what every query reads.
 
+#### Which configuration it reads
+
+`--config`, or the `[dir]` argument, names it. Otherwise it is found from the
+working directory, as every command finds it: `flowatlas.config.json` in that
+directory or the nearest one above it (R182). Inside a checkout (below a
+directory holding `.git`), one at or below the checkout's top is used as it is;
+one in a folder above the checkout is used only when it lists a service whose
+repository is the checkout, is inside it or holds it - the folder holding
+several repositories, which is the layout this tool is for. Any other one up
+there belongs to another project: the search walks past it and, when nothing
+else is found, the error names it, with `--config` to use it anyway. Outside a
+checkout the nearest one is used. When the configuration a build reads is in a
+folder above the one it ran in, the build says so on its first line, on
+stderr:
+
+```
+configuration: /work/shop/flowatlas.config.json (found above /work/shop/apps/web)
+```
+
+A configuration with no services, or an empty file, is not built: the build
+prints one line saying so, with `flowatlas init` and `flowatlas link` as the
+next step, writes nothing and exits 2, rather than a summary of zeroes and
+exit 0. `--watch` and `--background` refuse it the same way.
+
 How far it looks above a repository is bounded (P334). Where a reader looks up
 the directories for a file - a linter's shareable configuration or plugin, a
 Nuxt layer or module under `node_modules` - it stops at the repository the
@@ -1798,7 +1840,7 @@ at the file system's root. The version of the CDK an app is built with is looked
 for from the app's directory up to the service's repository and on to the
 outermost workspace above it that declares it a member (P348), as the readers
 above are. Finding this configuration from where a command runs is not such a
-walk: it climbs until it finds one. A linter configuration's `extends` by a
+walk: see [Which configuration it reads](#which-configuration-it-reads) below. A linter configuration's `extends` by a
 path climbing out of the repository is not followed. The TypeScript checker's
 module resolution finds no `node_modules` or `@types` above the top of the
 checkout a service is in (outside any checkout, above what the build reads,

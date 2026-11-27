@@ -9,6 +9,7 @@ import { localBaseClassNames, localBaseTableProperty,
   findConfig,
   loadConfig,
   parseConfig,
+  searchConfig,
   serviceNamesOf,
 } from './config.js';
 import { ConfigInvalidError, ConfigNotFoundError } from './errors.js';
@@ -325,6 +326,57 @@ describe('findConfig', () => {
 
   it('returns undefined when there is nothing to find', () => {
     expect(findConfig(makeRoot())).toBeUndefined();
+  });
+});
+
+/**
+ * The search stops at the checkout it starts in (R182): a configuration in a
+ * folder above it is another project's unless it lists a service there.
+ */
+describe('searchConfig inside a checkout', () => {
+  const checkout = (): { above: string; top: string; nested: string } => {
+    const above = makeRoot();
+    const top = join(above, 'orders');
+    const nested = join(top, 'src', 'routes');
+    mkdirSync(nested, { recursive: true });
+    mkdirSync(join(top, '.git'));
+    return { above, top, nested };
+  };
+
+  it('walks past a configuration above the checkout that lists no service in it, and names it', () => {
+    const { above, nested } = checkout();
+    const other = writeConfig(above, { services: [{ name: 'billing', repo: './billing', type: 'backend' }] });
+    const search = searchConfig(nested);
+    expect(search.path).toBeUndefined();
+    expect(search.passed).toEqual([other]);
+    let thrown: unknown;
+    try {
+      loadConfig(nested, { checkRepos: false });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ConfigNotFoundError);
+    expect((thrown as Error).message).toContain(`Not used, because none of its services is in the checkout at ${resolve(above, 'orders')}: ${other}`);
+  });
+
+  it('uses a configuration above the checkout that lists it: the folder holding several repositories', () => {
+    const { above, nested } = checkout();
+    const path = writeConfig(above, { services: [{ name: 'orders', repo: './orders', type: 'backend' }] });
+    expect(findConfig(nested)).toBe(path);
+  });
+
+  it('uses one inside the checkout above the current folder', () => {
+    const { top, nested } = checkout();
+    const path = writeConfig(top, { services: [] });
+    expect(findConfig(nested)).toBe(path);
+  });
+
+  it('keeps walking to the top outside a checkout', () => {
+    const above = makeRoot();
+    const nested = join(above, 'a', 'b');
+    mkdirSync(nested, { recursive: true });
+    const path = writeConfig(above, { services: [{ name: 'billing', repo: './billing', type: 'backend' }] });
+    expect(findConfig(nested)).toBe(path);
   });
 });
 

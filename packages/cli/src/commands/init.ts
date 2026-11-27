@@ -224,10 +224,20 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson): Candi
 export const scanCandidates = (scanDir: string, configDir: string): Candidate[] => {
   const root = resolve(scanDir);
   const self = resolve(configDir);
-  let entries: string[];
+  const found: Candidate[] = [];
+  for (const entry of foldersIn(root)) {
+    const absPath = join(root, entry);
+    if (absPath === self) continue;
+    found.push(...candidatesAt(absPath, self));
+  }
+  return ordered(found);
+};
+
+/** The folders directly under a directory that may be a repository: not hidden, not build output. */
+const foldersIn = (root: string): string[] => {
   try {
-    entries = readdirSync(root, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
+    return readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED.has(entry.name))
       .map((entry) => entry.name);
   } catch (cause) {
     throw new FlowatlasError(
@@ -236,42 +246,108 @@ export const scanCandidates = (scanDir: string, configDir: string): Candidate[] 
       'Pass an existing directory with --dir.',
     );
   }
+};
 
-  const found: Candidate[] = [];
-  for (const entry of entries) {
-    if (entry.startsWith('.') || SKIPPED.has(entry)) continue;
-    const absPath = join(root, entry);
-    if (absPath === self) continue;
-    // A directory counts when it holds a manifest, or when it holds the files
-    // that describe a deployment: a repository that is nothing but the
-    // Terraform for a shared API is a service with no code (P21).
-    const pkg = readPackageJson(absPath) ?? (declaresDeployment(absPath) ? {} : undefined);
-    if (pkg !== undefined) {
-      found.push(...servicesIn(absPath, self, pkg));
-      continue;
-    }
-    // Or a directory of pages and the scripts they load, with nothing to build
-    // them (P284): a front end of its own.
-    if (isPlainBrowserCode(absPath)) {
-      found.push({ absPath, repo: repoPathFor(self, absPath), name: basename(absPath), type: PLAIN_BROWSER_TYPE });
-      continue;
-    }
-    // Or an application of a workspace that keeps one manifest for everything,
-    // scanned from the directory its applications are kept in (R180).
-    const application = workspaceApplicationOf(absPath);
-    const manifest = application === undefined ? undefined : readPackageJson(application.root);
-    if (application === undefined || manifest === undefined) continue;
-    const type = guessDirectoryType(absPath, manifest, undefined);
-    if (type === UNKNOWN_TYPE) continue;
-    found.push({ absPath, repo: repoPathFor(self, absPath), name: basename(absPath), type });
+/**
+ * By name, and then by where it is, because a workspace can hold two members
+ * whose manifests were copied from each other and a list that reordered
+ * between runs would make every snapshot of it a coin toss.
+ */
+const ordered = (found: Candidate[]): Candidate[] =>
+  withDistinctNames(found.sort((a, b) => (a.name === b.name ? (a.repo < b.repo ? -1 : 1) : a.name < b.name ? -1 : 1)));
+
+/** The services one directory is, read as a repository: none when it is not one. */
+const candidatesAt = (absPath: string, self: string): Candidate[] => {
+  // A directory counts when it holds a manifest, or when it holds the files
+  // that describe a deployment: a repository that is nothing but the
+  // Terraform for a shared API is a service with no code (P21).
+  const pkg = readPackageJson(absPath) ?? (declaresDeployment(absPath) ? {} : undefined);
+  if (pkg !== undefined) return servicesIn(absPath, self, pkg);
+  // Or a directory of pages and the scripts they load, with nothing to build
+  // them (P284): a front end of its own.
+  if (isPlainBrowserCode(absPath)) {
+    return [{ absPath, repo: repoPathFor(self, absPath), name: basename(absPath), type: PLAIN_BROWSER_TYPE }];
   }
-  // By name, and then by where it is, because a workspace can hold two members
-  // whose manifests were copied from each other and a list that reordered
-  // between runs would make every snapshot of it a coin toss.
-  const sorted = found.sort((a, b) =>
-    a.name === b.name ? (a.repo < b.repo ? -1 : 1) : a.name < b.name ? -1 : 1,
+  // Or an application of a workspace that keeps one manifest for everything,
+  // scanned from the directory its applications are kept in (R180).
+  const application = workspaceApplicationOf(absPath);
+  const manifest = application === undefined ? undefined : readPackageJson(application.root);
+  if (application === undefined || manifest === undefined) return [];
+  const type = guessDirectoryType(absPath, manifest, undefined);
+  if (type === UNKNOWN_TYPE) return [];
+  return [{ absPath, repo: repoPathFor(self, absPath), name: basename(absPath), type }];
+};
+
+/**
+ * What marks a directory as the root of one repository rather than a folder
+ * holding several (R182): a checkout's `.git` (a directory, or a worktree's
+ * file), or what declares a workspace or a monorepo's build.
+ */
+const REPOSITORY_ROOT_MARKERS = ['.git', 'pnpm-workspace.yaml', 'nx.json', 'turbo.json', 'lerna.json', 'rush.json'];
+
+/** Whether a directory is a repository's root or a workspace's (R182). */
+export const isRepositoryRoot = (dir: string): boolean =>
+  REPOSITORY_ROOT_MARKERS.some((marker) => existsSync(join(dir, marker))) || workspaceGlobs(dir).length > 0;
+
+/** What one scan proposed, and how it looked (R182). */
+export interface Scan {
+  readonly candidates: Candidate[];
+  /** Whether `--dir` was read as one repository rather than as a folder of them. */
+  readonly asRepository: boolean;
+}
+
+/**
+ * The services `init --dir <dir>` proposes (R182).
+ *
+ * A folder holding repositories is looked into, one level down, which is
+ * what `init` has always done. A repository's root, or a workspace's, is not
+ * such a folder: its children are `apps/`, `packages/` and `docs/`, none of
+ * them a repository, and looked into the same way they wrote an empty
+ * configuration without a word. So a root is read as the one repository it is,
+ * the way it is read as one child of a folder above it. When that finds only
+ * repositories nothing reads, or nothing, and the folders under the root are
+ * repositories of their own that something does read - a checkout with no
+ * manifest at its root holding a `client/` and a `server/` - those are
+ * proposed instead.
+ */
+export const scanDirectory = (scanDir: string, configDir: string): Scan => {
+  const root = resolve(scanDir);
+  if (!isRepositoryRoot(root)) return { candidates: scanCandidates(root, configDir), asRepository: false };
+  const own = ordered(candidatesAt(root, resolve(configDir)));
+  const readable = (candidate: Candidate): boolean => candidate.type !== UNKNOWN_TYPE;
+  if (own.some(readable)) return { candidates: own, asRepository: true };
+  const children = scanCandidates(root, configDir);
+  return children.some(readable) || own.length === 0
+    ? { candidates: children, asRepository: false }
+    : { candidates: own, asRepository: true };
+};
+
+/** What `init` says when it found nothing, naming where it looked (R182). */
+const foundNothing = (scanDir: string, root: boolean): FlowatlasError => {
+  const folders = foldersIn(scanDir);
+  const looked = root
+    ? `looked at ${scanDir} as one repository, and at the ${folders.length} folder(s) directly under it`
+    : `looked at the ${folders.length} folder(s) directly under ${scanDir}`;
+  // One level further down is where the repositories of a checkout that keeps
+  // them in `src/` or `services/` are: named, as the --dir to try.
+  const deeper = folders.flatMap((folder) => {
+    let children: string[] = [];
+    try {
+      children = foldersIn(join(scanDir, folder));
+    } catch {
+      children = [];
+    }
+    const holding = children.filter((child) => existsSync(join(scanDir, folder, child, 'package.json'))).length;
+    return holding === 0 ? [] : [`${folder} holds ${holding} folder(s) with a package.json: try --dir ${join(scanDir, folder)}`];
+  });
+  return new FlowatlasError(
+    'init-found-nothing',
+    `No repository found to read: ${looked}, and none holds a package.json, a deployment description or pages with their scripts. Nothing was written.`,
+    [
+      ...deeper.map((line) => `${line}.`),
+      'Pass --dir the folder that holds the repositories, or the repository itself; name them with `flowatlas link <repo...>`; or pass --force to write the empty configuration anyway.',
+    ].join('\n'),
   );
-  return withDistinctNames(sorted);
 };
 
 export interface InitOptions {
@@ -371,7 +447,8 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
     );
   }
 
-  const candidates = scanCandidates(scanDir, configDir);
+  const { candidates, asRepository } = scanDirectory(scanDir, configDir);
+  if (candidates.length === 0 && options.force !== true) throw foundNothing(scanDir, isRepositoryRoot(scanDir));
   if (options.yes !== true && candidates.length > 0 && process.stdin.isTTY !== true) {
     throw new FlowatlasError(
       'not-interactive',
@@ -392,6 +469,7 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
     print(`No repositories found under ${scanDir}.`);
     print('Wrote an empty configuration. Add services by hand, or re-run with --dir <parent>.');
   } else {
+    if (asRepository) print(`Read ${scanDir} as one repository: it is a repository or workspace root.`);
     print(`Wrote ${configPath} with ${selected.length} service(s):`);
     for (const service of named ? selected : selected.filter((each) => each.type !== UNKNOWN_TYPE)) {
       const found = service.unread === undefined ? '' : `  (looks like ${service.unread})`;
@@ -457,10 +535,10 @@ export const registerInit = (program: Command): void => {
   program
     .command('init')
     .description('create flowatlas.config.json by looking for repositories next to this one')
-    .option('--dir <path>', 'directory to scan for repositories (default: parent of the output)')
+    .option('--dir <path>', 'the folder holding the repositories, or one repository or workspace root (default: parent of the output)')
     .option('--out <file>', `where to write the configuration (default: ./${CONFIG_FILENAME})`)
     .option('-y, --yes', 'accept every suggestion without asking')
-    .option('--force', 'overwrite an existing configuration')
+    .option('--force', 'overwrite an existing configuration; write an empty one when nothing was found')
     .option('--list-unknown', 'name every repository nothing reads, however many there are')
     .option('--no-mcp', 'do not register the graph server in the repositories')
     .option('--git-hooks', 'also install the git hooks that rebuild after a checkout or a merge')

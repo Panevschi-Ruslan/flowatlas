@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -12,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { CONFIG_FILENAME, FlowatlasError, loadConfig } from '@flowatlas/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { UNKNOWN_TYPE } from '../stacks.js';
-import { repoPathFor, runInit, scanCandidates, suggestName } from './init.js';
+import { repoPathFor, runInit, scanCandidates, scanDirectory, suggestName } from './init.js';
 
 const temporary: string[] = [];
 
@@ -264,10 +265,20 @@ describe('runInit', () => {
     expect(said).not.toContain('No reader yet');
   });
 
-  it('says so and writes an empty configuration when there is nothing to find', async () => {
+  // R182: an empty configuration was written without a word, and the build of
+  // it then read as normal. Now nothing is written unless --force asks for it.
+  it('says where it looked and writes nothing when there is nothing to find', async () => {
+    const { root, out } = makeWorkspace();
+    const run = runInit({ dir: root, out, yes: true, print: silent() });
+    await expect(run).rejects.toThrow(/No repository found to read: looked at the 1 folder\(s\) directly under/);
+    await expect(runInit({ dir: root, out, yes: true, print: silent() })).rejects.toMatchObject({ code: 'init-found-nothing', hint: expect.stringContaining('--force') });
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it('writes the empty configuration when --force asks for it', async () => {
     const { root, out } = makeWorkspace();
     const messages: string[] = [];
-    const result = await runInit({ dir: root, out, yes: true, print: (m) => messages.push(m) });
+    const result = await runInit({ dir: root, out, yes: true, force: true, print: (m) => messages.push(m) });
     expect(result.config.services).toEqual([]);
     expect(messages.join(' ')).toContain('No repositories found');
     expect(loadConfig(out).config.services).toEqual([]);
@@ -313,10 +324,91 @@ describe('runInit without a terminal', () => {
     );
   });
 
-  it('still writes an empty configuration when there is nothing to ask about', async () => {
+  it('says it found nothing, rather than asking, when there is nothing to ask about', async () => {
     const { root, out } = makeWorkspace();
-    const result = await runInit({ dir: root, out, print: silent() });
-    expect(result.config.services).toEqual([]);
+    await expect(runInit({ dir: root, out, print: silent() })).rejects.toThrow(/No repository found to read/);
+  });
+});
+
+/**
+ * `init --dir .` at the root of one repository (R182): its children are
+ * `apps/` and `packages/`, none a repository, and scanning them wrote an
+ * empty configuration.
+ */
+describe('init at the root of one repository', () => {
+  const monorepo = (): string => {
+    const root = makeRoot();
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'shop', private: true }));
+    writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n  - packages/*\n');
+    makeRepo(root, 'apps/web', { name: '@shop/web', dependencies: { react: '18.0.0' } });
+    makeRepo(root, 'apps/api', { name: '@shop/api', dependencies: { '@nestjs/core': '10.0.0' } });
+    makeRepo(root, 'packages/shared', { name: '@shop/shared', main: 'index.js' });
+    return root;
+  };
+
+  it('reads a workspace root given as --dir as the repository it is', async () => {
+    const root = monorepo();
+    const out = join(root, CONFIG_FILENAME);
+    const messages: string[] = [];
+    const result = await runInit({ dir: root, out, yes: true, mcp: false, print: (m) => messages.push(m) });
+    expect(result.config.services.map((s) => [s.name, s.repo, s.type])).toEqual([
+      ['api', './apps/api', 'nestjs'],
+      ['web', './apps/web', 'react'],
+    ]);
+    expect(messages.join('\n')).toContain('as one repository');
+  });
+
+  it('reads a checkout root the same way, by its .git', () => {
+    const root = makeRoot();
+    mkdirSync(join(root, '.git'));
+    makeRepo(root, '.', { name: 'orders', dependencies: { express: '4.0.0' } });
+    makeRepo(root, 'docs', { name: 'orders-docs' });
+    const scan = scanDirectory(root, root);
+    expect(scan.asRepository).toBe(true);
+    expect(scan.candidates.map((c) => [c.name, c.repo, c.type])).toEqual([['orders', '.', 'express']]);
+  });
+
+  it('proposes the folders of a checkout whose root has no manifest of its own', () => {
+    const root = makeRoot();
+    mkdirSync(join(root, '.git'));
+    makeRepo(root, 'client', { name: 'client', dependencies: { vue: '3.0.0' } });
+    makeRepo(root, 'server', { name: 'server', dependencies: { koa: '2.0.0' } });
+    const scan = scanDirectory(root, root);
+    expect(scan.asRepository).toBe(false);
+    expect(scan.candidates.map((c) => [c.name, c.repo, c.type])).toEqual([
+      ['client', './client', 'vue'],
+      ['server', './server', 'koa'],
+    ]);
+  });
+
+  it('still looks into a plain folder holding two repositories', () => {
+    const { root, configDir } = makeWorkspace();
+    makeRepo(root, 'orders', { name: 'orders', dependencies: { express: '4.0.0' } });
+    makeRepo(root, 'payments', { name: 'payments', dependencies: { fastify: '4.0.0' } });
+    const scan = scanDirectory(root, configDir);
+    expect(scan.asRepository).toBe(false);
+    expect(scan.candidates.map((c) => c.name)).toEqual(['orders', 'payments']);
+  });
+
+  it('names a checkout root it looked at when nothing is there', async () => {
+    const root = makeRoot();
+    mkdirSync(join(root, '.git'));
+    mkdirSync(join(root, 'notes'));
+    const out = join(root, CONFIG_FILENAME);
+    await expect(runInit({ dir: root, out, yes: true, print: silent() })).rejects.toThrow(
+      `looked at ${realpathSync(root)} as one repository, and at the 1 folder(s) directly under it`,
+    );
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it('names the folder one level down that holds the repositories, as the --dir to try', async () => {
+    const root = makeRoot();
+    mkdirSync(join(root, '.git'));
+    makeRepo(root, 'src/orders', { name: 'orders', dependencies: { '@nestjs/core': '10.0.0' } });
+    makeRepo(root, 'src/payments', { name: 'payments', dependencies: { '@nestjs/core': '10.0.0' } });
+    await expect(runInit({ dir: root, out: join(root, CONFIG_FILENAME), yes: true, print: silent() })).rejects.toMatchObject({
+      hint: expect.stringContaining(`src holds 2 folder(s) with a package.json: try --dir ${join(realpathSync(root), 'src')}`),
+    });
   });
 });
 

@@ -9,6 +9,7 @@ import {
   DEFAULT_OUTPUT,
   dirStamps,
   FlowatlasError,
+  findConfig,
   loadConfig,
   allDependencies,
   parseRepoGraph,
@@ -32,6 +33,7 @@ import {
   standInsOfBuild,
   type FileSelection,
   type FlowatlasConfig,
+  type LoadedConfig,
   type PackageJson,
   type RepoGraph,
   type ServiceConfig,
@@ -327,6 +329,67 @@ export class BuildInputError extends FlowatlasError {
     super('build-input', message, hint);
   }
 }
+
+/**
+ * A configuration with no service in it (R182).
+ *
+ * Built anyway, it printed the ordinary summary with every count 0 and
+ * exited 0, which reads as a build that worked over a project with nothing in
+ * it - the one thing it never is. So it is one line, with the step that fills
+ * the configuration, and the exit code of a question that could not be asked.
+ */
+export class NothingToBuildError extends FlowatlasError {
+  constructor(configPath: string) {
+    super(
+      'nothing-to-build',
+      `Nothing to build: ${configPath} lists no services. Run \`flowatlas init --dir <the folder holding the repositories, or the repository>\` to find them, or \`flowatlas link <repo...>\` to name them.`,
+    );
+  }
+}
+
+const isBlankFile = (path: string): boolean => {
+  try {
+    return statSync(path).isFile() && readFileSync(path, 'utf8').trim() === '';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The configuration a build reads, found from `from` the way every command
+ * finds it, refused when it lists no service: an empty file is that too, not
+ * a file that is not JSON.
+ */
+export const loadBuildConfig = (from: string): LoadedConfig => {
+  const at = resolve(from);
+  const path = isDirectory(at) ? findConfig(at) : at;
+  if (path !== undefined && isBlankFile(path)) throw new NothingToBuildError(path);
+  const loaded = loadConfig(at);
+  if (loaded.config.services.length === 0) throw new NothingToBuildError(loaded.configPath);
+  return loaded;
+};
+
+/**
+ * The line a build starts with when it reads a configuration from a folder
+ * above the one it was asked in (R182): which file, so a build of another
+ * project's configuration is never silent. Nothing when the configuration was
+ * named, or is in that folder.
+ */
+export const configUsedLine = (config: string | undefined, cwd: string): string | undefined => {
+  const start = resolve(cwd, config ?? '.');
+  if (config !== undefined && !isDirectory(start)) return undefined;
+  const found = findConfig(start);
+  if (found === undefined || dirname(found) === start) return undefined;
+  return `configuration: ${found} (found above ${start})`;
+};
+
+const isDirectory = (path: string): boolean => {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+};
 
 /**
  * What the installed tool would write today.
@@ -1111,7 +1174,7 @@ const waitMsOf = (wait: string | number | undefined): number => {
  */
 export const buildProject = async (options: BuildOptions = {}): Promise<BuildResult> => {
   const waitMs = waitMsOf(options.wait);
-  const loaded = loadConfig(options.config ?? process.cwd());
+  const loaded = loadBuildConfig(options.config ?? process.cwd());
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   await mkdir(outputDir, { recursive: true });
   const lock = await acquireBuildLock(outputDir, waitMs);
@@ -1717,6 +1780,8 @@ export const registerBuild = (program: Command): void => {
         ...options,
         ...(options.config === undefined && dir !== undefined ? { config: dir } : {}),
       };
+      const used = configUsedLine(settings.config, process.cwd());
+      if (used !== undefined) process.stderr.write(`${used}\n`);
       if (options.background === true) {
         startInBackground(settings);
         return;
@@ -1797,7 +1862,7 @@ export const backgroundArgs = (settings: BuildOptions, configPath: string, outpu
 ];
 
 const startInBackground = (settings: BuildOptions): void => {
-  const loaded = loadConfig(settings.config ?? process.cwd());
+  const loaded = loadBuildConfig(settings.config ?? process.cwd());
   const outputDir = settings.out === undefined ? loaded.outputDir : resolve(settings.out);
   try {
     mkdirSync(outputDir, { recursive: true });

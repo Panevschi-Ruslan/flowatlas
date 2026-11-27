@@ -7,6 +7,7 @@ import { watch, type FSWatcher } from 'chokidar';
 import {
   buildProject,
   leftoversLine,
+  loadBuildConfig,
   summariseRebuild,
   type BuildOptions,
   type BuildResult,
@@ -292,7 +293,7 @@ const isDirectory = (path: string): boolean => {
  */
 export const watchProject = async (options: WatchOptions = {}): Promise<WatchHandle> => {
   // Each of these follows the configuration when it is edited (P219).
-  let loaded = loadConfig(options.config ?? process.cwd());
+  let loaded = loadBuildConfig(options.config ?? process.cwd());
   // Resolved the way the build resolves it, so `--out` moves what is ignored too.
   const outputOf = (config: LoadedConfig): string => (options.out === undefined ? config.outputDir : resolve(options.out));
   let outputDir = outputOf(loaded);

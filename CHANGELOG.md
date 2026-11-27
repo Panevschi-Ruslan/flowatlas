@@ -51,6 +51,26 @@ only one of them moved.
   flowatlas never fetches. No git, no checkout, a detached HEAD, no upstream,
   a shallow clone or a pulled team graph says nothing. Answers do not grow.
 
+### Fixed
+
+- **The quickstart works inside one monorepo (R182).** `init --dir .` at a
+  repository's root (a `.git`) or a workspace's (`workspaces` in the manifest,
+  `pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`)
+  reads it as the one repository it is, proposing its applications, instead of
+  looking into `apps/` and `packages/` and writing `services: []`; a plain
+  folder holding repositories is still looked into one level down. When it
+  finds nothing, `init` says where it looked, names a folder one level down
+  that holds repositories as the `--dir` to try, and writes nothing (exit 2)
+  unless `--force` asks for the empty configuration. Inside a checkout, the
+  search for `flowatlas.config.json` no longer takes one from a folder above
+  the checkout that lists no service in it - another project's - but walks
+  past it and names it; the folder holding several repositories, whose
+  configuration lists this one, is found as before. `build` says on its first
+  line which configuration it read when that is above the folder it ran in.
+  A `build` of a configuration with no services, or of an empty file, says so
+  in one line with the next step and exits 2, rather than printing a summary
+  of zeroes and exiting 0.
+
 ## [0.7.0][] - 2026-11-26
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. Assistants are told

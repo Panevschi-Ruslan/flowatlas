@@ -27,7 +27,7 @@ a click to the collection it writes.
 
 ```sh
 npm install -g @flowatlas/cli
-flowatlas init --dir .   # find the repositories under here
+flowatlas init --dir .   # find the repositories under here, or this monorepo's applications
 flowatlas build          # read them all and join them
 flowatlas doctor         # what it could not read, and the one thing to change
 ```
@@ -296,7 +296,7 @@ pnpm flowatlas <command>            # or: cd packages/cli && npm link
 ## Getting started
 
 ```sh
-flowatlas init --dir .          # find the repositories under here and write the config
+flowatlas init --dir .          # find the repositories under here, or this monorepo's applications
 flowatlas build                 # read them all and join them
 flowatlas flow "POST /orders"   # follow one request through
 ```
@@ -328,7 +328,12 @@ place. Adding a sixth later is one more `link`.
 
 > `init` with no `--dir` looks in the *parent* directory, which is what you want
 > when the configuration lives inside one of the repositories. Pass `--dir .`
-> when it lives above them.
+> when it lives above them, or at the root of one monorepo: a directory holding
+> `.git` or declaring a workspace is read as the one repository it is, its
+> applications proposed. When `init` finds nothing it says where it looked and
+> writes nothing; `build` of a configuration with no services says so and exits
+> non-zero, and inside a checkout it never takes another project's
+> configuration from a folder above it.
 
 `build` writes three files under the output directory, `.flowatlas` by default:
 
