@@ -3,7 +3,9 @@ import { readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { PULLED_DIR } from './db.js';
 import {
+  behindLine,
   checkoutLine,
+  checkoutsBehind,
   checkoutsMoved,
   citedFiles,
   freshnessPathFor,
@@ -158,6 +160,19 @@ export const checkoutLines = (dbPath: string): string[] => checkoutsMoved(freshn
 
 /** One line per service holding source files added since the build that the graph never read (P413). */
 export const unreadLines = (dbPath: string): string[] => unreadBeside(dbPath).map(unreadLine);
+
+/**
+ * One line per checkout behind its upstream branch as of the last fetch
+ * (P414), naming the services in it, those of `service` alone when one is
+ * given. Never a fetch: git counts from the remote-tracking ref it holds. None
+ * for the team's pulled graph, which names its own commit (P236).
+ */
+export const behindLines = (dbPath: string, service?: string): string[] => {
+  if (basename(dirname(dbPath)) === PULLED_DIR) return [];
+  return checkoutsBehind(freshnessBeside(dbPath))
+    .filter((item) => service === undefined || item.services.includes(service))
+    .map((item) => behindLine(item));
+};
 
 /**
  * When the graph asked is the team's (P236), where it came from and when it

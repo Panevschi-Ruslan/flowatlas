@@ -86,7 +86,10 @@ checkout does (`checkout-moved`), and an answer citing a file of yours that
 changed since says `stale`. A service that is not checked out is neither: there
 is nothing here to compare it with. A source file added since in a repository
 read here (`--on-pulled`) says `unread`; the pulled graph asked alone never
-does, since CI's directory times say nothing about the files on this disk.
+does, since CI's directory times say nothing about the files on this disk. A
+checkout here behind its upstream branch, as of its last fetch, says so in
+`start_here` (`behind`) and `doctor` (`checkout-behind`), whose hint names
+`flowatlas pull` for the graph of what was merged.
 
 ## Where the bundle comes from
 

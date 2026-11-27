@@ -353,6 +353,7 @@ export const PAGE_WORDS = Object.freeze({
     'di-type-unresolved': 'injected type not resolved',
     'checkout-moved': 'checkout moved since the build',
     'files-unread': 'files added since the build, not read',
+    'checkout-behind': 'checkout behind its upstream',
     'edit-index-unwritten': "edit hook's index not written",
     'store-shared': 'a store two services write',
     'document-age': 'how old the document is',

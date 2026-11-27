@@ -41,6 +41,15 @@ only one of them moved.
   it as on `stale`; `start_here` says it under `added`, `doctor` as
   `files-unread` (info), and the asking commands on stderr. A pulled team graph
   is not checked.
+- **Behind the remote (P414).** `start_here` (`behind`) and `doctor`
+  (`checkout-behind`, info) say when a service's checkout is behind its
+  upstream branch as of the last fetch: `payments: 12 commits behind
+  origin/main (last fetch 2 days ago)`, with how far ahead when the two
+  diverged, and `never fetched` when nothing says when the remote-tracking ref
+  was written. Git counts it from the ref already on disk, at most two calls
+  per checkout, kept while HEAD, the fetch and the refs stay as they were:
+  flowatlas never fetches. No git, no checkout, a detached HEAD, no upstream,
+  a shallow clone or a pulled team graph says nothing. Answers do not grow.
 
 ## [0.7.0][] - 2026-11-26
 

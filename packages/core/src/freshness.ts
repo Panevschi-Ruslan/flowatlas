@@ -205,13 +205,13 @@ export const staleOf = (freshness: Freshness | undefined, cited: readonly CitedF
 };
 
 /** Where a directory's checkout keeps its refs: its git directory and the common one. */
-interface GitDirs {
+export interface GitDirs {
   gitDir: string;
   commonDir: string;
 }
 
 /** The checkout a directory is in: its `.git` directory, or the one a worktree's `.git` file names. */
-const gitDirsOf = (dir: string): GitDirs | undefined => {
+export const gitDirsOf = (dir: string): GitDirs | undefined => {
   let at = resolve(dir);
   for (;;) {
     // The home directory and the file system's root are no repository's (P334).

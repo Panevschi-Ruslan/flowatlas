@@ -13,8 +13,8 @@
  * cannot tell them apart will eventually be told to ignore both.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { checkoutsBehind, checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
 import type { RulesReport } from '@flowatlas/linker';
 import type { CheckOptions } from '@flowatlas/contracts';
 import { acceptedSplitOf, withAnsweredDemoted, type GraphDb, type KindOfStoredRow, type MissingService } from '@flowatlas/linker';
@@ -23,7 +23,7 @@ import { openProjectDb } from '../analysis/open.js';
 import { dbPathFor } from '../db.js';
 import { CliError, EXIT } from '../exit.js';
 import { documentAgeRows, gitAgeReader, type DeclaredDocument } from '../doctor/age.js';
-import { checkoutRows, unreadRows } from '../doctor/checkout.js';
+import { behindRows, checkoutRows, unreadRows } from '../doctor/checkout.js';
 import { editIndexRows } from '../doctor/edit-index.js';
 import { sharedStoreRows } from '../doctor/shared-store.js';
 import { expandReasons, isKnownReason, KNOWN_REASONS, nearestReasons } from '../doctor/hints.js';
@@ -72,7 +72,7 @@ import {
   type DoctorReport,
   type Section,
 } from '../doctor/schema.js';
-import { questionsByGap, readQuestions } from '@flowatlas/mcp';
+import { PULLED_DIR, questionsByGap, readQuestions } from '@flowatlas/mcp';
 
 export const FORMATS = ['text', 'json', 'github', 'sarif'] as const;
 export type DoctorFormat = (typeof FORMATS)[number];
@@ -608,6 +608,8 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
     const moved = checkoutRows(checkoutsMoved(freshness));
     // Source files added since the build that it never read (P413), asked now as above.
     moved.push(...unreadRows(unreadByService(freshness)));
+    // A checkout behind its upstream as of the last fetch (P414): asked of git now, never fetched; not of a pulled graph.
+    if (basename(dirname(dbPathFor(options))) !== PULLED_DIR) moved.push(...behindRows(checkoutsBehind(freshness)));
     // The edit hook's index beside the graph, missing or recorded as not written (P396): asked now, as above.
     moved.push(...editIndexRows(dirname(dbPathFor(options)), db.report()?.builtAt));
     // A store more than one service writes (P228): a note, asked of the graph now.

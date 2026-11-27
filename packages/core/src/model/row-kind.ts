@@ -154,6 +154,8 @@ const NOTES: readonly string[] = [
   'checkout-moved',
   // Source files added since the build that it never read (cli/doctor/checkout.ts, P413).
   'files-unread',
+  // A checkout behind its upstream as of the last fetch (cli/doctor/checkout.ts, P414): the disk is behind the team.
+  'checkout-behind',
   // The edit hook's index not written beside the graph (cli/doctor/edit-index.ts, P396): the graph is whole.
   'edit-index-unwritten',
   // A declared failure no request answered in the observed window (cli/doctor/runtime.ts, P106):

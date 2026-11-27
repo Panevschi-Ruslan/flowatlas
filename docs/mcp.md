@@ -2277,6 +2277,17 @@ does an answer that cites and names nothing. The look is made at most once every
 directory the build never read from (a new top-level folder) stays invisible
 until a rebuild or `build --watch`; a pulled team graph is never checked.
 
+**When the checkout is behind the remote.** `start_here` says under `behind`
+which checkouts are behind their upstream branch, as of the last fetch:
+`payments: 12 commits behind origin/main (last fetch 2 days ago)`, with `and 3
+ahead of` when the two diverged, and `never fetched` when nothing says when the
+remote-tracking ref was last written (a clone whose refs are packed). The
+count is git's own, from the remote-tracking ref already on disk: flowatlas
+never fetches and never contacts the remote. Services in one checkout share a
+line. No git, no checkout, a detached HEAD, a branch with no upstream or a
+shallow clone says nothing; so does a pulled team graph, which names its own
+commit. Answers stay their size: the line is the session's start alone.
+
 Three ways to keep it from falling behind, from least to most automatic:
 
 - `flowatlas build --watch` while you work: rebuilds on every save.

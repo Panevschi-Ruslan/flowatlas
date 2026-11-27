@@ -383,8 +383,9 @@ describe('the tools a session is offered', () => {
     // `readsNothing` to who_consumes and its rows and `rawPath` to list_entries' rows: 23,551, which the model never reads.
     // P406 says on a row the tables its method writes (`writes`) and on a dead route its declared path: 23,657.
     // P407 says on who_consumes' and who_emits' rows how a pattern joined them (`via`, `pattern`, `maybe`), and on a
-    // pattern's channel the pattern and the channels it `selects`: 24,421, which the model never reads.
-    expect(output.length).toBeLessThan(24450);
+    // pattern's channel the pattern and the channels it `selects`; P413 and P414 give start_here `added` and `behind`,
+    // one line each. The model never reads output schemas.
+    expect(output.length).toBeLessThan(24500);
   });
 
   /**

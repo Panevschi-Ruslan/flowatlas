@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { nextFor, withNext } from '../query/next.js';
 import { blindSpotsBeside } from '../query/observed.js';
 import { staleDocsCount } from '../query/docs.js';
-import { checkoutLines, pulledLine, unreadLines } from '../query/fresh.js';
+import { behindLines, checkoutLines, pulledLine, unreadLines } from '../query/fresh.js';
 import { START_LIMITS, summariseProject, type StartSummary } from '../query/start.js';
 import { nextOutput, nodeOutput, READ_ONLY, serviceInput, withDb, type ToolContext } from './common.js';
 import { checksBeside } from './changes.js';
@@ -76,6 +76,13 @@ export const startOutput = {
    * is not in the graph (src/refund.client.ts)`, P413). Absent when none does.
    */
   added: z.string().optional(),
+  /**
+   * The checkouts behind their upstream branch as of the last fetch, as one
+   * line (`payments: 12 commits behind origin/main (last fetch 2 days ago)`,
+   * P414): the graph describes the code on this disk, not what was merged.
+   * Counted from the remote-tracking ref, never fetched. Absent when none is.
+   */
+  behind: z.string().optional(),
   /** Where the graph came from when it is the team's (P236): `flowatlas pull`'s source and when it was built. */
   pulled: z.string().optional(),
   next: nextOutput,
@@ -174,6 +181,7 @@ export const registerStart = (server: McpServer, ctx: ToolContext): void => {
         const ofService = (line: string): boolean => input.service === undefined || line.startsWith(`${input.service}:`);
         const moved = checkoutLines(ctx.handle.path).filter(ofService);
         const added = unreadLines(ctx.handle.path).filter(ofService);
+        const behind = behindLines(ctx.handle.path, input.service);
         const pulled = pulledLine(ctx.handle.path);
         return withNext(
           {
@@ -185,6 +193,7 @@ export const registerStart = (server: McpServer, ctx: ToolContext): void => {
             ...(hidden === undefined ? {} : { hidden }),
             ...(moved.length === 0 ? {} : { moved: moved.join(' · ') }),
             ...(added.length === 0 ? {} : { added: added.join(' · ') }),
+            ...(behind.length === 0 ? {} : { behind: behind.join(' · ') }),
             ...(pulled === undefined ? {} : { pulled }),
           },
           [

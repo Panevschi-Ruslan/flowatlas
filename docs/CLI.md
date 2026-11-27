@@ -2121,9 +2121,12 @@ on stderr (`built before 1 source file was added that the graph never read
 (payments/src/refund.client.ts): run flowatlas build`), for the services the
 answer cites or every service when it cites none. `doctor` says which checkouts
 moved to another commit or branch since the build (`checkout-moved`, an info row
-that decides no exit code) and which services hold such files (`files-unread`,
-info), and the graph server's `start_here` says the same under `moved` and
-`added`. It also says when the edit
+that decides no exit code), which services hold such files (`files-unread`,
+info), and which checkouts are behind their upstream branch as of the last fetch
+(`checkout-behind`, info: `payments: 12 commits behind origin/main (last fetch 2
+days ago)`, counted by git from the remote-tracking ref on disk; flowatlas never
+fetches), and the graph server's `start_here` says the same under `moved`,
+`added` and `behind`. It also says when the edit
 hook's index beside the graph is missing, older than the graph, or recorded by
 `build` as not written, with why (`edit-index-unwritten`, info, P396); `build`
 says that failure on its summary too.
@@ -4515,7 +4518,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 
 | About | Reasons |
 |---|---|
-| A graph or a service that could not be read | `service-read-nothing`, `file-not-parsed`, `duplicate-node-id`, `test-directory-skipped` (info), `tsconfig-not-read-above-root`, `tsconfig-extends-installed-above`, `tsconfig-read-above-root` (info), `edge-end-missing` (a reader drew an edge to a node it never wrote: a defect of flowatlas, the edge left out), `checkout-moved` (a repository is on another commit than the graph was built from), `files-unread` (a service holds source files added since the build, which the graph never read), `edit-index-unwritten` (the edit hook's `edits.json` could not be written) |
+| A graph or a service that could not be read | `service-read-nothing`, `file-not-parsed`, `duplicate-node-id`, `test-directory-skipped` (info), `tsconfig-not-read-above-root`, `tsconfig-extends-installed-above`, `tsconfig-read-above-root` (info), `edge-end-missing` (a reader drew an edge to a node it never wrote: a defect of flowatlas, the edge left out), `checkout-moved` (a repository is on another commit than the graph was built from), `files-unread` (a service holds source files added since the build, which the graph never read), `checkout-behind` (a checkout is behind its upstream branch as of the last fetch), `edit-index-unwritten` (the edit hook's `edits.json` could not be written) |
 | A package that is not installed, read in its place | `package-from-repo` (nothing), `package-version-differs` (info), `package-source-ambiguous`, `shape-file-unread`, `shape-file-unmatched` (nothing) |
 | The project's own extraction patterns | `pattern-file-unread`, `pattern-not-expressible` (a rule refused, the part named), `pattern-ambiguous` (two rules on one call, neither read), `pattern-shadowed` (info: a written description reads the call), `pattern-unmatched` (info: a rule nothing matches) |
 | Types | `type-unresolved`, `type-generic-uninstantiated`, `type-depth-exceeded`, `di-type-unresolved`, `decorator-arg-dynamic`, `type-missing`, `type-kind-unsupported` |
@@ -10509,6 +10512,7 @@ who wrote it believes the tool agreed with them.
 |---|---|
 | `FLOWATLAS_PIN_<SERVICE>` | with `check --env` and `diff --env`: the ref a service runs, over the pins file and under `--pin`; the service name upper-cased, every character that is not a letter or digit `_` |
 | `NO_COLOR` | any value turns colour off everywhere, the same as `--no-color` |
+| `FLOWATLAS_UPSTREAM` | `off` stops `doctor` and `start_here` saying a checkout is behind its upstream branch (`checkout-behind`, `behind`): for a report that must not depend on what the checkout last fetched |
 | `FLOWATLAS_LOG_QUESTIONS` | `1` turns the [question log](#the-question-log) on, as `"log": { "questions": true }` does; any other value, or none, leaves the configuration to decide (off by default) |
 | `GITHUB_TOKEN`, then `GH_TOKEN` | the token `pull` sends for a `gh:owner/repo/artifact` source; with neither, the `gh` command's own login (`gh auth token`) |
 | the variable `remote.tokenEnv` names | the token `pull` sends to an `https://` source, as `Authorization: Bearer`, and never to another origin after a redirect ([team.md](team.md)) |

@@ -54,6 +54,8 @@ import { clientChecksFixtureProject, diffFixtureProject, verdictsFixtureProject 
 import { makeDeployedProject, SHIPPED } from './deployed-fixture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The fixtures sit in this repository's own checkout: what it last fetched is no part of a snapshot (P414).
+process.env.FLOWATLAS_UPSTREAM = 'off';
 const fixture = join(root, 'fixtures', 'multi-repo');
 const outDir = join(fixture, 'expected.cli');
 const update = process.argv.includes('--update');
