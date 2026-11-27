@@ -81,6 +81,12 @@ export interface LinkReport {
     total: number;
     /** Channels with at least one publisher and one handler. */
     linked: number;
+    /**
+     * Of `linked`, those joined only because of a subscription (or publish) by
+     * a pattern (P407): one end there through a pattern alone, or a pattern's
+     * own channel whose other end is in the channels it selects. Absent when none.
+     */
+    byPattern?: number;
     noConsumers: string[];
     noProducers: string[];
     /**

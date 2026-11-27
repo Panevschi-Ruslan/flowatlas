@@ -326,6 +326,28 @@ export type {
   PatternMatch,
 } from './channel-pattern.js';
 export {
+  isMaybeMatch,
+  isSelected,
+  isSubscriptionPattern,
+  matchSubscription,
+  PATTERN_SELECTS_META,
+  PATTERN_VIA,
+  patternProblem,
+  patternText,
+  PUBLISHED_PATTERN_META,
+  scopeSaid,
+  SUBSCRIBED_PATTERN_META,
+  UNREAD_PART,
+} from './subscription-pattern.js';
+export type {
+  GlobPattern,
+  PatternScope,
+  RegexPattern,
+  SegmentsPattern,
+  SubscriptionMatch,
+  SubscriptionPattern,
+} from './subscription-pattern.js';
+export {
   addressOnly,
   hostOf,
   innerServiceName,

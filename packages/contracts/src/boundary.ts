@@ -10,6 +10,7 @@
  */
 import {
   isMessageTypeNode,
+  PATTERN_SELECTS_META,
   CLAIMED_META,
   envelopePath,
   formatTypeRef,
@@ -882,6 +883,11 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
 
   if (emits.length === 0 || consumes.length === 0) {
     if (emits.length === 0 && consumes.length === 0) return [];
+    // A pattern's own channel whose pattern selects channels (P407): each pair
+    // is checked on the channel it selects, where its other end publishes or
+    // listens, and is not one end missing here.
+    const selects = channel.meta?.[PATTERN_SELECTS_META];
+    if (Array.isArray(selects) && selects.length > 0) return [];
     const reason: UncheckedReason =
       emits.length === 0 ? 'channel-without-producer' : 'channel-without-consumer';
     const side = emits[0] ?? consumes[0];

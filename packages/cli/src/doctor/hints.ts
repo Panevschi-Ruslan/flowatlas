@@ -840,6 +840,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'A function reads a table\'s stream or a stream, and nothing the configured services write lands on it. The writer may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
   'subscription-matches-nothing': () =>
     'A rule takes events by a pattern that nothing the configured services publish matches. A rule for events from outside - another account, a partner, the platform itself - is a way in, not a fault. Nothing to fix if that is what it is.',
+  'pattern-selects-nothing': () =>
+    'A handler takes messages by a pattern (or a publish is sent to one), and no channel of its transport the configured services publish on (or listen on) matches it. The other side may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
+  'pattern-unreadable': () =>
+    'A subscription pattern cannot be run: a regular expression that does not compile, or a wildcard standing where its transport does not allow it. It is joined to no channel. Write the pattern the transport accepts.',
   'invoker-not-read': () =>
     'A permission lets a service run the function, and what that service runs it on is not read. The function is still a way in of its own, so nothing reaching it in the graph does not mean nothing runs it. Nothing to fix.',
   'iot-action-not-read': () =>
@@ -1018,6 +1022,7 @@ export const FINDING_LABELS: Readonly<Record<string, readonly [one: string, many
   'message-type-unselected': ['type of message no handler selects', 'types of message no handler selects'],
   'stream-no-writer': ['stream nothing writes to', 'streams nothing writes to'],
   'subscription-matches-nothing': ['rule nothing published matches', 'rules nothing published matches'],
+  'pattern-selects-nothing': ['pattern selecting no channel', 'patterns selecting no channel'],
   'failure-seen-undeclared': ['status seen that the code does not declare', 'statuses seen that the code does not declare'],
   'batch-failures-unreported': ['batch reporting failures its handler never returns', 'batches reporting failures their handlers never return'],
   'batch-failures-ignored': ['batch failures a mapping ignores', 'batch failures mappings ignore'],

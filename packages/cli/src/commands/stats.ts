@@ -15,7 +15,7 @@ import {
   type PlaceCount,
   isMessageTypeNode,
 } from '@flowatlas/core';
-import type { GraphDb, LinkReport } from '@flowatlas/linker';
+import { patternSelection, type GraphDb, type LinkReport } from '@flowatlas/linker';
 import type { Command } from 'commander';
 import { questionLogSettings, questionsPathFor, readQuestions } from '@flowatlas/mcp';
 import { dbPathFor, handleFor, openDbFromOptions } from '../db.js';
@@ -105,11 +105,12 @@ const recompute = (db: GraphDb): LinkSummary => {
   const routes = db.nodesByType('entry', 'http');
   return {
     channels: {
+      // A pattern's channel has its other end in the channels it selects (P407), as the build counts it.
       noConsumers: channels
-        .filter((channel) => db.edgesFrom(channel.id, ['consumes']).length === 0)
+        .filter((channel) => [channel.id, ...patternSelection(channel, 'consumers')].every((id) => db.edgesFrom(id, ['consumes']).length === 0))
         .map((channel) => channel.id),
       noProducers: channels
-        .filter((channel) => db.edgesTo(channel.id, ['emits']).length === 0)
+        .filter((channel) => [channel.id, ...patternSelection(channel, 'producers')].every((id) => db.edgesTo(id, ['emits']).length === 0))
         .map((channel) => channel.id),
     },
     routes: {

@@ -1939,9 +1939,23 @@ than writing the project minus whatever failed over the top of it. Where there
 is no earlier graph to keep, the partial one is written with the failure recorded
 against the service, and `doctor` refuses it.
 
-**What the summary says.** Beside the counts of calls, browser requests,
-channels and routes, these lines are there to stop a partial reading passing for
-a whole one:
+**What the summary says.** The `channels` line counts the channels with a
+publisher and a handler as `joined`, and of those, in brackets, the ones joined
+only because of a subscription (or a publish) by a pattern (P407): a handler of
+`order.*` is a handler of `order.created`, and the pattern's own channel has a
+publisher while a channel it selects has one. The bracket is left out where no
+pattern joined anything:
+
+```
+channels: 5 total, 5 joined (4 by pattern), 0 with no handler, 0 with no publisher
+```
+
+`doctor`, `stats` and the MCP server's `start_here` count a pattern's channel
+the same way. A pattern that selects no channel is one `pattern-selects-nothing`
+row (`info`); one that cannot be run, one `pattern-unreadable` row.
+
+Beside the counts of calls, browser requests, channels and routes, these lines
+are there to stop a partial reading passing for a whole one:
 
 ```
 ways in: 6 found, 1 with a handler that was read, 5 without — only the second number is coverage of what happens after the request arrives

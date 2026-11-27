@@ -1,5 +1,5 @@
 import { isMessageTypeNode, makeMessageTypeId, SELECTION_DIFFERS_META, SELECTS_OTHERS_META, selectionsOf, type GraphNode } from '@flowatlas/core';
-import { messageTypeFacts, messageTypesOn, type GraphDb } from '@flowatlas/linker';
+import { messageTypeFacts, messageTypesOn, patternSelection, type GraphDb } from '@flowatlas/linker';
 import { resolveChannelRef } from '../query/channel-ref.js';
 import { projectDetail } from '../query/detail.js';
 import {
@@ -240,11 +240,24 @@ export const channelContract = (
     producers = db.edgesTo(parent.id, ['emits']).flatMap((edge) => db.node(edge.from) ?? []);
     consumers = db.edgesFrom(parent.id, ['consumes']).flatMap((edge) => db.node(edge.to) ?? []);
   }
+  // A subscription pattern's own channel (P407): its publishes are those of every channel it selects.
+  const selection = wanted === undefined ? patternSelection(parent, 'producers') : [];
+  const selectedSenders = new Map(
+    selection.map((id) => [id, db.edgesTo(id, ['emits']).flatMap((edge) => db.node(edge.from) ?? []).map((node): Sender => ({ id: node.id, sends: producerSends(db, node, id, undefined) }))] as const),
+  );
+  /** The channel each publish is read on: its selected channel, for a pattern's. */
+  const sentOn = new Map<string, string>();
+  for (const id of selection) for (const edge of db.edgesTo(id, ['emits'])) if (!sentOn.has(edge.from)) sentOn.set(edge.from, id);
+  if (selection.length > 0) {
+    const own = new Set([...producers.map((node) => node.id), ...sentOn.keys()]);
+    producers = [...own].flatMap((id) => db.node(id) ?? []);
+  }
   producers.sort(byId);
   consumers.sort(byId);
-  const senders: Sender[] = producers.map((node) => ({ id: node.id, sends: producerSends(db, node, parent.id, wanted) }));
+  const senders: Sender[] = producers.map((node) => ({ id: node.id, sends: producerSends(db, node, sentOn.get(node.id) ?? parent.id, wanted) }));
   const receivers: Receiver[] = consumers.map((node) => ({ id: node.id, label: node.label, reading: consumerReading(db, node, wanted) }));
-  const compared = wanted === undefined ? byType(db, parent.id, consumers, field) : undefined;
+  const compared =
+    selection.length > 0 ? bySelected(selectedSenders, receivers, field, (use) => unreadIn(db, use)) : wanted === undefined ? byType(db, parent.id, consumers, field) : undefined;
   const { missing: compareMissing, unused, left: unsure } = compared ?? compareFields(senders, receivers, field, (use) => unreadIn(db, use));
   const differs = compared === undefined ? differsByReader(db, consumers, wanted) : new Map<string, string>();
   const missing = compareMissing.map((row: Missing) => {
@@ -281,6 +294,29 @@ export const channelContract = (
     },
     wanted === undefined ? [] : [callOf('who_consumes', { channel: parent.id, type: wanted, field })],
   );
+};
+
+/**
+ * A subscription pattern's channel (P407), compared channel by channel: what
+ * its handlers read is set against what the publishes of each channel it
+ * selects send, and a field one of them never sends says which channel. A
+ * field sent and read by none of the pattern's handlers is not said unused:
+ * the selected channel's own handlers may read it.
+ */
+const bySelected = (
+  selected: ReadonlyMap<string, readonly Sender[]>,
+  receivers: readonly Receiver[],
+  field: string | undefined,
+  named: (use: { id: string }) => string,
+): { missing: Array<Missing & { channel: string }>; unused: Unused[]; left: string[] } => {
+  const missing: Array<Missing & { channel: string }> = [];
+  const left = new Set<string>();
+  for (const [channel, senders] of selected) {
+    const compared = compareFields(senders, receivers, field, named);
+    for (const row of compared.missing) missing.push({ ...row, channel });
+    for (const said of compared.left) left.add(said);
+  }
+  return { missing, unused: [], left: [...left] };
 };
 
 /**

@@ -299,6 +299,8 @@ export interface ThroughChannel {
   /** The walk beyond the channel stopped at its bound: `ways` is a floor. */
   cut: boolean;
   walked: Walked;
+  /** Every consumer on the way takes from it through a pattern join that is a maybe (P407). */
+  maybe?: true;
 }
 
 /** A channel, or a message type of one, as `throughChannels` says it. */
@@ -325,11 +327,15 @@ const byDepthThenId = (a: WayInFound, b: WayInFound): number =>
  * past every way in, its ways in those the walk to the code did not meet.
  */
 const throughChannelsOf = (db: GraphDb, reader: ReachReader, walked: Walked, keep: (way: WayInFound) => boolean): ThroughChannel[] => {
-  const groups = new Map<string, { from: GraphNode; consumers: GraphNode[] }>();
+  const groups = new Map<string, { from: GraphNode; consumers: GraphNode[]; maybe: boolean }>();
   for (const crossing of walked.crossings) {
     const group = groups.get(crossing.from.id);
-    if (group === undefined) groups.set(crossing.from.id, { from: crossing.from, consumers: [crossing.consumer] });
-    else if (!group.consumers.some((consumer) => consumer.id === crossing.consumer.id)) group.consumers.push(crossing.consumer);
+    if (group === undefined) groups.set(crossing.from.id, { from: crossing.from, consumers: [crossing.consumer], maybe: crossing.maybe === true });
+    else {
+      // A maybe only while every consumer taking from it does so through a maybe.
+      group.maybe = group.maybe && crossing.maybe === true;
+      if (!group.consumers.some((consumer) => consumer.id === crossing.consumer.id)) group.consumers.push(crossing.consumer);
+    }
   }
   const met = new Set(walked.found.map((way) => way.node.id));
   const rows: ThroughChannel[] = [];
@@ -346,6 +352,7 @@ const throughChannelsOf = (db: GraphDb, reader: ReachReader, walked: Walked, kee
       ways: [...ways].sort(byDepthThenId),
       cut: beyond.cut,
       walked: beyond,
+      ...(group.maybe ? { maybe: true as const } : {}),
     });
   }
   const key = (row: ThroughChannel): string => `${row.channel}\u0000${row.type ?? ''}`;
@@ -386,7 +393,7 @@ const distinctWays = (throughs: readonly ThroughChannel[]): WayInFound[] => {
 export interface ThroughConsumer {
   consumer: GraphNode;
   /** Its channels, each with the message type it chooses where it chooses one, as `throughChannels` says them. */
-  channels: Array<{ channel: string; type?: string }>;
+  channels: Array<{ channel: string; type?: string; maybe?: true }>;
   /** How many consumers on the way take messages from these channels: more than one where others do too. */
   consumers: number;
   ways: WayInFound[];
@@ -402,7 +409,7 @@ export const throughByConsumer = (throughs: readonly ThroughChannel[]): ThroughC
   for (const through of throughs) groups.set(through.consumer.id, [...(groups.get(through.consumer.id) ?? []), through]);
   return [...groups.values()].map((rows) => ({
     consumer: rows[0]!.consumer,
-    channels: rows.map((row) => ({ channel: row.channel, ...(row.type === undefined ? {} : { type: row.type }) })),
+    channels: rows.map((row) => ({ channel: row.channel, ...(row.type === undefined ? {} : { type: row.type }), ...(row.maybe === true ? { maybe: true as const } : {}) })),
     consumers: new Set(rows.flatMap((row) => row.takenBy)).size,
     ways: distinctWays(rows),
     cut: rows.some((row) => row.cut),
@@ -410,9 +417,14 @@ export const throughByConsumer = (throughs: readonly ThroughChannel[]): ThroughC
   }));
 };
 
-/** A channel as a row of `throughChannels` lists it: its name, or `{channel, type}` where the consumer chooses a type. */
-const channelOfRow = (said: { channel: string; type?: string }): string | { channel: string; type: string } =>
-  said.type === undefined ? said.channel : { channel: said.channel, type: said.type };
+/**
+ * A channel as a row of `throughChannels` lists it: its name, or `{channel, type}` where the consumer chooses a type,
+ * and `maybe` where a pattern join resting on a part of its name not read is all that takes from it (P407).
+ */
+const channelOfRow = (said: { channel: string; type?: string; maybe?: true }): string | { channel: string; type?: string; maybe?: true } =>
+  said.type === undefined && said.maybe !== true
+    ? said.channel
+    : { channel: said.channel, ...(said.type === undefined ? {} : { type: said.type }), ...(said.maybe === true ? { maybe: true as const } : {}) };
 
 /**
  * One consumer's row of `throughChannels` (P378): its channels, how many

@@ -271,6 +271,13 @@ describe('a message on a channel', () => {
     expect(checkContracts(graph).unchecked[0]?.reason).toBe('channel-without-producer');
   });
 
+  it('says nothing is missing on a pattern channel whose pattern selects channels: each pair is checked there (P407)', () => {
+    const graph = channel();
+    graph.edges = graph.edges.filter((row) => row.type !== 'emits');
+    graph.nodes = graph.nodes.map((each) => (each.type === 'channel' ? { ...each, meta: { ...each.meta, patternSelects: ['channel:order.created'] } } : each));
+    expect(checkContracts(graph).unchecked).toEqual([]);
+  });
+
   /**
    * Nothing parses between a publish and a handler, so a handler declaring the
    * wire form is the place the shape was lost rather than an end that disagrees

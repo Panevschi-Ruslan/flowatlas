@@ -1478,6 +1478,11 @@ export const tookOverLine = (result: Pick<BuildResult, 'tookOverLock'>): string 
     ? undefined
     : `took over the build lock left by pid ${result.tookOverLock.pid} (since ${result.tookOverLock.startedAt}), which is not running`;
 
+/** The summary's channels line: how many joined, of them how many only by a pattern (P407), and the one-sided. */
+export const channelsLine = (channels: Pick<LinkResult['report']['channels'], 'total' | 'linked' | 'byPattern' | 'noConsumers' | 'noProducers'>): string =>
+  `channels: ${channels.total} total, ${channels.linked} joined${channels.byPattern === undefined ? '' : ` (${channels.byPattern} by pattern)`}, ` +
+  `${channels.noConsumers.length} with no handler, ${channels.noProducers.length} with no publisher`;
+
 export const summariseBuild = (result: BuildResult): string[] => {
   const { report } = result;
   const lines: string[] = [];
@@ -1553,9 +1558,7 @@ export const summariseBuild = (result: BuildResult): string[] => {
     `ui calls: ${ui.total} total, ${ui.resolved} joined to a route, ${ui.unresolved} not` +
       (reasons === '' ? '' : ` (${reasons})`),
   );
-  lines.push(
-    `channels: ${channels.total} total, ${channels.linked} joined, ${channels.noConsumers.length} with no handler, ${channels.noProducers.length} with no publisher`,
-  );
+  lines.push(channelsLine(channels));
   lines.push(
     `routes: ${routes.total} total, ${routes.called} reached, ${routes.uncalled.length} never called` +
       (routes.duplicated.length === 0 ? '' : `, ${routes.duplicated.length} claimed by two handlers`),

@@ -6,6 +6,7 @@ import {
   MESSAGE_TYPE_KIND,
   MESSAGE_TYPE_UNREAD_META,
   messageTypesOf,
+  PATTERN_VIA,
   restSelectionsOf,
   SELECTED_BY_META,
   SELECTION_DIFFERS_META,
@@ -22,6 +23,7 @@ import { channelsUnknown, messageTypeFacts, unselectedSaid, type MessageTypeLook
 import { EVERY_CHANNEL_VIA } from './every-channel-link.js';
 import { markTypeNamesWritten, type TypeNameSources } from './type-names.js';
 import { cmp, edgeKey } from './order.js';
+import { patternSelection } from './subscribed-pattern-link.js';
 
 /**
  * Draws the types of message each channel carries (P358), once the whole
@@ -110,8 +112,9 @@ export const joinMessageTypes = (nodes: Map<string, GraphNode>, edges: Map<strin
   // A per-scope hub's own channel that is handed other channels by name stands
   // for their messages (P362): where nothing written to it says a type, the
   // types its screens choose are drawn on those channels, not on it.
+  // So does a pattern's own channel for the channels it selects (P407): its consumer's types are drawn on those.
   const typed = (channel: GraphNode): boolean =>
-    !Array.isArray(channel.meta?.['forwards']) ||
+    (!Array.isArray(channel.meta?.['forwards']) && patternSelection(channel, 'producers').length === 0) ||
     (to.get(channel.id) ?? []).some((edge) => edge.type === 'emits' && messageTypesOf(nodes.get(edge.from)).length > 0);
   /**
    * What the publishes on a channel say of the types it carries (P362): the
@@ -153,7 +156,15 @@ export const joinMessageTypes = (nodes: Map<string, GraphNode>, edges: Map<strin
    */
   const remainingOn = (consumer: GraphNode): Set<string> | undefined => {
     const consuming = (to.get(consumer.id) ?? []).filter((edge) => edge.type === 'consumes' && edge.meta?.['via'] !== EVERY_CHANNEL_VIA);
-    const channels = [...new Map(consuming.flatMap((edge) => channelOf(edge.from) ?? []).map((channel) => [channel.id, channel] as const)).values()];
+    // A pattern's own channel carries what the channels it selects carry, each received on its own (P407).
+    const channels = [
+      ...new Map(
+        consuming
+          .flatMap((edge) => channelOf(edge.from) ?? [])
+          .filter((channel) => patternSelection(channel, 'producers').length === 0)
+          .map((channel) => [channel.id, channel] as const),
+      ).values(),
+    ];
     if (channels.length === 0 || channelsUnknown(lookup, consuming) !== undefined) return undefined;
     const types = new Set<string>();
     for (const channel of channels) {
@@ -239,7 +250,8 @@ export const joinMessageTypes = (nodes: Map<string, GraphNode>, edges: Map<strin
       // channel: a type it selects is on it only where a publish there sends
       // that type, or sends a type not read (a guess, drawn `heuristic`), never
       // on a channel whose publishes send no type at all (P374).
-      const everyChannel = edge.meta?.['via'] === EVERY_CHANNEL_VIA;
+      // So did a consumer joined to it by a pattern (P407): the pattern chose it, not the code.
+      const everyChannel = edge.meta?.['via'] === EVERY_CHANNEL_VIA || (edge.meta?.['via'] === PATTERN_VIA && typeof edge.meta?.['pattern'] === 'string');
       for (const selection of selections) {
         if (!nodes.has(selection.consumer)) continue;
         const read = carried.types.has(selection.type) || (carried.types.size === 0 && !everyChannel);

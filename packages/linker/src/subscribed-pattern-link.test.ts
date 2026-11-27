@@ -1,0 +1,255 @@
+import {
+  PATTERN_SELECTS_META,
+  PUBLISHED_PATTERN_META,
+  SUBSCRIBED_PATTERN_META,
+  type GraphEdge,
+  type GraphNode,
+  type PatternScope,
+  type SubscriptionPattern,
+} from '@flowatlas/core';
+import { describe, expect, it } from 'vitest';
+import { edgeKey } from './order.js';
+import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
+import { surveyChannels } from './survey.js';
+
+const channel = (name: string, meta?: Record<string, unknown>): GraphNode => ({
+  id: `channel:${name}`,
+  type: 'channel',
+  label: name,
+  repo: 'shop',
+  ...(meta === undefined ? {} : { meta }),
+});
+const producer = (name: string, repo = 'shop', adapter = 'shop-bus', extra: Record<string, unknown> = {}): GraphNode => ({
+  id: `producer:${repo}#src/${name}.ts:1:1`,
+  type: 'producer',
+  label: name,
+  repo,
+  meta: { adapter, ...extra },
+});
+const consumer = (name: string, repo = 'shop', adapter = 'shop-bus'): GraphNode => ({
+  id: `consumer:${repo}#src/listeners.ts:Listeners.${name}`,
+  type: 'consumer',
+  label: `Listeners.${name}`,
+  repo,
+  file: 'src/listeners.ts',
+  line: 10,
+  meta: { adapter },
+});
+const emits = (from: GraphNode, to: GraphNode, meta?: Record<string, unknown>): GraphEdge => ({
+  from: from.id,
+  to: to.id,
+  type: 'emits',
+  confidence: 'static',
+  ...(meta === undefined ? {} : { meta }),
+});
+const consumes = (from: GraphNode, to: GraphNode, meta?: Record<string, unknown>): GraphEdge => ({
+  from: from.id,
+  to: to.id,
+  type: 'consumes',
+  confidence: 'static',
+  file: 'src/listeners.ts',
+  line: 12,
+  ...(meta === undefined ? {} : { meta }),
+});
+
+/** The in-process emitter's spelling: `.`, `*` one, `**` several anywhere. */
+const dotted = (text: string, scope: PatternScope = { adapter: 'shop-bus', service: 'shop' }): SubscriptionPattern => ({
+  kind: 'segments',
+  text,
+  delimiter: '.',
+  one: '*',
+  many: '**',
+  manyAt: 'anywhere',
+  manyMayBeEmpty: false,
+  scope,
+});
+
+const run = (nodes: GraphNode[], given: GraphEdge[]) => {
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const edges = new Map<string, GraphEdge>(given.map((edge) => [edgeKey(edge), edge]));
+  const rows = joinSubscribedPatterns(byId, edges);
+  const said = (type: 'consumes' | 'emits') =>
+    [...edges.values()]
+      .filter((edge) => edge.type === type && edge.meta?.['via'] === 'pattern')
+      .map((edge) => `${edge.from} -> ${edge.to} ${edge.confidence}${edge.meta?.['maybe'] === true ? ' maybe' : ''}`)
+      .sort();
+  return { byId, edges, rows, consumes: said('consumes'), emits: said('emits') };
+};
+
+describe('joinSubscribedPatterns (P407)', () => {
+  // The probe: one service emits three events; handlers listen to `order.*`, `order.created` and `**`.
+  const created = channel('order.created');
+  const shipped = channel('order.shipped');
+  const refunded = channel('payment.refunded');
+  const anyOrder = dotted('order.*');
+  const everything = dotted('**');
+  const orderPattern = channel('order.*', { [SUBSCRIBED_PATTERN_META]: anyOrder });
+  const allPattern = channel('**', { [SUBSCRIBED_PATTERN_META]: everything });
+  const publish = producer('orders');
+  const pay = producer('payments');
+  const onCreated = consumer('created');
+  const onAnyOrder = consumer('anyOrder');
+  const onEverything = consumer('everything');
+  const probe = (): { nodes: GraphNode[]; edges: GraphEdge[] } => ({
+    nodes: [created, shipped, refunded, orderPattern, allPattern, publish, pay, onCreated, onAnyOrder, onEverything].map((node) => ({
+      ...node,
+      ...(node.meta === undefined ? {} : { meta: { ...node.meta } }),
+    })),
+    edges: [
+      emits(publish, created),
+      emits(publish, shipped),
+      emits(pay, refunded),
+      consumes(created, onCreated),
+      consumes(orderPattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: anyOrder }),
+      consumes(allPattern, onEverything, { [SUBSCRIBED_PATTERN_META]: everything }),
+    ],
+  });
+
+  it('joins each pattern to every channel it selects, and the survey says no channel is missing its other half', () => {
+    const { nodes, edges: given } = probe();
+    const { byId, edges, rows, consumes: joined } = run(nodes, given);
+    expect(rows).toEqual([]);
+    expect(joined).toEqual([
+      `channel:order.created -> ${onAnyOrder.id} static`,
+      `channel:order.created -> ${onEverything.id} static`,
+      `channel:order.shipped -> ${onAnyOrder.id} static`,
+      `channel:order.shipped -> ${onEverything.id} static`,
+      `channel:payment.refunded -> ${onEverything.id} static`,
+    ]);
+    const edge = edges.get(`channel:order.shipped consumes ${onAnyOrder.id}`);
+    expect(edge?.meta).toMatchObject({ via: 'pattern', pattern: 'order.*', because: ['"order.shipped" fits order.*'], patternChannel: 'channel:order.*' });
+    expect(edge?.file).toBe('src/listeners.ts');
+    expect(byId.get('channel:order.*')?.meta?.[PATTERN_SELECTS_META]).toEqual(['channel:order.created', 'channel:order.shipped']);
+
+    const survey = surveyChannels(byId.values(), edges.values());
+    expect(survey).toEqual({ total: 5, linked: 5, byPattern: 4, noConsumers: [], noProducers: [] });
+  });
+
+  it('before the join the probe reads as the false table: two with no handler, two with no publisher', () => {
+    const { nodes, edges } = probe();
+    const survey = surveyChannels(nodes, edges);
+    expect(survey).toEqual({
+      total: 5,
+      linked: 1,
+      noConsumers: ['channel:order.shipped', 'channel:payment.refunded'],
+      noProducers: ['channel:**', 'channel:order.*'],
+    });
+  });
+
+  it('keeps one edge where a consumer is joined by name too, the pattern said under alsoBy', () => {
+    const both = consumer('both');
+    const { edges, consumes: joined } = run(
+      [created, shipped, orderPattern, publish, both],
+      [emits(publish, created), emits(publish, shipped), consumes(created, both), consumes(orderPattern, both, { [SUBSCRIBED_PATTERN_META]: anyOrder })],
+    );
+    expect(joined).toEqual([`channel:order.shipped -> ${both.id} static`]);
+    const direct = edges.get(`channel:order.created consumes ${both.id}`);
+    expect(direct?.meta).toEqual({ alsoBy: ['order.*'] });
+  });
+
+  it('never joins across transports or across the services of an in-process bus', () => {
+    // Same channel name, carried by another transport: not in the scope.
+    const otherBus = producer('audit', 'shop', 'other-bus');
+    const audit = channel('order.audited');
+    // Same transport in another service: the bus is in-process.
+    const elsewhere = producer('billing', 'billing');
+    const billed = channel('order.billed');
+    const { consumes: joined, rows } = run(
+      [audit, billed, orderPattern, otherBus, elsewhere, onAnyOrder],
+      [emits(otherBus, audit), emits(elsewhere, billed), consumes(orderPattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: anyOrder })],
+    );
+    expect(joined).toEqual([]);
+    expect(rows.map((row) => `${row.reason}:${row.level}`)).toEqual(['pattern-selects-nothing:info']);
+    expect(rows[0]?.message).toBe('Listeners.anyOrder takes messages by the pattern order.*, and no channel of shop-bus in service shop in the configured services matches it');
+  });
+
+  it('compares the exchange where the reader names one', () => {
+    const topic = (exchange: string): SubscriptionPattern => ({
+      kind: 'segments',
+      text: 'order.#',
+      delimiter: '.',
+      one: '*',
+      many: '#',
+      manyAt: 'anywhere',
+      manyMayBeEmpty: true,
+      scope: { adapter: 'topic-bus', exchange },
+    });
+    const onOrders = consumer('onOrders', 'shop', 'topic-bus');
+    const sendOrders = producer('orders', 'shop', 'topic-bus', { exchange: 'orders' });
+    const sendAudit = producer('audit', 'shop', 'topic-bus', { exchange: 'audit' });
+    const placed = channel('order.placed');
+    const audited = channel('order.audited');
+    const pattern = channel('order.#', { [SUBSCRIBED_PATTERN_META]: topic('orders') });
+    const { consumes: joined } = run(
+      [placed, audited, pattern, sendOrders, sendAudit, onOrders],
+      [emits(sendOrders, placed), emits(sendAudit, audited), consumes(pattern, onOrders, { [SUBSCRIBED_PATTERN_META]: topic('orders') })],
+    );
+    expect(joined).toEqual([`channel:order.placed -> ${onOrders.id} static`]);
+  });
+
+  it('a producer name with a part not read is a maybe, never read as a pattern', () => {
+    // `order.${x}`, written `order.*` by the broker reader: a hole, not a subscription.
+    const hole = channel('order.*');
+    const late = channel('order.created.late');
+    const deep = dotted('order.created.*');
+    const pattern = channel('order.created.*', { [SUBSCRIBED_PATTERN_META]: deep });
+    const onDeep = consumer('deep');
+    const { consumes: joined, edges } = run(
+      [hole, late, pattern, publish, onDeep],
+      [emits(publish, hole), emits(publish, late), consumes(pattern, onDeep, { [SUBSCRIBED_PATTERN_META]: deep })],
+    );
+    expect(joined).toEqual([`channel:order.* -> ${onDeep.id} heuristic maybe`, `channel:order.created.late -> ${onDeep.id} static`]);
+    expect(edges.get(`channel:order.* consumes ${onDeep.id}`)?.meta?.['because']).toEqual([
+      'a part of "order.*" is not read (*); some values of it fit order.created.* and some do not',
+    ]);
+  });
+
+  it('a pattern channel is never selected by another pattern', () => {
+    const { consumes: joined } = run(
+      [orderPattern, allPattern, onAnyOrder, onEverything],
+      [
+        consumes(orderPattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: anyOrder }),
+        consumes(allPattern, onEverything, { [SUBSCRIBED_PATTERN_META]: everything }),
+      ],
+    );
+    expect(joined).toEqual([]);
+  });
+
+  it('says where the reader is not sure patterns are on, and joins heuristic', () => {
+    const assumed = { ...anyOrder, assumed: 'the setting that turns wildcards on is not read' };
+    const pattern = channel('order.*', { [SUBSCRIBED_PATTERN_META]: assumed });
+    const { consumes: joined, edges } = run(
+      [shipped, pattern, publish, onAnyOrder],
+      [emits(publish, shipped), consumes(pattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: assumed })],
+    );
+    expect(joined).toEqual([`channel:order.shipped -> ${onAnyOrder.id} heuristic`]);
+    expect(edges.get(`channel:order.shipped consumes ${onAnyOrder.id}`)?.meta?.['because']).toContain('the setting that turns wildcards on is not read');
+  });
+
+  it('joins a publish sent to a pattern to every channel it reaches', () => {
+    const broadcast = dotted('order.*');
+    const pattern = channel('order.*', { [PUBLISHED_PATTERN_META]: broadcast });
+    const shout = producer('broadcast');
+    const onShipped = consumer('shipped');
+    const { byId, edges, emits: joined, rows } = run(
+      [created, shipped, refunded, pattern, shout, onCreated, onShipped, onEverything],
+      [emits(shout, pattern, { [PUBLISHED_PATTERN_META]: broadcast }), consumes(created, onCreated), consumes(shipped, onShipped), consumes(refunded, onEverything)],
+    );
+    expect(rows).toEqual([]);
+    expect(joined).toEqual([`${shout.id} -> channel:order.created static`, `${shout.id} -> channel:order.shipped static`]);
+    const survey = surveyChannels(byId.values(), edges.values());
+    expect(survey.noConsumers).toEqual([]);
+    expect(survey.noProducers).toEqual(['channel:payment.refunded']);
+  });
+
+  it('a regular expression that does not compile is a row, never a throw', () => {
+    const broken: SubscriptionPattern = { kind: 'regex', source: 'order.(', flags: '', scope: { adapter: 'shop-bus' } };
+    const pattern = channel('order.(', { [SUBSCRIBED_PATTERN_META]: broken });
+    const { consumes: joined, rows } = run(
+      [created, pattern, publish, onAnyOrder],
+      [emits(publish, created), consumes(pattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: broken })],
+    );
+    expect(joined).toEqual([]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-unreadable']);
+  });
+});

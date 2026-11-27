@@ -6,6 +6,27 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+### Added
+
+- **A handler that subscribes by a pattern is joined to every channel the
+  pattern selects (P407).** A reader writes the pattern once, in one neutral
+  shape (`segments` with a separator and its one- and several-segment
+  wildcards, `glob`, or `regex`, each with the transport, exchange or service
+  it selects among), and the linker joins the handler to each channel of that
+  scope whose name the pattern selects, `via: pattern`, with the pattern and
+  why; a publish sent to a pattern is joined to each channel it reaches the
+  same way. A published name with a part not read (`order.*` for
+  `order.${x}`) is never taken for a pattern, and matched against one is a
+  maybe. The pattern's own channel stays, and is never counted as having no
+  publisher while a channel it selects has one; the build summary says
+  `joined (N by pattern)`. `who_consumes` says `via: pattern`, `who_emits` of
+  the pattern lists the publishes of every channel it selects, `check_contract`
+  names the selected channel that never sends a field its handler reads, and
+  `impact` walks through the join, a maybe kept a maybe. A pattern selecting
+  nothing is a `pattern-selects-nothing` row; one that cannot be run, a
+  `pattern-unreadable` row. The readers that write patterns per transport come
+  next.
+
 ## [0.7.0][] - 2026-11-26
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. Assistants are told

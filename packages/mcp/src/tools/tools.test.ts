@@ -382,7 +382,9 @@ describe('the tools a session is offered', () => {
     // P405 names each `alsoOn` reader with its line (`senders` in who_emits), counts the rest in `alsoOnRest`, and adds
     // `readsNothing` to who_consumes and its rows and `rawPath` to list_entries' rows: 23,551, which the model never reads.
     // P406 says on a row the tables its method writes (`writes`) and on a dead route its declared path: 23,657.
-    expect(output.length).toBeLessThan(23700);
+    // P407 says on who_consumes' and who_emits' rows how a pattern joined them (`via`, `pattern`, `maybe`), and on a
+    // pattern's channel the pattern and the channels it `selects`: 24,421, which the model never reads.
+    expect(output.length).toBeLessThan(24450);
   });
 
   /**

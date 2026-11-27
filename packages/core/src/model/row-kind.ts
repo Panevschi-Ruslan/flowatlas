@@ -221,6 +221,8 @@ const FINDINGS: readonly string[] = [
   's3-write-matches-nothing',
   'stream-no-writer',
   'subscription-matches-nothing',
+  // A subscription (or a publish) by a pattern that selects no channel of its scope (P407)
+  'pattern-selects-nothing',
   // A job added to a queue whose every handler names another (P271)
   'job-no-handler',
   // A type of message published on a channel whose consumers choose by type, none choosing it (P358)
@@ -251,6 +253,9 @@ const GAPS: readonly string[] = [
   // rule that fails its schema. Never a pass (I3).
   'rule-matches-nothing',
   'rule-invalid',
+  // A subscription pattern the linker cannot run (P407): a regular expression
+  // that does not compile, a wildcard where its transport forbids it.
+  'pattern-unreadable',
   // Reading and the build (core/project.ts, cli/commands/build.ts)
   'file-not-parsed',
   'service-read-nothing',
@@ -614,6 +619,7 @@ const RISK_OF: ReadonlyArray<readonly [Risk, readonly string[]]> = [
       's3-write-matches-nothing',
       'stream-no-writer',
       'subscription-matches-nothing',
+      'pattern-selects-nothing',
       'job-no-handler',
       'message-type-unselected',
       // A status traffic answered that no failure declares (P106): an

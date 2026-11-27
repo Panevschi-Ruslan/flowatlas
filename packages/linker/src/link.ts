@@ -56,6 +56,7 @@ import {
 } from './procedure-link.js';
 import { joinChannelPatterns } from './pattern-link.js';
 import { joinEveryChannel } from './every-channel-link.js';
+import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
 import { matchTakenPublishes } from './takes-link.js';
 import { joinReferences } from './reference-link.js';
 import { joinStreamRelays } from './stream-relay-link.js';
@@ -1005,6 +1006,8 @@ export const linkGraphs = (
   found.push(...joinChannelPatterns(nodes, edges));
   // A subscriber to every channel of a bus, joined to each channel the bus carries (P369).
   found.push(...joinEveryChannel(nodes, edges));
+  // A consumer subscribing by a pattern, joined to each channel of its scope the pattern selects (P407).
+  found.push(...joinSubscribedPatterns(nodes, edges));
   // What a consumer takes of its channel, asked of every publish onto it (P52).
   found.push(...matchTakenPublishes(nodes, edges));
   // A job added to a queue whose every handler names another (P271).

@@ -1787,6 +1787,33 @@ channel a publish through that bus in its service writes to, narrowed by what
 its callback and the method it hands on to choose; so `who_consumes` with a
 type and `search` on the type name it.
 
+A handler that subscribes by a pattern (`order.*`, `order/#`, a glob, a
+regular expression) is a consumer of every channel of the same transport whose
+name the pattern selects (P407), and a publish sent to a pattern is a publisher
+on every channel it reaches. The pattern stays a channel of its own, as the
+code wrote it, marked `meta.subscribedPattern` (or `meta.publishedPattern`) with
+the channels it selects under `meta.patternSelects`; it is never counted as
+having no publisher while a channel it selects has one. Its scope is the
+transport, and the exchange or the service where the reader says one, so two
+transports carrying a channel of the same name are never joined through a
+pattern. A `*` a reader writes for a part of a published name it could not read
+(`order.${x}` is `order.*`) is never a pattern; matched against one, it is a
+maybe where some value of the part fits and some does not.
+
+| Asked | Says |
+|---|---|
+| `who_consumes(channel)` | a consumer joined by a pattern with `via: pattern`, `pattern`, and `maybe: true` where the channel's name has a part not read |
+| `who_emits(<the pattern's channel>)` | `pattern`, and `selects`: each channel it selects with its publishes (`maybe` on a channel the pattern may select); `who_consumes` of a publish's pattern lists the handlers of each channel it reaches the same way |
+| `check_contract(<the pattern's channel>)` | the fields its handlers read against what each selected channel's publishes send; a `missing` row names the `channel` that never sends the field |
+| `impact`, `who_calls` | walk through a pattern join as through any channel; a channel taken only through a maybe is `{channel, maybe: true}` in `throughChannels` |
+| `who_consumes({channel, type})` | a pattern's handler choosing the type, on a selected channel where a publish sends that type (or one not read), as for a subscriber to every channel |
+
+A pattern selecting no channel of its scope is one `pattern-selects-nothing`
+row (`info`); one that cannot be run - a regular expression that does not
+compile, a wildcard standing where its transport forbids it - is one
+`pattern-unreadable` row, and joins nothing. The readers that write patterns
+are per transport; the join, the matcher and the answers are shared.
+
 `get_type` at `detail: 0` names the type and its fields (or its members); at 1
 it says what each field is, where the type is declared, and names each type it
 refers to with its fields' names under `nested`, keyed by id; at 2 it adds the
