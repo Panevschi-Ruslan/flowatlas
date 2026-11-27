@@ -1,6 +1,6 @@
 import { Project, SyntaxKind, type CallExpression, type ClassDeclaration, type SourceFile } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
-import { clientTransport, handlerTransport, optionString, readNestTransports, transportNamed, type NestTransports } from './nest-transports.js';
+import { clientTransport, handlerTransport, optionBoolean, optionString, readNestTransports, transportNamed, type NestTransports } from './nest-transports.js';
 
 /**
  * The transport a framework client or server is registered with (P410), read
@@ -144,6 +144,39 @@ app.connectMicroservice({ transport: Transport.TCP });`,
     const none = project({ 'handlers.ts': HANDLERS });
     const alone = none[0]!.getClassOrThrow('Handlers').getMethodOrThrow('onOrder');
     expect(handlerTransport(read(none), alone, 'EventPattern', undefined)).toMatchObject({ transports: [], unread: [] });
+  });
+});
+
+describe('a boolean option of a server (P409)', () => {
+  const serverOf = (text: string) => {
+    const files = project({ 'main.ts': `${IMPORTS}declare const config: { wild: boolean; redis: object };\n${text}` });
+    return read(files).servers[0];
+  };
+  const wildcards = (text: string) => {
+    const server = serverOf(text);
+    return server?.options === undefined ? undefined : optionBoolean(server.options, 'wildcards');
+  };
+
+  it('reads it written in place, in a constant, or as a shorthand of a constant', () => {
+    expect(wildcards(`NestFactory.createMicroservice({}, { transport: Transport.REDIS, options: { wildcards: true } });`)).toBe(true);
+    expect(wildcards(`const ON = false;\nNestFactory.createMicroservice({}, { transport: Transport.REDIS, options: { wildcards: ON } });`)).toBe(false);
+    expect(wildcards(`const wildcards = true;\nNestFactory.createMicroservice({}, { transport: Transport.REDIS, options: { wildcards } });`)).toBe(true);
+  });
+
+  it('says unread where it is worked out or may be spread in, and nothing where it is not written', () => {
+    expect(wildcards(`NestFactory.createMicroservice({}, { transport: Transport.REDIS, options: { wildcards: config.wild } });`)).toBe('unread');
+    expect(wildcards(`NestFactory.createMicroservice({}, { transport: Transport.REDIS, options: { ...config.redis } });`)).toBe('unread');
+    expect(wildcards(`NestFactory.createMicroservice({}, { transport: Transport.REDIS, options: { host: 'x' } });`)).toBeUndefined();
+  });
+
+  it('keeps options that are not written out, for the handlers on that server', () => {
+    const files = project({
+      'main.ts': `${IMPORTS}declare const config: { redis: object };\nNestFactory.createMicroservice({}, { transport: Transport.REDIS, options: config.redis });`,
+      'h.ts': `${IMPORTS}export class H { @EventPattern('a') on(): void {} }`,
+    });
+    expect(read(files).servers[0]).toMatchObject({ transport: 'REDIS', optionsUnread: 'config.redis' });
+    const method = files[1]!.getClassOrThrow('H').getMethodOrThrow('on');
+    expect(handlerTransport(read(files), method, 'EventPattern', undefined)).toMatchObject({ transports: ['REDIS'], options: [], unreadOptions: ['config.redis'] });
   });
 });
 

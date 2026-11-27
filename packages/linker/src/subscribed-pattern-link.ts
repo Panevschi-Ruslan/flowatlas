@@ -146,6 +146,9 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   const subscribed: Written[] = [];
   const published: Written[] = [];
   const carriers = new Map<string, Carrier[]>();
+  // The channels a publish (a listener) reaches by its own name: a pattern whose
+  // own channel has one is fed (heard), whatever else it selects (P409).
+  const named = { consumes: new Set<string>(), emits: new Set<string>() };
   const carry = (channel: string, node: GraphNode | undefined): void => {
     const carrier = carrierOf(node);
     if (carrier !== undefined) carriers.set(channel, [...(carriers.get(channel) ?? []), carrier]);
@@ -157,14 +160,20 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
       if (channel?.type !== 'channel' || end === undefined) continue;
       const pattern = patternOn(edge, channel, SUBSCRIBED_PATTERN_META);
       if (pattern !== undefined) subscribed.push({ end, channel, pattern, ...placeOf(edge) });
-      else carry(channel.id, end);
+      else {
+        carry(channel.id, end);
+        named.consumes.add(channel.id);
+      }
     } else if (edge.type === 'emits') {
       const channel = nodes.get(edge.to);
       const end = nodes.get(edge.from);
       if (channel?.type !== 'channel' || end === undefined) continue;
       const pattern = patternOn(edge, channel, PUBLISHED_PATTERN_META);
       if (pattern !== undefined) published.push({ end, channel, pattern, ...placeOf(edge) });
-      else carry(channel.id, end);
+      else {
+        carry(channel.id, end);
+        named.emits.add(channel.id);
+      }
     }
   }
   if (subscribed.length === 0 && published.length === 0) return [];
@@ -218,7 +227,11 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
         meta: { via: PATTERN_VIA, pattern: text, because, ...(maybe ? { maybe: true } : {}), patternChannel: written.channel.id },
       });
     }
-    if (!any) rows.push(rowOf(written, 'pattern-selects-nothing'));
+    // A publish whose name has a part not read can land on the pattern's own
+    // channel (`shop:${id}:orders` is `shop:*:orders`): joined by that name,
+    // the pattern is not one selecting nothing (P409).
+    const other = direction === 'consumes' ? named.emits : named.consumes;
+    if (!any && !other.has(written.channel.id)) rows.push(rowOf(written, 'pattern-selects-nothing'));
   };
   for (const written of subscribed) join(written, 'consumes');
   for (const written of published) join(written, 'emits');

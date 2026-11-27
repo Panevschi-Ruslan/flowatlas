@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-redis-v4",
-  "generatedAt": "2026-11-23T14:44:30.447Z",
+  "generatedAt": "2026-11-27T19:25:35.748Z",
   "nodes": [
     {
       "id": "cache_op:nest-redis-v4#src/feed/feed.service.ts:24:11",
@@ -84,7 +84,14 @@
         "channelKind": "channel",
         "adapters": [
           "redis-pubsub"
-        ]
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "feed.moderation.*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
       }
     },
     {
@@ -382,7 +389,16 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/feed/feed.service.ts",
-      "line": 31
+      "line": 31,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "feed.moderation.*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "channel:feed.shard.updated",

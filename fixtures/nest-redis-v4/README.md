@@ -43,6 +43,12 @@ Type-checked, never executed:
 brokers: channels=3 producers=1 consumers=3 markers=0
 ```
 
+The pattern verb's argument is a pattern (P409): the `consumes` edge from
+`channel:feed.moderation.*` and the channel carry `meta.subscribedPattern`,
+a `glob` of `redis-pubsub`, which `flowatlas build` joins to every channel of
+the transport the pattern selects (`fixtures/redis-patterns` shows the join).
+Nothing here publishes a moderation channel, so on its own it selects nothing.
+
 Each consumer carries the spelling written at the call site in
 `meta.decorator` — `subscribe`, `pSubscribe`, `sSubscribe` — and each
 subscription gets the entry node and one `handles` edge that R126 established,

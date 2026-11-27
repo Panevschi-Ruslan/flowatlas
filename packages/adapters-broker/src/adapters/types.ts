@@ -108,6 +108,12 @@ export interface SubscriberPattern {
   nameArg?: number;
   /** Where the message sits in what the handler is handed, as on a decorated handler (R133). */
   payloadPath?: readonly string[];
+  /**
+   * The verb takes a name even on a transport whose subscriptions are spelled
+   * as patterns (`subscriptionSpelling`): Redis's plain and sharded verbs,
+   * beside the pattern verb whose argument is a glob (P409).
+   */
+  byName?: true;
   /** Method that registers a handler separately, e.g. an event listener. */
   listenerMethod?: string;
   /** Event name that listener is registered for. */
@@ -227,11 +233,34 @@ export interface RegisteredTransport {
 }
 
 /**
- * How a subscription on this transport writes a pattern (P410): the P407
- * segments spelling, and the prefix that makes a subscription shared.
+ * A transport's pattern syntax, one row per kind of core's
+ * `SubscriptionPattern` (P407): the values a reader fills a pattern of that
+ * kind with, the text and the scope aside.
+ *
+ * - `segments` (P410): a name split on a character, whole segments
+ *   wildcards - NATS, MQTT. A name is a pattern where a segment is one.
+ * - `glob` (P409): a pattern over characters, `*` `?` `[..]` `[^..]` and
+ *   `\` escapes - Redis. A name is a pattern where it holds one of them.
+ */
+export type PatternSpelling =
+  | ({ readonly kind: 'segments' } & Pick<SegmentsPattern, 'delimiter' | 'one' | 'many' | 'manyAt' | 'manyMayBeEmpty' | 'hiddenFirst'>)
+  | { readonly kind: 'glob' };
+
+/**
+ * How a subscription on this transport writes a pattern (P410, P409): the
+ * pattern syntax, the prefix that makes a subscription shared, and the option
+ * that turns patterns on for the framework's handlers where the transport
+ * has one.
  */
 export interface SubscriptionSpelling {
-  readonly segments: Pick<SegmentsPattern, 'delimiter' | 'one' | 'many' | 'manyAt' | 'manyMayBeEmpty' | 'hiddenFirst'>;
+  readonly pattern: PatternSpelling;
+  /**
+   * The boolean option of a framework server's options (or a handler's
+   * extras) without which its handlers' names are names, not patterns:
+   * `wildcards` on Redis. Absent: a handler's name is read by `pattern` as
+   * any subscription's is.
+   */
+  readonly handlersOption?: string;
   /**
    * The prefix of a shared subscription, followed by the group and the
    * filter: `$share/workers/orders/#` is `orders/#`, its messages shared

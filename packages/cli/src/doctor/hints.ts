@@ -853,7 +853,7 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'pattern-selects-nothing': () =>
     'A handler takes messages by a pattern (or a publish is sent to one), and no channel of its transport the configured services publish on (or listen on) matches it. The other side may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
   'pattern-unreadable': () =>
-    'A subscription pattern cannot be run: a regular expression that does not compile, or a wildcard standing where its transport does not allow it. It is joined to no channel. Write the pattern the transport accepts.',
+    'A subscription pattern cannot be run: a regular expression that does not compile, a wildcard standing where its transport does not allow it, or a part of it worked out when the code runs (P409). It is joined to no channel it would select. Write the pattern the transport accepts, as a literal or a const.',
   'invoker-not-read': () =>
     'A permission lets a service run the function, and what that service runs it on is not read. The function is still a way in of its own, so nothing reaching it in the graph does not mean nothing runs it. Nothing to fix.',
   'iot-action-not-read': () =>

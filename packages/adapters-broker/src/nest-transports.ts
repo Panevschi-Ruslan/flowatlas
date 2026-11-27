@@ -68,6 +68,8 @@ export interface TransportReading {
   readonly text: string;
   /** The `options` object, where it is written out. */
   readonly options?: ObjectLiteralExpression;
+  /** What is written for `options` where it is not an object written out (P409): `config.redis`. */
+  readonly optionsUnread?: string;
 }
 
 /** What is known of the transport at one client or handler. */
@@ -78,8 +80,10 @@ export interface TransportDecision {
   readonly unread: readonly string[];
   /** Where the answer came from, for a row. */
   readonly why: string;
-  /** The server options or extras, for a description that reads a group from them. */
+  /** The server options or extras, for a description that reads a group or a setting from them. */
   readonly options: readonly ObjectLiteralExpression[];
+  /** What is written for each server's options that are not read (P409), so a setting missing from `options` may be in them. */
+  readonly unreadOptions: readonly string[];
 }
 
 /** Every transport statement of one repository. */
@@ -164,6 +168,26 @@ const stringOf = (node: TsNode | undefined): string | undefined => {
   return value.resolved && typeof value.value === 'string' ? value.value : undefined;
 };
 
+/**
+ * What a boolean option of a server's options or a handler's extras says
+ * (P409): its value where it is read, `unread` where it is written and not
+ * read or a spread may hold it, nothing where it is not written.
+ */
+export const optionBoolean = (options: ObjectLiteralExpression, name: string): boolean | 'unread' | undefined => {
+  const property = options.getProperty(name);
+  if (property === undefined) return options.getProperties().some((each) => Node.isSpreadAssignment(each)) ? 'unread' : undefined;
+  // `{ wildcards }`: the value is the variable of that name.
+  const written = Node.isShorthandPropertyAssignment(property)
+    ? property.getValueSymbol()?.getValueDeclaration()
+    : Node.isPropertyAssignment(property)
+      ? property.getInitializer()
+      : undefined;
+  const value = written === undefined ? undefined : Node.isVariableDeclaration(written) ? written.getInitializer() : written;
+  if (value === undefined) return 'unread';
+  const read = evaluateExpression(follow(value));
+  return read.resolved && typeof read.value === 'boolean' ? read.value : 'unread';
+};
+
 /** What a string option of a server's options or a handler's extras says, where it is read. */
 export const optionString = (options: ObjectLiteralExpression, name: string): string | undefined =>
   stringOf(propertyValue(options, name));
@@ -186,7 +210,8 @@ export const readOptions = (node: TsNode): TransportReading => {
   const optionsNode = propertyValue(at, 'options');
   const optionsValue = optionsNode === undefined ? undefined : follow(optionsNode);
   const options = optionsValue !== undefined && Node.isObjectLiteralExpression(optionsValue) ? optionsValue : undefined;
-  const beside = options === undefined ? {} : { options };
+  const beside =
+    options !== undefined ? { options } : optionsValue === undefined ? {} : { optionsUnread: optionsValue.getText().slice(0, 60) };
   if (transport === undefined) {
     // A server or client of a strategy of its own carries no transport of the framework.
     if (at.getProperty('strategy') !== undefined || at.getProperty('customClass') !== undefined) return { text: 'a custom strategy', ...beside };
@@ -341,9 +366,10 @@ const decided = (readings: readonly TransportReading[], why: string, extra: read
   unread: readings.flatMap((reading) => (reading.transport === undefined ? [reading.text] : [])),
   why,
   options: [...readings.flatMap((reading) => (reading.options === undefined ? [] : [reading.options])), ...extra],
+  unreadOptions: readings.flatMap((reading) => (reading.optionsUnread === undefined ? [] : [reading.optionsUnread])),
 });
 
-const NOTHING_READ: TransportDecision = { transports: [], unread: [], why: 'no transport is read', options: [] };
+const NOTHING_READ: TransportDecision = { transports: [], unread: [], why: 'no transport is read', options: [], unreadOptions: [] };
 
 /**
  * The transport a publish through a client is made on (P410): the client's
@@ -414,6 +440,7 @@ export const handlerTransport = (
       unread: [],
       why: `the decorator names Transport.${own.transport}`,
       options: [...extras, ...(server?.options === undefined ? [] : [server.options])],
+      unreadOptions: server?.optionsUnread === undefined ? [] : [server.optionsUnread],
     };
   }
   if (transports.servers.length === 0) return { ...NOTHING_READ, why: 'no microservice the repository starts is read', options: extras };

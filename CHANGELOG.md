@@ -66,6 +66,18 @@ only one of them moved.
   of encoded bytes (`codec.encode(order)`, `JSON.stringify(reading)`) to a
   handler declaring a shape is unchecked, `body-already-serialised`, not a
   type mismatch.
+- **Redis subscriptions by pattern (P409).** `psubscribe`, `pSubscribe` and
+  `PSUBSCRIBE` (with a `pmessage` listener) subscribe by a glob over
+  characters, so `orders:*` hears `orders:eu:created` and `orders:?:paid`
+  hears `orders:a:paid` and not `orders:eu:paid`; the plain and sharded verbs,
+  now also read in capitals, take a name. A NestJS client or handler
+  registered with `Transport.REDIS` is read on the Redis transport (P410's
+  transport split), the same one a plain client publishes on, and where its
+  server's `options.wildcards` is `true` (written in place or a `const` away)
+  a handler's name is a glob; options not read are taken as on, and every
+  join through them is `heuristic` and says why. A `nest-transport-unread`
+  row is now written where a Redis reading is in play too. A pattern with a part worked out when the code
+  runs stays a name, with a `pattern-unreadable` row (`fixtures/redis-patterns`).
 - **Files the build never read (P413).** An answer says `unread` when a
   service it draws on holds a source file added since the build: `{ files,
   first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a

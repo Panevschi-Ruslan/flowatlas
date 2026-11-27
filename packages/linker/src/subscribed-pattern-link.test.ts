@@ -208,6 +208,21 @@ describe('joinSubscribedPatterns (P407)', () => {
     ]);
   });
 
+  // `publish(`order.${x}`)` and `subscribe('order.*')` land on one node: the
+  // publish is joined by that name, so the pattern selects nothing else and
+  // is still no pattern selecting nothing (P409).
+  it('says nothing of a pattern whose own channel a publish reaches by its name', () => {
+    const pattern = channel('order.*', { [SUBSCRIBED_PATTERN_META]: anyOrder });
+    const { consumes: joined, rows } = run(
+      [pattern, publish, onAnyOrder],
+      [emits(publish, pattern), consumes(pattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: anyOrder })],
+    );
+    expect(joined).toEqual([]);
+    expect(rows).toEqual([]);
+    const alone = run([pattern, onAnyOrder], [consumes(pattern, onAnyOrder, { [SUBSCRIBED_PATTERN_META]: anyOrder })]);
+    expect(alone.rows.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
+  });
+
   it('a pattern channel is never selected by another pattern', () => {
     const { consumes: joined } = run(
       [orderPattern, allPattern, onAnyOrder, onEverything],

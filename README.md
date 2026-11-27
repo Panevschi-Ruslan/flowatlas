@@ -1245,7 +1245,9 @@ prove, and the path is given so you can run it.
 - **Channels** for Kafka, RabbitMQ, NATS, MQTT, BullMQ and Redis pub/sub — both clients, and
   every spelling of a subscribe verb, `pSubscribe` and `sSubscribe` among them
   (`fixtures/nest-kafka`, `fixtures/nest-rabbitmq`, `fixtures/nest-bullmq`,
-  `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`). Events emitted in
+  `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`); a Redis pattern
+  subscription, and a NestJS handler on the Redis transport with `wildcards`
+  on, joins every channel its glob selects (`fixtures/redis-patterns`). Events emitted in
   one process (`@nestjs/event-emitter`, `eventemitter2`) are each service's
   own channels, and with the emitter's `wildcard` on, `@OnEvent('order.*')`
   is joined to every event it selects (`fixtures/nest-event-emitter`). A NestJS client or

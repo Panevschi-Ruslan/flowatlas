@@ -1824,6 +1824,12 @@ services each emit lists both as candidates. A pattern on such a bus selects
 only its own service's events, and an event addressed by a symbol
 (`Symbol(stock.low)@shop`, `meta.notSelectedByPattern`) is never selected.
 
+On Redis (P409) the pattern verb's argument (`pSubscribe('orders:*')`) and the
+handlers of a NestJS service on `Transport.REDIS` with `wildcards: true` are
+globs over characters, so `who_consumes('orders:eu:created')` lists them with
+`via: pattern`; a Nest client or handler on Redis and a plain client of it are
+the same transport.
+
 `get_type` at `detail: 0` names the type and its fields (or its members); at 1
 it says what each field is, where the type is declared, and names each type it
 refers to with its fields' names under `nested`, keyed by id; at 2 it adds the

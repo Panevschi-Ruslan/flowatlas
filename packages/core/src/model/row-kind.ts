@@ -258,7 +258,8 @@ const GAPS: readonly string[] = [
   'rule-matches-nothing',
   'rule-invalid',
   // A subscription pattern the linker cannot run (P407): a regular expression
-  // that does not compile, a wildcard where its transport forbids it.
+  // that does not compile, a wildcard where its transport forbids it, a part
+  // of it not read (P409).
   'pattern-unreadable',
   // Reading and the build (core/project.ts, cli/commands/build.ts)
   'file-not-parsed',

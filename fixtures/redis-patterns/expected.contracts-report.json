@@ -1,0 +1,364 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-27T20:05:39.739Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:23:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:23:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.created"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.createdInRegion"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.paidOnline"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onPaid",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.paidOnline"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onPaid"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:35:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:35:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.paidInRegion"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:39:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:39:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.shipped"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onParcel"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:43:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:43:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.chipped"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onParcel"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:47:11",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onSkipped",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:47:11|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.skipped"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "string",
+        "symbol": "orders#src/orders/watch.service.ts:WatchService.onSkipped"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/refunds.service.ts:18:5",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/refunds.service.ts:18:5|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/refunds.service.ts:RefundsService.refunded"
+      },
+      "receiver": {
+        "service": "notifier",
+        "typeId": "type:notifier#OrderEvent",
+        "symbol": "notifier#src/notify.controller.ts:NotifyController.onOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "channel:alerts:\\*",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:alerts:\\*|consumes|consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:alerts:\\* is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:51:11",
+        "to": "channel:alerts:urgent",
+        "type": "emits"
+      },
+      "edgeKey": "channel:alerts:urgent|emits|producer:orders#src/orders/orders.service.ts:51:11",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:alerts:urgent is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:invoice.*",
+        "to": "consumer:audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:invoice.*|consumes|consumer:audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:invoice.* is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:stock:*:*",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:stock:*:*|consumes|consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:stock:*:* is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:23:11",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:23:11|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.created has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:11",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:11|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.createdInRegion has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:11",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:11|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.paidOnline has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:35:11",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:35:11|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.paidInRegion has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:39:11",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:39:11|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.shipped has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:43:11",
+        "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:43:11|emits|consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.chipped has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:55:11",
+        "to": "consumer:audit#src/audit.controller.ts:AuditController.onInvoice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:55:11|emits|consumer:audit#src/audit.controller.ts:AuditController.onInvoice",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.invoiced has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/refunds.service.ts:18:5",
+        "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/refunds.service.ts:18:5|emits|consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/orders/watch.service.ts:WatchService.onOrder has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 9,
+    "shared": 0,
+    "identical": 9,
+    "hash_differs": 0,
+    "unchecked": 12,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

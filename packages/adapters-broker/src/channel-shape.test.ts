@@ -83,11 +83,21 @@ describe('the subscription verbs of a pub/sub transport', () => {
   it('names every spelling both clients of it write', () => {
     expect(spellings).toEqual([
       'subscribe',
+      'SUBSCRIBE',
       'psubscribe',
       'pSubscribe',
+      'PSUBSCRIBE',
       'ssubscribe',
       'sSubscribe',
+      'SSUBSCRIBE',
     ]);
+  });
+
+  // The pattern verb's argument is a glob over characters; the plain and the
+  // sharded verbs take a name (P409).
+  it('reads the pattern verb, and only it, as subscribing by a glob', () => {
+    expect(redisPubSub.subscriptionSpelling?.pattern).toEqual({ kind: 'glob' });
+    expect((redisPubSub.subscriberPatterns ?? []).map((pattern) => pattern.byName)).toEqual([true, undefined, true]);
   });
 
   // What arrives is delivered on an event named after the same prefix, so the

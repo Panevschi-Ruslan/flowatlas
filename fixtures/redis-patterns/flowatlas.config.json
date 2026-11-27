@@ -1,0 +1,20 @@
+{
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs"
+    },
+    {
+      "name": "notifier",
+      "repo": "./notifier",
+      "type": "nestjs"
+    },
+    {
+      "name": "audit",
+      "repo": "./audit",
+      "type": "nestjs"
+    }
+  ],
+  "output": ".flowatlas"
+}

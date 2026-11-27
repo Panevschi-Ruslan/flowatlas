@@ -282,7 +282,14 @@ const REDIS_PACKAGES = ['ioredis', 'redis'];
  * one line here rather than one line per verb.
  */
 const subscribeVerb = (prefix: string): SubscriberPattern => ({
-  method: prefix === '' ? 'subscribe' : [`${prefix}subscribe`, `${prefix}Subscribe`],
+  // The second client also declares each command under its wire name in
+  // capitals, `PSUBSCRIBE`: the same method by another name (P409).
+  method: prefix === ''
+    ? ['subscribe', 'SUBSCRIBE']
+    : [`${prefix}subscribe`, `${prefix}Subscribe`, `${prefix.toUpperCase()}SUBSCRIBE`],
+  // The pattern verb's argument is a glob (the description's spelling); the
+  // plain and sharded verbs take a name (P409).
+  ...(prefix === 'p' ? {} : { byName: true as const }),
   channelArg: 0,
   // One client hands the listener to the subscribe call itself, the other
   // registers it separately on the same connection. Both are described, and a
@@ -294,18 +301,29 @@ const subscribeVerb = (prefix: string): SubscriberPattern => ({
   kind: 'message',
 });
 
+/**
+ * Redis pub/sub: both clients, and the framework's Redis transport - a client
+ * registered with `Transport.REDIS`, the handlers of a server created with
+ * it (P409). The pattern verb subscribes by a glob over characters, the `:`
+ * no boundary; so do the framework's handlers where the server's
+ * `wildcards` option is on, as the framework then subscribes each of them
+ * with the pattern verb.
+ */
 const redisPubSub: BrokerSpec = {
   name: 'redis-pubsub',
   detect: (pkg) => hasAnyDependency(pkg, REDIS_PACKAGES),
   producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
     { method: 'publish', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: REDIS_PACKAGES },
   ],
-  consumerDecorators: [],
-  consumerPatterns: [],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
   // Receiving here is a call, not a decorator: one call names the channel and
   // either that call or another registers what runs when a message arrives.
   subscriberPatterns: ['', 'p', 's'].map(subscribeVerb),
   channelKind: 'channel',
+  registeredTransport: { names: ['REDIS'], otherwise: false },
+  subscriptionSpelling: { pattern: { kind: 'glob' }, handlersOption: 'wildcards' },
 };
 
 /**
@@ -453,7 +471,7 @@ const nats: BrokerSpec = {
   channelKind: 'topic',
   registeredTransport: { names: ['NATS'], otherwise: false, groupOption: 'queue' },
   subscriptionSpelling: {
-    segments: { delimiter: '.', one: '*', many: '>', manyAt: 'end', manyMayBeEmpty: false },
+    pattern: { kind: 'segments', delimiter: '.', one: '*', many: '>', manyAt: 'end', manyMayBeEmpty: false },
   },
 };
 
@@ -495,7 +513,7 @@ const mqtt: BrokerSpec = {
   channelKind: 'topic',
   registeredTransport: { names: ['MQTT'], otherwise: false },
   subscriptionSpelling: {
-    segments: { delimiter: '/', one: '+', many: '#', manyAt: 'end', manyMayBeEmpty: true, hiddenFirst: '$' },
+    pattern: { kind: 'segments', delimiter: '/', one: '+', many: '#', manyAt: 'end', manyMayBeEmpty: true, hiddenFirst: '$' },
     sharedPrefix: '$share/',
   },
 };

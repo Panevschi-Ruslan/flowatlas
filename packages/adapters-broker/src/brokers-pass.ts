@@ -62,7 +62,6 @@ import {
   NOT_SELECTED_BY_PATTERN_META,
   PUBLISHED_PATTERN_META,
   type SubscriptionPattern,
-  type SegmentsPattern,
 } from '@flowatlas/core';
 import { patternOfName, readBusSettings, type BusSettings } from './in-process.js';
 // The context and the body walk, from the package neither extractor owns. This
@@ -89,14 +88,14 @@ import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
 import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
-import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia } from './channel-name.js';
+import { everyPartRead, isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
 import { pairKey, readBrokerMarkers } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
-import { clientTransport, handlerTransport, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
-import { readSubscribed, type Subscribed } from './subscribed.js';
+import { clientTransport, handlerTransport, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
+import { readSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
 
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
@@ -505,13 +504,57 @@ export const extractBrokers = (ctx: PassContext): void => {
    * name the filter it is drawn on, its pattern where a segment is a
    * wildcard, and the group a shared subscription names.
    */
-  const subscribedNames = (spec: BrokerSpec, names: readonly string[], resolution: ChannelResolution): Subscribed[] => {
-    const whole = isResolved(resolution) && resolution.via !== 'template';
-    return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name));
+  const subscribedNames = (
+    spec: BrokerSpec,
+    names: readonly string[],
+    resolution: ChannelResolution,
+    written?: TsNode,
+    at?: PatternsAt,
+  ): Subscribed[] => {
+    // Read whole: no template, or one whose every part is read and whose `*`
+    // is therefore the code's own, not a hole's (P409).
+    const whole = isResolved(resolution) && (resolution.via !== 'template' || (written !== undefined && everyPartRead(written)));
+    return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, at));
+  };
+
+  /**
+   * How a framework handler's names are read on a transport whose server has
+   * an option turning patterns on (P409, Redis's `wildcards`): from its extras
+   * or its server's options; taken as on, saying so, where the options are not
+   * read; off where they say nothing. Undefined where the transport has no
+   * such option, and its handlers are read as any subscription is.
+   */
+  const handlerPatterns = (spec: BrokerSpec, decision: TransportDecision | undefined): PatternsAt | undefined => {
+    const option = spec.subscriptionSpelling?.handlersOption;
+    if (option === undefined) return undefined;
+    if (decision === undefined) return { off: true };
+    for (const options of decision.options) {
+      const value = optionBoolean(options, option);
+      if (value === true) return {};
+      if (value === false) return { off: true };
+      if (value === 'unread') return { assumed: `the server's ${option} option is not read (${options.getText().slice(0, 60)}); taken as on` };
+    }
+    const [hidden] = decision.unreadOptions;
+    return hidden === undefined ? { off: true } : { assumed: `the server's options are not read (${hidden}), so neither is ${option}; taken as on` };
+  };
+
+  /** A subscription by a pattern with a part not read: kept as a name, joined only to the same spelling (P409). */
+  const reportUnreadPattern = (subscribed: readonly Subscribed[], written: TsNode | undefined, file: string, line: number, symbol: string, adapter: string): void => {
+    if (!subscribed.some((each) => each.unread === true)) return;
+    const text = written?.getText().slice(0, 60) ?? subscribed.find((each) => each.unread === true)?.name ?? '';
+    ctx.report({
+      file,
+      line,
+      reason: 'pattern-unreadable',
+      message: `${symbol} subscribes by the pattern ${text}, and a part of it is not read`,
+      hint: 'A part of the pattern is worked out when the code runs, so which channels it selects is not known; it is kept as a channel of that spelling. Write the pattern as a literal or a const.',
+      symbol,
+      adapter,
+    });
   };
 
   /** A channel drawn for a pattern says so, as the edge onto its consumer does. */
-  const markPattern = (channel: GraphNode, pattern: SegmentsPattern | undefined): void => {
+  const markPattern = (channel: GraphNode, pattern: SubscriptionPattern | undefined): void => {
     if (pattern !== undefined && channel.meta?.[SUBSCRIBED_PATTERN_META] === undefined) channel.meta = { ...channel.meta, [SUBSCRIBED_PATTERN_META]: pattern };
   };
 
@@ -1245,6 +1288,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     file: string,
     className: string,
     group?: string,
+    patternsAt?: PatternsAt,
   ): void => {
     const methodId = ctx.methodIdOf(method);
     if (methodId === undefined) return;
@@ -1281,8 +1325,10 @@ export const extractBrokers = (ctx: PassContext): void => {
         ? null
         : entryOfHandler(names, pattern.kind, method, methodId, spec, file, line, receivedPayload(pattern, method)));
     const returns = ctx.types.collectSignature(method).returns;
-    // Each name as the transport spells a subscription (P410).
-    const subscribed = subscribedNames(spec, names, resolution);
+    // Each name as the transport spells a subscription (P410), patterns on
+    // where the handler's server turns them on (P409).
+    const written = pattern.classDecorator === undefined ? getDecorator(method, pattern.decorator)?.getArguments()[0] : undefined;
+    const subscribed = subscribedNames(spec, names, resolution, written, patternsAt);
     const shared = group ?? subscribed.find((each) => each.group !== undefined)?.group;
 
     ctx.builder.addNode({
@@ -1326,6 +1372,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     // of them says what the code already says, and has to read that way at both
     // ends of the channel rather than only at the publishing one (R45).
     const via = isResolved(resolution) ? resolution.via : undefined;
+    reportUnreadPattern(subscribed, written, file, line, `${className}.${method.getName()}`, spec.name);
     for (const { name, pattern: subscribedBy } of subscribed) {
       const channel = channelNodeOf(name, spec, file, line, via);
       markPattern(channel, subscribedBy);
@@ -1548,7 +1595,9 @@ export const extractBrokers = (ctx: PassContext): void => {
                     : undefined;
           }
           const optionGroup = options === undefined || pattern.options?.group === undefined ? undefined : optionString(options, pattern.options.group);
-          const subscribed = subscribedNames(spec, names, resolution);
+          // A verb that takes a name reads it as one on a transport of patterns (P409).
+          const writtenName = pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined;
+          const subscribed = subscribedNames(spec, names, resolution, writtenName, pattern.byName === true ? { off: true } : undefined);
           const group = optionGroup ?? subscribed.find((each) => each.group !== undefined)?.group;
           // The one job it takes, where the call names one (P271).
           const named = pattern.nameArg === undefined || args.length < 2 ? undefined : args[pattern.nameArg];
@@ -1644,6 +1693,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // would be written on — not against the method that registered the
           // subscription, which is usually `onModuleInit` and annotates nothing.
           const via = isResolved(resolution) ? resolution.via : undefined;
+          reportUnreadPattern(subscribed, writtenName, file, line, `${className}.${method.getName()}`, spec.name);
           for (const { name, pattern: subscribedBy } of subscribed) {
             const channel = channelNodeOf(name, spec, file, line, via);
             markPattern(channel, subscribedBy);
@@ -1879,7 +1929,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       // The group its server or its extras name, where the transport has them.
       const decided = isSharedByTransports(pattern) && transports !== undefined ? handlerOwners.get(method)?.decision : undefined;
       const group = decided === undefined ? undefined : groupIn(spec, decided);
-      emitConsumer(method, owner, pattern, spec, file, className, group);
+      emitConsumer(method, owner, pattern, spec, file, className, group, isSharedByTransports(pattern) ? handlerPatterns(spec, decided) : undefined);
     }
   };
 

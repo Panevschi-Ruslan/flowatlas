@@ -166,6 +166,14 @@ const holeValuesOf = (template: TsNode): (string[] | undefined)[] => {
   });
 };
 
+/**
+ * Whether every part of an address is read: no hole of a template stays `*`.
+ * A subscription by a pattern needs it (P409), since its own `*` is a
+ * wildcard and a hole's is not.
+ */
+export const everyPartRead = (expression: TsNode): boolean =>
+  !Node.isTemplateExpression(expression) || holeValuesOf(expression).every((values) => values !== undefined);
+
 /** The template read as one name, every hole a `*`. */
 const patternOf = (template: TsNode): string => {
   if (!Node.isTemplateExpression(template)) return '*';

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:52:48.491Z",
+  "builtAt": "2026-11-27T19:25:31.903Z",
   "services": [
     {
       "name": "store-api",
@@ -118,6 +118,13 @@
         "adapters": [
           "redis-pubsub"
         ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:closed",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
         "producers": 1,
         "consumers": 1
       }
@@ -165,6 +172,13 @@
         "adapters": [
           "redis-pubsub"
         ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:orders",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
         "producers": 1,
         "consumers": 1
       }
@@ -212,6 +226,13 @@
         "adapters": [
           "redis-pubsub"
         ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:paid",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
         "producers": 1,
         "consumers": 1
       }
@@ -2231,7 +2252,16 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/store-bot.ts",
-      "line": 24
+      "line": 24,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:closed",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "channel:shop:*:orders",
@@ -2239,7 +2269,16 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/store-bot.ts",
-      "line": 22
+      "line": 22,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:orders",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "channel:shop:*:paid",
@@ -2247,7 +2286,16 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/store-bot.ts",
-      "line": 23
+      "line": 23,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:paid",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",

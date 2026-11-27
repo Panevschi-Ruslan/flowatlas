@@ -2023,6 +2023,19 @@ that makes the emitter is read, the pattern is still drawn, with what was
 assumed, and its joins are `heuristic`. A symbol is compared by identity and no
 wildcard selects it.
 
+**Redis subscriptions by pattern (P409).** The pattern verb of either client
+(`psubscribe`, `pSubscribe`, `PSUBSCRIBE`, with its `pmessage` listener)
+subscribes by a glob over characters - `*` any run, `:` and `.` included, `?`
+one character, `[abc]`, `[^a]`, `[a-c]`, `\` escaping the next - so `orders:*`
+is a handler of `orders:eu:created`. The plain and sharded verbs take a name.
+A NestJS client or handler registered with `Transport.REDIS` (as for NATS and
+MQTT, P410) is read on the Redis transport, the same one a plain client
+publishes on, and where its server's `options.wildcards` is `true` (written in
+place or in a `const`) a handler's name is a glob too; where the options are
+not read the join is `heuristic` and says so. A pattern with a part worked out when the code
+runs (`` `stock:${warehouse}:*` ``) is kept as a name and is one
+`pattern-unreadable` row (`fixtures/redis-patterns`).
+
 Beside the counts of calls, browser requests, channels and routes, these lines
 are there to stop a partial reading passing for a whole one:
 
@@ -7415,6 +7428,7 @@ itself. The options may be written in place or in a constant.
 | Transport | Read as | Also read | Subscribes by a pattern |
 |---|---|---|---|
 | `Transport.KAFKA` | `nestjs-kafka` | - | no |
+| `Transport.REDIS` | `redis-pubsub` | the `redis` and `ioredis` clients: `publish`, `subscribe`, `pSubscribe`/`psubscribe`/`PSUBSCRIBE`, `sSubscribe` (P409) | the pattern verb always, a handler where its server's `wildcards` is `true`: a glob over characters, `*` `?` `[..]` `[^..]` `\` |
 | `Transport.NATS` | `nats` | the `nats` client: `publish`, `request`, `subscribe(subject, { queue, callback })` and a `for await` over a subscription | `.` separates tokens; `*` is one, `>` one or more and only last |
 | `Transport.MQTT` | `mqtt` | the `mqtt` client: `publish`, `publishAsync`, `subscribe(topic \| topics \| { [topic]: options })` with its `message` listener | `/` separates levels; `+` is one, `#` any number (none too) and only last; no wildcard at the first level hears a topic starting with `$` |
 | any other, or none read | as before (`nestjs-kafka`, and `nestjs-rabbitmq` where it is installed) | - | no |
@@ -7428,8 +7442,9 @@ pattern. A NATS or MQTT service is read as one where the manifest names the
 client package or the code registers the transport. Where a microservice's or a
 client's transport is written and not read, or a handler is on several
 transports, it is read as before and says so in a `nest-transport-unread` row
-(`info`), written only where a NATS or MQTT reading is in play.
-`fixtures/nest-nats` and `fixtures/nest-mqtt` show each case.
+(`info`), written only where a NATS, MQTT or Redis reading is in play.
+`fixtures/nest-nats`, `fixtures/nest-mqtt` and `fixtures/redis-patterns` show
+each case.
 
 ### Where the channel name is written
 
