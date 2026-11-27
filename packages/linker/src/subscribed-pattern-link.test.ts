@@ -1,10 +1,14 @@
 import {
+  IN_PROCESS_CHANNEL_META,
+  makeInProcessChannelId,
+  NOT_SELECTED_BY_PATTERN_META,
   PATTERN_SELECTS_META,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
   type GraphEdge,
   type GraphNode,
   type PatternScope,
+  type SegmentsPattern,
   type SubscriptionPattern,
 } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
@@ -251,5 +255,58 @@ describe('joinSubscribedPatterns (P407)', () => {
     );
     expect(joined).toEqual([]);
     expect(rows.map((row) => row.reason)).toEqual(['pattern-unreadable']);
+  });
+});
+
+describe('joinSubscribedPatterns on a bus that lives in one process (P408)', () => {
+  /** A channel of the in-process bus in one service: the service in its id, the name and the service apart on the node. */
+  const own = (name: string, repo: string, meta: Record<string, unknown> = {}): GraphNode => ({
+    id: makeInProcessChannelId(name, repo),
+    type: 'channel',
+    label: name,
+    repo,
+    meta: { [IN_PROCESS_CHANNEL_META]: { service: repo, name }, ...meta },
+  });
+  const many = (text: string, service: string): SubscriptionPattern => ({ ...(dotted(text, { adapter: 'event-emitter', service }) as SegmentsPattern), manyMayBeEmpty: true });
+
+  it('two services each emitting order.created have two channels, and a pattern in one never selects the other', () => {
+    const shopCreated = own('order.created', 'shop');
+    const billingCreated = own('order.created', 'billing');
+    const everything = many('**', 'shop');
+    const allPattern = own('**', 'shop', { [SUBSCRIBED_PATTERN_META]: everything });
+    const shopPublish = producer('orders', 'shop', 'event-emitter');
+    const billingPublish = producer('invoices', 'billing', 'event-emitter');
+    const onEverything = consumer('everything', 'shop', 'event-emitter');
+    const onBooked = consumer('book', 'billing', 'event-emitter');
+    expect(shopCreated.id).toBe('channel:order.created@shop');
+    expect(billingCreated.id).not.toBe(shopCreated.id);
+    const { consumes: joined, byId, edges } = run(
+      [shopCreated, billingCreated, allPattern, shopPublish, billingPublish, onEverything, onBooked],
+      [
+        emits(shopPublish, shopCreated),
+        emits(billingPublish, billingCreated),
+        consumes(billingCreated, onBooked),
+        consumes(allPattern, onEverything, { [SUBSCRIBED_PATTERN_META]: everything }),
+      ],
+    );
+    // Matched on the name the code writes, the service apart, and only in its own service.
+    expect(joined).toEqual([`channel:order.created@shop -> ${onEverything.id} static`]);
+    const survey = surveyChannels(byId.values(), edges.values());
+    expect(survey.noConsumers).toEqual([]);
+    expect(survey.noProducers).toEqual([]);
+  });
+
+  it('never selects a channel addressed by a symbol, whatever its name spells', () => {
+    const symbol = own('Symbol(stock.low)', 'shop', { [NOT_SELECTED_BY_PATTERN_META]: 'a symbol' });
+    const everything = many('**', 'shop');
+    const allPattern = own('**', 'shop', { [SUBSCRIBED_PATTERN_META]: everything });
+    const publish = producer('stock', 'shop', 'event-emitter');
+    const onEverything = consumer('everything', 'shop', 'event-emitter');
+    const { consumes: joined, rows } = run(
+      [symbol, allPattern, publish, onEverything],
+      [emits(publish, symbol), consumes(allPattern, onEverything, { [SUBSCRIBED_PATTERN_META]: everything })],
+    );
+    expect(joined).toEqual([]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
   });
 });

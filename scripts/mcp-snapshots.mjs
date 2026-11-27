@@ -966,6 +966,22 @@ const databaseAloneCopy = () => {
 };
 
 /**
+ * Events emitted in one process (P408): `fixtures/nest-event-emitter`, three
+ * services each with an emitter of its own. A channel asked by the name the
+ * code writes is the one service's, or each one's where two services emit
+ * it; a handler listening by `order.*` is a consumer of each event it
+ * selects, and what changing it breaks is walked back through the pattern
+ * to the publishes and the routes behind them.
+ */
+const inProcessEvents = join(root, 'fixtures', 'nest-event-emitter');
+const IN_PROCESS_CASES = [
+  ['who_consumes.order-shipped', 'who_consumes', { channel: 'order.shipped' }],
+  ['who_consumes.order-created', 'who_consumes', { channel: 'order.created' }],
+  ['who_emits.any-order', 'who_emits', { channel: 'channel:order.*@shop' }],
+  ['impact.any-order', 'impact', { symbol: 'shop#src/orders/order.listeners.ts:OrderListeners.anyOrder' }],
+];
+
+/**
  * A change not yet committed (P387): `fixtures/edit-breaks-other-repos` built,
  * then its `edits/` laid over the working tree - the archive route renamed,
  * the stock message's `sku` sent under another key. `check_change` compares
@@ -1515,6 +1531,7 @@ const SUITES = [
     // `flowatlas mcp --db` with no configuration: no repository is known, so no code is served.
     noConfig: true,
   },
+  { fixture: inProcessEvents, outDir: join(inProcessEvents, 'expected.mcp'), cases: IN_PROCESS_CASES },
   {
     outDir: join(root, 'fixtures', 'multi-repo-deployed', 'expected.mcp'),
     cases: DEPLOYED_CASES,

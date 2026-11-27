@@ -21,7 +21,33 @@ import { environmentReadOf } from './environment.js';
  */
 
 /** How a channel name was arrived at. */
-export type ChannelVia = 'literal' | 'const' | 'enum' | 'shared-package' | 'pattern' | 'template';
+export type ChannelVia = 'literal' | 'const' | 'enum' | 'shared-package' | 'pattern' | 'template' | 'symbol';
+
+/**
+ * A symbol a `const` holds, spelled as the language prints it (P408):
+ * `Symbol(order.paid)`, or `Symbol.for(order.paid)` for one from the
+ * registry. A bus that takes a symbol as a name compares it by identity, and
+ * every end that names the same `const` names the same symbol, so the
+ * declaration is the name both ends read. A symbol made where it is handed
+ * over is a new one every time, which nothing can listen to: not read.
+ */
+const symbolNameOf = (expr: TsNode): string | undefined => {
+  if (!Node.isIdentifier(expr) && !Node.isPropertyAccessExpression(expr)) return undefined;
+  const declaration = declarationOf(expr);
+  if (declaration === undefined || !Node.isVariableDeclaration(declaration)) return undefined;
+  if (declaration.getVariableStatement()?.getDeclarationKind() !== VariableDeclarationKind.Const) return undefined;
+  const made = declaration.getInitializer();
+  if (made === undefined || !Node.isCallExpression(made)) return undefined;
+  const callee = made.getExpression().getText();
+  if (callee !== 'Symbol' && callee !== 'Symbol.for') return undefined;
+  // A symbol with no description has nothing to be told apart by from another.
+  const [described] = made.getArguments();
+  if (described === undefined) return undefined;
+  const description = evaluateExpression(described);
+  return description.resolved && typeof description.value === 'string' && description.value !== ''
+    ? `${callee}(${description.value})`
+    : undefined;
+};
 
 export interface ResolvedChannel {
   /** The representative name: the sole one, or the pattern the set shares. */
@@ -256,6 +282,9 @@ export const resolveChannelName = (
       via: reached.some((each) => each.includes('*')) ? 'template' : 'literal',
     };
   }
+
+  const symbol = symbolNameOf(expr);
+  if (symbol !== undefined) return { name: symbol, names: [symbol], via: 'symbol' };
 
   const value = evaluateExpression(expr);
   if (value.resolved) {

@@ -32,6 +32,14 @@ export const SUBSCRIBED_PATTERN_META = 'subscribedPattern';
  */
 export const PUBLISHED_PATTERN_META = 'publishedPattern';
 
+/**
+ * On a channel no pattern ever selects, whatever its name holds (P408): why,
+ * in words. A channel addressed by a token the transport compares by identity
+ * rather than by name - a symbol - is matched by no wildcard, so its name,
+ * spelled out for the graph, is never walked against one.
+ */
+export const NOT_SELECTED_BY_PATTERN_META = 'notSelectedByPattern';
+
 /** On a pattern's channel, once the linker has joined it: the channel ids the pattern selects. */
 export const PATTERN_SELECTS_META = 'patternSelects';
 

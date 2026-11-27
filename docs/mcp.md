@@ -1814,6 +1814,16 @@ compile, a wildcard standing where its transport forbids it - is one
 `pattern-unreadable` row, and joins nothing. The readers that write patterns
 are per transport; the join, the matcher and the answers are shared.
 
+A channel of a bus that lives in one process (`@nestjs/event-emitter`,
+`eventemitter2`, P408) is the service's own: its id carries the service,
+`channel:order.created@shop`, and the node keeps the name and the service apart
+under `meta.inProcessChannel`. Every tool that takes a channel reads the name
+the code writes as that channel: `who_consumes({ channel: "order.shipped" })`
+answers for the one service that emits it, with `channelUsed`; a name two
+services each emit lists both as candidates. A pattern on such a bus selects
+only its own service's events, and an event addressed by a symbol
+(`Symbol(stock.low)@shop`, `meta.notSelectedByPattern`) is never selected.
+
 `get_type` at `detail: 0` names the type and its fields (or its members); at 1
 it says what each field is, where the type is declared, and names each type it
 refers to with its fields' names under `nested`, keyed by id; at 2 it adds the

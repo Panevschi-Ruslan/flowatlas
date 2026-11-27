@@ -1,4 +1,4 @@
-import { isMessageTypeNode, type GraphNode } from '@flowatlas/core';
+import { channelNameOf, inProcessServiceOf, isMessageTypeNode, type GraphNode } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 
 /**
@@ -93,6 +93,18 @@ export const resolveChannelRef = (db: GraphDb, ref: string, options: { anyName?:
 
   const exact = db.node(`${PREFIX}${name}`);
   if (exact?.type === 'channel') return { node: exact };
+
+  // A channel of a bus that lives in one process carries its service in its
+  // id (P408): asked by the name the code writes, it is the one service's
+  // channel of that name, or each service's where several have one.
+  const inProcess = db
+    .nodesByType('channel')
+    .filter((channel) => inProcessServiceOf(channel) !== undefined && channelNameOf(channel) === name);
+  if (inProcess.length === 1) {
+    const [only] = inProcess as [GraphNode];
+    return { node: only, channelUsed: only.id };
+  }
+  if (inProcess.length > 1) return { candidates: inProcess.sort(byId) };
 
   const asked = piecesOf(name, PLACEHOLDER);
   // A name of nothing but placeholders would fit every channel: it names none.

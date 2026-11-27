@@ -26,6 +26,27 @@ only one of them moved.
   nothing is a `pattern-selects-nothing` row; one that cannot be run, a
   `pattern-unreadable` row. The readers that write patterns per transport come
   next.
+- **Events emitted in one process, read without configuration (P408).**
+  `@nestjs/event-emitter` and `eventemitter2` are a built-in transport,
+  `event-emitter`: `emit` and `emitAsync` publish; `@OnEvent(name)`,
+  `@OnEvent([a, b])` (one handler, both events), a symbol held in a `const`,
+  and `on`, `once`, `many`, `addListener` and `prependListener` listen; `onAny`
+  listens to every event of the emitter in its service. Such a channel is the
+  service's own: its id carries the service (`channel:order.created@shop`), so
+  two services each emitting an `order.created` of their own are never
+  joined, and a channel asked by the name the code writes answers with the
+  one service's, or lists each one's. The emitter's `wildcard` and `delimiter`
+  are read off `EventEmitterModule.forRoot({ … })` or `new EventEmitter2({ …
+  })`, literal or through a `const`: with `wildcard: true`,
+  `@OnEvent('order.*')` and `@OnEvent('**')` are subscription patterns joined
+  to every event of the service they select, and `emit('order.*')` reaches
+  every listener it selects; without it, `*` is a character, as the library
+  treats it. Settings built when the code runs, spread from elsewhere, set two
+  ways or not found draw the pattern with what was assumed, and its joins
+  `heuristic`. A symbol is never selected by a wildcard
+  (`fixtures/nest-event-emitter`). A `broker.custom` entry that described the
+  emitter is no longer needed, and should be removed: it reads the same calls
+  again onto channels of no service.
 - **Files the build never read (P413).** An answer says `unread` when a
   service it draws on holds a source file added since the build: `{ files,
   first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a

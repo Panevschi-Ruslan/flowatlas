@@ -56,7 +56,14 @@ import {
   methodNamedOn,
   SUBSCRIPTIONS_META,
   subscriptionsOf,
+  IN_PROCESS_CHANNEL_META,
+  makeInProcessChannelId,
+  NOT_SELECTED_BY_PATTERN_META,
+  PUBLISHED_PATTERN_META,
+  SUBSCRIBED_PATTERN_META,
+  type SubscriptionPattern,
 } from '@flowatlas/core';
+import { patternOfName, readBusSettings, type BusSettings } from './in-process.js';
 // The context and the body walk, from the package neither extractor owns. This
 // import is the whole of R46's answer at this end: a channel reader is not part
 // of any extractor, so it names none, and the Angular reader that borrows its
@@ -81,7 +88,7 @@ import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
 import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
-import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution } from './channel-name.js';
+import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
 import { pairKey, readBrokerMarkers } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
@@ -403,13 +410,24 @@ export const extractBrokers = (ctx: PassContext): void => {
     }
   };
 
-  const channelNodeOf = (name: string, spec: BrokerSpec, file: string, line: number): GraphNode => {
-    const id = makeChannelId(name);
+  /**
+   * The channel a name lands on. A bus that lives in one process keeps its
+   * channels to the service (P408): the id carries the service, the node the
+   * name and the service apart, and a symbol's channel says no pattern
+   * selects it.
+   */
+  const channelNodeOf = (name: string, spec: BrokerSpec, file: string, line: number, via?: ChannelVia): GraphNode => {
+    const inProcess = spec.inProcess !== undefined;
+    const id = inProcess ? makeInProcessChannelId(name, ctx.repo) : makeChannelId(name);
     const existing = ctx.builder.getNode(id);
     const adapters = new Set([
       ...((existing?.meta?.['adapters'] as string[] | undefined) ?? []),
       spec.name,
     ]);
+    const own = {
+      ...(inProcess ? { [IN_PROCESS_CHANNEL_META]: { service: ctx.repo, name } } : {}),
+      ...(inProcess && via === 'symbol' ? { [NOT_SELECTED_BY_PATTERN_META]: 'a symbol, which the bus compares by identity: no wildcard selects it' } : {}),
+    };
     const node = ctx.builder.addNode({
       id,
       type: 'channel',
@@ -417,10 +435,41 @@ export const extractBrokers = (ctx: PassContext): void => {
       repo: ctx.repo,
       file,
       line,
-      meta: { channelKind: spec.channelKind, adapters: [...adapters] },
+      meta: { channelKind: spec.channelKind, adapters: [...adapters], ...own },
     });
-    node.meta = { ...node.meta, adapters: [...adapters] };
+    node.meta = { ...node.meta, adapters: [...adapters], ...own };
     return node;
+  };
+
+  /** The settings of each bus that lives in one process, read once per service (P408). */
+  const busSettings = new Map<BrokerSpec, BusSettings>();
+  const settingsOf = (spec: BrokerSpec): BusSettings | undefined => {
+    if (spec.inProcess === undefined) return undefined;
+    const known = busSettings.get(spec);
+    if (known !== undefined) return known;
+    const read = readBusSettings(repoSourceFiles(ctx), spec.inProcess, (node) => ctx.fileOf(node));
+    busSettings.set(spec, read);
+    return read;
+  };
+
+  /**
+   * The meta an edge to a channel carries where the name is a pattern on its
+   * bus (P408) - `key` the subscribing or the publishing side - with the same
+   * pattern marked on the channel; `undefined` for a plain name.
+   */
+  const patternMeta = (
+    channel: GraphNode,
+    spec: BrokerSpec,
+    name: string,
+    via: ChannelVia | undefined,
+    key: typeof SUBSCRIBED_PATTERN_META | typeof PUBLISHED_PATTERN_META,
+  ): Record<string, SubscriptionPattern> | undefined => {
+    const settings = settingsOf(spec);
+    if (spec.inProcess === undefined || settings === undefined || via === undefined) return undefined;
+    const pattern = patternOfName(name, via, spec.inProcess, settings, { adapter: spec.name, service: ctx.repo });
+    if (pattern === undefined) return undefined;
+    if (channel.meta?.[key] === undefined) channel.meta = { ...channel.meta, [key]: pattern };
+    return { [key]: pattern };
   };
 
   const reportChannel = (
@@ -967,10 +1016,14 @@ export const extractBrokers = (ctx: PassContext): void => {
     // already said rather than adding a second edge (R42).
     let carriesAny = false;
     for (const [name, element] of reached) {
-      const channel = channelNodeOf(name, spec, file, line);
+      const via = isResolved(element.resolution) ? element.resolution.via : undefined;
+      const channel = channelNodeOf(name, spec, file, line, via);
       alreadyStatic.add(pairKey(methodId, name));
       const payloadType = payloadOf(element);
       carriesAny ||= payloadType !== undefined;
+      // A publish sent to a pattern, on a bus that hands it to every listener the pattern selects (P408).
+      const published = patternMeta(channel, spec, name, via, PUBLISHED_PATTERN_META);
+      const edgeMeta = { ...(pattern.guessed === undefined ? {} : { because: [pattern.guessed] }), ...published };
       ctx.builder.addEdge({
         from: producerId,
         to: channel.id,
@@ -978,7 +1031,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         confidence: pattern.guessed === undefined ? confidence : 'heuristic',
         file,
         line,
-        ...(pattern.guessed === undefined ? {} : { meta: { because: [pattern.guessed] } }),
+        ...(Object.keys(edgeMeta).length === 0 ? {} : { meta: edgeMeta }),
         ...(payloadType === undefined ? {} : { params: [payloadType] }),
         ...(replyType === undefined ? {} : { returns: replyType }),
       });
@@ -1145,9 +1198,12 @@ export const extractBrokers = (ctx: PassContext): void => {
     // `alreadyStatic` for the same reason a publish is: a `@Consumes` naming any
     // of them says what the code already says, and has to read that way at both
     // ends of the channel rather than only at the publishing one (R45).
+    const via = isResolved(resolution) ? resolution.via : undefined;
     for (const name of names) {
-      const channel = channelNodeOf(name, spec, file, line);
+      const channel = channelNodeOf(name, spec, file, line, via);
       alreadyStatic.add(pairKey(methodId, name));
+      // A handler listening by a pattern, on a bus that reads its names as patterns (P408).
+      const subscribed = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
       ctx.builder.addEdge({
         from: channel.id,
         to: consumerId,
@@ -1155,6 +1211,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         confidence: 'static',
         file,
         line,
+        ...(subscribed === undefined ? {} : { meta: subscribed }),
       });
     }
   };
@@ -1436,9 +1493,11 @@ export const extractBrokers = (ctx: PassContext): void => {
           // Recorded against the handler, which is the method a `@Consumes`
           // would be written on — not against the method that registered the
           // subscription, which is usually `onModuleInit` and annotates nothing.
+          const via = isResolved(resolution) ? resolution.via : undefined;
           for (const name of names) {
-            const channel = channelNodeOf(name, spec, file, line);
+            const channel = channelNodeOf(name, spec, file, line, via);
             alreadyStatic.add(pairKey(handlerId, name));
+            const subscribed = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
             ctx.builder.addEdge({
               from: channel.id,
               to: consumerId,
@@ -1448,6 +1507,7 @@ export const extractBrokers = (ctx: PassContext): void => {
               confidence: stated.has(call) ? 'heuristic' : 'static',
               file,
               line,
+              ...(subscribed === undefined ? {} : { meta: subscribed }),
             });
           }
         }
@@ -1543,7 +1603,14 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (!Node.isPropertyAccessExpression(callee)) return undefined;
     const spelling = callee.getName();
     const receiver = callee.getExpression();
-    const spec = specs.find((each) => {
+    // A library's own call that takes every channel, on the receiver its
+    // subscriptions are made on: an emitter's `onAny(listener)` (P408).
+    const library = specs.find(
+      (each) =>
+        each.everyChannelMethods?.includes(spelling) === true &&
+        (each.subscriberPatterns ?? []).some((pattern) => receiverEvidence(receiver, pattern) !== undefined),
+    );
+    const spec = library ?? specs.find((each) => {
       const own = [...each.producerPatterns, ...(each.subscriberPatterns ?? [])].filter(
         (pattern) => pattern.receiverType !== undefined && (pattern as { receiverPackages?: unknown }).receiverPackages === undefined,
       );

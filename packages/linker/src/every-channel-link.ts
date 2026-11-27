@@ -1,4 +1,4 @@
-import { EVERY_CHANNEL_META, isMessageTypeNode, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { EVERY_CHANNEL_META, isMessageTypeNode, PUBLISHED_PATTERN_META, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
 import { cmp, edgeKey } from './order.js';
 
 /**
@@ -31,6 +31,9 @@ export const joinEveryChannel = (nodes: Map<string, GraphNode>, edges: Map<strin
   const carried = new Map<string, Set<string>>();
   for (const edge of edges.values()) {
     if (edge.type !== 'emits') continue;
+    // A publish sent to a pattern reaches the channels it selects, which the
+    // pattern join draws; the pattern's own channel is not one the bus carries (P408).
+    if (edge.meta?.[PUBLISHED_PATTERN_META] !== undefined) continue;
     const producer = nodes.get(edge.from);
     const channel = nodes.get(edge.to);
     const adapter = producer?.meta?.['adapter'];

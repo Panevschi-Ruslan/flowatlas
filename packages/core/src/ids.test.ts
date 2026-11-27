@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { InvalidChannelNameError, InvalidIdError } from './errors.js';
 import {
+  channelNameOf,
   entryReferenceOf,
+  inProcessServiceOf,
+  IN_PROCESS_CHANNEL_META,
   makeChannelId,
+  makeInProcessChannelId,
   makeEntryId,
   makeEntryReference,
   makeHttpEntryKey,
@@ -136,6 +140,20 @@ describe('id constructors', () => {
 
   it('builds a channel id without a repo prefix', () => {
     expect(makeChannelId('order.created')).toBe('channel:order.created');
+  });
+
+  it('builds an in-process channel id with its service in the name, and reads the name and the service off the node (P408)', () => {
+    const id = makeInProcessChannelId('order.created', 'shop');
+    expect(id).toBe('channel:order.created@shop');
+    expect(makeInProcessChannelId('order.created', 'billing')).not.toBe(id);
+    expect(() => makeInProcessChannelId('', 'shop')).toThrow(InvalidChannelNameError);
+    expect(() => makeInProcessChannelId('order.created', '')).toThrow(InvalidIdError);
+    const node = { id, label: 'order.created', meta: { [IN_PROCESS_CHANNEL_META]: { service: 'shop', name: 'order.created' } } };
+    expect(channelNameOf(node)).toBe('order.created');
+    expect(inProcessServiceOf(node)).toBe('shop');
+    // Any other channel is named by its id, and is in no service.
+    expect(channelNameOf({ id: 'channel:a@b', label: 'a@b' })).toBe('a@b');
+    expect(inProcessServiceOf({ meta: {} })).toBeUndefined();
   });
 
   it('builds a type id', () => {

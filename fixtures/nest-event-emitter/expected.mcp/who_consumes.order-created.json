@@ -1,0 +1,19 @@
+{
+  "error": "\"order.created\" fits 2 channels; ask for one of them",
+  "suggestions": [
+    {
+      "id": "channel:order.created@billing",
+      "type": "channel",
+      "label": "order.created"
+    },
+    {
+      "id": "channel:order.created@shop",
+      "type": "channel",
+      "label": "order.created"
+    }
+  ],
+  "next": [
+    "who_consumes({channel: \"channel:order.created@billing\"})",
+    "who_consumes({channel: \"channel:order.created@shop\"})"
+  ]
+}

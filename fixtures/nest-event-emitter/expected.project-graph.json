@@ -1,0 +1,3531 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-27T19:18:14.913Z",
+  "services": [
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "warehouse",
+      "repo": "./warehouse",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "billing#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "module",
+      "label": "EventEmitterModule",
+      "repo": "billing",
+      "file": "node_modules/@nestjs/event-emitter",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/event-emitter",
+        "external": true
+      }
+    },
+    {
+      "id": "billing#node_modules/eventemitter2:EventEmitter2",
+      "type": "provider",
+      "label": "EventEmitter2",
+      "repo": "billing",
+      "file": "node_modules/eventemitter2",
+      "kind": "external",
+      "meta": {
+        "package": "eventemitter2",
+        "external": true
+      }
+    },
+    {
+      "id": "billing#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "billing",
+      "file": "src/app.module.ts",
+      "line": 8,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "InvoicesController"
+        ],
+        "providers": [
+          "InvoicesService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.controller.ts:InvoicesController",
+      "type": "provider",
+      "label": "InvoicesController",
+      "repo": "billing",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 5,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.controller.ts:InvoicesController.open",
+      "type": "method",
+      "label": "InvoicesController.open",
+      "repo": "billing",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{orderId:string;total:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 11
+          },
+          {
+            "field": "total",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.controller.ts:InvoicesController.paid",
+      "type": "method",
+      "label": "InvoicesController.paid",
+      "repo": "billing",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{invoiceId:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "invoiceId",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.service.ts:InvoicesService",
+      "type": "provider",
+      "label": "InvoicesService",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 4,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.service.ts:InvoicesService.anyInvoice",
+      "type": "method",
+      "label": "InvoicesService.anyInvoice",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{invoiceId:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "invoiceId",
+            "line": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.service.ts:InvoicesService.book",
+      "type": "method",
+      "label": "InvoicesService.book",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{orderId:string;total:number;currency:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "currency",
+            "line": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.service.ts:InvoicesService.open",
+      "type": "method",
+      "label": "InvoicesService.open",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "billing#src/invoices/invoices.service.ts:InvoicesService.paid",
+      "type": "method",
+      "label": "InvoicesService.paid",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "invoiceId",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "channel:**@shop",
+      "type": "channel",
+      "label": "**",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "**"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "**",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        },
+        "patternSelects": [
+          "channel:order.created@shop",
+          "channel:order.shipped@shop",
+          "channel:payment.refunded@shop"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:Symbol(stock.low)@shop",
+      "type": "channel",
+      "label": "Symbol(stock.low)",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "Symbol(stock.low)"
+        },
+        "notSelectedByPattern": "a symbol, which the bus compares by identity: no wildcard selects it",
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:invoice.*@billing",
+      "type": "channel",
+      "label": "invoice.*",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "billing",
+          "name": "invoice.*"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:invoice.paid@billing",
+      "type": "channel",
+      "label": "invoice.paid",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "billing",
+          "name": "invoice.paid"
+        },
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:order.*@shop",
+      "type": "channel",
+      "label": "order.*",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "order.*"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        },
+        "patternSelects": [
+          "channel:order.created@shop",
+          "channel:order.shipped@shop"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.created@billing",
+      "type": "channel",
+      "label": "order.created",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 10,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "billing",
+          "name": "order.created"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.created@shop",
+      "type": "channel",
+      "label": "order.created",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "order.created"
+        },
+        "producers": 1,
+        "consumers": 5
+      }
+    },
+    {
+      "id": "channel:order.shipped@shop",
+      "type": "channel",
+      "label": "order.shipped",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "order.shipped"
+        },
+        "producers": 1,
+        "consumers": 5
+      }
+    },
+    {
+      "id": "channel:payment.refunded@shop",
+      "type": "channel",
+      "label": "payment.refunded",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "payment.refunded"
+        },
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:restock:*@warehouse",
+      "type": "channel",
+      "label": "restock:*",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "restock:*"
+        },
+        "publishedPattern": {
+          "kind": "segments",
+          "text": "restock:*",
+          "delimiter": ":",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "warehouse"
+          }
+        },
+        "patternSelects": [
+          "channel:restock:north@warehouse",
+          "channel:restock:south@warehouse"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:restock:north@warehouse",
+      "type": "channel",
+      "label": "restock:north",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "restock:north"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:restock:south@warehouse",
+      "type": "channel",
+      "label": "restock:south",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "restock:south"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.*@warehouse",
+      "type": "channel",
+      "label": "stock.*",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "stock.*"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock:*@warehouse",
+      "type": "channel",
+      "label": "stock:*",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "stock:*"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "stock:*",
+          "delimiter": ":",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "warehouse"
+          }
+        },
+        "patternSelects": [
+          "channel:stock:counted@warehouse",
+          "channel:stock:received@warehouse"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock:counted@warehouse",
+      "type": "channel",
+      "label": "stock:counted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 13,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "stock:counted"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock:received@warehouse",
+      "type": "channel",
+      "label": "stock:received",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 9,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "stock:received"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:billing#src/invoices/invoices.service.ts:InvoicesService.anyInvoice",
+      "type": "consumer",
+      "label": "InvoicesService.anyInvoice",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:billing:event:invoice.*"
+      }
+    },
+    {
+      "id": "consumer:billing#src/invoices/invoices.service.ts:InvoicesService.book",
+      "type": "consumer",
+      "label": "InvoicesService.book",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:billing:event:order.created"
+      }
+    },
+    {
+      "id": "consumer:shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "consumer",
+      "label": "AuditService.firstShipments",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "many",
+        "entryId": "entry:shop:event:order.shipped"
+      }
+    },
+    {
+      "id": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "consumer",
+      "label": "AuditService.record",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "onAny",
+        "entryId": null,
+        "everyChannelOf": "event-emitter",
+        "subscriptions": [
+          {
+            "line": 12,
+            "column": 23,
+            "through": "AuditService.onAny"
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "consumer",
+      "label": "OrderListeners.anyOrder",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:order.*"
+      }
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.created",
+      "type": "consumer",
+      "label": "OrderListeners.created",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:order.created"
+      }
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "consumer",
+      "label": "OrderListeners.everything",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:**"
+      }
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "consumer",
+      "label": "OrderListeners.notify",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:order.shipped"
+      }
+    },
+    {
+      "id": "consumer:shop#src/stock/stock.service.ts:StockService.hold",
+      "type": "consumer",
+      "label": "StockService.hold",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:shop:event:order.created"
+      }
+    },
+    {
+      "id": "consumer:shop#src/stock/stock.service.ts:StockService.restock",
+      "type": "consumer",
+      "label": "StockService.restock",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:Symbol(stock.low)"
+      }
+    },
+    {
+      "id": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "consumer",
+      "label": "StockListeners.anyStock",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:warehouse:event:stock:*"
+      }
+    },
+    {
+      "id": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.dotted",
+      "type": "consumer",
+      "label": "StockListeners.dotted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:warehouse:event:stock.*"
+      }
+    },
+    {
+      "id": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.north",
+      "type": "consumer",
+      "label": "StockListeners.north",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:warehouse:event:restock:north"
+      }
+    },
+    {
+      "id": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.south",
+      "type": "consumer",
+      "label": "StockListeners.south",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:warehouse:event:restock:south"
+      }
+    },
+    {
+      "id": "entry:billing:event:invoice.*",
+      "type": "entry",
+      "label": "event invoice.*",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.*",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:billing:event:order.created",
+      "type": "entry",
+      "label": "event order.created",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.created",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:billing:http:POST:/invoices",
+      "type": "entry",
+      "label": "POST /invoices",
+      "repo": "billing",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/invoices",
+        "rawPath": "/invoices",
+        "controller": "InvoicesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:billing:http:POST:/invoices/paid",
+      "type": "entry",
+      "label": "POST /invoices/paid",
+      "repo": "billing",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/invoices/paid",
+        "rawPath": "/invoices/paid",
+        "controller": "InvoicesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shop:event:**",
+      "type": "entry",
+      "label": "event **",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "**",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:Symbol(stock.low)",
+      "type": "entry",
+      "label": "event Symbol(stock.low)",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "pattern": "Symbol(stock.low)",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:order.*",
+      "type": "entry",
+      "label": "event order.*",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.*",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:order.created",
+      "type": "entry",
+      "label": "event order.created",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.created",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:order.shipped",
+      "type": "entry",
+      "label": "event order.shipped",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.shipped",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:payment.refunded",
+      "type": "entry",
+      "label": "event payment.refunded",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26,
+      "kind": "event",
+      "meta": {
+        "pattern": "payment.refunded",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shop:http:POST:/orders/:param/refund",
+      "type": "entry",
+      "label": "POST /orders/:param/refund",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 19,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/refund",
+        "rawPath": "/orders/:id/refund",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shop:http:POST:/orders/:param/ship",
+      "type": "entry",
+      "label": "POST /orders/:param/ship",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/ship",
+        "rawPath": "/orders/:id/ship",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:warehouse:event:restock:north",
+      "type": "entry",
+      "label": "event restock:north",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "restock:north",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:warehouse:event:restock:south",
+      "type": "entry",
+      "label": "event restock:south",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "pattern": "restock:south",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:warehouse:event:stock.*",
+      "type": "entry",
+      "label": "event stock.*",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.*",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:warehouse:event:stock:*",
+      "type": "entry",
+      "label": "event stock:*",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock:*",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:warehouse:http:POST:/stock/counted",
+      "type": "entry",
+      "label": "POST /stock/counted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stock/counted",
+        "rawPath": "/stock/counted",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:warehouse:http:POST:/stock/received",
+      "type": "entry",
+      "label": "POST /stock/received",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stock/received",
+        "rawPath": "/stock/received",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:warehouse:http:POST:/stock/restock",
+      "type": "entry",
+      "label": "POST /stock/restock",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 19,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stock/restock",
+        "rawPath": "/stock/restock",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "producer:billing#src/invoices/invoices.service.ts:10:5",
+      "type": "producer",
+      "label": "event order.created",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 10,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:billing#src/invoices/invoices.service.ts:14:5",
+      "type": "producer",
+      "label": "event invoice.paid",
+      "repo": "billing",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:shop#src/orders/orders.service.ts:12:5",
+      "type": "producer",
+      "label": "event order.created",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:shop#src/orders/orders.service.ts:17:5",
+      "type": "producer",
+      "label": "event order.shipped",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:shop#src/orders/orders.service.ts:22:11",
+      "type": "producer",
+      "label": "event payment.refunded",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emitAsync"
+      }
+    },
+    {
+      "id": "producer:shop#src/stock/stock.service.ts:18:19",
+      "type": "producer",
+      "label": "event Symbol(stock.low)",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "symbol",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:warehouse#src/stock/stock.service.ts:13:5",
+      "type": "producer",
+      "label": "event stock:counted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:warehouse#src/stock/stock.service.ts:18:5",
+      "type": "producer",
+      "label": "event restock:*",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:warehouse#src/stock/stock.service.ts:9:5",
+      "type": "producer",
+      "label": "event stock:received",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:billing",
+      "type": "repo",
+      "label": "billing",
+      "repo": "billing",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {
+            "eventemitter2": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3001,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:shop",
+      "type": "repo",
+      "label": "shop",
+      "repo": "shop",
+      "meta": {
+        "stats": {
+          "files": 8,
+          "filesRead": 8,
+          "filesUnreadable": 0,
+          "classes": 6,
+          "skippedExternalCalls": {
+            "eventemitter2": 7
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:warehouse",
+      "type": "repo",
+      "label": "warehouse",
+      "repo": "warehouse",
+      "meta": {
+        "stats": {
+          "files": 5,
+          "filesRead": 5,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "eventemitter2": 3
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3002,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "module",
+      "label": "EventEmitterModule",
+      "repo": "shop",
+      "file": "node_modules/@nestjs/event-emitter",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/event-emitter",
+        "external": true
+      }
+    },
+    {
+      "id": "shop#node_modules/eventemitter2:EventEmitter2",
+      "type": "provider",
+      "label": "EventEmitter2",
+      "repo": "shop",
+      "file": "node_modules/eventemitter2",
+      "kind": "external",
+      "meta": {
+        "package": "eventemitter2",
+        "external": true
+      }
+    },
+    {
+      "id": "shop#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "shop",
+      "file": "src/app.module.ts",
+      "line": 10,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [
+          "AuditService",
+          "OrderListeners",
+          "OrdersService",
+          "StockService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "shop#src/audit/audit.service.ts:AuditService",
+      "type": "provider",
+      "label": "AuditService",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "method",
+      "label": "AuditService.firstShipments",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shop#OrderShipped"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "carrier",
+            "line": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/audit/audit.service.ts:AuditService.onModuleInit",
+      "type": "method",
+      "label": "AuditService.onModuleInit",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "method",
+      "label": "AuditService.record",
+      "repo": "shop",
+      "file": "src/audit/audit.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "value",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/orders/order.listeners.ts:OrderListeners",
+      "type": "provider",
+      "label": "OrderListeners",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "method",
+      "label": "OrderListeners.anyOrder",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{orderId:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/orders/order.listeners.ts:OrderListeners.created",
+      "type": "method",
+      "label": "OrderListeners.created",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shop#OrderCreated"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "total",
+            "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "method",
+      "label": "OrderListeners.everything",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "method",
+      "label": "OrderListeners.notify",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{orderId:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.controller.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 5,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.controller.ts:OrdersController.create",
+      "type": "method",
+      "label": "OrdersController.create",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{orderId:string;total:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 11
+          },
+          {
+            "field": "total",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.controller.ts:OrdersController.refund",
+      "type": "method",
+      "label": "OrdersController.refund",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "{amount:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "amount",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.controller.ts:OrdersController.ship",
+      "type": "method",
+      "label": "OrdersController.ship",
+      "repo": "shop",
+      "file": "src/orders/orders.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "{carrier:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "carrier",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.service.ts:OrdersService",
+      "type": "provider",
+      "label": "OrdersService",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.service.ts:OrdersService.create",
+      "type": "method",
+      "label": "OrdersService.create",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.service.ts:OrdersService.refund",
+      "type": "method",
+      "label": "OrdersService.refund",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/orders/orders.service.ts:OrdersService.ship",
+      "type": "method",
+      "label": "OrdersService.ship",
+      "repo": "shop",
+      "file": "src/orders/orders.service.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "carrier",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/stock/stock.service.ts:StockService",
+      "type": "provider",
+      "label": "StockService",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 9,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/stock/stock.service.ts:StockService.hold",
+      "type": "method",
+      "label": "StockService.hold",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shop#OrderCreated"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 22
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/stock/stock.service.ts:StockService.onModuleInit",
+      "type": "method",
+      "label": "StockService.onModuleInit",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "shop#src/stock/stock.service.ts:StockService.reserve",
+      "type": "method",
+      "label": "StockService.reserve",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "left",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/stock/stock.service.ts:StockService.restock",
+      "type": "method",
+      "label": "StockService.restock",
+      "repo": "shop",
+      "file": "src/stock/stock.service.ts",
+      "line": 25,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{sku:string;left:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "module",
+      "label": "EventEmitterModule",
+      "repo": "warehouse",
+      "file": "node_modules/@nestjs/event-emitter",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/event-emitter",
+        "external": true
+      }
+    },
+    {
+      "id": "warehouse#node_modules/eventemitter2:EventEmitter2",
+      "type": "provider",
+      "label": "EventEmitter2",
+      "repo": "warehouse",
+      "file": "node_modules/eventemitter2",
+      "kind": "external",
+      "meta": {
+        "package": "eventemitter2",
+        "external": true
+      }
+    },
+    {
+      "id": "warehouse#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "warehouse",
+      "file": "src/app.module.ts",
+      "line": 11,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "StockController"
+        ],
+        "providers": [
+          "StockListeners",
+          "StockService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.controller.ts:StockController",
+      "type": "provider",
+      "label": "StockController",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 5,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.controller.ts:StockController.counted",
+      "type": "method",
+      "label": "StockController.counted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{sku:string;count:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "count",
+            "line": 16
+          },
+          {
+            "field": "sku",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.controller.ts:StockController.received",
+      "type": "method",
+      "label": "StockController.received",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{sku:string;count:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "count",
+            "line": 11
+          },
+          {
+            "field": "sku",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.controller.ts:StockController.restock",
+      "type": "method",
+      "label": "StockController.restock",
+      "repo": "warehouse",
+      "file": "src/stock/stock.controller.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.listeners.ts:StockListeners",
+      "type": "provider",
+      "label": "StockListeners",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 4,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "method",
+      "label": "StockListeners.anyStock",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{sku:string;count:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "count",
+            "line": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.listeners.ts:StockListeners.dotted",
+      "type": "method",
+      "label": "StockListeners.dotted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.listeners.ts:StockListeners.north",
+      "type": "method",
+      "label": "StockListeners.north",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.listeners.ts:StockListeners.south",
+      "type": "method",
+      "label": "StockListeners.south",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.service.ts:StockService",
+      "type": "provider",
+      "label": "StockService",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 4,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.service.ts:StockService.counted",
+      "type": "method",
+      "label": "StockService.counted",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.service.ts:StockService.received",
+      "type": "method",
+      "label": "StockService.received",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "warehouse#src/stock/stock.service.ts:StockService.restockEverywhere",
+      "type": "method",
+      "label": "StockService.restockEverywhere",
+      "repo": "warehouse",
+      "file": "src/stock/stock.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "billing#src/app.module.ts:AppModule",
+      "to": "billing#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 8,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "billing#src/invoices/invoices.controller.ts:InvoicesController",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 7
+    },
+    {
+      "from": "billing#src/invoices/invoices.controller.ts:InvoicesController.open",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService.open",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "billing#src/invoices/invoices.controller.ts:InvoicesController.paid",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService.paid",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "billing#src/invoices/invoices.service.ts:InvoicesService",
+      "to": "billing#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 6
+    },
+    {
+      "from": "billing#src/invoices/invoices.service.ts:InvoicesService.open",
+      "to": "producer:billing#src/invoices/invoices.service.ts:10:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 10
+    },
+    {
+      "from": "billing#src/invoices/invoices.service.ts:InvoicesService.paid",
+      "to": "producer:billing#src/invoices/invoices.service.ts:14:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:**@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "**",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:Symbol(stock.low)@shop",
+      "to": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit/audit.service.ts",
+      "line": 12,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:Symbol(stock.low)@shop",
+      "to": "consumer:shop#src/stock/stock.service.ts:StockService.restock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 25
+    },
+    {
+      "from": "channel:invoice.*@billing",
+      "to": "consumer:billing#src/invoices/invoices.service.ts:InvoicesService.anyInvoice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23
+    },
+    {
+      "from": "channel:order.*@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:order.created@billing",
+      "to": "consumer:billing#src/invoices/invoices.service.ts:InvoicesService.book",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 17
+    },
+    {
+      "from": "channel:order.created@shop",
+      "to": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit/audit.service.ts",
+      "line": 12,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:order.created@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.created\" fits order.*"
+        ],
+        "patternChannel": "channel:order.*@shop"
+      }
+    },
+    {
+      "from": "channel:order.created@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.created",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8
+    },
+    {
+      "from": "channel:order.created@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "**",
+        "because": [
+          "\"order.created\" fits **"
+        ],
+        "patternChannel": "channel:**@shop"
+      }
+    },
+    {
+      "from": "channel:order.created@shop",
+      "to": "consumer:shop#src/stock/stock.service.ts:StockService.hold",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:order.shipped@shop",
+      "to": "consumer:shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit/audit.service.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:order.shipped@shop",
+      "to": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit/audit.service.ts",
+      "line": 12,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:order.shipped@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.shipped\" fits order.*"
+        ],
+        "patternChannel": "channel:order.*@shop"
+      }
+    },
+    {
+      "from": "channel:order.shipped@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "**",
+        "because": [
+          "\"order.shipped\" fits **"
+        ],
+        "patternChannel": "channel:**@shop"
+      }
+    },
+    {
+      "from": "channel:order.shipped@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26
+    },
+    {
+      "from": "channel:payment.refunded@shop",
+      "to": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit/audit.service.ts",
+      "line": 12,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:payment.refunded@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "**",
+        "because": [
+          "\"payment.refunded\" fits **"
+        ],
+        "patternChannel": "channel:**@shop"
+      }
+    },
+    {
+      "from": "channel:payment.refunded@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26
+    },
+    {
+      "from": "channel:restock:north@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.north",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18
+    },
+    {
+      "from": "channel:restock:south@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.south",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23
+    },
+    {
+      "from": "channel:stock.*@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.dotted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13
+    },
+    {
+      "from": "channel:stock:*@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "stock:*",
+          "delimiter": ":",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "warehouse"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:stock:counted@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "meta": {
+        "via": "pattern",
+        "pattern": "stock:*",
+        "because": [
+          "\"stock:counted\" fits stock:*"
+        ],
+        "patternChannel": "channel:stock:*@warehouse"
+      }
+    },
+    {
+      "from": "channel:stock:received@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "meta": {
+        "via": "pattern",
+        "pattern": "stock:*",
+        "because": [
+          "\"stock:received\" fits stock:*"
+        ],
+        "patternChannel": "channel:stock:*@warehouse"
+      }
+    },
+    {
+      "from": "consumer:billing#src/invoices/invoices.service.ts:InvoicesService.anyInvoice",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService.anyInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{invoiceId:string}"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23
+    },
+    {
+      "from": "consumer:billing#src/invoices/invoices.service.ts:InvoicesService.book",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService.book",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string;total:number;currency:string}"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 17
+    },
+    {
+      "from": "consumer:shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "to": "shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderShipped"
+      ],
+      "returns": "void",
+      "file": "src/audit/audit.service.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "to": "shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/audit/audit.service.ts",
+      "line": 12
+    },
+    {
+      "from": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.created",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.created",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8
+    },
+    {
+      "from": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26
+    },
+    {
+      "from": "consumer:shop#src/stock/stock.service.ts:StockService.hold",
+      "to": "shop#src/stock/stock.service.ts:StockService.hold",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.service.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:shop#src/stock/stock.service.ts:StockService.restock",
+      "to": "shop#src/stock/stock.service.ts:StockService.restock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;left:number}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.service.ts",
+      "line": 25
+    },
+    {
+      "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7
+    },
+    {
+      "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.dotted",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.dotted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13
+    },
+    {
+      "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.north",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.north",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18
+    },
+    {
+      "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.south",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.south",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23
+    },
+    {
+      "from": "entry:billing:event:invoice.*",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService.anyInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{invoiceId:string}"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 23,
+      "meta": {
+        "body": "{invoiceId:string}"
+      }
+    },
+    {
+      "from": "entry:billing:event:order.created",
+      "to": "billing#src/invoices/invoices.service.ts:InvoicesService.book",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string;total:number;currency:string}"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.service.ts",
+      "line": 17,
+      "meta": {
+        "body": "{orderId:string;total:number;currency:string}"
+      }
+    },
+    {
+      "from": "entry:billing:http:POST:/invoices",
+      "to": "billing#src/invoices/invoices.controller.ts:InvoicesController.open",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string;total:number}"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 9,
+      "meta": {
+        "body": "{orderId:string;total:number}"
+      }
+    },
+    {
+      "from": "entry:billing:http:POST:/invoices/paid",
+      "to": "billing#src/invoices/invoices.controller.ts:InvoicesController.paid",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{invoiceId:string}"
+      ],
+      "returns": "void",
+      "file": "src/invoices/invoices.controller.ts",
+      "line": 14,
+      "meta": {
+        "body": "{invoiceId:string}"
+      }
+    },
+    {
+      "from": "entry:shop:event:**",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "body": "unknown"
+      }
+    },
+    {
+      "from": "entry:shop:event:Symbol(stock.low)",
+      "to": "shop#src/stock/stock.service.ts:StockService.restock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;left:number}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.service.ts",
+      "line": 25,
+      "meta": {
+        "body": "{sku:string;left:number}"
+      }
+    },
+    {
+      "from": "entry:shop:event:order.*",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 14,
+      "meta": {
+        "body": "{orderId:string}"
+      }
+    },
+    {
+      "from": "entry:shop:event:order.created",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.created",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 8,
+      "meta": {
+        "body": "type:shop#OrderCreated"
+      }
+    },
+    {
+      "from": "entry:shop:event:order.created",
+      "to": "shop#src/stock/stock.service.ts:StockService.hold",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.service.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:shop:event:order.shipped",
+      "to": "shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderShipped"
+      ],
+      "returns": "void",
+      "file": "src/audit/audit.service.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:shop:event:order.shipped",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26,
+      "meta": {
+        "body": "{orderId:string}"
+      }
+    },
+    {
+      "from": "entry:shop:event:payment.refunded",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 26,
+      "meta": {
+        "body": "{orderId:string}"
+      }
+    },
+    {
+      "from": "entry:shop:http:POST:/orders",
+      "to": "shop#src/orders/orders.controller.ts:OrdersController.create",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{orderId:string;total:number}"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 9,
+      "meta": {
+        "body": "{orderId:string;total:number}"
+      }
+    },
+    {
+      "from": "entry:shop:http:POST:/orders/:param/refund",
+      "to": "shop#src/orders/orders.controller.ts:OrdersController.refund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{amount:number}"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 19,
+      "meta": {
+        "params": "{id:string}",
+        "body": "{amount:number}"
+      }
+    },
+    {
+      "from": "entry:shop:http:POST:/orders/:param/ship",
+      "to": "shop#src/orders/orders.controller.ts:OrdersController.ship",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{carrier:string}"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 14,
+      "meta": {
+        "params": "{id:string}",
+        "body": "{carrier:string}"
+      }
+    },
+    {
+      "from": "entry:warehouse:event:restock:north",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.north",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 18,
+      "meta": {
+        "body": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:warehouse:event:restock:south",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.south",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 23,
+      "meta": {
+        "body": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:warehouse:event:stock.*",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.dotted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 13,
+      "meta": {
+        "body": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:warehouse:event:stock:*",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 7,
+      "meta": {
+        "body": "{sku:string;count:number}"
+      }
+    },
+    {
+      "from": "entry:warehouse:http:POST:/stock/counted",
+      "to": "warehouse#src/stock/stock.controller.ts:StockController.counted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.controller.ts",
+      "line": 14,
+      "meta": {
+        "body": "{sku:string;count:number}"
+      }
+    },
+    {
+      "from": "entry:warehouse:http:POST:/stock/received",
+      "to": "warehouse#src/stock/stock.controller.ts:StockController.received",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.controller.ts",
+      "line": 9,
+      "meta": {
+        "body": "{sku:string;count:number}"
+      }
+    },
+    {
+      "from": "entry:warehouse:http:POST:/stock/restock",
+      "to": "warehouse#src/stock/stock.controller.ts:StockController.restock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.controller.ts",
+      "line": 19,
+      "meta": {
+        "body": "{sku:string}"
+      }
+    },
+    {
+      "from": "producer:billing#src/invoices/invoices.service.ts:10:5",
+      "to": "channel:order.created@billing",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{orderId:string;total:number;currency:string}"
+      ],
+      "file": "src/invoices/invoices.service.ts",
+      "line": 10
+    },
+    {
+      "from": "producer:billing#src/invoices/invoices.service.ts:14:5",
+      "to": "channel:invoice.paid@billing",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{invoiceId:string}"
+      ],
+      "file": "src/invoices/invoices.service.ts",
+      "line": 14
+    },
+    {
+      "from": "producer:shop#src/orders/orders.service.ts:12:5",
+      "to": "channel:order.created@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderCreated"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 12
+    },
+    {
+      "from": "producer:shop#src/orders/orders.service.ts:17:5",
+      "to": "channel:order.shipped@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderShipped"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 17
+    },
+    {
+      "from": "producer:shop#src/orders/orders.service.ts:22:11",
+      "to": "channel:payment.refunded@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:shop#PaymentRefunded"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 22
+    },
+    {
+      "from": "producer:shop#src/stock/stock.service.ts:18:19",
+      "to": "channel:Symbol(stock.low)@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string;left:number}"
+      ],
+      "file": "src/stock/stock.service.ts",
+      "line": 18
+    },
+    {
+      "from": "producer:warehouse#src/stock/stock.service.ts:13:5",
+      "to": "channel:stock:counted@warehouse",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "file": "src/stock/stock.service.ts",
+      "line": 13
+    },
+    {
+      "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+      "to": "channel:restock:*@warehouse",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "meta": {
+        "publishedPattern": {
+          "kind": "segments",
+          "text": "restock:*",
+          "delimiter": ":",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "warehouse"
+          }
+        }
+      }
+    },
+    {
+      "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+      "to": "channel:restock:north@warehouse",
+      "type": "emits",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "restock:*",
+        "because": [
+          "\"restock:north\" fits restock:*"
+        ],
+        "patternChannel": "channel:restock:*@warehouse"
+      }
+    },
+    {
+      "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+      "to": "channel:restock:south@warehouse",
+      "type": "emits",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "restock:*",
+        "because": [
+          "\"restock:south\" fits restock:*"
+        ],
+        "patternChannel": "channel:restock:*@warehouse"
+      }
+    },
+    {
+      "from": "producer:warehouse#src/stock/stock.service.ts:9:5",
+      "to": "channel:stock:received@warehouse",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "file": "src/stock/stock.service.ts",
+      "line": 9
+    },
+    {
+      "from": "shop#src/app.module.ts:AppModule",
+      "to": "shop#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 10,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "shop#src/audit/audit.service.ts:AuditService",
+      "to": "shop#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/audit/audit.service.ts",
+      "line": 8
+    },
+    {
+      "from": "shop#src/audit/audit.service.ts:AuditService.onModuleInit",
+      "to": "shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderShipped"
+      ],
+      "returns": "void",
+      "file": "src/audit/audit.service.ts",
+      "line": 14
+    },
+    {
+      "from": "shop#src/audit/audit.service.ts:AuditService.onModuleInit",
+      "to": "shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/audit/audit.service.ts",
+      "line": 12
+    },
+    {
+      "from": "shop#src/orders/orders.controller.ts:OrdersController",
+      "to": "shop#src/orders/orders.service.ts:OrdersService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.controller.ts",
+      "line": 7
+    },
+    {
+      "from": "shop#src/orders/orders.controller.ts:OrdersController.create",
+      "to": "shop#src/orders/orders.service.ts:OrdersService.create",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "shop#src/orders/orders.controller.ts:OrdersController.refund",
+      "to": "shop#src/orders/orders.service.ts:OrdersService.refund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 21
+    },
+    {
+      "from": "shop#src/orders/orders.controller.ts:OrdersController.ship",
+      "to": "shop#src/orders/orders.service.ts:OrdersService.ship",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "shop#src/orders/orders.service.ts:OrdersService",
+      "to": "shop#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 8
+    },
+    {
+      "from": "shop#src/orders/orders.service.ts:OrdersService.create",
+      "to": "producer:shop#src/orders/orders.service.ts:12:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 12
+    },
+    {
+      "from": "shop#src/orders/orders.service.ts:OrdersService.refund",
+      "to": "producer:shop#src/orders/orders.service.ts:22:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 22
+    },
+    {
+      "from": "shop#src/orders/orders.service.ts:OrdersService.ship",
+      "to": "producer:shop#src/orders/orders.service.ts:17:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 17
+    },
+    {
+      "from": "shop#src/stock/stock.service.ts:StockService",
+      "to": "shop#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 11
+    },
+    {
+      "from": "shop#src/stock/stock.service.ts:StockService.onModuleInit",
+      "to": "shop#src/stock/stock.service.ts:StockService.hold",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:shop#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.service.ts",
+      "line": 14
+    },
+    {
+      "from": "shop#src/stock/stock.service.ts:StockService.reserve",
+      "to": "producer:shop#src/stock/stock.service.ts:18:19",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 18
+    },
+    {
+      "from": "warehouse#src/app.module.ts:AppModule",
+      "to": "warehouse#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 11,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "warehouse#src/stock/stock.controller.ts:StockController",
+      "to": "warehouse#src/stock/stock.service.ts:StockService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock/stock.controller.ts",
+      "line": 7
+    },
+    {
+      "from": "warehouse#src/stock/stock.controller.ts:StockController.counted",
+      "to": "warehouse#src/stock/stock.service.ts:StockService.counted",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "warehouse#src/stock/stock.controller.ts:StockController.received",
+      "to": "warehouse#src/stock/stock.service.ts:StockService.received",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "warehouse#src/stock/stock.controller.ts:StockController.restock",
+      "to": "warehouse#src/stock/stock.service.ts:StockService.restockEverywhere",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.controller.ts",
+      "line": 21
+    },
+    {
+      "from": "warehouse#src/stock/stock.service.ts:StockService",
+      "to": "warehouse#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 6
+    },
+    {
+      "from": "warehouse#src/stock/stock.service.ts:StockService.counted",
+      "to": "producer:warehouse#src/stock/stock.service.ts:13:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 13
+    },
+    {
+      "from": "warehouse#src/stock/stock.service.ts:StockService.received",
+      "to": "producer:warehouse#src/stock/stock.service.ts:9:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 9
+    },
+    {
+      "from": "warehouse#src/stock/stock.service.ts:StockService.restockEverywhere",
+      "to": "producer:warehouse#src/stock/stock.service.ts:18:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 18
+    }
+  ],
+  "types": {
+    "type:shop#OrderCreated": {
+      "name": "OrderCreated",
+      "kind": "object",
+      "declaredIn": "shop#src/orders/order.events.ts",
+      "structuralHash": "eb2a458e49f8b530",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:shop#OrderShipped": {
+      "name": "OrderShipped",
+      "kind": "object",
+      "declaredIn": "shop#src/orders/order.events.ts",
+      "structuralHash": "36ba3765801c82c7",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "carrier",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:shop#PaymentRefunded": {
+      "name": "PaymentRefunded",
+      "kind": "object",
+      "declaredIn": "shop#src/orders/order.events.ts",
+      "structuralHash": "7b74f42d53219fdf",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": []
+}

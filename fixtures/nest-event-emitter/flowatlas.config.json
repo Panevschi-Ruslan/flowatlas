@@ -1,0 +1,8 @@
+{
+  "services": [
+    { "name": "shop", "repo": "./shop", "type": "nestjs" },
+    { "name": "billing", "repo": "./billing", "type": "nestjs" },
+    { "name": "warehouse", "repo": "./warehouse", "type": "nestjs" }
+  ],
+  "output": ".flowatlas"
+}

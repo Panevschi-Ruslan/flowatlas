@@ -1245,7 +1245,10 @@ prove, and the path is given so you can run it.
 - **Channels** for Kafka, RabbitMQ, BullMQ and Redis pub/sub — both clients, and
   every spelling of a subscribe verb, `pSubscribe` and `sSubscribe` among them
   (`fixtures/nest-kafka`, `fixtures/nest-rabbitmq`, `fixtures/nest-bullmq`,
-  `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`). A queue a service
+  `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`). Events emitted in
+  one process (`@nestjs/event-emitter`, `eventemitter2`) are each service's
+  own channels, and with the emitter's `wildcard` on, `@OnEvent('order.*')`
+  is joined to every event it selects (`fixtures/nest-event-emitter`). A queue a service
   runs through a layer of its own is read where each caller names it: the
   broker's call is followed out through the layer's parameters and the queue
   its instance was built with, to the decorator that asked the container for

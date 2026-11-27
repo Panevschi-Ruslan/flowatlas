@@ -22,6 +22,10 @@ import type { EntryKind } from './model/nodes.js';
  *                                          which is how something that knows
  *                                          only a deployed name points at one
  *   channel  channel:<name>              — never repo-prefixed
+ *            channel:<name>@<service>    — a channel of a bus that lives in one
+ *                                          process (P408): the service is part
+ *                                          of the name, since nothing outside
+ *                                          the process can reach it
  *            channel:<name>#<value>      — one type of message on that channel:
  *                                          a channel node of kind
  *                                          `message_type` (P358)
@@ -631,6 +635,48 @@ export const makeChannelId = (name: string): string => {
     throw new InvalidChannelNameError(String(name));
   }
   return `channel:${value}`;
+};
+
+/**
+ * On a channel of a bus that lives in one process (P408): `{ service, name }`,
+ * the service it is in and the name the code writes, apart.
+ */
+export const IN_PROCESS_CHANNEL_META = 'inProcessChannel';
+
+/**
+ * `channel:<name>@<service>` — a channel of a bus that lives inside one
+ * process (P408).
+ *
+ * Still no repository prefix, and still one node for every end that writes
+ * the name (I6): the ends that can reach such a channel are the ones in the
+ * same process, so the service is part of the name the transport itself
+ * owns, as a socket's namespace is part of an event's. Written after the
+ * name, so the name the code writes still reads first; a service name holds
+ * no `@` (an entry's id already splits on it), so the last `@` is where the
+ * service starts. The two parts are kept apart on the node, under
+ * `IN_PROCESS_CHANNEL_META`, and are read from there, never from the id.
+ */
+export const makeInProcessChannelId = (name: string, service: string): string => {
+  const value = typeof name === 'string' ? name.trim() : '';
+  if (value === '') throw new InvalidChannelNameError(String(name));
+  return makeChannelId(`${value}@${required('service', service)}`);
+};
+
+/**
+ * The name a channel is addressed by as the code writes it: an in-process
+ * channel's own name without its service, any other channel's id without its
+ * `channel:` prefix.
+ */
+export const channelNameOf = (node: { readonly id: string; readonly label: string; readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { name?: unknown } | undefined;
+  if (inProcess !== undefined && inProcess !== null && typeof inProcess.name === 'string') return inProcess.name;
+  return node.id.startsWith('channel:') ? node.id.slice('channel:'.length) : node.label;
+};
+
+/** The service an in-process channel is in (P408), or `undefined` for any other channel. */
+export const inProcessServiceOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { service?: unknown } | undefined;
+  return inProcess !== undefined && inProcess !== null && typeof inProcess.service === 'string' ? inProcess.service : undefined;
 };
 
 /** `type:<repo>#<TypeName>` */

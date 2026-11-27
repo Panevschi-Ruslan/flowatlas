@@ -1,9 +1,11 @@
 import {
+  channelNameOf,
   isMaybeMatch,
   isMessageTypeNode,
   isSelected,
   isSubscriptionPattern,
   matchSubscription,
+  NOT_SELECTED_BY_PATTERN_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,
   patternProblem,
@@ -172,7 +174,9 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   for (const written of subscribed) mark(written.channel, SUBSCRIBED_PATTERN_META, written.pattern);
   for (const written of published) mark(written.channel, PUBLISHED_PATTERN_META, written.pattern);
   const candidates = [...nodes.values()]
-    .filter((node) => node.type === 'channel' && !isMessageTypeNode(node) && !isPatternChannel(node))
+    // A channel addressed by a token compared by identity (a symbol) is never
+    // selected, whatever its name spells (P408).
+    .filter((node) => node.type === 'channel' && !isMessageTypeNode(node) && !isPatternChannel(node) && node.meta?.[NOT_SELECTED_BY_PATTERN_META] === undefined)
     .sort((a, b) => cmp(a.id, b.id));
 
   const rows: Unresolved[] = [];
@@ -225,10 +229,12 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   return rows;
 };
 
-const CHANNEL_PREFIX = 'channel:';
-
-/** A channel's name as the graph keys it: its id without the prefix, the label being free to name several. */
-const nameOf = (channel: GraphNode): string => (channel.id.startsWith(CHANNEL_PREFIX) ? channel.id.slice(CHANNEL_PREFIX.length) : channel.label);
+/**
+ * A channel's name as the graph keys it: its id without the prefix, the label
+ * being free to name several; an in-process channel's own name, its service
+ * apart (P408), since a pattern is written against the name the code writes.
+ */
+const nameOf = (channel: GraphNode): string => channelNameOf(channel);
 
 const placeOf = (edge: GraphEdge): { file?: string; line?: number } => ({
   ...(edge.file === undefined ? {} : { file: edge.file }),

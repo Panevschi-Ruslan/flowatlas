@@ -1996,6 +1996,33 @@ channels: 5 total, 5 joined (4 by pattern), 0 with no handler, 0 with no publish
 the same way. A pattern that selects no channel is one `pattern-selects-nothing`
 row (`info`); one that cannot be run, one `pattern-unreadable` row.
 
+**Events emitted in one process (P408).** `@nestjs/event-emitter` and
+`eventemitter2` are read with no configuration, as the built-in transport
+`event-emitter`:
+
+| Written | Read as |
+|---|---|
+| `emit(name, payload)`, `emitAsync(name, payload)` on an `EventEmitter2`, injected, constructed or a class extending it | a publish; the payload is the second argument |
+| `@OnEvent(name)`, `@OnEvent(name, options)`, `@OnEvent([a, b])` | a handler of each event named; a symbol held in a `const` is the event `Symbol(<description>)` |
+| `on`, `once`, `addListener`, `prependListener` (`name, listener`), `many` (`name, times, listener`) | a handler, the listener followed as for any subscription |
+| `onAny(listener)` | a handler of every event the emitter carries in its service |
+| `EventEmitterModule.forRoot({ wildcard, delimiter })`, `new EventEmitter2({ wildcard, delimiter })` | the emitter's settings, literal or through a `const` |
+
+The channels are the service's own: the id carries the service,
+`channel:order.created@shop`, so two services emitting an `order.created` each
+in its own process are two channels and never joined. A channel asked by the
+name the code writes (`flowatlas channel order.created`, `who_consumes`) is the
+one service's, or each one's is listed. With `wildcard: true` a name whose
+segment, split on `delimiter` (`.` unless set), is `*` (one segment) or `**`
+(any number, none included) is a pattern: on a handler it is joined to every
+event of its service it selects, on an `emit` to every handler whose name it
+selects (P407). Without `wildcard: true`, as the library's default, `*` is a
+character like any other. Where a setting is built when the code runs, spread
+from elsewhere, set differently where the emitter is made twice, or nothing
+that makes the emitter is read, the pattern is still drawn, with what was
+assumed, and its joins are `heuristic`. A symbol is compared by identity and no
+wildcard selects it.
+
 Beside the counts of calls, browser requests, channels and routes, these lines
 are there to stop a partial reading passing for a whole one:
 
@@ -7356,7 +7383,7 @@ A custom broker entry:
       "kind": "event"
     }
   ],
-  "consumers": ["OnEvent"],                 // decorator names that mark a handler
+  "consumers": ["OnBusEvent"],              // decorator names that mark a handler
   "subscribers": [
     {
       "receiverType": ["Broadcaster"],      // the class receiving is asked of

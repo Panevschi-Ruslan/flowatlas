@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-27T19:18:14.913Z",
+  "configHash": "b13b0f8fda46",
+  "services": [
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 23,
+      "edges": 17,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1212,
+      "packages": {
+        "name": "billing",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 53,
+      "edges": 46,
+      "types": 3,
+      "unresolved": 0,
+      "durationMs": 1266,
+      "packages": {
+        "name": "shop",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "warehouse",
+      "repo": "./warehouse",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 38,
+      "edges": 27,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1249,
+      "packages": {
+        "name": "warehouse",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 16,
+    "linked": 13,
+    "byPattern": 8,
+    "noConsumers": [
+      "channel:invoice.paid@billing"
+    ],
+    "noProducers": [
+      "channel:invoice.*@billing",
+      "channel:stock.*@warehouse"
+    ]
+  },
+  "routes": {
+    "total": 8,
+    "called": 0,
+    "uncalled": [
+      "entry:billing:http:POST:/invoices",
+      "entry:billing:http:POST:/invoices/paid",
+      "entry:shop:http:POST:/orders",
+      "entry:shop:http:POST:/orders/:param/refund",
+      "entry:shop:http:POST:/orders/:param/ship",
+      "entry:warehouse:http:POST:/stock/counted",
+      "entry:warehouse:http:POST:/stock/received",
+      "entry:warehouse:http:POST:/stock/restock"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 3,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 114,
+    "edges": 103,
+    "types": 3,
+    "missed": 0,
+    "sites": 0,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 0
+  }
+}

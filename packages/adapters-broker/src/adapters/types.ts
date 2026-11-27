@@ -204,4 +204,46 @@ export interface BrokerSpec extends BrokerAdapter {
    * be said about — the library talking to itself, drawn as architecture.
    */
   reservedChannels?: readonly string[];
+  /**
+   * A bus that lives inside one process (P408): its channels are the
+   * service's own, and its names may be patterns where a setting says so.
+   */
+  inProcess?: InProcessBus;
+  /**
+   * Methods on the receiver of one of `subscriberPatterns` that take every
+   * channel the bus carries, handed only the function to run (P369): an
+   * emitter's `onAny(listener)`.
+   */
+  everyChannelMethods?: readonly string[];
 }
+
+/**
+ * Where a bus that lives in one process keeps the setting that turns patterns
+ * on and the character its names are split on, and how its patterns are
+ * spelled (P408).
+ *
+ * The settings are read off the calls that make the bus: a module's static
+ * call (`Module.forRoot({ … })`) and a construction (`new Bus({ … })`), each
+ * handed the options as its first argument, from one of `packages`.
+ */
+export interface InProcessBus {
+  readonly packages: readonly string[];
+  readonly settingsAt: readonly InProcessSettingsSite[];
+  /** The option that turns patterns on, a boolean. */
+  readonly wildcardKey: string;
+  /** The option naming the separator, a string. */
+  readonly delimiterKey: string;
+  /** What the bus does where an option is not written. */
+  readonly defaults: { readonly wildcard: boolean; readonly delimiter: string };
+  /** The spelling of a pattern once patterns are on: the core's segments row. */
+  readonly pattern: {
+    readonly one: string;
+    readonly many: string;
+    readonly manyAt: 'anywhere' | 'end';
+    readonly manyMayBeEmpty: boolean;
+  };
+}
+
+export type InProcessSettingsSite =
+  | { readonly kind: 'static-call'; readonly class: string; readonly method: string }
+  | { readonly kind: 'construct'; readonly class: string };

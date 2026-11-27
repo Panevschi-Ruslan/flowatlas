@@ -1,5 +1,6 @@
 import { hasAnyDependency, type CustomBrokerConfig, type NameLocator } from '@flowatlas/core';
 import { awsBrokerAdapters } from './aws.js';
+import { eventEmitter } from './event-emitter.js';
 import type { BrokerSpec, ConsumerPattern, SubscriberPattern } from './types.js';
 
 /**
@@ -403,6 +404,7 @@ export const brokerAdapters: readonly BrokerSpec[] = [
   redisPubSub,
   socketio,
   nitroTasks,
+  eventEmitter,
   ...awsBrokerAdapters,
 ];
 
@@ -478,6 +480,6 @@ export const createCustomBrokerAdapter = (config: CustomBrokerConfig): BrokerSpe
   channelKind: config.channelKind,
 });
 
-export { bullmq, kafka, rabbitmq, redisPubSub, socketio };
+export { bullmq, eventEmitter, kafka, rabbitmq, redisPubSub, socketio };
 export { awsBrokerAdapters } from './aws.js';
-export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, SubscriberPattern } from './types.js';
+export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, InProcessBus, InProcessSettingsSite, SubscriberPattern } from './types.js';

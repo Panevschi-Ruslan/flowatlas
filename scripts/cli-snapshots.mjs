@@ -416,6 +416,21 @@ const FOLDED_CASES = [
   ['expected.doctor.txt', (io) => runDoctorCommand({ config: foldedConfig }, io)],
 ];
 
+const inProcessFixture = join(root, 'fixtures', 'nest-event-emitter');
+const inProcessConfig = join(inProcessFixture, 'flowatlas.config.json');
+
+/**
+ * Events emitted in one process (P408). The channel query asks by the name
+ * the code writes, which is the shop's own `order.shipped`: its handlers by
+ * name and by the patterns `order.*` and `**`. The health check counts every
+ * channel as the build does - joined by a pattern, none missing its other
+ * half for it - with the two names `billing` and `warehouse` leave plain.
+ */
+const IN_PROCESS_CASES = [
+  ['channel.order-shipped.tree.txt', (io) => runChannel('order.shipped', { config: inProcessConfig, color: false, ascii: true, format: 'tree' }, io)],
+  ['doctor.txt', (io) => runDoctorCommand({ config: inProcessConfig }, io)],
+];
+
 const hollowFixture = join(root, 'fixtures', 'next-hollow');
 const hollowConfig = join(hollowFixture, 'flowatlas.config.json');
 
@@ -1330,6 +1345,7 @@ const SUITES = [
   { dir: join(contractsFixture, 'expected.cli'), owned: true, cases: SPEC_CASES },
   { dir: doctorFixture, owned: false, cases: DOCTOR_CASES },
   { dir: foldedFixture, owned: false, cases: FOLDED_CASES },
+  { dir: join(inProcessFixture, 'expected.cli'), owned: true, cases: IN_PROCESS_CASES },
   { dir: hollowFixture, owned: false, cases: HOLLOW_CASES },
   { dir: socketFixture, owned: false, cases: SOCKET_CASES },
   { dir: lambdaFixture, owned: false, cases: LAMBDA_CASES },
