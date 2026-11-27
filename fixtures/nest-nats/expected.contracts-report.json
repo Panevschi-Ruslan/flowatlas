@@ -1,0 +1,578 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-27T19:27:36.038Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:15:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCreated",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/orders/orders.service.ts:15:5",
+            "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderCreated",
+            "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderEvent",
+            "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+          },
+          "typeId": "type:shipping#OrderEvent",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `region: string`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/orders/orders.service.ts:15:5",
+            "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderCreated",
+            "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderEvent",
+            "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+          },
+          "typeId": "type:shipping#OrderEvent",
+          "field": "total",
+          "expected": null,
+          "actual": "number",
+          "rule": null,
+          "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:15:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCreated",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/orders/orders.service.ts:15:5",
+            "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderCreated",
+            "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderEvent",
+            "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder"
+          },
+          "typeId": "type:shipping#OrderEvent",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `region: string`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/orders/orders.service.ts:15:5",
+            "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderCreated",
+            "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderEvent",
+            "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder"
+          },
+          "typeId": "type:shipping#OrderEvent",
+          "field": "total",
+          "expected": null,
+          "actual": "number",
+          "rule": null,
+          "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderShipped",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.ship"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/orders/orders.service.ts:22:5",
+            "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/orders/orders.service.ts:22:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderShipped",
+            "symbol": "orders#src/orders/orders.service.ts:OrdersService.ship"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderEvent",
+            "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+          },
+          "typeId": "type:shipping#OrderEvent",
+          "field": "carrier",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `carrier: string`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCancelled",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.cancel"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:12",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:12|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#QuoteRequest",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.quote"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:12",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:12|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#QuoteRequest",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.quote"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:12",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:12|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#QuoteRequest",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.quote"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.quote"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:15:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCreated",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "typeId": "type:shipping#OrderEvent",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `region: string`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:15:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCreated",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "typeId": "type:shipping#OrderEvent",
+      "field": "total",
+      "expected": null,
+      "actual": "number",
+      "rule": null,
+      "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:15:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCreated",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder"
+      },
+      "typeId": "type:shipping#OrderEvent",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `region: string`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:15:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:15:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCreated",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.create"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder"
+      },
+      "typeId": "type:shipping#OrderEvent",
+      "field": "total",
+      "expected": null,
+      "actual": "number",
+      "rule": null,
+      "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderShipped",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.ship"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder"
+      },
+      "typeId": "type:shipping#OrderEvent",
+      "field": "carrier",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `carrier: string`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:17:5",
+        "to": "channel:audit.recorded",
+        "type": "emits"
+      },
+      "edgeKey": "channel:audit.recorded|emits|producer:orders#src/orders/orders.service.ts:17:5",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:audit.recorded is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:5",
+        "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:5|emits|consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:5",
+        "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:5|emits|consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:5",
+        "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:5|emits|consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:nats#Msg on producer:orders#src/orders/orders.service.ts:27:5|emits|consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:12",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:12|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder declares no type for what it sends",
+      "hint": "Give the handler a return type. A handler that answers with nothing has no contract to check."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:12",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:12|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder declares no type for what it sends",
+      "hint": "Give the handler a return type. A handler that answers with nothing has no contract to check."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:31:12",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:31:12|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "orders#src/orders/orders.service.ts:OrdersService.quote declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/payments/payments.publisher.ts:17:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/payments/payments.publisher.ts:17:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.captured has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/payments/payments.publisher.ts:17:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/payments/payments.publisher.ts:17:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.captured has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 7,
+    "shared": 0,
+    "identical": 4,
+    "hash_differs": 3,
+    "unchecked": 9,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 5,
+    "ignored": 0
+  }
+}

@@ -297,6 +297,23 @@ describe('a message on a channel', () => {
     expect(report.unchecked[0]?.message).toContain('billing#Consumer.on has string');
     expect(report.findings).toEqual([]);
   });
+
+  /**
+   * A native client publishes encoded bytes - `nc.publish(subject,
+   * codec.encode(order))`, `client.publish(topic, JSON.stringify(reading))` -
+   * that a framework's transport parses before its handler is handed a shape
+   * (P410). The publish is where the shape went into the bytes, not an end
+   * that disagrees with the handler.
+   */
+  it('says the shape was lost when the publish sends only wire bytes to a handler declaring a shape', () => {
+    for (const sent of ['Uint8Array', 'Uint8Array<ArrayBufferLike>|string', 'string']) {
+      const graph = channel();
+      graph.edges = graph.edges.map((row) => (row.type === 'emits' ? { ...row, params: [sent] } : row));
+      const report = checkContracts(graph, { generatedAt: FIXED });
+      expect(report.unchecked.map((row) => row.reason)).toEqual(['body-already-serialised']);
+      expect(report.findings).toEqual([]);
+    }
+  });
 });
 
 /**

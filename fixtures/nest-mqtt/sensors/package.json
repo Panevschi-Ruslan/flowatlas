@@ -1,0 +1,12 @@
+{
+  "name": "sensors",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/microservices": "^12.0.1",
+    "mqtt": "^5.10.1",
+    "rxjs": "^7.8.2"
+  }
+}

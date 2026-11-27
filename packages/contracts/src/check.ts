@@ -90,6 +90,19 @@ const isTransportBody = (ref: string): boolean => {
   return ast.kind === 'generic' && TRANSPORT_BODIES.has(ast.name);
 };
 
+/**
+ * A published value that is only wire bytes - text, bytes, or a union of
+ * them (`Uint8Array | string`) - where a client's publish takes encoded
+ * bytes (P410): `nc.publish(subject, codec.encode(order))`,
+ * `client.publish(topic, JSON.stringify(reading))`.
+ */
+const isWireOnly = (ref: string): boolean => {
+  const ast = parse(ref);
+  const bodies = (node: TypeRefAst): boolean =>
+    node.kind === 'union' ? node.members.every(bodies) : (node.kind === 'primitive' || node.kind === 'generic') && TRANSPORT_BODIES.has(node.name);
+  return bodies(ast);
+};
+
 /** Markers the extractor recorded on a symbol, plus any the caller can supply. */
 const markersOf = (
   lookup: GraphLookup,
@@ -204,12 +217,18 @@ const judge = (lookup: GraphLookup, exchange: Exchange, options: CheckOptions): 
   // Neither on a response, and neither when the two agree: two ends that both say
   // `string` have the same contract and it is text.
   if (sentRef !== wantRef) {
+    // A publish of encoded bytes to a handler declaring a shape of the
+    // registry is the sender's half of the same loss, where a framework's
+    // transport parses what arrives before its handler is handed it (P410):
+    // the shape went into the bytes on the line before the publish.
     const lost =
       exchange.direction === 'request' && isTransportBody(sentRef)
         ? { party: exchange.sender, ref: sentRef }
         : exchange.direction === 'payload' && isTransportBody(wantRef)
           ? { party: exchange.receiver, ref: wantRef }
-          : undefined;
+          : exchange.direction === 'payload' && isWireOnly(sentRef) && idOf(wantRef) !== undefined
+            ? { party: exchange.sender, ref: sentRef }
+            : undefined;
     if (lost !== undefined) {
       return {
         status: 'unchecked',

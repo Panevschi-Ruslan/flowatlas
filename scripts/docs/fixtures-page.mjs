@@ -38,7 +38,7 @@ const NOT_FIXTURES = new Set(['node_modules', 'shared']);
  * the other brokers and data layers rather than under the framework.
  */
 const AREAS = [
-  ['Channels and messages', /^(nest-(kafka|rabbitmq|bullmq|redis|broker|event-emitter)|socket-|folded-|object-channels|fn-broker|sse-|aws-sdk-)/],
+  ['Channels and messages', /^(nest-(kafka|rabbitmq|bullmq|redis|broker|event-emitter|nats|mqtt)|socket-|folded-|object-channels|fn-broker|sse-|aws-sdk-)/],
   ['Data layers', /^(nest-(typeorm|prisma|drizzle|mongoose|sequelize|kysely|knex|pg|mikro|leaves|unknown-orm|workspace-wrapper)|prisma-|pg-|db-|fn-data)/],
   ['Serverless, wired in Terraform', /^(lambda-|multi-repo-lambda|eventbridge-terraform|sqs-sns-terraform|multi-repo-events|terraform-orders)/],
   ['Serverless, declared with the Serverless Framework, the CDK, SAM or CloudFormation', /^(serverless-|cdk-|sam-|cloudformation-|multi-repo-exports|multi-repo-parameters)/],

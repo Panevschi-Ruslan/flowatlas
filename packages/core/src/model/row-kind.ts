@@ -348,6 +348,8 @@ const GAPS: readonly string[] = [
   'channel-const-unresolved',
   'payload-type-unknown',
   'consumer-handler-unresolved',
+  // The transport a framework client or handler is registered with, not read: read as before (P410)
+  'nest-transport-unread',
   // A stream of server-sent events whose relayed channel, or whose handler on
   // the screen, is not read (P359)
   'stream-relay-unread',

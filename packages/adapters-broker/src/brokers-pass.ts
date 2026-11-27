@@ -55,13 +55,14 @@ import {
   isWrittenFunction,
   methodNamedOn,
   SUBSCRIPTIONS_META,
+  SUBSCRIBED_PATTERN_META,
   subscriptionsOf,
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
   NOT_SELECTED_BY_PATTERN_META,
   PUBLISHED_PATTERN_META,
-  SUBSCRIBED_PATTERN_META,
   type SubscriptionPattern,
+  type SegmentsPattern,
 } from '@flowatlas/core';
 import { patternOfName, readBusSettings, type BusSettings } from './in-process.js';
 // The context and the body walk, from the package neither extractor owns. This
@@ -71,7 +72,7 @@ import { patternOfName, readBusSettings, type BusSettings } from './in-process.j
 import { repoSourceFiles, scopesOf, type Holder, type PassContext, type Scope } from '@flowatlas/extract-scopes';
 import type { ArrowFunction, CallExpression, ClassDeclaration, FunctionExpression, MethodDeclaration, NewExpression, Node as TsNode, ParameterDeclaration } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
-import { brokerAdapters, createCustomBrokerAdapter, type BrokerSpec, type ConsumerPattern, type SubscriberPattern } from './adapters/index.js';
+import { brokerAdapters, createCustomBrokerAdapter, isSharedByTransports, type BrokerSpec, type ConsumerPattern, type SubscriberPattern } from './adapters/index.js';
 import { createStarterAdapter } from './adapters/starters.js';
 import {
   hasAcknowledgement,
@@ -94,6 +95,8 @@ import { pairKey, readBrokerMarkers } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
+import { clientTransport, handlerTransport, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
+import { readSubscribed, type Subscribed } from './subscribed.js';
 
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
@@ -352,6 +355,19 @@ export const brokerSpecsFor = (ctx: PassContext): BrokerSpec[] => {
 const CALLERS_NAMED = 3;
 
 /**
+ * The descriptions that apply, with each one a read transport claims (P410):
+ * a microservice or client registered with `Transport.NATS` is the NATS
+ * description's to read, whether or not the manifest names its package.
+ */
+const withRegisteredTransports = (specs: BrokerSpec[], transports: NestTransports | undefined): BrokerSpec[] => {
+  if (transports === undefined) return specs;
+  const read = new Set([...transports.servers, ...transports.clients].flatMap((reading) => (reading.transport === undefined ? [] : [reading.transport])));
+  const names = new Set(specs.map((spec) => spec.name));
+  const claimed = brokerAdapters.filter((spec) => !names.has(spec.name) && (spec.registeredTransport?.names ?? []).some((name) => read.has(name)));
+  return claimed.length === 0 ? specs : [...specs, ...claimed];
+};
+
+/**
  * What a row says of an address a parameter decides that is still read
  * where it is written (P268): which parameter, and the callers that leave it
  * unread - each with what it hands - or that may run another function.
@@ -385,13 +401,119 @@ const decidedByHint = (
  * never speak.
  */
 export const extractBrokers = (ctx: PassContext): void => {
-  const specs = brokerSpecsFor(ctx);
+  const detectedSpecs = brokerSpecsFor(ctx);
+  // The transports the framework's clients and servers are registered with,
+  // read once, where a description reads the shapes they share (P410).
+  const transports = detectedSpecs.some((spec) => spec.registeredTransport !== undefined) ? readNestTransports(repoSourceFiles(ctx)) : undefined;
+  const specs = withRegisteredTransports(detectedSpecs, transports);
   // Nothing to read with, and no deployed function whose undescribed helper
   // calls are worth naming.
   if (specs.length === 0 && !ctx.entries.some((entry) => ctx.builder.getNode(entry.node.id)?.kind === 'invoke')) return;
 
   /** Method and channel pairs the code itself already states. */
   const alreadyStatic = new Set<string>();
+
+  // -------------------------------------------------------------------------
+  // The transport a shared client or handler shape is on (P410). A shape every
+  // transport of the framework writes the same - `client.emit`,
+  // `@EventPattern` - is read by the description that claims the transport
+  // its client or server is registered with; where none claims it, or it is
+  // not read, by the descriptions that read it `otherwise`, as before.
+
+  /** Each claimed transport, by the description claiming it. */
+  const claimedBy = new Map<string, BrokerSpec>();
+  for (const spec of specs) for (const name of spec.registeredTransport?.names ?? []) claimedBy.set(name, spec);
+  /** The descriptions that read the shared shapes where no claimed transport is read. */
+  const otherwise = specs.filter((spec) => spec.registeredTransport?.otherwise === true).map((spec) => spec.name);
+  /** A description that reads the shared shapes only on its own transport is in play, so a fallback is worth a row. */
+  const onlyOwn = specs.some((spec) => spec.registeredTransport?.otherwise === false);
+
+  /** The description a decision gives the shared shapes to, or none where they stay with `otherwise`; a row where that is worth saying. */
+  const ownerOf = (decision: TransportDecision, at: { file: string; line: number; symbol: string }, subject: string): BrokerSpec | undefined => {
+    const owners = new Set(decision.transports.map((transport) => claimedBy.get(transport)?.name ?? ''));
+    const [only] = owners;
+    const unread = decision.unread.length > 0;
+    if (owners.size === 1 && only !== undefined && only !== '' && !unread) return claimedBy.get(decision.transports[0] as string);
+    const claimed = [...owners].some((owner) => owner !== '');
+    // Read whole, and claimed by none: the framework's TCP, or a transport
+    // no description owns yet, read as it always was, with nothing to say.
+    if (!claimed && !unread && decision.transports.length > 0) return undefined;
+    if (!onlyOwn && !claimed) return undefined;
+    const said =
+      owners.size > 1 || (unread && decision.transports.length > 0)
+        ? `is on several transports (${[...decision.transports, ...decision.unread.map((text) => `${text}, not read`)].join(', ')})`
+        : unread
+          ? `is on the transport ${decision.unread.join(' or ')}, which is not read (${decision.why})`
+          : `is on no transport this reads (${decision.why})`;
+    ctx.report({
+      file: at.file,
+      line: at.line,
+      reason: 'nest-transport-unread',
+      level: 'info',
+      message: `${subject} ${said}; it is read as before, under ${otherwise.join(' and ')}.`,
+      hint: 'Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant, so its messages are drawn on the transport that carries them.',
+      symbol: at.symbol,
+    });
+    return undefined;
+  };
+
+  /** Whether a description reads a shape here, given the description the transport there gives the shared shapes to. */
+  const transportAllows = (spec: BrokerSpec, pattern: object, owner: () => BrokerSpec | undefined): boolean => {
+    if (transports === undefined || !isSharedByTransports(pattern)) return true;
+    const claimed = owner();
+    return claimed === undefined ? spec.registeredTransport?.otherwise === true : claimed.name === spec.name;
+  };
+
+  /** Each publishing call's owner, decided once. */
+  const callOwners = new Map<CallExpression, BrokerSpec | undefined>();
+  const ownerAtCall = (call: CallExpression, owner: ClassDeclaration | undefined, file: string, symbol: string): BrokerSpec | undefined => {
+    if (callOwners.has(call)) return callOwners.get(call);
+    const receiver = receiverOf(call);
+    const provider = owner !== undefined && Node.isPropertyAccessExpression(receiver) ? ctx.di.lookup(owner, receiver.getName())?.parameter : undefined;
+    const decision = clientTransport(transports as NestTransports, receiver, owner, provider);
+    const found = ownerOf(decision, { file, line: lineColOf(call).line, symbol }, `The client ${receiver.getText().slice(0, 40)}`);
+    callOwners.set(call, found);
+    return found;
+  };
+
+  /** Each decorated handler's owner and what its decorator and server say, decided once. */
+  const handlerOwners = new Map<MethodDeclaration, { owner: BrokerSpec | undefined; decision: TransportDecision }>();
+  const ownerAtHandler = (method: MethodDeclaration, decorator: string, file: string, symbol: string): { owner: BrokerSpec | undefined; decision: TransportDecision } => {
+    const known = handlerOwners.get(method);
+    if (known !== undefined) return known;
+    const entry = ctx.entries.find((each) => each.handlerMethod === method);
+    const entryTransport = entry === undefined ? undefined : ctx.builder.getNode(entry.node.id)?.meta?.['transport'];
+    const decision = handlerTransport(transports as NestTransports, method, decorator, entryTransport);
+    const found = { owner: ownerOf(decision, { file, line: lineColOf(method).line, symbol }, `The handler ${symbol}`), decision };
+    handlerOwners.set(method, found);
+    return found;
+  };
+
+  /** The group a description's option names in the options read beside a handler: its extras first, then its server's. */
+  const groupIn = (spec: BrokerSpec, decision: TransportDecision): string | undefined => {
+    const option = spec.registeredTransport?.groupOption;
+    if (option === undefined) return undefined;
+    for (const options of decision.options) {
+      const group = optionString(options, option);
+      if (group !== undefined) return group;
+    }
+    return undefined;
+  };
+
+  /**
+   * One subscription's channels as its transport spells them (P410): each
+   * name the filter it is drawn on, its pattern where a segment is a
+   * wildcard, and the group a shared subscription names.
+   */
+  const subscribedNames = (spec: BrokerSpec, names: readonly string[], resolution: ChannelResolution): Subscribed[] => {
+    const whole = isResolved(resolution) && resolution.via !== 'template';
+    return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name));
+  };
+
+  /** A channel drawn for a pattern says so, as the edge onto its consumer does. */
+  const markPattern = (channel: GraphNode, pattern: SegmentsPattern | undefined): void => {
+    if (pattern !== undefined && channel.meta?.[SUBSCRIBED_PATTERN_META] === undefined) channel.meta = { ...channel.meta, [SUBSCRIBED_PATTERN_META]: pattern };
+  };
 
   /**
    * The classes of this repository a publish or a write was read through
@@ -1122,6 +1244,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     spec: BrokerSpec,
     file: string,
     className: string,
+    group?: string,
   ): void => {
     const methodId = ctx.methodIdOf(method);
     if (methodId === undefined) return;
@@ -1158,6 +1281,9 @@ export const extractBrokers = (ctx: PassContext): void => {
         ? null
         : entryOfHandler(names, pattern.kind, method, methodId, spec, file, line, receivedPayload(pattern, method)));
     const returns = ctx.types.collectSignature(method).returns;
+    // Each name as the transport spells a subscription (P410).
+    const subscribed = subscribedNames(spec, names, resolution);
+    const shared = group ?? subscribed.find((each) => each.group !== undefined)?.group;
 
     ctx.builder.addNode({
       id: consumerId,
@@ -1173,6 +1299,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         decorator: pattern.decorator,
         entryId,
         ...(jobName === undefined ? {} : { jobName }),
+        ...(shared === undefined ? {} : { group: shared }),
         ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
       },
     });
@@ -1199,11 +1326,12 @@ export const extractBrokers = (ctx: PassContext): void => {
     // of them says what the code already says, and has to read that way at both
     // ends of the channel rather than only at the publishing one (R45).
     const via = isResolved(resolution) ? resolution.via : undefined;
-    for (const name of names) {
+    for (const { name, pattern: subscribedBy } of subscribed) {
       const channel = channelNodeOf(name, spec, file, line, via);
+      markPattern(channel, subscribedBy);
       alreadyStatic.add(pairKey(methodId, name));
       // A handler listening by a pattern, on a bus that reads its names as patterns (P408).
-      const subscribed = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
+      const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
       ctx.builder.addEdge({
         from: channel.id,
         to: consumerId,
@@ -1211,7 +1339,11 @@ export const extractBrokers = (ctx: PassContext): void => {
         confidence: 'static',
         file,
         line,
-        ...(subscribed === undefined ? {} : { meta: subscribed }),
+        ...(subscribedBy !== undefined
+          ? { meta: { [SUBSCRIBED_PATTERN_META]: subscribedBy } }
+          : inProcessPattern === undefined
+            ? {}
+            : { meta: inProcessPattern }),
       });
     }
   };
@@ -1401,6 +1533,23 @@ export const extractBrokers = (ctx: PassContext): void => {
           // Counted from the end where negative: the handler is last where the
           // arguments before it are optional (P271).
           let handler = pattern.handlerArg === undefined ? undefined : args.at(pattern.handlerArg);
+          // A handler and a group named in an options object (P410).
+          const optionsArg = pattern.options === undefined ? undefined : args[pattern.options.arg];
+          const options = optionsArg !== undefined && Node.isObjectLiteralExpression(optionsArg) ? optionsArg : undefined;
+          if (handler === undefined && options !== undefined && pattern.options?.handler !== undefined) {
+            const property = options.getProperty(pattern.options.handler);
+            handler =
+              property === undefined
+                ? undefined
+                : Node.isPropertyAssignment(property)
+                  ? property.getInitializer()
+                  : Node.isShorthandPropertyAssignment(property)
+                    ? property.getNameNode()
+                    : undefined;
+          }
+          const optionGroup = options === undefined || pattern.options?.group === undefined ? undefined : optionString(options, pattern.options.group);
+          const subscribed = subscribedNames(spec, names, resolution);
+          const group = optionGroup ?? subscribed.find((each) => each.group !== undefined)?.group;
           // The one job it takes, where the call names one (P271).
           const named = pattern.nameArg === undefined || args.length < 2 ? undefined : args[pattern.nameArg];
           const jobRead = named === undefined ? undefined : evaluateExpression(named);
@@ -1466,6 +1615,7 @@ export const extractBrokers = (ctx: PassContext): void => {
               decorator: spelling,
               entryId,
               ...(jobName === undefined ? {} : { jobName }),
+              ...(group === undefined ? {} : { group }),
               ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
             },
           });
@@ -1494,10 +1644,11 @@ export const extractBrokers = (ctx: PassContext): void => {
           // would be written on — not against the method that registered the
           // subscription, which is usually `onModuleInit` and annotates nothing.
           const via = isResolved(resolution) ? resolution.via : undefined;
-          for (const name of names) {
+          for (const { name, pattern: subscribedBy } of subscribed) {
             const channel = channelNodeOf(name, spec, file, line, via);
+            markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
-            const subscribed = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
+            const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
             ctx.builder.addEdge({
               from: channel.id,
               to: consumerId,
@@ -1507,7 +1658,11 @@ export const extractBrokers = (ctx: PassContext): void => {
               confidence: stated.has(call) ? 'heuristic' : 'static',
               file,
               line,
-              ...(subscribed === undefined ? {} : { meta: subscribed }),
+              ...(subscribedBy !== undefined
+                ? { meta: { [SUBSCRIBED_PATTERN_META]: subscribedBy } }
+                : inProcessPattern === undefined
+                  ? {}
+                  : { meta: inProcessPattern }),
             });
           }
         }
@@ -1707,14 +1862,25 @@ export const extractBrokers = (ctx: PassContext): void => {
       const decorator = pattern.where === undefined ? undefined : getDecorator(method, pattern.decorator);
       return pattern.where === undefined || (decorator !== undefined && conditionsHold(decorator, pattern.where));
     };
-    const matches = specs.flatMap((spec) => spec.consumerPatterns.filter(marks).map((pattern) => ({ spec, pattern })));
+    const symbol = `${className}.${method.getName()}`;
+    // A decorator every transport of the framework shares is read by the
+    // description of the transport the handler's server is on (P410).
+    const handlerOwner = (pattern: ConsumerPattern): BrokerSpec | undefined => ownerAtHandler(method, pattern.decorator, file, symbol).owner;
+    const matches = specs.flatMap((spec) =>
+      spec.consumerPatterns.filter((pattern) => marks(pattern) && transportAllows(spec, pattern, () => handlerOwner(pattern))).map((pattern) => ({ spec, pattern })),
+    );
     if (matches.length === 0) return;
     // A written description wins over a pattern, and two patterns on one
     // handler are ambiguous (P121); written ones are all read, as before.
     const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
-    const at = { file, line: lineColOf(method).line, symbol: `${className}.${method.getName()}` };
+    const at = { file, line: lineColOf(method).line, symbol };
     for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
-    for (const { spec, pattern } of choice.chosen) emitConsumer(method, owner, pattern, spec, file, className);
+    for (const { spec, pattern } of choice.chosen) {
+      // The group its server or its extras name, where the transport has them.
+      const decided = isSharedByTransports(pattern) && transports !== undefined ? handlerOwners.get(method)?.decision : undefined;
+      const group = decided === undefined ? undefined : groupIn(spec, decided);
+      emitConsumer(method, owner, pattern, spec, file, className, group);
+    }
   };
 
   // A publish is read wherever it is written: a method, a module-level
@@ -2014,15 +2180,20 @@ export const extractBrokers = (ctx: PassContext): void => {
       // compiled pattern only where nothing written matches, and only where
       // it is the one pattern that does (P121). Every match is asked for only
       // once one is found, so a call nothing describes costs what it did.
-      const first = producing.findIndex(({ pattern }) => evidenceFor(pattern, expression) !== undefined);
+      const line = lineColOf(expression).line;
+      const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${expression.getExpression().getText().slice(0, 60)}`;
+      // A shape every transport of the framework shares is read by the
+      // description of the transport the client is registered with (P410).
+      const owner = (): BrokerSpec | undefined => ownerAtCall(expression, scope.owner, scope.file, symbol);
+      const reads = ({ spec, pattern }: { spec: BrokerSpec; pattern: CallPattern }): boolean =>
+        evidenceFor(pattern, expression) !== undefined && transportAllows(spec, pattern, owner);
+      const first = producing.findIndex(reads);
       if (first < 0) {
         starts.notice(expression, scope);
         return;
       }
-      const matches = producing.slice(first).filter(({ pattern }, index) => index === 0 || evidenceFor(pattern, expression) !== undefined);
+      const matches = producing.slice(first).filter((match, index) => index === 0 || reads(match));
       const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
-      const line = lineColOf(expression).line;
-      const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${expression.getExpression().getText().slice(0, 60)}`;
       for (const row of precedenceRows(choice, { file: scope.file, line, symbol }, choice.chosen[0]?.spec.name)) ctx.report(row);
       const chosen = choice.chosen[0];
       if (chosen === undefined) return;

@@ -510,6 +510,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     `The const naming this channel could not be read. Move it to a package listed in sharedPackages, or annotate ${named(row)} with @Emits('<channel>').`,
   'payload-type-unknown': () =>
     'The call carries no payload argument, so nothing describes what travels on this channel. Pass a typed value.',
+  'nest-transport-unread': () =>
+    "The framework's client or handler shapes are the same on every transport, and the transport this one is registered with is not read, or it is on several; it is read as before, under the description that reads them where no transport is said. Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant.",
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'message-type-unread': () =>

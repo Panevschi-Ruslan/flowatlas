@@ -6371,7 +6371,9 @@ procedure's REST route is compared with the input the route assembles from it
 `procedure-input-by-name` with detail `query`. A handler that takes
 a `string` and parses it on the next line is another, `body-already-serialised`,
 because that is where the shape was lost rather than an end that disagrees about
-it.
+it; so is a publish of encoded bytes (`codec.encode(order)`,
+`JSON.stringify(reading)`) to a handler declaring a shape, which a framework's
+transport parses before the handler is handed it (P410).
 
 ### `rules`
 
@@ -7395,6 +7397,39 @@ A custom broker entry:
   ]
 }
 ```
+
+### The framework's transports, NATS and MQTT
+
+A NestJS client and handler are written the same on every transport -
+`client.emit('orders.created', …)`, `@EventPattern('orders.*')` - so a call or
+a handler is read under the transport its client or server is registered with
+(P410): a client registered with `ClientsModule.register([{ name, transport }])`
+(or `registerAsync` with a factory answering the options), made by
+`ClientProxyFactory.create({ transport })` in a provider's factory or a field,
+decorated `@Client({ transport })` or typed as the transport's own client class
+(`ClientNats`); a handler of a microservice created with
+`createMicroservice(App, { transport })` or connected with
+`connectMicroservice({ transport })`, or one whose decorator names a transport
+itself. The options may be written in place or in a constant.
+
+| Transport | Read as | Also read | Subscribes by a pattern |
+|---|---|---|---|
+| `Transport.KAFKA` | `nestjs-kafka` | - | no |
+| `Transport.NATS` | `nats` | the `nats` client: `publish`, `request`, `subscribe(subject, { queue, callback })` and a `for await` over a subscription | `.` separates tokens; `*` is one, `>` one or more and only last |
+| `Transport.MQTT` | `mqtt` | the `mqtt` client: `publish`, `publishAsync`, `subscribe(topic \| topics \| { [topic]: options })` with its `message` listener | `/` separates levels; `+` is one, `#` any number (none too) and only last; no wildcard at the first level hears a topic starting with `$` |
+| any other, or none read | as before (`nestjs-kafka`, and `nestjs-rabbitmq` where it is installed) | - | no |
+
+A consumer whose messages are shared among a group's members carries
+`meta.group`: a NATS queue group (the client's `{ queue }`, the microservice's
+`queue` option or a handler's extras) and an MQTT shared subscription
+(`$share/workers/orders/#` is the filter `orders/#` in the group `workers`).
+A name with a part not read (`` `orders.${region}` ``) is never read as a
+pattern. A NATS or MQTT service is read as one where the manifest names the
+client package or the code registers the transport. Where a microservice's or a
+client's transport is written and not read, or a handler is on several
+transports, it is read as before and says so in a `nest-transport-unread` row
+(`info`), written only where a NATS or MQTT reading is in play.
+`fixtures/nest-nats` and `fixtures/nest-mqtt` show each case.
 
 ### Where the channel name is written
 

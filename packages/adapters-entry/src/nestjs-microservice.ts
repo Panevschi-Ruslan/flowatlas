@@ -72,7 +72,12 @@ export const nestjsMicroserviceAdapter: EntryAdapter = {
             line: startLineOf(method),
             meta: {
               pattern: patternArg.value,
-              ...(transportArg?.resolved === true ? { transport: transportArg.value } : {}),
+              // The transport the decorator binds the handler to, which the
+              // broker reader gives the handler's description by (P410). An
+              // object in its place is the extras (`{ queue }`), no transport.
+              ...(transportArg?.resolved === true && (typeof transportArg.value === 'number' || typeof transportArg.value === 'string')
+                ? { transport: transportArg.value }
+                : {}),
             },
           });
         }

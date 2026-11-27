@@ -1,4 +1,4 @@
-import type { BrokerAdapter, DescriptionCondition, NameLocator } from '@flowatlas/core';
+import type { BrokerAdapter, DescriptionCondition, NameLocator, SegmentsPattern } from '@flowatlas/core';
 
 export interface ConsumerPattern {
   /** Decorator that marks the method as receiving. */
@@ -113,6 +113,22 @@ export interface SubscriberPattern {
   /** Event name that listener is registered for. */
   listenerEvent?: string;
   /**
+   * An options object the call takes, and what its properties say (P410):
+   * `nc.subscribe('orders.*', { queue: 'workers', callback })` hands over the
+   * handler as one property and names the group its subscribers share as
+   * another. A handler found here is read as one handed to `handlerArg` is;
+   * none written there leaves the subscription to whatever reads it - a loop
+   * over it, a listener - as it was.
+   */
+  options?: {
+    /** The argument the options object is. */
+    readonly arg: number;
+    /** The property holding the handler. */
+    readonly handler?: string;
+    /** The property naming the group whose members share the messages. */
+    readonly group?: string;
+  };
+  /**
    * Restricts the pattern to receivers of one of these declared types, for a bus
    * a project wrote itself: there is no package to point at, so the type as
    * written at the call site is the only thing that tells this call apart from
@@ -183,8 +199,53 @@ export interface EndpointCarrier {
   readonly connection: readonly string[];
 }
 
+/**
+ * The transports of a framework that carries several, which a client or a
+ * server says it is registered with (P410).
+ *
+ * One framework's client and handler shapes - `client.emit(...)`,
+ * `@EventPattern(...)` - are written the same whichever transport carries
+ * them, so the shapes alone cannot say which description a call belongs to.
+ * The transport the client was registered with (`ClientsModule.register([{
+ * name, transport }])`, `ClientProxyFactory.create({ transport })`) and the
+ * one the server was created with (`createMicroservice(App, { transport })`)
+ * can. A description that claims a transport here reads the shared shapes only
+ * where that transport is read; one with `otherwise` reads them where no
+ * description claims what is read, or nothing is.
+ */
+export interface RegisteredTransport {
+  /** The framework's names for the transports this description carries: `NATS`, `MQTT`. */
+  readonly names: readonly string[];
+  /** Whether the shared shapes are read here where no description claims the transport, or it is not read. */
+  readonly otherwise: boolean;
+  /**
+   * The option of a server's options, or of a handler decorator's extras,
+   * naming the group whose members share the messages: `queue` on a NATS
+   * server, where every subscription joins one queue group.
+   */
+  readonly groupOption?: string;
+}
+
+/**
+ * How a subscription on this transport writes a pattern (P410): the P407
+ * segments spelling, and the prefix that makes a subscription shared.
+ */
+export interface SubscriptionSpelling {
+  readonly segments: Pick<SegmentsPattern, 'delimiter' | 'one' | 'many' | 'manyAt' | 'manyMayBeEmpty' | 'hiddenFirst'>;
+  /**
+   * The prefix of a shared subscription, followed by the group and the
+   * filter: `$share/workers/orders/#` is `orders/#`, its messages shared
+   * by the members of `workers`.
+   */
+  readonly sharedPrefix?: string;
+}
+
 export interface BrokerSpec extends BrokerAdapter {
   consumerPatterns: ConsumerPattern[];
+  /** The framework transports whose shared client and handler shapes this description reads (P410). */
+  registeredTransport?: RegisteredTransport;
+  /** How a subscription writes a pattern and a shared group on this transport (P410). */
+  subscriptionSpelling?: SubscriptionSpelling;
   subscriberPatterns?: SubscriberPattern[];
   channelPrefix?: ChannelPrefix;
   /**

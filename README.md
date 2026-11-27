@@ -14,7 +14,7 @@ Protocol.** It knows NestJS and Angular, React and Next.js, Vue and Nuxt, Svelte
 plain pages and the scripts they load, GraphQL, gRPC,
 Express, Fastify, Koa and Hono, Medusa, Strapi, Gatsby, tRPC, oRPC and Telegraf; TypeORM, Prisma, Drizzle, Mongoose,
 Sequelize, Kysely, Knex, MongoDB and node-postgres; Redis, Kafka, RabbitMQ,
-BullMQ and socket.io; AWS functions, APIs, queues and workflows as Terraform,
+NATS, MQTT, BullMQ and socket.io; AWS functions, APIs, queues and workflows as Terraform,
 the Serverless Framework, the CDK, SAM and CloudFormation deploy them, and the
 charts, kustomizations and helmfiles that route a request in a cluster; and
 OpenAPI and AsyncAPI documents for the services whose source you do not have.
@@ -1242,13 +1242,17 @@ prove, and the path is given so you can run it.
   your own reads the table each subclass states in a property you name
   (`fixtures/nest-mongo-tables`). Redis and cache-manager, outgoing requests and
   settings keys are leaves too.
-- **Channels** for Kafka, RabbitMQ, BullMQ and Redis pub/sub — both clients, and
+- **Channels** for Kafka, RabbitMQ, NATS, MQTT, BullMQ and Redis pub/sub — both clients, and
   every spelling of a subscribe verb, `pSubscribe` and `sSubscribe` among them
   (`fixtures/nest-kafka`, `fixtures/nest-rabbitmq`, `fixtures/nest-bullmq`,
   `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`). Events emitted in
   one process (`@nestjs/event-emitter`, `eventemitter2`) are each service's
   own channels, and with the emitter's `wildcard` on, `@OnEvent('order.*')`
-  is joined to every event it selects (`fixtures/nest-event-emitter`). A queue a service
+  is joined to every event it selects (`fixtures/nest-event-emitter`). A NestJS client or
+  handler is read under the transport it is registered with, and a NATS
+  `orders.*` or `orders.>`, or an MQTT `orders/+/created` or `orders/#`, joins
+  every subject or topic it hears, a queue group or shared subscription kept on
+  its consumer (`fixtures/nest-nats`, `fixtures/nest-mqtt`). A queue a service
   runs through a layer of its own is read where each caller names it: the
   broker's call is followed out through the layer's parameters and the queue
   its instance was built with, to the decorator that asked the container for

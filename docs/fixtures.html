@@ -66,13 +66,13 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>360 fixtures</span>
-    <span>990 snapshot files</span>
+    <span>362 fixtures</span>
+    <span>996 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
   <section data-area>
-    <h2>Channels and messages <span class="count" data-total="19">19</span></h2>
+    <h2>Channels and messages <span class="count" data-total="21">21</span></h2>
     <ul>
       <li class="fixture" data-search="aws-sdk-not-installed channels and messages a library catalogue that publishes through the aws sdk in a clone nobody has installed, which is how a serverless repository is usually first read: there is no `node_modules`, so every client is `any` to the checker and none of them can say which package declared it.">
         <div class="head">
@@ -145,6 +145,22 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>The channel-name resolver, end to end.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.graph.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nest-mqtt channels and messages mqtt read as a broker of its own (p410): a nestjs client the factory makes with `transport.mqtt`, an mqtt microservice's handlers and the native `mqtt` client are drawn under the `mqtt` description, and the topic filters they subscribe by with `+` and `#` are joined to every topic they hear.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-mqtt">nest-mqtt</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>MQTT read as a broker of its own (P410): a NestJS client the factory makes with <code>Transport.MQTT</code>, an MQTT microservice's handlers and the native <code>mqtt</code> client are drawn under the <code>mqtt</code> description, and the topic filters they subscribe by with <code>+</code> and <code>#</code> are joined to every topic they hear.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nest-nats channels and messages nats read as a broker of its own (p410): a nestjs client registered with `transport.nats`, a nats microservice's handlers and the native `nats` client are drawn under the `nats` description, and the subjects they subscribe by with `*` and `&gt;` are joined to every subject they hear.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-nats">nest-nats</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>NATS read as a broker of its own (P410): a NestJS client registered with <code>Transport.NATS</code>, a NATS microservice's handlers and the native <code>nats</code> client are drawn under the <code>nats</code> description, and the subjects they subscribe by with <code>*</code> and <code>&gt;</code> are joined to every subject they hear.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="nest-rabbitmq channels and messages `amqpconnection.publish(exchange, routingkey, msg)` and `@rabbitsubscribe`, plus a `clientproxy` on the rmq transport — the two ways a nest repo talks to rabbitmq, side by side, because the `nestjs-rabbitmq` adapter owns both.">
         <div class="head">

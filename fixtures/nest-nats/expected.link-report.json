@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-27T19:24:29.395Z",
+  "configHash": "b08b17e331f5",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 33,
+      "edges": 23,
+      "types": 5,
+      "unresolved": 0,
+      "durationMs": 916,
+      "packages": {
+        "name": "orders",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "nats",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 25,
+      "edges": 16,
+      "types": 3,
+      "unresolved": 0,
+      "durationMs": 910,
+      "packages": {
+        "name": "shipping",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "nats",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 10,
+    "linked": 9,
+    "byPattern": 8,
+    "noConsumers": [
+      "channel:audit.recorded"
+    ],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 4,
+    "called": 0,
+    "uncalled": [
+      "entry:orders:http:POST:/orders",
+      "entry:orders:http:POST:/orders/:param/cancel/:param",
+      "entry:orders:http:POST:/orders/:param/quote",
+      "entry:orders:http:POST:/orders/:param/ship"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 8,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 57,
+    "edges": 50,
+    "types": 8,
+    "missed": 0,
+    "sites": 0,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 0
+  }
+}

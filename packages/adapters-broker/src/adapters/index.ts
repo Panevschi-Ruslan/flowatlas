@@ -92,6 +92,23 @@ const CLIENT_PROXY_CONSUMERS = [
   { decorator: 'MessagePattern', channel: FIRST_ARGUMENT, kind: 'rpc' },
 ];
 
+/**
+ * The shapes every transport of the framework shares (P410): a call or a
+ * handler matched by one of these belongs to the description of the transport
+ * its client or server was registered with, not to every description listing
+ * it. See `RegisteredTransport`.
+ */
+const SHARED_BY_TRANSPORTS: ReadonlySet<object> = new Set<object>([...CLIENT_PROXY_PRODUCERS, ...CLIENT_PROXY_CONSUMERS]);
+
+/** Whether a described shape is one every transport of the framework writes the same (P410). */
+export const isSharedByTransports = (pattern: object): boolean => SHARED_BY_TRANSPORTS.has(pattern);
+
+/**
+ * The framework's client-proxy shapes, and the transport they are read under
+ * where no other description claims the transport a client or a server is
+ * registered with, or none is read: what every one of them was read under
+ * before the transports were told apart (P410).
+ */
 const kafka: BrokerSpec = {
   name: 'nestjs-kafka',
   detect: (pkg) => hasAnyDependency(pkg, ['kafkajs', '@nestjs/microservices']),
@@ -99,6 +116,7 @@ const kafka: BrokerSpec = {
   consumerDecorators: ['EventPattern', 'MessagePattern'],
   consumerPatterns: CLIENT_PROXY_CONSUMERS,
   channelKind: 'topic',
+  registeredTransport: { names: ['KAFKA'], otherwise: true },
 };
 
 const rabbitmq: BrokerSpec = {
@@ -126,6 +144,9 @@ const rabbitmq: BrokerSpec = {
     },
   ],
   channelKind: 'exchange',
+  // The framework's RMQ transport is claimed by no description yet, so its
+  // shared shapes are read here wherever they were before (P410).
+  registeredTransport: { names: [], otherwise: true },
 };
 
 const bullmq: BrokerSpec = {
@@ -397,6 +418,88 @@ const nitroTasks: BrokerSpec = {
   channelKind: 'channel',
 };
 
+/** The packages of the NATS client: the current split ones and the earlier single one (P410). */
+const NATS_PACKAGES = ['nats', '@nats-io/transport-node', '@nats-io/nats-core'];
+
+/**
+ * NATS (P410): the framework's NATS transport - a client registered with
+ * `Transport.NATS`, the handlers of a server created with it - and the native
+ * client. A subject is split on `.`; `*` is one token and `>` one or more,
+ * last only. A queue group - the native `{ queue }`, the framework's server
+ * `queue` option or a handler's extras - is kept on the consumer: its members
+ * share the messages rather than each hearing all of them.
+ */
+const nats: BrokerSpec = {
+  name: 'nats',
+  detect: (pkg) => hasAnyDependency(pkg, NATS_PACKAGES),
+  producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
+    { method: 'publish', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: NATS_PACKAGES },
+    { method: 'request', channelArg: 0, payloadArg: 1, kind: 'rpc', receiverPackages: NATS_PACKAGES },
+  ],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  // `nc.subscribe(subject, { queue, callback })`, or read in a loop over the
+  // subscription it answers, where the method holding the loop handles it.
+  subscriberPatterns: [
+    {
+      method: 'subscribe',
+      channelArg: 0,
+      options: { arg: 1, handler: 'callback', group: 'queue' },
+      receiverPackages: NATS_PACKAGES,
+      kind: 'message',
+    },
+  ],
+  channelKind: 'topic',
+  registeredTransport: { names: ['NATS'], otherwise: false, groupOption: 'queue' },
+  subscriptionSpelling: {
+    segments: { delimiter: '.', one: '*', many: '>', manyAt: 'end', manyMayBeEmpty: false },
+  },
+};
+
+const MQTT_PACKAGES = ['mqtt'];
+
+/**
+ * MQTT (P410): the framework's MQTT transport and the native client. A topic
+ * is split on `/`; `+` is one level and `#` any number, none included, last
+ * only; a topic whose first level starts with `$` is heard by no wildcard
+ * there. `$share/<group>/<filter>` is the filter, its messages shared by the
+ * group's members.
+ */
+const mqtt: BrokerSpec = {
+  name: 'mqtt',
+  detect: (pkg) => hasAnyDependency(pkg, MQTT_PACKAGES),
+  producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
+    { method: 'publish', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: MQTT_PACKAGES },
+    { method: 'publishAsync', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: MQTT_PACKAGES },
+  ],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  // `client.subscribe(topic | topics[] | { [topic]: options })`, the messages
+  // arriving at the client's one `message` listener.
+  subscriberPatterns: [
+    {
+      method: ['subscribe', 'subscribeAsync'],
+      channelArg: -1,
+      channel: [
+        { kind: 'argument', index: 0 },
+        { kind: 'argument-path', index: 0, path: ['[key]'] },
+      ],
+      listenerMethod: 'on',
+      listenerEvent: 'message',
+      receiverPackages: MQTT_PACKAGES,
+      kind: 'message',
+    },
+  ],
+  channelKind: 'topic',
+  registeredTransport: { names: ['MQTT'], otherwise: false },
+  subscriptionSpelling: {
+    segments: { delimiter: '/', one: '+', many: '#', manyAt: 'end', manyMayBeEmpty: true, hiddenFirst: '$' },
+    sharedPrefix: '$share/',
+  },
+};
+
 export const brokerAdapters: readonly BrokerSpec[] = [
   kafka,
   rabbitmq,
@@ -406,6 +509,8 @@ export const brokerAdapters: readonly BrokerSpec[] = [
   nitroTasks,
   eventEmitter,
   ...awsBrokerAdapters,
+  nats,
+  mqtt,
 ];
 
 /**
@@ -480,6 +585,6 @@ export const createCustomBrokerAdapter = (config: CustomBrokerConfig): BrokerSpe
   channelKind: config.channelKind,
 });
 
-export { bullmq, eventEmitter, kafka, rabbitmq, redisPubSub, socketio };
+export { bullmq, eventEmitter, kafka, mqtt, nats, rabbitmq, redisPubSub, socketio };
 export { awsBrokerAdapters } from './aws.js';
-export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, InProcessBus, InProcessSettingsSite, SubscriberPattern } from './types.js';
+export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, InProcessBus, InProcessSettingsSite, RegisteredTransport, SubscriberPattern, SubscriptionSpelling } from './types.js';

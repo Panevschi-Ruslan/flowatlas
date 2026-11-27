@@ -47,6 +47,25 @@ only one of them moved.
   (`fixtures/nest-event-emitter`). A `broker.custom` entry that described the
   emitter is no longer needed, and should be removed: it reads the same calls
   again onto channels of no service.
+- **NATS and MQTT, each read as a broker of its own (P410).** A NestJS client
+  or handler is read under the transport it is registered with - the
+  `ClientsModule` registration of the token it is injected by, the
+  `ClientProxyFactory.create` options a provider or a field makes it with,
+  `@Client(...)`, its own client class, or the microservice its handlers'
+  server is created or connected with - rather than under Kafka whatever
+  carried it; a transport no description claims, or none read, is read as
+  before. The `nats` and `mqtt` clients are read too: `publish`, `request`,
+  `subscribe` with a callback, a `for await` over a subscription, a topic list
+  or record and its `message` listener. A NATS `orders.*` or `orders.>` and an
+  MQTT `orders/+/created` or `orders/#` join every subject or topic they hear,
+  by each transport's rules (an MQTT wildcard at the first level never hears a
+  `$` topic); a queue group or an MQTT shared subscription
+  (`$share/workers/orders/#`) is kept on its consumer as `meta.group`. A
+  transport written and not read, or a handler on several, is a
+  `nest-transport-unread` row where NATS or MQTT is in play. A native publish
+  of encoded bytes (`codec.encode(order)`, `JSON.stringify(reading)`) to a
+  handler declaring a shape is unchecked, `body-already-serialised`, not a
+  type mismatch.
 - **Files the build never read (P413).** An answer says `unread` when a
   service it draws on holds a source file added since the build: `{ files,
   first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a

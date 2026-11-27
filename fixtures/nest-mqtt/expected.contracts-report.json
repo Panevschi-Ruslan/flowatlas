@@ -1,0 +1,731 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-27T19:27:45.097Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+            "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+            "type": "emits"
+          },
+          "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+          "direction": "payload",
+          "sender": {
+            "service": "sensors",
+            "typeId": "type:sensors#OrderReading",
+            "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+          },
+          "receiver": {
+            "service": "alerts",
+            "typeId": "type:alerts#OrderReading",
+            "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared"
+          },
+          "typeId": "type:alerts#OrderReading",
+          "field": "region",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/readings.service.ts:16:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "direction": "payload",
+      "sender": {
+        "service": "sensors",
+        "typeId": "type:sensors#OrderReading",
+        "symbol": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica"
+      },
+      "receiver": {
+        "service": "alerts",
+        "typeId": "type:alerts#OrderReading",
+        "symbol": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared"
+      },
+      "typeId": "type:alerts#OrderReading",
+      "field": "region",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender sensors sends `region: string`; receiver alerts declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/telemetry.publisher.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped has Uint8Array<ArrayBufferLike>|string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/telemetry.publisher.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped has Uint8Array<ArrayBufferLike>|string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+        "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/telemetry.publisher.ts:12:5|emits|consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped has Uint8Array<ArrayBufferLike>|string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+        "to": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/telemetry.publisher.ts:12:5|emits|consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:sensors#src/readings/telemetry.publisher.ts:18:5",
+        "to": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+        "type": "emits"
+      },
+      "edgeKey": "producer:sensors#src/readings/telemetry.publisher.ts:18:5|emits|consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 8,
+    "shared": 0,
+    "identical": 0,
+    "hash_differs": 8,
+    "unchecked": 5,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 8,
+    "ignored": 0
+  }
+}
