@@ -1257,7 +1257,12 @@ prove, and the path is given so you can run it.
   its consumer (`fixtures/nest-nats`, `fixtures/nest-mqtt`). A native Kafka
   producer and consumer are read too, and a consumer subscribed by a regular
   expression joins every topic it selects, each branch of a choice on the
-  topic in its handler drawn on the topics it chooses (`fixtures/kafka-regex`). A RabbitMQ
+  topic in its handler drawn on the topics it chooses (`fixtures/kafka-regex`).
+  A worker written on the client alone, with no web framework - a `kafkajs`
+  consumer group, an `amqplib` queue consumer, a NATS or MQTT subscriber, a
+  BullMQ worker - is its own type, `worker`, read for its publishes and its
+  subscriptions, which are its ways in; `sendToQueue` and `consume` on a plain
+  `amqplib` channel are joined by the queue's name (`fixtures/plain-workers`). A RabbitMQ
   binding's key is read by its exchange's type: a pattern scoped to the
   exchange on a topic exchange, every publish to it on a fanout one, a name on
   a direct one (`fixtures/rabbit-topics`). A queue a service

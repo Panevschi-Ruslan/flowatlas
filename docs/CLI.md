@@ -308,7 +308,17 @@ framework gives away beside the deployment that declares its functions - is
 Terraform](#functions-and-routes-declared-in-terraform)). A directory with no
 manifest at all that holds a page (`.html`) at its top and the scripts it loads
 (`.js`, `.mjs`), and no TypeScript, JSX or component file, is `browser`: plain
-browser code, read as **Plain browser code** below says (P284). Those seventeen
+browser code, read as **Plain browser code** below says (P284). A repository
+built on a broker's client alone - `kafkajs`, `amqplib`, `amqp-connection-manager`,
+`nats`, `@nats-io/transport-node`, `mqtt` or `bullmq`, with nothing above giving
+it away - is `worker` (P415): read by the server reader with no routes to find,
+its subscriptions its ways in and its publishes read as in any service (a
+subscription is read where a class's method makes it, as everywhere; one made in
+a plain function is not read yet). A broker
+client is asked about last, after the browser frameworks too, so a page holding an
+MQTT client stays `react`; a Redis client alone is not a worker, because it is a
+cache as often as a subscriber - give such a service a server type by hand and its
+subscriptions are read (`fixtures/plain-workers`). Those eighteen
 are every type there is. Hono and Telegraf have
 no type of their own: they are frameworks the server reader finds inside a
 repository whichever server type it is given, so a repository whose only
@@ -5793,7 +5803,7 @@ Every key of `flowatlas.config.json`. Only `services` has no default.
 |---|---|---|---|
 | `name` | string | required | what this service is called everywhere else |
 | `repo` | string | required unless `document` is given | path to the repository, relative to this file or absolute. A service has a `repo` or a `document`, never both |
-| `type` | string | required for a repository | which reader opens it: `nestjs`, `medusa`, `nextjs`, `sveltekit`, `nuxt`, `remix`, `react-router`, `strapi`, `gatsby`, `express`, `fastify` or `koa` for anything with a server in it, `grpc` for a gRPC server written on `@grpc/grpc-js`, `lambda` for functions whose ways in are declared in Terraform, `angular`, `react`, `vue` or `svelte` for a repository that is only a browser, `browser` for plain pages and scripts with no framework (P284). Anything else is skipped and `build` says which type to set |
+| `type` | string | required for a repository | which reader opens it: `nestjs`, `medusa`, `nextjs`, `sveltekit`, `nuxt`, `remix`, `react-router`, `strapi`, `gatsby`, `express`, `fastify` or `koa` for anything with a server in it, `grpc` for a gRPC server written on `@grpc/grpc-js`, `worker` for a process on a broker's client alone (P415), `lambda` for functions whose ways in are declared in Terraform, `angular`, `react`, `vue` or `svelte` for a repository that is only a browser, `browser` for plain pages and scripts with no framework (P284). Anything else is skipped and `build` says which type to set |
 | `baseUrlEnv` | string[] | `[]` | settings keys other services use to address this one |
 | `apiBaseEnv` | string[] | found in the environment files | for a browser: which of its settings keys hold an address, when they are not found |
 | `hosts` | string[] | `[]` | hosts this service is reached at, as `host` or `host:port` (`["orders.example.com"]`), for a base address read from a repository's files to be matched against beside the service's name |

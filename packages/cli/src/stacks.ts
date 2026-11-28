@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { allDependencies, readPackageJson, type PackageJson } from '@flowatlas/core';
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
-import { halfOf, rowsInHalf, type ReaderRow } from './readers.js';
+import { halfOf, LAST_RESORT_TYPES, READERS, rowsInHalf, type ReaderRow } from './readers.js';
 
 /**
  * The rows in the order the rule asks them: everything that can read both
@@ -26,7 +26,13 @@ import { halfOf, rowsInHalf, type ReaderRow } from './readers.js';
  * two servers"; it cannot say "both halves are here", because that is not a fact
  * about either row.
  */
-const READS_BOTH_FIRST: readonly ReaderRow[] = [...rowsInHalf('server'), ...rowsInHalf('browser')];
+const READS_BOTH_FIRST: readonly ReaderRow[] = [
+  ...rowsInHalf('server').filter(([type]) => !LAST_RESORT_TYPES.has(type)),
+  ...rowsInHalf('browser').filter(([type]) => !LAST_RESORT_TYPES.has(type)),
+  // A broker client alone (P415): asked once nothing else is declared, so a
+  // page holding an MQTT client stays the page it is.
+  ...READERS.filter(([type]) => LAST_RESORT_TYPES.has(type)),
+];
 
 export const UNKNOWN_TYPE = 'unknown';
 
@@ -84,7 +90,8 @@ export const guessType = (pkg: PackageJson): string =>
 const otherHalf = (pkg: PackageJson, type: string): string | undefined => {
   const half = halfOf(type);
   if (half === undefined) return undefined;
-  return firstMatch(pkg, rowsInHalf(half === 'server' ? 'browser' : 'server'));
+  // A broker client is no half of its own beside a framework (P415).
+  return firstMatch(pkg, rowsInHalf(half === 'server' ? 'browser' : 'server').filter(([type]) => !LAST_RESORT_TYPES.has(type)));
 };
 
 /** Keys by which a package offers itself to be imported under its name. */

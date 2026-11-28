@@ -72,6 +72,18 @@ describe('scanCandidates', () => {
     expect(found.map((c) => c.repo)).toEqual(['../api', '../web']);
   });
 
+  it('offers a worker on a broker client alone as a worker, and a framework beside one as the framework (P415)', () => {
+    const { root, configDir } = makeWorkspace();
+    makeRepo(root, 'billing', { name: 'billing', dependencies: { kafkajs: '2.2.4' } });
+    makeRepo(root, 'api', { name: 'api', dependencies: { express: '4.19.0', kafkajs: '2.2.4' } });
+    makeRepo(root, 'cache', { name: 'cache', dependencies: { ioredis: '5.4.1' } });
+    expect(scanCandidates(root, configDir).map((c) => [c.name, c.type])).toEqual([
+      ['api', 'express'],
+      ['billing', 'worker'],
+      ['cache', UNKNOWN_TYPE],
+    ]);
+  });
+
   it('ignores directories without a manifest and the usual noise', () => {
     const { root, configDir } = makeWorkspace();
     makeRepo(root, 'api', { name: 'api' });

@@ -27,6 +27,24 @@ describe('the stack a repository is built on', () => {
     expect(guessType({ dependencies: { next: '15.0.0' } })).toBe('nextjs');
   });
 
+  // A worker on a broker's client alone (P415): its own type, asked after
+  // every framework of either half, so a framework keeps its type.
+  it('names a worker built on a broker client alone, and nothing that has a framework', () => {
+    for (const client of ['kafkajs', 'amqplib', 'amqp-connection-manager', 'nats', '@nats-io/transport-node', 'mqtt', 'bullmq']) {
+      expect({ client, type: guessType({ dependencies: { [client]: '1.0.0' } }) }).toEqual({ client, type: 'worker' });
+    }
+    expect(guessType({ dependencies: { express: '4.19.0', kafkajs: '2.2.4' } })).toBe('express');
+    expect(guessType({ dependencies: { '@nestjs/core': '11.0.0', bullmq: '5.0.0' } })).toBe('nestjs');
+    expect(guessType({ dependencies: { '@types/aws-lambda': '8.0.0', amqplib: '0.10.4' } })).toBe('lambda');
+    // A page holding an MQTT client is the page it is, and says nothing of a second half.
+    expect(guessType({ dependencies: { react: '19.0.0', mqtt: '5.0.0' } })).toBe('react');
+    expect(noReaderNote({ dependencies: { react: '19.0.0', mqtt: '5.0.0' } })).toBe('looks like react; set its type to "react"');
+    // A Redis client alone is a cache as often as a subscriber: not a worker.
+    expect(guessType({ dependencies: { ioredis: '5.4.1' } })).toBe(UNKNOWN_TYPE);
+    expect(guessType({ dependencies: { redis: '4.7.1' } })).toBe(UNKNOWN_TYPE);
+    expect(readerOf('worker')).toBe('@flowatlas/extractor-nestjs');
+  });
+
   it('looks in every dependency section', () => {
     expect(guessType({ devDependencies: { '@nestjs/core': '10.0.0' } })).toBe('nestjs');
     expect(guessType({ peerDependencies: { '@angular/core': '17.0.0' } })).toBe('angular');

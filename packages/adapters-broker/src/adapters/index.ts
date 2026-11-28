@@ -162,6 +162,9 @@ const kafka: BrokerSpec = {
   subscriptionSpelling: { pattern: { kind: 'regex' } },
 };
 
+/** The AMQP clients a worker is written on with no framework (P415). */
+const AMQP_CLIENTS = ['amqplib', 'amqp-connection-manager'];
+
 const rabbitmq: BrokerSpec = {
   name: 'nestjs-rabbitmq',
   detect: (pkg) => hasAnyDependency(pkg, ['amqplib', 'amqp-connection-manager', '@golevelup/nestjs-rabbitmq']),
@@ -176,6 +179,13 @@ const rabbitmq: BrokerSpec = {
       kind: 'message',
       receiverPackages: ['@golevelup/nestjs-rabbitmq', 'amqplib', 'amqp-connection-manager'],
     },
+    // `channel.sendToQueue(queue, content)`: straight to a queue, by its name (P415).
+    { method: 'sendToQueue', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: AMQP_CLIENTS },
+  ],
+  // `channel.consume(queue, onMessage)`: a queue read by its name, the handler
+  // its second argument (P415). A queue's name is a name, never a key pattern.
+  subscriberPatterns: [
+    { method: 'consume', channelArg: 0, handlerArg: 1, byName: true, receiverPackages: AMQP_CLIENTS, kind: 'message' },
   ],
   consumerDecorators: ['EventPattern', 'MessagePattern', 'RabbitSubscribe'],
   consumerPatterns: [

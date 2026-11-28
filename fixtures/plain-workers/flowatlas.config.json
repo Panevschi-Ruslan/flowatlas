@@ -1,0 +1,30 @@
+{
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "worker"
+    },
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker"
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "worker"
+    },
+    {
+      "name": "dispatch",
+      "repo": "./dispatch",
+      "type": "worker"
+    },
+    {
+      "name": "notifier",
+      "repo": "./notifier",
+      "type": "worker"
+    }
+  ],
+  "output": ".flowatlas"
+}

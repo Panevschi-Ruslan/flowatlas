@@ -8,6 +8,20 @@ only one of them moved.
 
 ### Added
 
+- **A worker on a broker's client alone is read (P415).** A service whose
+  manifest declares `kafkajs`, `amqplib`, `amqp-connection-manager`, `nats`,
+  `@nats-io/transport-node`, `mqtt` or `bullmq` and no framework was written
+  `unknown` by `init` and skipped by `build` (`no-extractor`), so its
+  publishes and subscriptions were never in the graph. It is now type
+  `worker`, read by the server reader: no routes to find, the broker passes
+  as for any service, its subscriptions its ways in. A broker client gives a
+  repository away only when nothing else does, a browser framework included,
+  so a server, a function or a page holding an MQTT client keeps its type. A
+  Redis client alone is not a worker: it is a cache as often as a
+  subscriber. On a plain `amqplib` channel, `sendToQueue(queue, content)` is
+  read as a publish to the queue and `consume(queue, onMessage)` as its
+  consumer, joined by the queue's name (`fixtures/plain-workers`).
+
 - **A handler that subscribes by a pattern is joined to every channel the
   pattern selects (P407).** A reader writes the pattern once, in one neutral
   shape (`segments` with a separator and its one- and several-segment

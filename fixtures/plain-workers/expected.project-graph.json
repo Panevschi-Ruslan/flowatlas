@@ -1,0 +1,953 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-28T13:54:31.667Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "dispatch",
+      "repo": "./dispatch",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "notifier",
+      "repo": "./notifier",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "billing#src/main.ts:BillingWorker",
+      "type": "provider",
+      "label": "BillingWorker",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 8,
+      "kind": "injectable"
+    },
+    {
+      "id": "billing#src/main.ts:BillingWorker.onPlaced",
+      "type": "method",
+      "label": "BillingWorker.onPlaced",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:billing#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 20,
+            "why": "handed to charge"
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:BillingWorker.start",
+      "type": "method",
+      "label": "BillingWorker.start",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "channel:order.placed",
+      "type": "channel",
+      "label": "order.placed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:shipment.dispatched",
+      "type": "channel",
+      "label": "shipment.dispatched",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 34,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shipment.requested",
+      "type": "channel",
+      "label": "shipment.requested",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
+      "type": "consumer",
+      "label": "BillingWorker.onPlaced",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 13,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:order.placed"
+      }
+    },
+    {
+      "id": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+      "type": "consumer",
+      "label": "DispatchWorker.onRequested",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:dispatch:event:shipment.requested"
+      }
+    },
+    {
+      "id": "consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+      "type": "consumer",
+      "label": "NotifierWorker.onDispatched",
+      "repo": "notifier",
+      "file": "src/main.ts",
+      "line": 14,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:notifier:event:shipment.dispatched",
+        "group": "notifiers"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "type": "consumer",
+      "label": "ShippingWorker.onPlaced",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 34,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:shipping:event:order.placed"
+      }
+    },
+    {
+      "id": "dispatch#src/main.ts:DispatchWorker",
+      "type": "provider",
+      "label": "DispatchWorker",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 19,
+      "kind": "injectable"
+    },
+    {
+      "id": "dispatch#src/main.ts:DispatchWorker.onRequested",
+      "type": "method",
+      "label": "DispatchWorker.onRequested",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "content",
+            "line": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "dispatch#src/main.ts:DispatchWorker.start",
+      "type": "method",
+      "label": "DispatchWorker.start",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "entry:billing:event:order.placed",
+      "type": "entry",
+      "label": "event order.placed",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.placed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:dispatch:event:shipment.requested",
+      "type": "entry",
+      "label": "event shipment.requested",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "pattern": "shipment.requested",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:notifier:event:shipment.dispatched",
+      "type": "entry",
+      "label": "event shipment.dispatched",
+      "repo": "notifier",
+      "file": "src/main.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "shipment.dispatched",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:shipping:event:order.placed",
+      "type": "entry",
+      "label": "event order.placed",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 34,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.placed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "notifier#src/main.ts:NotifierWorker",
+      "type": "provider",
+      "label": "NotifierWorker",
+      "repo": "notifier",
+      "file": "src/main.ts",
+      "line": 11,
+      "kind": "injectable"
+    },
+    {
+      "id": "notifier#src/main.ts:NotifierWorker.onDispatched",
+      "type": "method",
+      "label": "NotifierWorker.onDispatched",
+      "repo": "notifier",
+      "file": "src/main.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "notifier#src/main.ts:NotifierWorker.start",
+      "type": "method",
+      "label": "NotifierWorker.start",
+      "repo": "notifier",
+      "file": "src/main.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/main.ts:main",
+      "type": "function",
+      "label": "main",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/main.ts:placeOrder",
+      "type": "function",
+      "label": "placeOrder",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "producer:dispatch#src/main.ts:34:5",
+      "type": "producer",
+      "label": "message shipment.dispatched",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 34,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/main.ts:14:9",
+      "type": "producer",
+      "label": "message order.placed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 14,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:shipping#src/main.ts:22:3",
+      "type": "producer",
+      "label": "message shipment.requested",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "sendToQueue"
+      }
+    },
+    {
+      "id": "repo:billing",
+      "type": "repo",
+      "label": "billing",
+      "repo": "billing",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "kafkajs": 3
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:dispatch",
+      "type": "repo",
+      "label": "dispatch",
+      "repo": "dispatch",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "amqplib": 3,
+            "nats": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:notifier",
+      "type": "repo",
+      "label": "notifier",
+      "repo": "notifier",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "nats": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:shipping",
+      "type": "repo",
+      "label": "shipping",
+      "repo": "shipping",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "amqplib": 2,
+            "kafkajs": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "shipping#src/main.ts:ShippingWorker",
+      "type": "provider",
+      "label": "ShippingWorker",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 26,
+      "kind": "injectable"
+    },
+    {
+      "id": "shipping#src/main.ts:ShippingWorker.onPlaced",
+      "type": "method",
+      "label": "ShippingWorker.onPlaced",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 40,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:shipping#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "in": "shipping#src/main.ts:requestShipment",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/main.ts:ShippingWorker.start",
+      "type": "method",
+      "label": "ShippingWorker.start",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shipping#src/main.ts:requestShipment",
+      "type": "function",
+      "label": "requestShipment",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            },
+            {
+              "name": "order",
+              "type": "type:shipping#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "billing#src/main.ts:BillingWorker.start",
+      "to": "billing#src/main.ts:BillingWorker.onPlaced",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 15
+    },
+    {
+      "from": "channel:order.placed",
+      "to": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 13
+    },
+    {
+      "from": "channel:order.placed",
+      "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "channel:shipment.dispatched",
+      "to": "consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:shipment.requested",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 27
+    },
+    {
+      "from": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
+      "to": "billing#src/main.ts:BillingWorker.onPlaced",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 13
+    },
+    {
+      "from": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+      "to": "dispatch#src/main.ts:DispatchWorker.onRequested",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 27
+    },
+    {
+      "from": "consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+      "to": "notifier#src/main.ts:NotifierWorker.onDispatched",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "to": "shipping#src/main.ts:ShippingWorker.onPlaced",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "dispatch#src/main.ts:DispatchWorker.onRequested",
+      "to": "producer:dispatch#src/main.ts:34:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "dispatch#src/main.ts:DispatchWorker.start",
+      "to": "dispatch#src/main.ts:DispatchWorker.onRequested",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 27
+    },
+    {
+      "from": "entry:billing:event:order.placed",
+      "to": "billing#src/main.ts:BillingWorker.onPlaced",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 13
+    },
+    {
+      "from": "entry:dispatch:event:shipment.requested",
+      "to": "dispatch#src/main.ts:DispatchWorker.onRequested",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 27
+    },
+    {
+      "from": "entry:notifier:event:shipment.dispatched",
+      "to": "notifier#src/main.ts:NotifierWorker.onDispatched",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:shipping:event:order.placed",
+      "to": "shipping#src/main.ts:ShippingWorker.onPlaced",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "notifier#src/main.ts:NotifierWorker.start",
+      "to": "notifier#src/main.ts:NotifierWorker.onDispatched",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 16
+    },
+    {
+      "from": "orders#src/main.ts:main",
+      "to": "orders#src/main.ts:placeOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 19
+    },
+    {
+      "from": "orders#src/main.ts:placeOrder",
+      "to": "producer:orders#src/main.ts:14:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "producer:dispatch#src/main.ts:34:5",
+      "to": "channel:shipment.dispatched",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "producer:orders#src/main.ts:14:9",
+      "to": "channel:order.placed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "producer:shipping#src/main.ts:22:3",
+      "to": "channel:shipment.requested",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "shipping#src/main.ts:ShippingWorker.onPlaced",
+      "to": "shipping#src/main.ts:requestShipment",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#Channel",
+        "type:shipping#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 41
+    },
+    {
+      "from": "shipping#src/main.ts:ShippingWorker.start",
+      "to": "shipping#src/main.ts:ShippingWorker.onPlaced",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 36
+    },
+    {
+      "from": "shipping#src/main.ts:requestShipment",
+      "to": "producer:shipping#src/main.ts:22:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 22
+    }
+  ],
+  "types": {
+    "type:amqplib#Channel": {
+      "name": "Channel",
+      "kind": "external",
+      "declaredIn": "amqplib",
+      "structuralHash": "fbc02b73d2177836",
+      "meta": {
+        "declKind": "external",
+        "package": "amqplib"
+      }
+    },
+    "type:amqplib#ConsumeMessage": {
+      "name": "ConsumeMessage",
+      "kind": "external",
+      "declaredIn": "amqplib",
+      "structuralHash": "c7c80fdd4e54a54d",
+      "meta": {
+        "declKind": "external",
+        "package": "amqplib"
+      }
+    },
+    "type:billing#OrderPlaced": {
+      "name": "OrderPlaced",
+      "kind": "object",
+      "declaredIn": "billing#src/charge.ts",
+      "structuralHash": "eb2a458e49f8b530",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:nats#Msg": {
+      "name": "Msg",
+      "kind": "external",
+      "declaredIn": "nats",
+      "structuralHash": "7295e5ea88170dd0",
+      "meta": {
+        "declKind": "external",
+        "package": "nats"
+      }
+    },
+    "type:orders#OrderPlaced": {
+      "name": "OrderPlaced",
+      "kind": "object",
+      "declaredIn": "orders#src/main.ts",
+      "structuralHash": "eb2a458e49f8b530",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:shipping#OrderPlaced": {
+      "name": "OrderPlaced",
+      "kind": "object",
+      "declaredIn": "shipping#src/main.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    }
+  },
+  "unresolved": []
+}

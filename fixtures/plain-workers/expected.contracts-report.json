@@ -1,0 +1,150 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-28T13:54:35.237Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:14:9",
+        "to": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:14:9|emits|consumer:billing#src/main.ts:BillingWorker.onPlaced",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#OrderPlaced",
+        "symbol": "billing#src/main.ts:BillingWorker.onPlaced"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:14:9",
+        "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:14:9|emits|consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderPlaced",
+        "symbol": "shipping#src/main.ts:ShippingWorker.onPlaced"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/main.ts:14:9",
+            "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/main.ts:14:9|emits|consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderPlaced",
+            "symbol": "orders#src/main.ts:placeOrder"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderPlaced",
+            "symbol": "shipping#src/main.ts:ShippingWorker.onPlaced"
+          },
+          "typeId": "type:shipping#OrderPlaced",
+          "field": "total",
+          "expected": null,
+          "actual": "number",
+          "rule": null,
+          "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/main.ts:14:9",
+        "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:14:9|emits|consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderPlaced",
+        "symbol": "shipping#src/main.ts:ShippingWorker.onPlaced"
+      },
+      "typeId": "type:shipping#OrderPlaced",
+      "field": "total",
+      "expected": null,
+      "actual": "number",
+      "rule": null,
+      "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:dispatch#src/main.ts:34:5",
+        "to": "consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/main.ts:34:5|emits|consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/main.ts:DispatchWorker.onRequested has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/main.ts:22:3",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/main.ts:22:3|emits|consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/main.ts:requestShipment has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 2,
+    "shared": 0,
+    "identical": 1,
+    "hash_differs": 1,
+    "unchecked": 2,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "ignored": 0
+  }
+}
