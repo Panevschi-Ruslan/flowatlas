@@ -7,6 +7,7 @@ import {
   FlowatlasError,
   parseConfig,
   readPackageJson,
+  readServiceManifest,
   workspaceGlobs,
   workspacePackages,
   workspaceApplicationOf,
@@ -15,7 +16,7 @@ import {
   type PackageJson,
 } from '@flowatlas/core';
 import type { Command } from 'commander';
-import { workspaceApplicationsIn } from '../workspace-projects.js';
+import { describedApplicationsIn, describedProject } from '../workspace-projects.js';
 import {
   declaresDeployment,
   guessDirectoryType,
@@ -163,7 +164,7 @@ const withDistinctNames = (candidates: readonly Candidate[]): Candidate[] => {
  * declares members of its own — is read as the application it is, because the
  * question asked of it is whether it looks like one and not what is beneath it.
  */
-const servicesIn = (absPath: string, configDir: string, pkg: PackageJson): Candidate[] => {
+const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes: string[]): Candidate[] => {
   const asOne = (dir: string, manifest: PackageJson, root?: PackageJson): Candidate => {
     const type = guessDirectoryType(dir, manifest, root);
     const unread = type === UNKNOWN_TYPE ? guessUnreadIn(dir, manifest) : undefined;
@@ -181,8 +182,16 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson): Candi
   // tool's description which projects are applications offers those, each built
   // with the root's manifest and named as the description names it (R180); the
   // root is not offered beside them, for the reason given below.
-  const applications = workspaceGlobs(absPath).length === 0 ? workspaceApplicationsIn(absPath) : [];
+  const described = workspaceGlobs(absPath).length === 0 ? describedApplicationsIn(absPath) : { taken: [], refused: [] };
+  const applications = described.taken;
   if (applications.length > 0) {
+    // One the description names and this does not read is said, never dropped
+    // in silence (R186).
+    for (const { project, reason } of described.refused) {
+      notes.push(
+        `Not offered: ${project.name} (${repoPathFor(configDir, project.dir)}), which ${project.from} describes as an application: ${reason}.`,
+      );
+    }
     return applications.map((application) => {
       // The root's name is the workspace's, not the application's.
       const { declared: _workspace, ...candidate } = asOne(application.dir, pkg);
@@ -221,14 +230,14 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson): Candi
  * service: see {@link servicesIn}. The directory holding the configuration is
  * skipped, so the tool never lists itself as a service.
  */
-export const scanCandidates = (scanDir: string, configDir: string): Candidate[] => {
+export const scanCandidates = (scanDir: string, configDir: string, notes: string[] = []): Candidate[] => {
   const root = resolve(scanDir);
   const self = resolve(configDir);
   const found: Candidate[] = [];
   for (const entry of foldersIn(root)) {
     const absPath = join(root, entry);
     if (absPath === self) continue;
-    found.push(...candidatesAt(absPath, self));
+    found.push(...candidatesAt(absPath, self, notes));
   }
   return ordered(found);
 };
@@ -257,12 +266,17 @@ const ordered = (found: Candidate[]): Candidate[] =>
   withDistinctNames(found.sort((a, b) => (a.name === b.name ? (a.repo < b.repo ? -1 : 1) : a.name < b.name ? -1 : 1)));
 
 /** The services one directory is, read as a repository: none when it is not one. */
-const candidatesAt = (absPath: string, self: string): Candidate[] => {
+const candidatesAt = (absPath: string, self: string, notes: string[]): Candidate[] => {
+  // An application of a workspace that keeps one manifest for everything and
+  // gives it a stub of its own - a name and scripts, no dependencies - is read
+  // as one with no manifest is (R186), below.
+  const own = readPackageJson(absPath);
+  const stubApplication = own !== undefined && workspaceApplicationOf(absPath) !== undefined;
   // A directory counts when it holds a manifest, or when it holds the files
   // that describe a deployment: a repository that is nothing but the
   // Terraform for a shared API is a service with no code (P21).
-  const pkg = readPackageJson(absPath) ?? (declaresDeployment(absPath) ? {} : undefined);
-  if (pkg !== undefined) return servicesIn(absPath, self, pkg);
+  const pkg = own ?? (declaresDeployment(absPath) ? {} : undefined);
+  if (pkg !== undefined && !stubApplication) return servicesIn(absPath, self, pkg, notes);
   // Or a directory of pages and the scripts they load, with nothing to build
   // them (P284): a front end of its own.
   if (isPlainBrowserCode(absPath)) {
@@ -271,11 +285,21 @@ const candidatesAt = (absPath: string, self: string): Candidate[] => {
   // Or an application of a workspace that keeps one manifest for everything,
   // scanned from the directory its applications are kept in (R180).
   const application = workspaceApplicationOf(absPath);
-  const manifest = application === undefined ? undefined : readPackageJson(application.root);
+  const manifest = application === undefined ? undefined : readServiceManifest(absPath);
   if (application === undefined || manifest === undefined) return [];
   const type = guessDirectoryType(absPath, manifest, undefined);
   if (type === UNKNOWN_TYPE) return [];
-  return [{ absPath, repo: repoPathFor(self, absPath), name: basename(absPath), type }];
+  // Named as the workspace's description names it, else as its own stub does.
+  const name = describedProject(application)?.name ?? (own === undefined ? basename(absPath) : suggestName(own, absPath));
+  return [
+    {
+      absPath,
+      repo: repoPathFor(self, absPath),
+      name,
+      ...(typeof own?.name === 'string' ? { declared: own.name } : {}),
+      type,
+    },
+  ];
 };
 
 /**
@@ -294,6 +318,8 @@ export interface Scan {
   readonly candidates: Candidate[];
   /** Whether `--dir` was read as one repository rather than as a folder of them. */
   readonly asRepository: boolean;
+  /** What the scan looked past and why, one line each, printed after the services (R186). */
+  readonly notes: readonly string[];
 }
 
 /**
@@ -312,14 +338,19 @@ export interface Scan {
  */
 export const scanDirectory = (scanDir: string, configDir: string): Scan => {
   const root = resolve(scanDir);
-  if (!isRepositoryRoot(root)) return { candidates: scanCandidates(root, configDir), asRepository: false };
-  const own = ordered(candidatesAt(root, resolve(configDir)));
+  if (!isRepositoryRoot(root)) {
+    const notes: string[] = [];
+    return { candidates: scanCandidates(root, configDir, notes), asRepository: false, notes };
+  }
+  const ownNotes: string[] = [];
+  const own = ordered(candidatesAt(root, resolve(configDir), ownNotes));
   const readable = (candidate: Candidate): boolean => candidate.type !== UNKNOWN_TYPE;
-  if (own.some(readable)) return { candidates: own, asRepository: true };
-  const children = scanCandidates(root, configDir);
+  if (own.some(readable)) return { candidates: own, asRepository: true, notes: ownNotes };
+  const childNotes: string[] = [];
+  const children = scanCandidates(root, configDir, childNotes);
   return children.some(readable) || own.length === 0
-    ? { candidates: children, asRepository: false }
-    : { candidates: own, asRepository: true };
+    ? { candidates: children, asRepository: false, notes: childNotes }
+    : { candidates: own, asRepository: true, notes: ownNotes };
 };
 
 /** What `init` says when it found nothing, naming where it looked (R182). */
@@ -447,7 +478,7 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
     );
   }
 
-  const { candidates, asRepository } = scanDirectory(scanDir, configDir);
+  const { candidates, asRepository, notes } = scanDirectory(scanDir, configDir);
   if (candidates.length === 0 && options.force !== true) throw foundNothing(scanDir, isRepositoryRoot(scanDir));
   if (options.yes !== true && candidates.length > 0 && process.stdin.isTTY !== true) {
     throw new FlowatlasError(
@@ -477,6 +508,7 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
     }
     if (!named) print(`  and ${unread.length} that nothing here reads:`);
   }
+  for (const note of notes) print(note);
   for (const line of unreadSummary(unread, { readable: READABLE_TYPES, named })) print(line);
 
   // The repositories are known now, and the point of the tool is that a session

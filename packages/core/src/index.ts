@@ -551,7 +551,7 @@ export { boundedConfigHost, installsHiddenAbove } from './installs-above.js';
 export { extendedPackageConfig, tsconfigReachOf, type TsconfigReach } from './tsconfig-reach.js';
 export type { PathExists } from './upward-walk.js';
 export type { ExtentPackage, WorkspacePackage } from './workspace.js';
-export { applicationLibraryDirs, readServiceManifest, workspaceApplicationOf } from './workspace-application.js';
+export { applicationLibraryDirs, readServiceManifest, whyNoWorkspaceApplication, workspaceApplicationOf } from './workspace-application.js';
 export type { WorkspaceApplication } from './workspace-application.js';
 
 export {

@@ -137,6 +137,18 @@ only one of them moved.
 
 ### Fixed
 
+- **An application with a stub manifest of its own is read, not dropped
+  (R186).** In a workspace that keeps every dependency at its root, an
+  application whose own `package.json` declares no dependency of any kind - a
+  name, scripts, empty `dependencies` - is read as one with no manifest: when
+  its tsconfig extends into the root it is an application of the workspace,
+  built with the root's dependencies and named by the build tool's
+  description or its own manifest. `init`, `link` and `build` agree. A
+  manifest that declares even one dependency is still taken at its word. A
+  project the build tool describes as an application that `init` still does
+  not offer is named with the reason, one line each (`Not offered: search
+  (./apps/search), which nest-cli.json describes as an application: its
+  tsconfig does not extend the workspace root's.`).
 - **The in-process emitter reads names as eventemitter2 does (P408).** Its
   rules are checked against the library (6.4.9) by running it, not taken
   from its README: a separator of several characters (`::`) is read; the

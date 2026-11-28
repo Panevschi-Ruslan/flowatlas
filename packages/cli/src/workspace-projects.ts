@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { isWithinDir, workspaceApplicationOf, type WorkspaceApplication } from '@flowatlas/core';
+import { isWithinDir, whyNoWorkspaceApplication, workspaceApplicationOf, type WorkspaceApplication } from '@flowatlas/core';
 
 /**
  * What a workspace's build tool says its projects are, for `init` and `link` (R180).
@@ -132,8 +132,37 @@ export const describedProject = (application: WorkspaceApplication): DescribedPr
  * a manifest.
  */
 export const workspaceApplicationsIn = (root: string): Array<WorkspaceApplication & { name: string }> =>
-  describedProjects(root).flatMap((project) => {
-    if (!project.application) return [];
+  describedApplicationsIn(root).taken;
+
+/** A project a workspace describes as an application that is not read as one, and why (R186). */
+export interface RefusedApplication {
+  readonly project: DescribedProject;
+  /** Why, as a clause: "its tsconfig does not extend the workspace root's". */
+  readonly reason: string;
+}
+
+/**
+ * Every project the workspace at `root` describes as an application, split into
+ * the ones read as its applications and the ones that are not, each with the
+ * reason, so `init` never drops one without a word (R186).
+ */
+export const describedApplicationsIn = (
+  root: string,
+): { taken: Array<WorkspaceApplication & { name: string }>; refused: RefusedApplication[] } => {
+  const taken: Array<WorkspaceApplication & { name: string }> = [];
+  const refused: RefusedApplication[] = [];
+  for (const project of describedProjects(root)) {
+    if (!project.application) continue;
     const application = workspaceApplicationOf(project.dir);
-    return application === undefined || application.root !== resolve(root) ? [] : [{ ...application, name: project.name }];
-  });
+    if (application !== undefined && application.root === resolve(root)) {
+      taken.push({ ...application, name: project.name });
+      continue;
+    }
+    const reason =
+      application !== undefined
+        ? `it is an application of the workspace at ${relative(root, application.root).split('\\').join('/') || '.'}`
+        : (whyNoWorkspaceApplication(project.dir) ?? 'it is no application of this workspace');
+    refused.push({ project, reason });
+  }
+  return { taken, refused };
+};

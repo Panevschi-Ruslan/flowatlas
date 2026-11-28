@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hasDependency, readResolvedPackageJson } from './adapters/manifest.js';
-import { applicationLibraryDirs, readServiceManifest, workspaceApplicationOf } from './workspace-application.js';
+import { applicationLibraryDirs, readServiceManifest, whyNoWorkspaceApplication, workspaceApplicationOf } from './workspace-application.js';
 import { forgetWorkspaces, serviceSourceDirs } from './workspace.js';
 
 const temporary: string[] = [];
@@ -68,12 +68,65 @@ describe('workspaceApplicationOf (R180)', () => {
     expect(workspaceApplicationOf(join(root, 'functions'))).toBeUndefined();
   });
 
-  it('does not take a directory with a manifest of its own, nor one with no tsconfig', () => {
+  it('does not take a directory whose manifest declares a dependency, nor one with no tsconfig', () => {
     const root = oneManifestWorkspace();
-    write(join(root, 'apps/admin/package.json'), { name: 'admin' });
+    write(join(root, 'apps/admin/package.json'), { name: 'admin', devDependencies: { typescript: '^5.0.0' } });
     write(join(root, 'apps/admin/tsconfig.json'), { extends: '../../tsconfig.json' });
     expect(workspaceApplicationOf(join(root, 'apps/admin'))).toBeUndefined();
+    expect(whyNoWorkspaceApplication(join(root, 'apps/admin'))).toBe('its package.json declares dependencies of its own');
     expect(workspaceApplicationOf(join(root, 'libs/money'))).toBeUndefined();
+    expect(whyNoWorkspaceApplication(join(root, 'libs/money'))).toBe('it has no tsconfig of its own');
+  });
+});
+
+describe('an application with a stub manifest of its own (R186)', () => {
+  /** `apps/admin` with a name, scripts and empty dependency sections, its tsconfig extending the root's. */
+  const withStub = (root: string, tsconfig: unknown = { extends: '../../tsconfig.json' }): string => {
+    const dir = join(root, 'apps/admin');
+    write(join(dir, 'package.json'), {
+      name: '@shop/admin',
+      main: 'dist/main.js',
+      scripts: { build: 'tsc', start: 'node dist/main.js' },
+      dependencies: {},
+      devDependencies: {},
+    });
+    write(join(dir, 'tsconfig.json'), tsconfig);
+    write(join(dir, 'src/main.ts'), 'export const started = true;\n');
+    return dir;
+  };
+
+  it('is an application of the root, as one with no manifest is', () => {
+    const root = oneManifestWorkspace();
+    const dir = withStub(root);
+    expect(workspaceApplicationOf(dir)).toEqual({ dir, root, tsconfig: join(dir, 'tsconfig.json') });
+    expect(whyNoWorkspaceApplication(dir)).toBeUndefined();
+  });
+
+  it("is built with the root's dependencies and keeps its own name and scripts", () => {
+    const root = oneManifestWorkspace();
+    const dir = withStub(root);
+    const manifest = readServiceManifest(dir);
+    expect(manifest?.name).toBe('@shop/admin');
+    expect(manifest?.['scripts']).toEqual({ build: 'tsc', start: 'node dist/main.js' });
+    expect(manifest?.dependencies).toEqual({ '@nestjs/core': '^11.0.0' });
+    expect(hasDependency(readResolvedPackageJson(dir) ?? {}, '@nestjs/core')).toBe(true);
+  });
+
+  it('is not one when its tsconfig stands alone', () => {
+    const root = oneManifestWorkspace();
+    const dir = withStub(root, { compilerOptions: { strict: true } });
+    expect(workspaceApplicationOf(dir)).toBeUndefined();
+    expect(whyNoWorkspaceApplication(dir)).toBe("its tsconfig does not extend the workspace root's");
+    // Its own manifest is the one it is read with, as before.
+    expect(readServiceManifest(dir)?.dependencies).toEqual({});
+  });
+
+  it('is not one when the root declares nothing to lend either', () => {
+    const root = oneManifestWorkspace();
+    write(join(root, 'package.json'), { name: 'shop-workspace', scripts: { build: 'nest build' } });
+    const dir = withStub(root);
+    expect(workspaceApplicationOf(dir)).toBeUndefined();
+    expect(whyNoWorkspaceApplication(dir)).toBe("neither its package.json nor the workspace root's declares a dependency");
   });
 });
 

@@ -136,7 +136,12 @@ workspace's own description names it as an application - `nest-cli.json` and
 in the directory - or the root's manifest declares a framework a reader reads.
 It is named as the description names it, or after its directory, and typed by
 the root's manifest; a library of the workspace is still refused
-(`fixtures/workspace-one-manifest`). `build` reads it with the root's manifest
+(`fixtures/workspace-one-manifest`). A directory whose own `package.json`
+declares no dependency of any kind - a name, the scripts that start it, empty
+dependency sections - is read the same way when the root's manifest declares
+some (R186): it is built with the root's dependencies and keeps its own name
+and scripts, named by the description first and its own manifest next. One
+dependency declared, of any kind, and its own manifest decides. `build` reads it with the root's manifest
 and the libraries it imports (below, under "What a service is").
 
 | Flag | Default | Does |
@@ -215,7 +220,11 @@ the applications its build tool's description names - `nest-cli.json`,
 `angular.json`, `workspace.json`, a `project.json` per project - each named as the
 description names it, never the root, and none of its libraries. `--dir` pointed
 at the directory those applications are kept in (`apps/`) proposes each one there
-too (R180).
+too (R180). An application with a stub manifest of its own (see `link`) is
+proposed like one with none (R186), and a project the description names as an
+application that `init` does not propose is named with the reason, one line
+each: `Not offered: search (./apps/search), which nest-cli.json describes as an
+application: its tsconfig does not extend the workspace root's.`
 
 | Flag | Default | Does |
 |---|---|---|
