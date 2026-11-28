@@ -21,6 +21,17 @@ only one of them moved.
   subscriber. On a plain `amqplib` channel, `sendToQueue(queue, content)` is
   read as a publish to the queue and `consume(queue, onMessage)` as its
   consumer, joined by the queue's name (`fixtures/plain-workers`).
+- **A channel name chosen from a table of names is read as the set it is
+  (P416).** `this.keyFor(task.type)` returning `keys[type] || 'order.unknown'`
+  over an object literal of names was `channel-const-unresolved`; it is now a
+  publish onto each name the table holds and the fallback, each edge
+  `heuristic` with a `because` naming the lookup, the producer marked
+  `chosenOn: "lookup"` (core's `CHOSEN_ON_META`, which a handler choosing on
+  the topic now carries as `"topic"`), so a routing key picked that way joins
+  the `notification.#` binding and the binding naming it. The lookup is read
+  in place, through `const`s, or in a helper one call away; a key typed as a
+  union of literals narrows the set. A table not read whole leaves the name
+  unread, as before.
 
 - **A handler that subscribes by a pattern is joined to every channel the
   pattern selects (P407).** A reader writes the pattern once, in one neutral

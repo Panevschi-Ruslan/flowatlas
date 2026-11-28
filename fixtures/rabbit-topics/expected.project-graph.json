@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:34:13.196Z",
+  "builtAt": "2026-11-28T16:22:58.114Z",
   "services": [
     {
       "name": "orders",
@@ -77,8 +77,10 @@
         },
         "patternSelects": [
           "channel:order.${…}",
+          "channel:order.cancelled",
           "channel:order.created",
-          "channel:order.eu.shipped"
+          "channel:order.eu.shipped",
+          "channel:order.unknown"
         ],
         "producers": 0,
         "consumers": 1
@@ -234,7 +236,7 @@
       "label": "notice.created",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
-      "line": 62,
+      "line": 75,
       "meta": {
         "channelKind": "exchange",
         "adapters": [
@@ -250,7 +252,7 @@
       "label": "notice.eu.sent",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
-      "line": 63,
+      "line": 76,
       "meta": {
         "channelKind": "exchange",
         "adapters": [
@@ -287,8 +289,10 @@
         },
         "patternSelects": [
           "channel:order.${…}",
+          "channel:order.cancelled",
           "channel:order.created",
-          "channel:order.eu.shipped"
+          "channel:order.eu.shipped",
+          "channel:order.unknown"
         ],
         "producers": 0,
         "consumers": 1
@@ -337,7 +341,9 @@
         },
         "patternSelects": [
           "channel:order.${…}",
-          "channel:order.created"
+          "channel:order.cancelled",
+          "channel:order.created",
+          "channel:order.unknown"
         ],
         "producers": 0,
         "consumers": 1
@@ -377,6 +383,22 @@
       }
     },
     {
+      "id": "channel:order.cancelled",
+      "type": "channel",
+      "label": "order.cancelled",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
       "id": "channel:order.created",
       "type": "channel",
       "label": "order.created",
@@ -388,7 +410,7 @@
         "adapters": [
           "nestjs-rabbitmq"
         ],
-        "producers": 1,
+        "producers": 2,
         "consumers": 5
       }
     },
@@ -399,6 +421,22 @@
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
       "line": 27,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:order.unknown",
+      "type": "channel",
+      "label": "order.unknown",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
       "meta": {
         "channelKind": "exchange",
         "adapters": [
@@ -1005,6 +1043,25 @@
       }
     },
     {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.keyFor",
+      "type": "method",
+      "label": "OrdersService.keyFor",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 68,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
       "id": "orders#src/orders/orders.service.ts:OrdersService.login",
       "type": "method",
       "label": "OrdersService.login",
@@ -1048,7 +1105,7 @@
       "label": "OrdersService.notice",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
-      "line": 61,
+      "line": 74,
       "meta": {
         "signature": {
           "params": [
@@ -1090,6 +1147,29 @@
       "meta": {
         "signature": {
           "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.status",
+      "type": "method",
+      "label": "OrdersService.status",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 63,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
             {
               "name": "event",
               "type": "type:orders#OrderEvent"
@@ -1228,12 +1308,29 @@
       }
     },
     {
-      "id": "producer:orders#src/orders/orders.service.ts:62:5",
+      "id": "producer:orders#src/orders/orders.service.ts:65:12",
+      "type": "producer",
+      "label": "message order.created, order.cancelled, order.unknown",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "lookup",
+        "method": "publish",
+        "chosenOn": "lookup",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:75:5",
       "type": "producer",
       "label": "event notice.created",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
-      "line": 62,
+      "line": 75,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -1243,12 +1340,12 @@
       }
     },
     {
-      "id": "producer:orders#src/orders/orders.service.ts:63:5",
+      "id": "producer:orders#src/orders/orders.service.ts:76:5",
       "type": "producer",
       "label": "event notice.eu.sent",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
-      "line": 63,
+      "line": 76,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -1269,7 +1366,7 @@
           "filesUnreadable": 0,
           "classes": 2,
           "skippedExternalCalls": {
-            "@golevelup/nestjs-rabbitmq": 8,
+            "@golevelup/nestjs-rabbitmq": 9,
             "@nestjs/microservices": 2
           }
         },
@@ -2063,6 +2160,54 @@
       }
     },
     {
+      "from": "channel:order.cancelled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "\"order.cancelled\" fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.cancelled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"order.cancelled\" fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.cancelled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.cancelled\" fits order.*"
+        ],
+        "patternChannel": "channel:order.* (exchange orders)"
+      }
+    },
+    {
       "from": "channel:order.created",
       "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
       "type": "consumes",
@@ -2180,6 +2325,54 @@
           "\"order.eu.shipped\" fits order.*.shipped"
         ],
         "patternChannel": "channel:order.*.shipped (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.unknown",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "\"order.unknown\" fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.unknown",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"order.unknown\" fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.unknown",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.unknown\" fits order.*"
+        ],
+        "patternChannel": "channel:order.* (exchange orders)"
       }
     },
     {
@@ -2660,19 +2853,19 @@
     },
     {
       "from": "orders#src/orders/orders.service.ts:OrdersService.notice",
-      "to": "producer:orders#src/orders/orders.service.ts:62:5",
+      "to": "producer:orders#src/orders/orders.service.ts:75:5",
       "type": "calls",
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
-      "line": 62
+      "line": 75
     },
     {
       "from": "orders#src/orders/orders.service.ts:OrdersService.notice",
-      "to": "producer:orders#src/orders/orders.service.ts:63:5",
+      "to": "producer:orders#src/orders/orders.service.ts:76:5",
       "type": "calls",
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
-      "line": 63
+      "line": 76
     },
     {
       "from": "orders#src/orders/orders.service.ts:OrdersService.settle",
@@ -2689,6 +2882,26 @@
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
       "line": 27
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.status",
+      "to": "orders#src/orders/orders.service.ts:OrdersService.keyFor",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/orders/orders.service.ts",
+      "line": 64
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.status",
+      "to": "producer:orders#src/orders/orders.service.ts:65:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 65
     },
     {
       "from": "producer:orders#src/orders/orders.service.ts:22:12",
@@ -2779,7 +2992,55 @@
       "line": 57
     },
     {
-      "from": "producer:orders#src/orders/orders.service.ts:62:5",
+      "from": "producer:orders#src/orders/orders.service.ts:65:12",
+      "to": "channel:order.cancelled",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "because": [
+          "the name is chosen from keys[kind] when the code runs: one of order.created, order.cancelled, or order.unknown where the table holds no entry for the key"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:65:12",
+      "to": "channel:order.created",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "because": [
+          "the name is chosen from keys[kind] when the code runs: one of order.created, order.cancelled, or order.unknown where the table holds no entry for the key"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:65:12",
+      "to": "channel:order.unknown",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "because": [
+          "the name is chosen from keys[kind] when the code runs: one of order.created, order.cancelled, or order.unknown where the table holds no entry for the key"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:75:5",
       "to": "channel:notice.created",
       "type": "emits",
       "confidence": "static",
@@ -2787,10 +3048,10 @@
         "type:orders#Notice"
       ],
       "file": "src/orders/orders.service.ts",
-      "line": 62
+      "line": 75
     },
     {
-      "from": "producer:orders#src/orders/orders.service.ts:63:5",
+      "from": "producer:orders#src/orders/orders.service.ts:76:5",
       "to": "channel:notice.eu.sent",
       "type": "emits",
       "confidence": "static",
@@ -2798,7 +3059,7 @@
         "type:orders#Notice"
       ],
       "file": "src/orders/orders.service.ts",
-      "line": 63
+      "line": 76
     },
     {
       "from": "shipping#src/app.module.ts:AppModule",

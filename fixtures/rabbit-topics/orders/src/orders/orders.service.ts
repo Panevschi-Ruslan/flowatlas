@@ -57,6 +57,19 @@ export class OrdersService {
     return this.amqp.publish('stock', 'stock.low', event);
   }
 
+  // A key chosen from a table of names in a helper (P416): one of
+  // `order.created`, `order.cancelled` or, for any other kind, `order.unknown`,
+  // decided when the code runs - each joined `heuristic`, saying so.
+  status(kind: string, event: OrderEvent): Promise<boolean> {
+    const key = this.keyFor(kind);
+    return this.amqp.publish('orders', key, event);
+  }
+
+  private keyFor(kind: string): string {
+    const keys: Record<string, string> = { created: 'order.created', cancelled: 'order.cancelled' };
+    return keys[kind] || 'order.unknown';
+  }
+
   // The framework's RMQ transport, `wildcards` on.
   notice(notice: Notice): void {
     this.notices.emit('notice.created', notice);

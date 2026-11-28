@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T20:13:23.423Z",
+  "builtAt": "2026-11-28T16:22:58.114Z",
   "configHash": "b08b17e331f5",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./orders",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 36,
-      "edges": 24,
+      "nodes": 41,
+      "edges": 29,
       "types": 2,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 3976,
       "packages": {
         "name": "orders",
         "runtime": [
@@ -35,7 +35,7 @@
       "edges": 39,
       "types": 3,
       "unresolved": 1,
-      "durationMs": 0,
+      "durationMs": 4174,
       "packages": {
         "name": "shipping",
         "runtime": [
@@ -67,9 +67,9 @@
     "byReason": {}
   },
   "channels": {
-    "total": 20,
-    "linked": 19,
-    "byPattern": 16,
+    "total": 22,
+    "linked": 21,
+    "byPattern": 18,
     "noConsumers": [],
     "noProducers": [
       "channel:payment.*"
@@ -87,8 +87,8 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 90,
-    "edges": 81,
+    "nodes": 95,
+    "edges": 92,
     "types": 5,
     "missed": 1,
     "sites": 1,

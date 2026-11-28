@@ -12,6 +12,7 @@ import {
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
+import { lookupChoiceOf, type LookupChoice } from './chosen-name.js';
 import { environmentReadOf } from './environment.js';
 
 /**
@@ -23,7 +24,7 @@ import { environmentReadOf } from './environment.js';
  */
 
 /** How a channel name was arrived at. */
-export type ChannelVia = 'literal' | 'const' | 'enum' | 'shared-package' | 'pattern' | 'template' | 'symbol';
+export type ChannelVia = 'literal' | 'const' | 'enum' | 'shared-package' | 'pattern' | 'template' | 'symbol' | 'lookup';
 
 /**
  * A symbol a `const` holds, spelled as the language prints it (P408):
@@ -61,6 +62,12 @@ export interface ResolvedChannel {
    */
   readonly names: readonly string[];
   readonly via: ChannelVia;
+  /**
+   * Where the name is chosen from a table of names when the code runs
+   * (P416): `names` is every name it may be, and a publish reaches one of
+   * them each time, which its edges say.
+   */
+  readonly chosen?: Omit<LookupChoice, 'names'>;
 }
 
 export interface UnresolvedChannel {
@@ -339,6 +346,16 @@ export const resolveChannelName = (
   // (P362).
   const held = heldTemplateOf(expr);
   if (held !== undefined) return resolveChannelName(held, config);
+
+  // A name chosen from a table of names - written there, held in a `const`,
+  // or returned by a helper one call away: `keys[kind] || 'orders.unknown'`.
+  // Every name it may be is stated, so the publish reaches one of a known set
+  // (P416); a table not read whole is left to the readings below.
+  const choice = lookupChoiceOf(expr);
+  if (choice !== undefined) {
+    const { names, ...chosen } = choice;
+    return { name: names[0] as string, names, via: 'lookup', chosen };
+  }
 
   // A name looked up in a collection by a key worked out when the code runs:
   // the collection is filled at run time - from a listing of the account, a

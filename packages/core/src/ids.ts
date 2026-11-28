@@ -644,6 +644,18 @@ export const makeChannelId = (name: string): string => {
 export const IN_PROCESS_CHANNEL_META = 'inProcessChannel';
 
 /**
+ * Where the code chooses, when it runs, among names it states, and how
+ * (P412, P416): on a consumer, `topic` - its handler chooses a branch on the
+ * topic a message arrived on; on a producer, `lookup` - the name it publishes
+ * to is chosen from a table of names, each of its edges one name it may be,
+ * joined `heuristic` with why.
+ */
+export const CHOSEN_ON_META = 'chosenOn';
+
+/** The ways a choice among stated names is read: see {@link CHOSEN_ON_META}. */
+export type ChosenOn = 'topic' | 'lookup';
+
+/**
  * `channel:<name>@<service>` — a channel of a bus that lives inside one
  * process (P408).
  *

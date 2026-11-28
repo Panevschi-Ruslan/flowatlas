@@ -27,6 +27,7 @@ packages are the ones hoisted in `fixtures/node_modules`.
 | `amqp.publish('orders', 'order.created', …)` | `orders` | `order.created` |
 | `amqp.publish('orders', 'order.eu.shipped', …)` | `orders` | `order.eu.shipped` |
 | ``amqp.publish('orders', `order.${kind}`, …)`` | `orders` | `order.${…}`, a part not read (R183) |
+| `amqp.publish('orders', key, …)`, `key` from `this.keyFor(kind)` returning `keys[kind] \|\| 'order.unknown'` | `orders` | `order.created`, `order.cancelled`, `order.unknown`: one of them, chosen from the table when the code runs, each edge `heuristic` saying so (P416) |
 | `amqp.publish('audit', 'audit.login', …)` | `audit` | `audit.login` |
 | `amqp.publish('audit', '', …)` | `audit` | `audit`: an empty key names the exchange |
 | `amqp.publish('payments', 'payment.settled', …)` | `payments` | `payment.settled` |

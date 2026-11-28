@@ -6399,6 +6399,23 @@ of the function, and cannot drift from the code because it *is* the code. A
 comment does none of that and can be silently wrong. Where neither the type nor
 folding can settle a hole, the channel reads `${…}` and says so.
 
+**A channel chosen from a table of names (P416).** A routing key or a topic
+picked from an object literal of names - `keys[kind] || 'order.unknown'` (or
+`??`) - is one of the names the table holds, and the fallback where the key may
+miss: the publish is drawn onto each of them, every edge `heuristic` with a
+`because` naming the lookup and the set, and the producer carries
+`meta.chosenOn: "lookup"` (a handler choosing on the topic carries `"topic"`,
+P412). The lookup is read where the name is handed over, through `const`s
+bound to it, or in the one `return` of a method of the class or a function of
+the repository's own one call away; the table is a `const` written in the
+function, the class's `readonly` field or the module. A key typed as a union of
+string literals narrows the set to the entries it names, and drops the fallback
+where every member has an entry; a key cast to such a type is not taken at its
+word. A spread, a computed property name, a value not read, a fallback not
+read, or more names than a hole may stand for leaves the name unread, as
+before: never a partial set. Every broker that names its channels through the
+shared reader reads it.
+
 **Rules the contract check applies on top of the wire.** `optional-accepts-null`
 (a field a receiving validator marks `@IsOptional` reads `null` too),
 `null-for-optional` (a `null` sent where an unvalidated receiver declares the

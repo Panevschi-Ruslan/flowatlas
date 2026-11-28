@@ -46,6 +46,7 @@ export {
   makeInProcessChannelId,
   channelNameOf,
   inProcessServiceOf,
+  CHOSEN_ON_META,
   IN_PROCESS_CHANNEL_META,
   makeConfigKeyId,
   entryReferenceOf,
@@ -85,7 +86,7 @@ export {
   UNREAD_SPAN,
   wasRead,
 } from './ids.js';
-export type { DeployedEntryKind, HttpMethod, ReachedAs, SiteLeafType } from './ids.js';
+export type { ChosenOn, DeployedEntryKind, HttpMethod, ReachedAs, SiteLeafType } from './ids.js';
 export { whenFree } from './when-free.js';
 export {
   CONTROLLER_ORDER_META,

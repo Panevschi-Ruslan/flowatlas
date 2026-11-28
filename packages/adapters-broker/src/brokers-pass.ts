@@ -58,7 +58,9 @@ import {
   SUBSCRIPTIONS_META,
   SUBSCRIBED_PATTERN_META,
   subscriptionsOf,
+  CHOSEN_ON_META,
   IN_PROCESS_CHANNEL_META,
+  type ChosenOn,
   makeInProcessChannelId,
   TOKEN_NAME_META,
   PUBLISHED_PATTERN_META,
@@ -90,7 +92,7 @@ import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
 import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
-import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia } from './channel-name.js';
+import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia, type ResolvedChannel } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
 import { pairKey, readBrokerMarkers } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
@@ -115,6 +117,20 @@ interface CallerReading {
   readonly holder: Holder;
   readonly elements: readonly AddressedElement[];
 }
+
+/**
+ * Why a publish to a name chosen from a table is a guess (P416): which of the
+ * names it reaches is decided when the code runs.
+ */
+const choiceSaid = (resolution: ResolvedChannel): string | undefined => {
+  const { chosen } = resolution;
+  if (chosen === undefined) return undefined;
+  const others = resolution.names.filter((name) => name !== chosen.fallback);
+  return (
+    `the name is chosen from ${chosen.lookup} when the code runs: one of ${others.join(', ')}` +
+    (chosen.fallback === undefined ? '' : `, or ${chosen.fallback} where the table holds no entry for the key`)
+  );
+};
 
 /** What a call is made on: the receiver of a method, or the function itself. */
 const receiverOf = (call: CallExpression): TsNode => {
@@ -1265,6 +1281,9 @@ export const extractBrokers = (ctx: PassContext): void => {
     // printed `order:*:*` for a producer that knows the three names behind it —
     // the wildcard the fold exists to remove, still on the screen (R44).
     const reaches = names.length > 0 ? names.join(', ') : undefined;
+    // A name chosen from a table of names when the code runs (P416): each
+    // channel is one it may be, and the publish reaches one of them per run.
+    const chosenFrom = [...reached.values()].flatMap((element) => (isResolved(element.resolution) && element.resolution.chosen !== undefined ? [element.resolution] : []));
     // The body is now known to hold a publish, which is the point at which it
     // earns a node: `ensure` is deferred precisely so that the thousands of
     // functions in a repository that publish nothing stay out of the graph.
@@ -1291,6 +1310,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         adapter: spec.name,
         channelVia,
         method: pattern.method,
+        ...(chosenFrom.length === 0 ? {} : { [CHOSEN_ON_META]: 'lookup' satisfies ChosenOn }),
         ...(jobName === undefined ? {} : { jobName }),
         ...(jobs.jobNames === undefined ? {} : { jobNames: jobs.jobNames }),
         ...(exchange === undefined ? {} : { exchange }),
@@ -1382,12 +1402,14 @@ export const extractBrokers = (ctx: PassContext): void => {
       carriesAny ||= payloadType !== undefined;
       // A publish sent to a pattern, on a bus that hands it to every listener the pattern selects (P408).
       const published = patternMeta(channel, spec, name, via, PUBLISHED_PATTERN_META);
-      const edgeMeta = { ...(pattern.guessed === undefined ? {} : { because: [pattern.guessed] }), ...published };
+      const choice = isResolved(element.resolution) ? choiceSaid(element.resolution) : undefined;
+      const because = [...(pattern.guessed === undefined ? [] : [pattern.guessed]), ...(choice === undefined ? [] : [choice])];
+      const edgeMeta = { ...(because.length === 0 ? {} : { because }), ...published };
       ctx.builder.addEdge({
         from: producerId,
         to: channel.id,
         type: 'emits',
-        confidence: pattern.guessed === undefined ? confidence : 'heuristic',
+        confidence: because.length === 0 ? confidence : 'heuristic',
         file,
         line,
         ...(Object.keys(edgeMeta).length === 0 ? {} : { meta: edgeMeta }),
@@ -1770,7 +1792,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         file,
         line: branch.line,
         kind: at.kind,
-        meta: { kind: at.kind, adapter: spec.name, decorator: at.through, entryId, chosenOn: 'topic' },
+        meta: { kind: at.kind, adapter: spec.name, decorator: at.through, entryId, [CHOSEN_ON_META]: 'topic' satisfies ChosenOn },
       });
       ctx.builder.addEdge({ from: consumerId, to: handlerId, type: 'handles', confidence: 'static', file, line: branch.line });
       for (const topic of chosen) {
