@@ -137,6 +137,18 @@ only one of them moved.
 
 ### Fixed
 
+- **`init` offers the applications beside the ones a build tool describes
+  (R187).** Once `nest-cli.json` (or another build tool's description) named
+  its applications, `init` offered those and nothing else, so a front end
+  with a `package.json` of its own in the same `apps/` was never offered and
+  nothing said so. The directories under the root, three levels down, are
+  looked at too: one holding a manifest of its own that gives its framework
+  away is offered, typed by that manifest, and what is below it is its own; a
+  nested workspace root among them is read as the application it is. A
+  described application already offered, anything inside it and a described
+  library are passed by, so nothing is offered twice, and a described project
+  with a real manifest of its own is offered once, under its description's
+  name.
 - **An application with a stub manifest of its own is read, not dropped
   (R186).** In a workspace that keeps every dependency at its root, an
   application whose own `package.json` declares no dependency of any kind - a

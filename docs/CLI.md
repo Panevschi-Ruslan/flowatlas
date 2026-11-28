@@ -224,7 +224,14 @@ too (R180). An application with a stub manifest of its own (see `link`) is
 proposed like one with none (R186), and a project the description names as an
 application that `init` does not propose is named with the reason, one line
 each: `Not offered: search (./apps/search), which nest-cli.json describes as an
-application: its tsconfig does not extend the workspace root's.`
+application: its tsconfig does not extend the workspace root's.` Beside the
+described applications, `init` also proposes the directories under the root,
+three levels down, that hold a manifest of their own giving their framework
+away - a Next.js front end in the same `apps/` as the Nest applications - each
+typed by its own manifest, with nothing below one looked at again; a nested
+workspace root among them is one application. A described application, what is
+inside it and a described library are passed by, so nothing is proposed twice
+(R187).
 
 | Flag | Default | Does |
 |---|---|---|

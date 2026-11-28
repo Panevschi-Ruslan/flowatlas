@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { FlowatlasError, forgetWorkspaces, workspaceApplicationOf } from '@flowatlas/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildProject } from './commands/build.js';
-import { runInit, scanCandidates } from './commands/init.js';
+import { runInit, scanCandidates, scanDirectory } from './commands/init.js';
 import { linkRepos } from './commands/link.js';
 import { describedProject, describedProjects, workspaceApplicationsIn } from './workspace-projects.js';
 
@@ -221,10 +221,75 @@ describe('init, on applications with a stub manifest of their own (R186)', () =>
     });
     expect(result.config.services.map((service) => service.name)).toEqual(['catalog', 'checkout', 'orders', 'payments']);
     expect(messages).toContain(
-      'Not offered: search (./apps/search), which nest-cli.json describes as an application: its package.json declares dependencies of its own.',
+      'Not offered: search (./apps/search), which nest-cli.json describes as an application: its own package.json declares no framework a reader reads.',
     );
     expect(messages).toContain(
       "Not offered: shipping (./apps/shipping), which nest-cli.json describes as an application: its tsconfig does not extend the workspace root's.",
+    );
+  });
+});
+
+describe('init, on the applications beside the ones a build tool describes (R187)', () => {
+  /** The stub workspace, with a front end and a site of their own under `apps/` and a library under `libs/`. */
+  const withFrontEnds = (): string => {
+    const root = stubWorkspace();
+    mkdirSync(join(root, '.git'));
+    write(join(root, 'apps/storefront/package.json'), {
+      name: 'storefront',
+      scripts: { dev: 'next dev', start: 'next start' },
+      dependencies: { next: '15.0.0', react: '19.0.0' },
+    });
+    // A nested workspace root, read as the application it is.
+    write(join(root, 'apps/site/package.json'), { name: 'site', dependencies: { next: '15.0.0' } });
+    writeFileSync(join(root, 'apps/site/pnpm-workspace.yaml'), 'packages:\n  - packages/*\n');
+    write(join(root, 'apps/site/packages/theme/package.json'), { name: 'theme', dependencies: { react: '19.0.0' } });
+    // A library the description names, and a package that gives no framework away.
+    write(join(root, 'nest-cli.json'), {
+      monorepo: true,
+      projects: {
+        ...Object.fromEntries(
+          ['catalog', 'checkout', 'orders', 'payments', 'search', 'shipping'].map((app) => [app, { type: 'application', root: `apps/${app}` }]),
+        ),
+        money: { type: 'library', root: 'libs/money' },
+      },
+    });
+    write(join(root, 'libs/money/package.json'), { name: 'money', dependencies: { '@nestjs/core': '^11.0.0' } });
+    write(join(root, 'tools/lint-rules/package.json'), { name: 'lint-rules', dependencies: { eslint: '^9.0.0' } });
+    return root;
+  };
+
+  it('offers them beside the described applications, each typed by its own manifest', () => {
+    const root = withFrontEnds();
+    const { candidates } = scanDirectory(root, join(root, 'flowatlas'));
+    expect(candidates.map((candidate) => [candidate.name, candidate.repo, candidate.type])).toEqual([
+      ['catalog', '../apps/catalog', 'nestjs'],
+      ['checkout', '../apps/checkout', 'nestjs'],
+      ['orders', '../apps/orders', 'nestjs'],
+      ['payments', '../apps/payments', 'nestjs'],
+      ['search', '../apps/search', 'nestjs'],
+      ['shipping', '../apps/shipping', 'nestjs'],
+      ['site', '../apps/site', 'nextjs'],
+      ['storefront', '../apps/storefront', 'nextjs'],
+    ]);
+  });
+
+  it('offers a described project with a manifest of its own once, under its description, with no line', () => {
+    const root = withFrontEnds();
+    write(join(root, 'apps/search/package.json'), { name: '@shop/search-web', dependencies: { next: '15.0.0' } });
+    const { candidates, notes } = scanDirectory(root, join(root, 'flowatlas'));
+    expect(candidates.filter((candidate) => candidate.absPath === join(root, 'apps/search'))).toEqual([
+      expect.objectContaining({ name: 'search', type: 'nextjs' }),
+    ]);
+    expect(notes.some((note) => note.includes('search'))).toBe(false);
+  });
+
+  it('says why a described application with a manifest of its own is still not offered', () => {
+    const root = withFrontEnds();
+    write(join(root, 'apps/search/package.json'), { name: '@shop/search', dependencies: { lodash: '^4.0.0' } });
+    const { candidates, notes } = scanDirectory(root, join(root, 'flowatlas'));
+    expect(candidates.some((candidate) => candidate.absPath === join(root, 'apps/search'))).toBe(false);
+    expect(notes).toContain(
+      'Not offered: search (../apps/search), which nest-cli.json describes as an application: its own package.json declares no framework a reader reads.',
     );
   });
 });

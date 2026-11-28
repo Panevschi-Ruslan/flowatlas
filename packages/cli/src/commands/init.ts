@@ -2,6 +2,7 @@ import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import {
+  allDependencies,
   CONFIG_FILENAME,
   DEFAULT_OUTPUT,
   FlowatlasError,
@@ -16,7 +17,7 @@ import {
   type PackageJson,
 } from '@flowatlas/core';
 import type { Command } from 'commander';
-import { describedApplicationsIn, describedProject } from '../workspace-projects.js';
+import { describedApplicationsIn, describedProject, describedProjects } from '../workspace-projects.js';
 import {
   declaresDeployment,
   guessDirectoryType,
@@ -185,18 +186,25 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
   const described = workspaceGlobs(absPath).length === 0 ? describedApplicationsIn(absPath) : { taken: [], refused: [] };
   const applications = described.taken;
   if (applications.length > 0) {
-    // One the description names and this does not read is said, never dropped
-    // in silence (R186).
-    for (const { project, reason } of described.refused) {
-      notes.push(
-        `Not offered: ${project.name} (${repoPathFor(configDir, project.dir)}), which ${project.from} describes as an application: ${reason}.`,
-      );
-    }
-    return applications.map((application) => {
+    const offered = applications.map((application) => {
       // The root's name is the workspace's, not the application's.
       const { declared: _workspace, ...candidate } = asOne(application.dir, pkg);
       return { ...candidate, name: application.name };
     });
+    // The applications beside them that keep a manifest of their own (R187).
+    const beside = besideDescribed(absPath, configDir, applications.map((application) => application.dir), asOne);
+    // One the description names and this does not read is said, never dropped
+    // in silence (R186).
+    for (const { project, reason } of described.refused) {
+      if (beside.some((candidate) => candidate.absPath === project.dir)) continue;
+      const why = declaresDependencies(readPackageJson(project.dir))
+        ? 'its own package.json declares no framework a reader reads'
+        : reason;
+      notes.push(
+        `Not offered: ${project.name} (${repoPathFor(configDir, project.dir)}), which ${project.from} describes as an application: ${why}.`,
+      );
+    }
+    return [...offered, ...beside];
   }
 
   if (workspaceGlobs(absPath).length === 0) {
@@ -221,6 +229,68 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
   // declares Express because that is where the server's dependencies are kept,
   // so the root looks exactly like the server it is not.
   return found.length === 0 ? [asOne(absPath, pkg)] : found;
+};
+
+/** Whether a manifest declares at least one dependency, in whichever section. */
+const declaresDependencies = (pkg: PackageJson | undefined): boolean =>
+  pkg !== undefined && Object.keys(allDependencies(pkg)).length > 0;
+
+/** How deep under a workspace's root an application beside the described ones is looked for: `apps/<name>`, `apps/group/<name>`. */
+const DEEPEST_BESIDE = 3;
+
+/**
+ * The applications of a workspace that keep a manifest of their own, beside
+ * the ones its build tool's description names (R187).
+ *
+ * A Nest CLI monorepo's `nest-cli.json` lists the Nest applications, which
+ * keep their dependencies at the root; the same `apps/` often holds a front
+ * end and a site with a full `package.json` of their own, which no Nest
+ * description names. Stopping at the described projects left those out with
+ * no word. So the directories under the root, to `DEEPEST_BESIDE`, are looked
+ * at too: one holding a manifest of its own is read the way a member of a
+ * workspace is - offered when that manifest gives its framework away - and
+ * what is below it is its own, never looked at again; a nested workspace root
+ * among them is read as the application it is. A described application
+ * already offered, anything inside it, a described library and the
+ * configuration's own folder are passed by, so nothing is offered twice. A
+ * described project with a real manifest of its own is not one of the
+ * workspace's applications, and is found here, once, under its description's
+ * name.
+ */
+const besideDescribed = (
+  root: string,
+  configDir: string,
+  taken: readonly string[],
+  asOne: (dir: string, manifest: PackageJson) => Candidate,
+): Candidate[] => {
+  const projects = describedProjects(root);
+  const self = resolve(configDir);
+  const found: Candidate[] = [];
+  const visit = (dir: string, depth: number): void => {
+    let folders: string[];
+    try {
+      folders = foldersIn(dir);
+    } catch {
+      return;
+    }
+    for (const folder of folders) {
+      const child = join(dir, folder);
+      if (child === self || taken.includes(child)) continue;
+      const project = projects.find((each) => each.dir === child);
+      if (project !== undefined && !project.application) continue;
+      const manifest = readPackageJson(child);
+      if (manifest !== undefined) {
+        if (looksLikeApplication(manifest, undefined)) {
+          const candidate = asOne(child, manifest);
+          found.push(project === undefined ? candidate : { ...candidate, name: project.name });
+        }
+        continue;
+      }
+      if (project === undefined && depth < DEEPEST_BESIDE) visit(child, depth + 1);
+    }
+  };
+  visit(root, 1);
+  return found;
 };
 
 /**
