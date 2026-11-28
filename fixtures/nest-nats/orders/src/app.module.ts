@@ -8,9 +8,9 @@ import { PaymentsPublisher } from './payments/payments.publisher';
 
 /**
  * Two clients, two transports. `ORDER_EVENTS` is a NATS client, so what it
- * emits is drawn under the NATS description; `AUDIT` is a TCP client, which no
- * description claims, so it is read as every client was before transports
- * were told apart.
+ * emits is drawn under the NATS description; `AUDIT` is a TCP client, which the
+ * TCP description claims (R185), so it is drawn there, on the framework's own
+ * transport.
  */
 @Module({
   imports: [

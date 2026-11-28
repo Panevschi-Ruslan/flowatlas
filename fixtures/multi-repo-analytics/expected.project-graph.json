@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:38:42.860Z",
+  "builtAt": "2026-11-28T13:48:27.618Z",
   "services": [
     {
       "name": "gateway",
@@ -401,9 +401,9 @@
       "file": "src/audit/audit.service.ts",
       "line": 10,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 0
@@ -417,9 +417,9 @@
       "file": "src/invoices/invoices.consumer.ts",
       "line": 11,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 1
@@ -433,9 +433,9 @@
       "file": "src/orders/orders.service.ts",
       "line": 55,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 1
@@ -449,9 +449,9 @@
       "file": "src/invoices/orphan.consumer.ts",
       "line": 21,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 0,
         "consumers": 1
@@ -551,7 +551,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:billing:event:order.changed"
       }
@@ -566,7 +566,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:billing:event:orphan.in"
       }
@@ -581,7 +581,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:orders:event:invoice.changed"
       }
@@ -1685,7 +1685,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }
@@ -1700,7 +1700,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }
@@ -1715,7 +1715,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }

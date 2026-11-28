@@ -13,7 +13,7 @@ export class OrdersService {
   // NATS, by the token's registration. `orders.*` and `orders.>` both hear it.
   create(order: OrderCreated): void {
     this.events.emit('orders.created', order);
-    // TCP: claimed by no description, read as before.
+    // TCP: the framework's own transport, drawn under nestjs-tcp.
     this.audit.emit('audit.recorded', { orderId: order.orderId });
   }
 

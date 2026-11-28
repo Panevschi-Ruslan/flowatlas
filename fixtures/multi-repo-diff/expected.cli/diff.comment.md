@@ -69,11 +69,11 @@ sequenceDiagram
   box rgba(128,128,128,0.08) orders
     participant n_orders as orders
   end
-  participant n_channel_order_created as order.created (topic)
+  participant n_channel_order_created as order.created (channel)
   box rgba(128,128,128,0.08) billing
     participant n_billing as billing
   end
-  participant n_channel_order_gift_wrapped as order.gift-wrapped (topic)
+  participant n_channel_order_gift_wrapped as order.gift-wrapped (channel)
   n_caller->>n_gateway: POST /orders
   rect rgba(210,153,34,0.18)
     n_gateway->>n_orders: ~ POST /orders
@@ -90,10 +90,10 @@ sequenceDiagram
 ```diff
   client → gateway POST /orders  · gateway/src/orders/gateway.controller.ts:11
 ~ gateway → orders POST /orders (body: +channel (required))  · gateway/src/clients/orders.client.ts:21
-  orders → order.created (topic) order.created  · orders/src/orders/orders.service.ts:20
-  order.created (topic) → billing order.created  · billing/src/invoices/invoices.consumer.ts:17
-+ orders → order.gift-wrapped (topic) order.gift-wrapped  · orders/src/orders/orders.service.ts:23
-+ order.gift-wrapped (topic) → billing order.gift-wrapped  · billing/src/invoices/gift-wrap.consumer.ts:15
+  orders → order.created (channel) order.created  · orders/src/orders/orders.service.ts:20
+  order.created (channel) → billing order.created  · billing/src/invoices/invoices.consumer.ts:17
++ orders → order.gift-wrapped (channel) order.gift-wrapped  · orders/src/orders/orders.service.ts:23
++ order.gift-wrapped (channel) → billing order.gift-wrapped  · billing/src/invoices/gift-wrap.consumer.ts:15
 ```
 
 </details>
@@ -136,11 +136,11 @@ sequenceDiagram
   box rgba(128,128,128,0.08) orders
     participant n_orders as orders
   end
-  participant n_channel_order_created as order.created (topic)
+  participant n_channel_order_created as order.created (channel)
   box rgba(128,128,128,0.08) billing
     participant n_billing as billing
   end
-  participant n_channel_order_gift_wrapped as order.gift-wrapped (topic)
+  participant n_channel_order_gift_wrapped as order.gift-wrapped (channel)
   rect rgba(210,153,34,0.18)
     n_caller->>n_orders: ~ POST /orders
     Note over n_caller,n_orders: body: +channel (required)
@@ -155,10 +155,10 @@ sequenceDiagram
 
 ```diff
 ~ client → orders POST /orders (body: +channel (required))  · orders/src/orders/orders.controller.ts:23
-  orders → order.created (topic) order.created  · orders/src/orders/orders.service.ts:20
-  order.created (topic) → billing order.created  · billing/src/invoices/invoices.consumer.ts:17
-+ orders → order.gift-wrapped (topic) order.gift-wrapped  · orders/src/orders/orders.service.ts:23
-+ order.gift-wrapped (topic) → billing order.gift-wrapped  · billing/src/invoices/gift-wrap.consumer.ts:15
+  orders → order.created (channel) order.created  · orders/src/orders/orders.service.ts:20
+  order.created (channel) → billing order.created  · billing/src/invoices/invoices.consumer.ts:17
++ orders → order.gift-wrapped (channel) order.gift-wrapped  · orders/src/orders/orders.service.ts:23
++ order.gift-wrapped (channel) → billing order.gift-wrapped  · billing/src/invoices/gift-wrap.consumer.ts:15
 ```
 
 </details>
@@ -210,8 +210,8 @@ Ways in whose steps did not change: `event order.created` (billing)
 ## Docs this branch makes stale
 
 - `docs/flows.md:9` — flow `POST /orders` (sequence): **changed**
-  - `+ orders → order.gift-wrapped (topic) order.gift-wrapped`
-  - `+ order.gift-wrapped (topic) → billing order.gift-wrapped`
+  - `+ orders → order.gift-wrapped (channel) order.gift-wrapped`
+  - `+ order.gift-wrapped (channel) → billing order.gift-wrapped`
 - `docs/flows.md:33` — flow `GET /shipments/:id` (steps): **gone**
   - nearest: `entry:orders:http:GET:/shipments/:param/status`, `entry:orders:http:GET:/orders/:param`
 

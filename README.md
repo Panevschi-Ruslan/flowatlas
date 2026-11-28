@@ -1242,7 +1242,7 @@ prove, and the path is given so you can run it.
   your own reads the table each subclass states in a property you name
   (`fixtures/nest-mongo-tables`). Redis and cache-manager, outgoing requests and
   settings keys are leaves too.
-- **Channels** for Kafka, RabbitMQ, NATS, MQTT, BullMQ and Redis pub/sub — both clients, and
+- **Channels** for Kafka, RabbitMQ, NATS, MQTT, NestJS TCP, BullMQ and Redis pub/sub — both clients, and
   every spelling of a subscribe verb, `pSubscribe` and `sSubscribe` among them
   (`fixtures/nest-kafka`, `fixtures/nest-rabbitmq`, `fixtures/nest-bullmq`,
   `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`); a Redis pattern
@@ -1251,7 +1251,9 @@ prove, and the path is given so you can run it.
   one process (`@nestjs/event-emitter`, `eventemitter2`) are each service's
   own channels, and with the emitter's `wildcard` on, `@OnEvent('order.*')`
   is joined to every event it selects (`fixtures/nest-event-emitter`). A NestJS client or
-  handler is read under the transport it is registered with, and a NATS
+  handler is read under the transport it is registered with - TCP, the
+  framework's default, where none is written, its message patterns drawn as
+  channels and never as Kafka topics (`fixtures/nest-tcp`) - and a NATS
   `orders.*` or `orders.>`, or an MQTT `orders/+/created` or `orders/#`, joins
   every subject or topic it hears, a queue group or shared subscription kept on
   its consumer (`fixtures/nest-nats`, `fixtures/nest-mqtt`). A native Kafka

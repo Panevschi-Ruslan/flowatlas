@@ -16,7 +16,7 @@ the ones hoisted in `fixtures/node_modules`.
 | Call | Client | Transport read from | Channel | Adapter |
 |---|---|---|---|---|
 | `this.events.emit('orders.created', …)` | `ORDER_EVENTS` | the `ClientsModule.register` entry of its token | `orders.created` | `nats` |
-| `this.audit.emit('audit.recorded', …)` | `AUDIT` | the same, `Transport.TCP` | `audit.recorded` | `nestjs-kafka` (TCP is claimed by no description: read as before) |
+| `this.audit.emit('audit.recorded', …)` | `AUDIT` | the same, `Transport.TCP` | `audit.recorded` | `nestjs-tcp` (the framework's TCP transport, R185) |
 | `this.events.emit('orders.eu.shipped', …)` | `ORDER_EVENTS` | token | `orders.eu.shipped` | `nats` |
 | `` this.events.emit(`orders.eu.${reason}`, …) `` | `ORDER_EVENTS` | token | `orders.eu.*`, a part not read | `nats` |
 | `this.events.send('orders.quote', …)` | `ORDER_EVENTS` | token | `orders.quote` (`rpc`) | `nats` |

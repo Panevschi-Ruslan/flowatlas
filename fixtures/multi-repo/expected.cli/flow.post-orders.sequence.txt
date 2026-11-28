@@ -5,7 +5,7 @@ sequenceDiagram
     participant n_orders as orders
     participant n_table_orders_orders as orders (table)
   end
-  participant n_channel_order_created as order.created (topic)
+  participant n_channel_order_created as order.created (channel)
   box rgba(128,128,128,0.08) billing
     participant n_billing as billing
   end

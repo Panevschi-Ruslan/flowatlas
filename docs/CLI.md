@@ -7484,7 +7484,7 @@ A custom broker entry:
 }
 ```
 
-### The framework's transports, NATS and MQTT
+### The framework's transports, TCP, NATS and MQTT
 
 A NestJS client and handler are written the same on every transport -
 `client.emit('orders.created', …)`, `@EventPattern('orders.*')` - so a call or
@@ -7500,12 +7500,13 @@ itself. The options may be written in place or in a constant.
 
 | Transport | Read as | Also read | Subscribes by a pattern |
 |---|---|---|---|
+| `Transport.TCP`, or none written (the framework's default) | `nestjs-tcp` (R185): its channels are the handlers' patterns, drawn as `channel` and named as written (`{"cmd":"sum"}` for `{ cmd: 'sum' }`) | - | no: a pattern is compared whole |
 | `Transport.KAFKA` | `nestjs-kafka` | the `kafkajs` client: `producer.send({ topic, messages })`, `producer.sendBatch({ topicMessages: [{ topic, … }] })` (one publish per entry), `consumer.subscribe({ topic \| topics })` with the `eachMessage` or `eachBatch` its `run` takes (P412) | a native subscription by a regular expression - a literal, a `const` holding one, `new RegExp` with arguments the code states - run over the graph's topic names; a string is a name |
 | `Transport.REDIS` | `redis-pubsub` | the `redis` and `ioredis` clients: `publish`, `subscribe`, `pSubscribe`/`psubscribe`/`PSUBSCRIBE`, `sSubscribe` (P409) | the pattern verb always, a handler where its server's `wildcards` is `true`: a glob over characters, `*` `?` `[..]` `[^..]` `\` |
 | `Transport.NATS` | `nats` | the `nats` client: `publish`, `request`, `subscribe(subject, { queue, callback })` and a `for await` over a subscription | `.` separates tokens; `*` is one, `>` one or more and only last |
 | `Transport.MQTT` | `mqtt` | the `mqtt` client: `publish`, `publishAsync`, `subscribe(topic \| topics \| { [topic]: options })` with its `message` listener | `/` separates levels; `+` is one, `#` any number (none too) and only last; no wildcard at the first level hears a topic starting with `$` |
 | `Transport.RMQ` | `nestjs-rabbitmq` | `@golevelup/nestjs-rabbitmq` (`AmqpConnection.publish(exchange, key, …)`, `@RabbitSubscribe({ exchange, routingKey })`) | where the server's `wildcards` option is on: `.` separates words; `*` is one, `#` the rest (none too) and only last - see "RabbitMQ exchanges" below |
-| any other, or none read | as before (`nestjs-kafka`) | - | no |
+| any other, or none read | `nestjs-tcp`, the framework's default | - | no |
 
 A consumer whose messages are shared among a group's members carries
 `meta.group`: a NATS queue group (the client's `{ queue }`, the microservice's
@@ -7513,12 +7514,17 @@ A consumer whose messages are shared among a group's members carries
 (`$share/workers/orders/#` is the filter `orders/#` in the group `workers`).
 A name with a part not read (`` `orders.${region}` ``) is never read as a
 pattern. A NATS or MQTT service is read as one where the manifest names the
-client package or the code registers the transport. Where a microservice's or a
+client package or the code registers the transport; Kafka is read as one where
+the manifest names `kafkajs` or the code registers `Transport.KAFKA`, never for
+`@nestjs/microservices` alone (R185). Where no transport is read at all - a
+handler whose microservice is made in another repository, a client injected by
+a token registered nowhere read - it is read under `nestjs-tcp`, the
+framework's default, saying so in a `nest-transport-unread` row (`info`) only
+where a reading of another transport is in play. Where a microservice's or a
 client's transport is written and not read, or a handler is on several
-transports, it is read as before and says so in a `nest-transport-unread` row
-(`info`), written only where a NATS, MQTT or Redis reading is in play.
-`fixtures/nest-nats`, `fixtures/nest-mqtt` and `fixtures/redis-patterns` show
-each case.
+transports, it is read under `nestjs-tcp` too and always says so in that row.
+`fixtures/nest-tcp`, `fixtures/nest-nats`, `fixtures/nest-mqtt` and
+`fixtures/redis-patterns` show each case.
 
 A Kafka consumer subscribed by a regular expression (`consumer.subscribe({
 topics: [/^orders\./, 'audit'] })`) is drawn on a channel named by the

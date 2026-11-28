@@ -9,13 +9,13 @@ channels:
     messages:
       send.order.created:
         $ref: "#/components/messages/send.order.created"
-    x-flowatlas-channel-kind: topic
+    x-flowatlas-channel-kind: channel
   orders.get:
     address: orders.get
     messages:
       receive.orders.get:
         $ref: "#/components/messages/receive.orders.get"
-    x-flowatlas-channel-kind: topic
+    x-flowatlas-channel-kind: channel
 operations:
   receive.orders.get:
     action: receive

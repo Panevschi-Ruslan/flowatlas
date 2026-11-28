@@ -5,9 +5,9 @@
     "loc": "src/orders/orders.service.ts:49",
     "service": "orders",
     "meta": {
-      "channelKind": "topic",
+      "channelKind": "channel",
       "adapters": [
-        "nestjs-kafka"
+        "nestjs-tcp"
       ],
       "producers": 1,
       "consumers": 1
@@ -19,7 +19,7 @@
       "line": 17,
       "kind": "event",
       "meta": {
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:billing:event:order.created"
       },

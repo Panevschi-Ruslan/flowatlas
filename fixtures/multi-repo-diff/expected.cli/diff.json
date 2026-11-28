@@ -423,7 +423,7 @@
         },
         {
           "id": "channel:order.created",
-          "label": "order.created (topic)",
+          "label": "order.created (channel)",
           "kind": "channel"
         },
         {
@@ -434,7 +434,7 @@
         },
         {
           "id": "channel:order.gift-wrapped",
-          "label": "order.gift-wrapped (topic)",
+          "label": "order.gift-wrapped (channel)",
           "kind": "channel"
         }
       ],
@@ -623,7 +623,7 @@
         },
         {
           "id": "channel:order.created",
-          "label": "order.created (topic)",
+          "label": "order.created (channel)",
           "kind": "channel"
         },
         {
@@ -634,7 +634,7 @@
         },
         {
           "id": "channel:order.gift-wrapped",
-          "label": "order.gift-wrapped (topic)",
+          "label": "order.gift-wrapped (channel)",
           "kind": "channel"
         }
       ],

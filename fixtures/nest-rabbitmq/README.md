@@ -24,9 +24,10 @@ lets `channel:order.created` here be the same id as `channel:order.created` in
 
 ## Why `@nestjs/microservices` is in `package.json`
 
-This is the D4 case. `nestjs-kafka` detects on `kafkajs` **or**
-`@nestjs/microservices`, so a repo that talks RabbitMQ through a `ClientProxy`
-puts two adapters on the same call. What the fixture pins down is the outcome,
+This is the D4 case. `nestjs-tcp`, the framework's TCP transport, detects on
+`@nestjs/microservices` (since R185; `nestjs-kafka` did before, and now needs
+`kafkajs` or a read `Transport.KAFKA`), so a repo that talks RabbitMQ through a
+`ClientProxy` puts two adapters on the same call. What the fixture pins down is the outcome,
 not which adapters ran:
 
 - `src/orders/orders.service.ts:55` produces **one** `producer` node on
@@ -39,7 +40,8 @@ not which adapters ran:
   `@EventPattern('order.cancelled')` handler is `nestjs-rabbitmq`'s too, and
   `channel:order.cancelled` carries that adapter alone: since P411 the
   `nestjs-rabbitmq` description reads the framework's shared shapes only where
-  `Transport.RMQ` is read, and `nestjs-kafka` no longer reads them there.
+  `Transport.RMQ` is read, and `nestjs-tcp` reads them only where TCP is, or no
+  transport is read.
 - If both adapters are nonetheless recorded, they belong in the channel's
   `meta.adapters` array (D4) — one channel node either way, since `channel:` ids
   carry no adapter name.

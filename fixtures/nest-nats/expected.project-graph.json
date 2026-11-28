@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T19:24:29.395Z",
+  "builtAt": "2026-11-28T13:50:40.139Z",
   "services": [
     {
       "name": "orders",
@@ -24,9 +24,9 @@
       "file": "src/orders/orders.service.ts",
       "line": 17,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 0
@@ -783,7 +783,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }

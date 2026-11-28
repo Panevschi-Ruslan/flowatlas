@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:16:44.735Z",
+  "builtAt": "2026-11-28T13:48:24.127Z",
   "services": [
     {
       "name": "gateway",
@@ -267,9 +267,9 @@
       "file": "src/invoices/invoices.consumer.ts",
       "line": 28,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 0,
         "consumers": 1
@@ -283,9 +283,9 @@
       "file": "src/orders/orders.service.ts",
       "line": 61,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 0
@@ -299,9 +299,9 @@
       "file": "src/orders/orders.service.ts",
       "line": 49,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 1
@@ -353,7 +353,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:billing:event:invoice.requested"
       }
@@ -368,7 +368,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:billing:event:order.created"
       }
@@ -1695,7 +1695,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }
@@ -1710,7 +1710,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:16:58.430Z",
+  "builtAt": "2026-11-28T13:48:47.384Z",
   "services": [
     {
       "name": "gateway",
@@ -141,9 +141,9 @@
       "file": "src/orders/orders.service.ts",
       "line": 69,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 1
@@ -157,9 +157,9 @@
       "file": "src/rpc/orders.rpc.controller.ts",
       "line": 15,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 1
@@ -187,7 +187,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:billing:event:order.created"
       }
@@ -202,7 +202,7 @@
       "kind": "rpc",
       "meta": {
         "kind": "rpc",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "MessagePattern",
         "entryId": "entry:orders:rpc:orders.get"
       }
@@ -1964,7 +1964,7 @@
       "kind": "rpc",
       "meta": {
         "kind": "rpc",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "send"
       }
@@ -1979,7 +1979,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "channelVia": "literal",
         "method": "emit"
       }

@@ -188,6 +188,19 @@ only one of them moved.
   not offer is named with the reason, one line each (`Not offered: search
   (./apps/search), which nest-cli.json describes as an application: its
   tsconfig does not extend the workspace root's.`).
+- **A NestJS microservice on TCP is no longer drawn as Kafka (R185).** The
+  framework's TCP transport has a description of its own, `nestjs-tcp`: a
+  client or a microservice on `Transport.TCP`, or on no transport written -
+  the framework's default - is read under it, its channels the handlers'
+  patterns drawn as `channel` (not a broker's `topic`) and named as written
+  (`{"cmd":"sum"}`), compared whole. Kafka reads only what is registered with
+  `Transport.KAFKA`, and is detected by `kafkajs` or a read `Transport.KAFKA`,
+  no longer by `@nestjs/microservices` alone. Where no transport is read at
+  all, the shapes are read under `nestjs-tcp`, said in a
+  `nest-transport-unread` row only where another transport's reading is in
+  play; a transport written and not read, or several, is read under it too and
+  always said. Graphs that drew a TCP or default-transport service under
+  `nestjs-kafka` now draw it under `nestjs-tcp`, with channel kind `channel`.
 - **A pattern beside a publish whose name was not read no longer says nothing
   matches it (R184).** Where a subscription's pattern selects no channel read
   and a publish of its scope - the same transport, and the same exchange or

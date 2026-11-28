@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:49:08.674Z",
+  "builtAt": "2026-11-28T13:43:47.621Z",
   "services": [
     {
       "name": "api",
@@ -198,7 +198,7 @@
         "channelKind": "channel",
         "adapters": [
           "house-bus",
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 2,
         "consumers": 2
@@ -230,7 +230,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:worker:event:orders:created"
       }

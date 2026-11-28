@@ -103,22 +103,48 @@ const SHARED_BY_TRANSPORTS: ReadonlySet<object> = new Set<object>([...CLIENT_PRO
 /** Whether a described shape is one every transport of the framework writes the same (P410). */
 export const isSharedByTransports = (pattern: object): boolean => SHARED_BY_TRANSPORTS.has(pattern);
 
+/** The framework's transport layer: its clients and its handlers, whichever transport carries them. */
+const MICROSERVICES_PACKAGES = ['@nestjs/microservices'];
+
+/**
+ * The framework's TCP transport (R185): the one a microservice or a client is
+ * on where its options name no transport - the framework's default - or name
+ * `Transport.TCP`, and the one the client-proxy shapes are read under where
+ * no transport is read at all, the framework's default being the likeliest.
+ * A transport written and not read is read here too, with a
+ * `nest-transport-unread` row saying so.
+ *
+ * Its channels are the handlers' patterns - a name or a record the client
+ * sends to and a handler is registered under, compared whole, never a topic a
+ * broker keeps - so they are drawn as the generic `channel`, and keep the
+ * spelling the code writes (`{"cmd":"sum"}` for `{ cmd: 'sum' }`). The
+ * server matches a pattern exactly: no wildcard is read in one.
+ */
+const nestTcp: BrokerSpec = {
+  name: 'nestjs-tcp',
+  detect: (pkg) => hasAnyDependency(pkg, MICROSERVICES_PACKAGES),
+  producerPatterns: [...CLIENT_PROXY_PRODUCERS],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  channelKind: 'channel',
+  registeredTransport: { names: ['TCP'], otherwise: true },
+};
+
 /** The native Kafka client. */
 const KAFKA_PACKAGES = ['kafkajs'];
 
 /**
- * Kafka: the framework's client-proxy shapes, and the transport they are read
- * under where no other description claims the transport a client or a server
- * is registered with, or none is read - what every one of them was read under
- * before the transports were told apart (P410) - and the native client
- * (P412). Its producer sends to the topic an options object names, one topic
- * or one per entry of a batch; its consumer subscribes to topics by name or
- * by a regular expression and is handed every message through the handler
- * its `run` takes.
+ * Kafka: the framework's client-proxy shapes where a client or a server is
+ * registered with `Transport.KAFKA` (P410) - a transport left out is TCP's,
+ * and so is one not read (R185) - and the native client (P412). Its producer
+ * sends to the topic an options object names, one topic or one per entry of a
+ * batch; its consumer subscribes to topics by name or by a regular expression
+ * and is handed every message through the handler its `run` takes. Detected
+ * by the native client; a read `Transport.KAFKA` brings it in without it.
  */
 const kafka: BrokerSpec = {
   name: 'nestjs-kafka',
-  detect: (pkg) => hasAnyDependency(pkg, ['kafkajs', '@nestjs/microservices']),
+  detect: (pkg) => hasAnyDependency(pkg, KAFKA_PACKAGES),
   producerPatterns: [
     ...CLIENT_PROXY_PRODUCERS,
     // `producer.send({ topic, messages: [{ value }] })`.
@@ -158,7 +184,7 @@ const kafka: BrokerSpec = {
     },
   ],
   channelKind: 'topic',
-  registeredTransport: { names: ['KAFKA'], otherwise: true },
+  registeredTransport: { names: ['KAFKA'], otherwise: false },
   subscriptionSpelling: { pattern: { kind: 'regex' } },
 };
 
@@ -610,6 +636,7 @@ const mqtt: BrokerSpec = {
 };
 
 export const brokerAdapters: readonly BrokerSpec[] = [
+  nestTcp,
   kafka,
   rabbitmq,
   bullmq,
@@ -694,6 +721,6 @@ export const createCustomBrokerAdapter = (config: CustomBrokerConfig): BrokerSpe
   channelKind: config.channelKind,
 });
 
-export { bullmq, eventEmitter, kafka, mqtt, nats, rabbitmq, redisPubSub, socketio };
+export { bullmq, eventEmitter, kafka, mqtt, nats, nestTcp, rabbitmq, redisPubSub, socketio };
 export { awsBrokerAdapters } from './aws.js';
 export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, InProcessBus, InProcessSettingsSite, RegisteredTransport, SubscriberPattern, SubscriptionSpelling } from './types.js';

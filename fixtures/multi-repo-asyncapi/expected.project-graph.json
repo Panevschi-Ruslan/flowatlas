@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:39:01.829Z",
+  "builtAt": "2026-11-28T13:48:36.192Z",
   "services": [
     {
       "name": "orders",
@@ -62,10 +62,10 @@
       "file": "src/orders/invoice.consumer.ts",
       "line": 16,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
           "asyncapi",
-          "nestjs-kafka"
+          "nestjs-tcp"
         ],
         "producers": 1,
         "consumers": 1
@@ -126,7 +126,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:orders:event:invoice.issued"
       }

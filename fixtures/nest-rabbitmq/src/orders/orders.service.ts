@@ -14,9 +14,9 @@ import { ORDERS_EXCHANGE, RoutingKeys } from './routing';
  * Producers. Two receivers live side by side on purpose: `AmqpConnection` from
  * `@golevelup/nestjs-rabbitmq`, and a `ClientProxy` registered on the RMQ
  * transport. Both belong to the `nestjs-rabbitmq` adapter, and neither may be
- * claimed by `nestjs-kafka` — `@nestjs/microservices` is in `package.json` but
- * `Transport.KAFKA` appears nowhere in the source, so the kafka half of the
- * detection rule (§7) never fires (D4).
+ * claimed by `nestjs-tcp` — `@nestjs/microservices` is in `package.json`, so
+ * that description is detected, but the client is registered with RMQ, which
+ * it does not claim (D4, R185).
  */
 @Injectable()
 export class OrdersService {

@@ -415,7 +415,15 @@ const withRegisteredTransports = (specs: BrokerSpec[], transports: NestTransport
   if (transports === undefined) return specs;
   const read = new Set([...transports.servers, ...transports.clients].flatMap((reading) => (reading.transport === undefined ? [] : [reading.transport])));
   const names = new Set(specs.map((spec) => spec.name));
-  const claimed = brokerAdapters.filter((spec) => !names.has(spec.name) && (spec.registeredTransport?.names ?? []).some((name) => read.has(name)));
+  // The default's description too wherever the shapes are read at all (R185):
+  // a handler on no transport read is TCP's, the manifest naming the
+  // framework's transport layer or not (a workspace may hoist it).
+  const fallback = specs.some((spec) => spec.registeredTransport?.otherwise === true);
+  const claimed = brokerAdapters.filter(
+    (spec) =>
+      !names.has(spec.name) &&
+      ((spec.registeredTransport?.names ?? []).some((name) => read.has(name)) || (!fallback && spec.registeredTransport?.otherwise === true)),
+  );
   return claimed.length === 0 ? specs : [...specs, ...claimed];
 };
 
@@ -469,8 +477,9 @@ export const extractBrokers = (ctx: PassContext): void => {
   // The transport a shared client or handler shape is on (P410). A shape every
   // transport of the framework writes the same - `client.emit`,
   // `@EventPattern` - is read by the description that claims the transport
-  // its client or server is registered with; where none claims it, or it is
-  // not read, by the descriptions that read it `otherwise`, as before.
+  // its client or server is registered with - TCP's where none is written
+  // (R185); where none claims it, or it is not read, by the description that
+  // reads it `otherwise`: TCP's, the framework's default.
 
   /** Each claimed transport, by the description claiming it. */
   const claimedBy = new Map<string, BrokerSpec>();
@@ -487,10 +496,13 @@ export const extractBrokers = (ctx: PassContext): void => {
     const unread = decision.unread.length > 0;
     if (owners.size === 1 && only !== undefined && only !== '' && !unread) return claimedBy.get(decision.transports[0] as string);
     const claimed = [...owners].some((owner) => owner !== '');
-    // Read whole, and claimed by none: the framework's TCP, or a transport
-    // no description owns yet, read as it always was, with nothing to say.
+    // Read whole, and claimed by none: a transport no description owns yet,
+    // read under the default's description with nothing to say.
     if (!claimed && !unread && decision.transports.length > 0) return undefined;
-    if (!onlyOwn && !claimed) return undefined;
+    // Nothing read at all is the framework's default, said only where a
+    // description reading its own transport alone is in play; a transport
+    // written and not read is always said (R185): the default is a guess there.
+    if (!onlyOwn && !claimed && !unread) return undefined;
     const said =
       owners.size > 1 || (unread && decision.transports.length > 0)
         ? `is on several transports (${[...decision.transports, ...decision.unread.map((text) => `${text}, not read`)].join(', ')})`
@@ -502,7 +514,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       line: at.line,
       reason: 'nest-transport-unread',
       level: 'info',
-      message: `${subject} ${said}; it is read as before, under ${otherwise.join(' and ')}.`,
+      message: `${subject} ${said}; it is read under ${otherwise.join(' and ')}, the transport the framework takes where none is written.`,
       hint: 'Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant, so its messages are drawn on the transport that carries them.',
       symbol: at.symbol,
     });

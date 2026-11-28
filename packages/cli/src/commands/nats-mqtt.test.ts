@@ -94,9 +94,9 @@ describe('NATS (P410)', () => {
     expect(producers.find((each) => each.meta?.['method'] === 'publish')?.meta?.['adapter']).toBe('nats');
   });
 
-  it('keeps a client registered with Transport.TCP where it was: no description claims TCP', () => {
+  it('draws a client registered with Transport.TCP under the TCP description, never a broker (R185)', () => {
     const audit = natsProject.edges.find((edge) => edge.type === 'emits' && edge.to === 'channel:audit.recorded');
-    expect(node(natsProject, audit?.from ?? '')?.meta?.['adapter']).toBe('nestjs-kafka');
+    expect(node(natsProject, audit?.from ?? '')?.meta?.['adapter']).toBe('nestjs-tcp');
   });
 
   it('reads the handlers of a NATS microservice as NATS consumers, in the queue group its server names', () => {
@@ -149,10 +149,10 @@ describe('MQTT (P410)', () => {
 });
 
 describe('a transport not read, or several (P410)', () => {
-  it('keeps the reading from before and says so, one info row standing for each handler', () => {
+  it('reads it under TCP, the framework default, and says so, one info row standing for each handler', () => {
     const onOrder = byLabel(unread, 'consumer', 'ShippingController.onOrder');
-    expect(onOrder?.meta?.['adapter']).toBe('nestjs-kafka');
-    // Read as before: no pattern.
+    expect(onOrder?.meta?.['adapter']).toBe('nestjs-tcp');
+    // TCP compares a pattern whole: no pattern.
     expect(node(unread, 'channel:orders.*')?.meta?.['subscribedPattern']).toBeUndefined();
     // The native client's subscriptions are NATS whatever the microservice is.
     expect(byLabel(unread, 'consumer', 'CancellationsSubscriber.onCancelled')?.meta?.['adapter']).toBe('nats');
@@ -160,10 +160,11 @@ describe('a transport not read, or several (P410)', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ level: 'info', sites: 3 });
     expect(rows[0]?.message).toContain('settings.transport');
+    expect(rows[0]?.message).toContain('it is read under nestjs-tcp');
   });
 
-  it('keeps the reading from before for a handler on two transports, naming both', () => {
-    expect(byLabel(hybrid, 'consumer', 'ShippingController.onOrder')?.meta?.['adapter']).toBe('nestjs-kafka');
+  it('reads a handler on two transports under TCP, naming both', () => {
+    expect(byLabel(hybrid, 'consumer', 'ShippingController.onOrder')?.meta?.['adapter']).toBe('nestjs-tcp');
     const row = hybrid.unresolved.find((each) => each.reason === 'nest-transport-unread' && each.symbol === 'ShippingController.onOrder');
     expect(row?.message).toContain('several transports (NATS, TCP)');
   });

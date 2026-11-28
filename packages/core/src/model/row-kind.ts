@@ -352,7 +352,7 @@ const GAPS: readonly string[] = [
   'channel-const-unresolved',
   'payload-type-unknown',
   'consumer-handler-unresolved',
-  // The transport a framework client or handler is registered with, not read: read as before (P410)
+  // The transport a framework client or handler is registered with, not read: read as TCP, the default (P410, R185)
   'nest-transport-unread',
   // A binding on an exchange that routes by the message's headers, joined by its key as written (P411)
   'exchange-by-headers',
