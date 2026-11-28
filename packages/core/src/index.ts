@@ -791,6 +791,7 @@ export {
   idsOfTypeRef,
   isPrimitiveName,
   parseTypeRef,
+  typeIdPattern,
 } from './types/type-ref.js';
 export type { PrimitiveName, TypeRef, TypeRefAst, TypeRefField } from './types/type-ref.js';
 

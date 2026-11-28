@@ -98,6 +98,16 @@ export class TypeRefParseError extends Error {
 /** Characters that end an unquoted name or id. */
 const DELIMITERS = new Set([...'<>,;:?[]{}|&()', ' ', '\t', '\n']);
 
+/**
+ * A registry id inside other text, the way the parser reads one: up to a
+ * delimiter, and after `@` (the declaring file) a non-empty `(..)` or `[..]` as
+ * part of the path, so a route folder never cuts the id short while an empty
+ * `[]` stays the array postfix. A fresh global expression each call, because
+ * one carries `lastIndex` between uses.
+ */
+export const typeIdPattern = (): RegExp =>
+  /type:[^\s"',;()[\]{}<>|&#]+(?:#[^\s"',;()[\]{}<>|&@]*(?:@(?:[^\s"',;()[\]{}<>|&]|\([^()\s]+\)|\[[^[\]\s]+\])+)?)?/g;
+
 class Parser {
   readonly #text: string;
   #at = 0;
@@ -218,7 +228,26 @@ class Parser {
     if (!this.#text.startsWith('type:', this.#at)) return undefined;
     this.#at += 'type:'.length;
     const start = this.#at;
-    while (this.#at < this.#text.length && !DELIMITERS.has(this.#text[this.#at] ?? '')) {
+    // After `@` the id names the declaring file (two types of one name), and a
+    // path may hold brackets: a route folder `(app)` or `[id]`. Inside the file
+    // part a balanced `(..)` or `[..]` is part of the id; an empty `[]` at the
+    // top is the array postfix, never a folder, and ends it.
+    // (An `@` before the `#` is a scoped package's, `type:@scope/pkg#Name`.)
+    let named = false;
+    let inFile = false;
+    let depth = 0;
+    while (this.#at < this.#text.length) {
+      const char = this.#text[this.#at] ?? '';
+      if (char === '#') named = true;
+      if (char === '@' && named) inFile = true;
+      if (inFile && (char === '(' || char === '[')) {
+        if (depth === 0 && char === '[' && this.#text[this.#at + 1] === ']') break;
+        depth += 1;
+      } else if (inFile && depth > 0 && (char === ')' || char === ']')) {
+        depth -= 1;
+      } else if (DELIMITERS.has(char)) {
+        break;
+      }
       this.#at += 1;
     }
     if (this.#at === start) this.#fail('expected a type id');

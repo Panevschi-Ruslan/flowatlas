@@ -5,6 +5,7 @@ import {
   isPrimitiveName,
   parseTypeRef,
   TypeRefParseError,
+  typeIdPattern,
   type TypeRefAst,
 } from './type-ref.js';
 
@@ -61,6 +62,26 @@ describe('parseTypeRef and formatTypeRef', () => {
       id: 'type:orders#Paginated',
       args: [{ kind: 'id', id: 'type:orders#Order' }],
     });
+  });
+
+  it('reads a reference whose declaring file sits under route folders with brackets', () => {
+    const id = 'type:shop#TreeNode@src/app/(app)/orders/[orderId]/tree.tsx';
+    expect(parseTypeRef(`{children:${id}[]}`)).toEqual({
+      kind: 'object',
+      fields: [{ name: 'children', optional: false, type: { kind: 'array', element: { kind: 'id', id } } }],
+    });
+    expect(idsOfTypeRef(parseTypeRef(`${id}|string`))).toEqual([id]);
+    expect(formatTypeRef(parseTypeRef(`${id}[]`))).toBe(`${id}[]`);
+    expect([...`a ${id}[] and type:shop#Order.`.matchAll(typeIdPattern())].map((match) => match[0])).toEqual([
+      id,
+      'type:shop#Order.',
+    ]);
+    const scoped = 'type:@shop/contracts#Money@src/(money)/money.ts';
+    expect(idsOfTypeRef(parseTypeRef(`${scoped}[]`))).toEqual([scoped]);
+    expect([...`${scoped}|type:@shop/contracts#Order`.matchAll(typeIdPattern())].map((match) => match[0])).toEqual([
+      scoped,
+      'type:@shop/contracts#Order',
+    ]);
   });
 
   it('reads an inline object with optional fields', () => {

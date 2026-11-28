@@ -162,6 +162,12 @@ only one of them moved.
 
 ### Fixed
 
+- **A type declared under a route folder with brackets no longer stops a
+  build (R189).** Two types of one name are told apart by the file that
+  declares them, and in an App Router project that file sits under folders such
+  as `(app)` or `[id]`. The reference was cut at the first bracket, the
+  service's extraction failed, and the graph was not written. The id is now read
+  whole, in the parser and wherever ids are picked out of text.
 - **`init` no longer offers a workspace's libraries as services (R188).** With
   the workspace's dependencies to go by, a library of guards that declares
   the framework as a peer looked exactly like the application using it, so

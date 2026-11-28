@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DetailLevel, TypeEntry } from '@flowatlas/core';
+import { typeIdPattern, type DetailLevel, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import { endOfDeclaration, expandType, flatten, type FlowNode, type SourceRoots } from '@flowatlas/mcp';
 import type { SourceBlock } from '../render/types.js';
@@ -10,18 +10,17 @@ const TYPE_FANOUT = 500;
 
 export const TYPE_DEPTH = 3;
 
-const TYPE_ID = /type:[^\s"',;()[\]{}<>|&]+/g;
 
 /** Every registry id a tree names, whether on an edge or inside metadata. */
 const mentionedTypes = (tree: FlowNode): string[] => {
   const found = new Set<string>();
   for (const flow of flatten(tree)) {
     for (const id of flow.edge?.params ?? []) {
-      for (const match of id.matchAll(TYPE_ID)) found.add(match[0]);
+      for (const match of id.matchAll(typeIdPattern())) found.add(match[0]);
     }
-    for (const match of (flow.edge?.returns ?? '').matchAll(TYPE_ID)) found.add(match[0]);
+    for (const match of (flow.edge?.returns ?? '').matchAll(typeIdPattern())) found.add(match[0]);
     if (flow.node.meta !== undefined) {
-      for (const match of JSON.stringify(flow.node.meta).matchAll(TYPE_ID)) found.add(match[0]);
+      for (const match of JSON.stringify(flow.node.meta).matchAll(typeIdPattern())) found.add(match[0]);
     }
   }
   return [...found].sort();
