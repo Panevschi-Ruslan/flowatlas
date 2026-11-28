@@ -65,8 +65,7 @@
       "kind": "event",
       "endLine": 29,
       "reach": "alive",
-      "from": "event order.shipped",
-      "ways": 2
+      "from": "event order.shipped"
     }
   ],
   "total": 5,

@@ -419,7 +419,21 @@ export interface InProcessBus {
     readonly many: string;
     readonly manyAt: 'anywhere' | 'end';
     readonly manyMayBeEmpty: boolean;
+    /** How the bus walks a name against a pattern, where not the backtracking reading (core's `walk`). */
+    readonly walk?: 'single-pass';
   };
+  /**
+   * With patterns on, the bus never registers a listener on a token (a
+   * symbol): it keeps listeners by the segments of their names, and a token
+   * has none. A publish of a token is still one segment to its patterns.
+   */
+  readonly tokenListenersNeedPatternsOff?: boolean;
+  /**
+   * A list handed where a name goes is one name: with patterns on, its
+   * entries are the name's segments; with them off, the list's text, its
+   * entries joined by `offJoiner`.
+   */
+  readonly listName?: { readonly offJoiner: string };
 }
 
 export type InProcessSettingsSite =

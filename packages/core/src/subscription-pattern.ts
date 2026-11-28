@@ -33,12 +33,21 @@ export const SUBSCRIBED_PATTERN_META = 'subscribedPattern';
 export const PUBLISHED_PATTERN_META = 'publishedPattern';
 
 /**
- * On a channel no pattern ever selects, whatever its name holds (P408): why,
- * in words. A channel addressed by a token the transport compares by identity
- * rather than by name - a symbol - is matched by no wildcard, so its name,
- * spelled out for the graph, is never walked against one.
+ * On a channel addressed by a token the transport compares by identity rather
+ * than by name - a symbol (P408) - why, in words. Its name is spelled out for
+ * the graph, and never walked as one: to a pattern the token is one segment
+ * that no literal segment equals, so a wildcard standing for any one segment
+ * (or for several) selects it and nothing else does (`MatchHow.name: 'token'`).
  */
-export const NOT_SELECTED_BY_PATTERN_META = 'notSelectedByPattern';
+export const TOKEN_NAME_META = 'nameIsToken';
+
+/**
+ * On a channel whose name was read whole - a literal or a `const` - and holds
+ * the character an unread part is marked with (P408): `true`. Its `*` is then
+ * a character the code wrote, matched as one (`MatchHow.name: 'whole'`), not a
+ * part not read. `false` once any end reads the same spelling from a template.
+ */
+export const NAME_READ_WHOLE_META = 'nameReadWhole';
 
 /** On a pattern's channel, once the linker has joined it: the channel ids the pattern selects. */
 export const PATTERN_SELECTS_META = 'patternSelects';
@@ -93,7 +102,7 @@ interface PatternBase {
 export interface SegmentsPattern extends PatternBase {
   readonly kind: 'segments';
   readonly text: string;
-  /** The one character separating segments. */
+  /** What separates segments: one character on most transports, any non-empty string where the transport allows it. */
   readonly delimiter: string;
   /** The segment that matches exactly one segment. */
   readonly one: string;
@@ -105,6 +114,15 @@ export interface SegmentsPattern extends PatternBase {
   readonly manyMayBeEmpty: boolean;
   /** A first segment starting with this is never matched by a wildcard. */
   readonly hiddenFirst?: string;
+  /**
+   * How the transport walks a name against the pattern. Absent: a name is
+   * selected wherever some way of lining its segments up with the pattern
+   * fits. `single-pass` (P408): the transport walks the name once, segment by
+   * segment, and never goes back, so it selects less in some places and more
+   * in others (see `walkOnce`); `manyAt`, `manyMayBeEmpty` and `hiddenFirst`
+   * then say nothing, the walk being the whole rule.
+   */
+  readonly walk?: 'single-pass';
 }
 
 /** A pattern over characters: `*`, `?`, `[..]`, `[^..]` and `\` escapes. */
@@ -152,7 +170,8 @@ export const isSubscriptionPattern = (value: unknown): value is SubscriptionPatt
     typeof pattern['delimiter'] === 'string' &&
     typeof pattern['one'] === 'string' &&
     (pattern['manyAt'] === 'anywhere' || pattern['manyAt'] === 'end') &&
-    typeof pattern['manyMayBeEmpty'] === 'boolean'
+    typeof pattern['manyMayBeEmpty'] === 'boolean' &&
+    (pattern['walk'] === undefined || pattern['walk'] === 'single-pass')
   );
 };
 
@@ -432,25 +451,212 @@ const compiledOf = (pattern: RegexPattern): RegExp | Error => {
 
 /**
  * Why a pattern cannot be read, or `undefined` where it can: a segments
- * pattern whose separator is not one character or whose several-segment
- * wildcard stands where the transport forbids it, a regular expression that
- * does not compile.
+ * pattern with no separator, or whose several-segment wildcard stands where
+ * the transport forbids it or where a single-pass walk never gets past it; a
+ * regular expression that does not compile.
+ *
+ * A separator of several characters is read (P408 D1): a name is split on
+ * the whole string. Transports whose separator is one character write one.
  */
-export const patternProblem = (pattern: SubscriptionPattern): string | undefined => {
+export const patternProblem = (pattern: SubscriptionPattern, how: Pick<MatchHow, 'published'> = {}): string | undefined => {
   if (pattern.kind === 'regex') {
     const compiled = compiledOf(pattern);
     return compiled instanceof Error ? `the regular expression ${patternText(pattern)} does not compile: ${compiled.message}` : undefined;
   }
   if (pattern.kind === 'glob') return undefined;
-  if ([...pattern.delimiter].length !== 1) return `the separator ${JSON.stringify(pattern.delimiter)} is not one character`;
+  if (pattern.delimiter === '') return 'the separator is empty, so the name is not split into segments';
   if (pattern.one === '' || pattern.many === '') return 'a wildcard is spelled as nothing';
-  if (pattern.many !== undefined && pattern.manyAt === 'end') {
-    const segments = pattern.text.split(pattern.delimiter);
-    if (segments.slice(0, -1).includes(pattern.many)) {
-      return `${pattern.many} stands before the last segment of ${pattern.text}, where it may only stand last`;
-    }
+  const { many } = pattern;
+  if (many === undefined) return undefined;
+  const segments = pattern.text.split(pattern.delimiter);
+  if (pattern.walk === 'single-pass') {
+    // What the transport refuses, or never gets past, is a listener's: a publish to the same text is walked as written.
+    if (how.published === true) return undefined;
+    const twice = segments.some((segment, index) => segment === many && segments[index + 1] === many);
+    return twice ? `${many} stands right after ${many} in ${pattern.text}: the transport never registers a listener written so` : undefined;
+  }
+  if (pattern.manyAt === 'end' && segments.slice(0, -1).includes(many)) {
+    return `${many} stands before the last segment of ${pattern.text}, where it may only stand last`;
   }
   return undefined;
+};
+
+/**
+ * Why a listener's pattern selects no name read whole however it is
+ * published to, or `undefined`: on a single-pass walk, `many` followed by
+ * `one` before the last segment - walked once, `many` takes every segment
+ * left and the rest is never reached. Only a publish sent to a pattern can
+ * still reach such a listener, so it is no reason to refuse the pattern
+ * (`patternProblem`), only the reason it selects nothing.
+ */
+export const patternLimit = (pattern: SubscriptionPattern): string | undefined => {
+  if (pattern.kind !== 'segments' || pattern.walk !== 'single-pass' || pattern.many === undefined) return undefined;
+  const { many, one } = pattern;
+  const segments = pattern.text.split(pattern.delimiter);
+  const stuck = segments.some((segment, index) => segment === many && segments[index + 1] === one && index + 2 < segments.length);
+  return stuck
+    ? `${many} is followed by ${one} before the last segment of ${pattern.text}: the transport walks a name once, ${many} takes every segment left and what follows it is never reached, so no name is delivered to it (only a publish sent to a pattern may be)`
+    : undefined;
+};
+
+/**
+ * How a channel's name is matched against a pattern (P408). Without it the
+ * pattern is a subscription's and the name a publish's channel, as the code
+ * writes it.
+ */
+export interface MatchHow {
+  /**
+   * The pattern is a publish's, and the name a listener's channel. Only a
+   * single-pass walk tells the two sides apart: it walks the published name
+   * through the listener's.
+   */
+  readonly published?: boolean;
+  /**
+   * What the name is. `written` (the default): a `*` in it is a part not
+   * read. `whole`: read whole, a `*` in it a character the code wrote.
+   * `pattern`: another pattern's text in the same spelling - a listener
+   * registered under a pattern that a published pattern may reach, on a
+   * single-pass walk only. `token`: a token the transport compares by
+   * identity, which a pattern sees as one segment no literal equals.
+   */
+  readonly name?: 'written' | 'whole' | 'pattern' | 'token';
+}
+
+/** A character found in none of the strings: what a token, or a long separator, is written as for the walk. */
+const freeCharacter = (...texts: ReadonlyArray<string | undefined>): string => {
+  const used = new Set(texts.flatMap((text) => (text === undefined ? [] : [...text])));
+  for (let code = 0xe000; ; code += 1) {
+    const char = String.fromCodePoint(code);
+    if (!used.has(char)) return char;
+  }
+};
+
+/** How many segments the transport makes room for when it splits a name (see `walkOnce`). */
+const SPLIT_ROOM = 5;
+
+/**
+ * The walk of a transport that matches a name once, segment by segment, and
+ * never goes back (`walk: 'single-pass'`, P408 D1). `held` is what the
+ * transport registered - a listener's segments, wildcards in them where it
+ * listens by a pattern - and `sent` the published name's, wildcards in them
+ * where the publish is sent to a pattern.
+ *
+ * The rules, as the transport behaves (checked by running it):
+ * - a literal segment matches the same segment; `one` held matches any one
+ *   sent segment, and where the sent name has run out it steps past the end,
+ *   so a run of `one` before a last `many` asks for no segment at all;
+ * - `many` held last matches whatever is left, nothing included; `many` held
+ *   before a segment `next` takes sent segments until `next` matches the
+ *   segment after the current one (looked at first) or the current one, and
+ *   is held to that choice - a later place where `next` would also fit is
+ *   never tried; with nothing left to take, only a last `one` after it still
+ *   matches (with no segment);
+ * - `one` sent matches any one held segment, a wildcard included; `many`
+ *   sent at the end (or before a last `one`) matches whatever is held from
+ *   there, nothing included; `many` sent before a segment steps over held
+ *   segments until one equals that segment, or a held wildcard, which it
+ *   steps over keeping its place;
+ * - a sent name split from text whose first segment is `many`, once that
+ *   `many` has stepped over a held segment, is from then on taken to be at
+ *   least `SPLIT_ROOM` segments long, the missing ones matching no literal:
+ *   the transport splits a name into room for that many and reads the room's
+ *   size back as the name's length at that point. So `**.a` sent reaches `a`
+ *   and no `x.a`.
+ */
+const walkOnce = (held: readonly string[], sent: readonly string[], one: string, many: string): boolean => {
+  const last = held.length;
+  const roomy = sent.length > 1 ? Math.max(SPLIT_ROOM, sent.length) : sent.length;
+  const seen = new Map<string, boolean>();
+  const at = (j: number, i: number, length: number): boolean => {
+    const key = `${j}|${Math.min(i, length + 1)}|${length}`;
+    const known = seen.get(key);
+    if (known !== undefined) return known;
+    seen.set(key, false);
+    const result = step(j, i, length);
+    seen.set(key, result);
+    return result;
+  };
+  const step = (j: number, i: number, length: number): boolean => {
+    const word = i < length ? sent[i] : undefined;
+    const segment = j < last ? held[j] : undefined;
+    if (word === one) return segment !== undefined && at(j + 1, i + 1, length);
+    if (word === many) {
+      const ends = i + 1 === length || (i + 2 === length && sent[i + 1] === one);
+      if (segment === undefined) return ends;
+      // Stepping over a held segment keeps the place in the sent name: at its start, the room is read as its length.
+      const over = i === 0 ? roomy : length;
+      if (segment === one || segment === many) return (j + 1 === last && !ends) || at(j + 1, i, over);
+      if (segment === sent[i + 1]) return at(j + 1, i + 2, length);
+      return at(j + 1, i, over);
+    }
+    // A literal sent segment, or none left.
+    let found = i === length ? j === last : word !== undefined && segment === word && at(j + 1, i + 1, length);
+    if (segment === one) found ||= at(j + 1, i + 1, length);
+    if (segment === many) {
+      const next = held[j + 1];
+      if (next === undefined) return true;
+      if (i < length) {
+        if (next === sent[i + 1]) found ||= at(j + 2, i + 2, length);
+        else if (next === word) found ||= at(j + 2, i + 1, length);
+        else found ||= at(j, i + 1, length);
+      } else found ||= next === one && j + 2 === last;
+    }
+    return found;
+  };
+  return at(0, 0, sent.length);
+};
+
+/**
+ * A single-pass pattern as the backtracking reading that selects at least
+ * what the walk selects, read where a name has a part not read: the walk's
+ * steps past the end are the only places it selects more, and they are all at
+ * the end of the pattern - `**` and a last `*` (either side), a run of `*`
+ * before a last `**` (a listener's).
+ */
+const loosened = (pattern: SegmentsPattern, published: boolean): SegmentsPattern => {
+  const { many, one } = pattern;
+  const segments = pattern.text.split(pattern.delimiter);
+  if (many !== undefined) {
+    if (segments.length >= 2 && segments.at(-1) === one && segments.at(-2) === many) segments.pop();
+    if (!published && segments.at(-1) === many) while (segments.length >= 2 && segments.at(-2) === one) segments.splice(-2, 1);
+  }
+  const { walk: _walk, hiddenFirst: _hidden, ...rest } = pattern;
+  return { ...rest, text: segments.join(pattern.delimiter), manyAt: 'anywhere', manyMayBeEmpty: true };
+};
+
+/** Whether a single-pass walk may select less than the backtracking reading: a `many` with something after it. */
+const mayHoldBack = (pattern: SegmentsPattern): boolean => {
+  const segments = pattern.text.split(pattern.delimiter);
+  return pattern.many !== undefined && segments.slice(0, -1).includes(pattern.many);
+};
+
+/** A single-pass pattern against a name with nothing unread in it. */
+const walkMatch = (name: string, nameSaid: string, pattern: SegmentsPattern, how: MatchHow): SubscriptionMatch => {
+  const own = pattern.text.split(pattern.delimiter);
+  const other = name.split(pattern.delimiter);
+  const many = pattern.many ?? freeCharacter(pattern.text, name);
+  const fits = how.published === true ? walkOnce(other, own, pattern.one, many) : walkOnce(own, other, pattern.one, many);
+  if (!fits) return { matches: false };
+  const text = pattern.text;
+  if (how.name === 'pattern') return { matches: true, because: `a publish to ${text} reaches what is registered under the pattern ${name}` };
+  return { matches: true, because: `${nameSaid} fits ${text}` };
+};
+
+/**
+ * A segments pattern on the character walk, its separator one character: a
+ * longer one is written, in the pattern and the name alike, as a character
+ * neither holds. A part not read is anything, so it may hold the separator's
+ * characters; a separator split across the edge of a part not read is not
+ * seen - a no where a value could make a maybe, never the other way.
+ */
+const oneCharacterSeparator = (pattern: SegmentsPattern, name: string): { pattern: SegmentsPattern; name: string } => {
+  if ([...pattern.delimiter].length === 1) return { pattern, name };
+  const free = freeCharacter(pattern.text, name, pattern.one, pattern.many, pattern.hiddenFirst, UNREAD_PART);
+  const swap = (text: string): string => text.split(pattern.delimiter).join(free);
+  return {
+    pattern: { ...pattern, text: swap(pattern.text), delimiter: free, ...(pattern.hiddenFirst === undefined ? {} : { hiddenFirst: swap(pattern.hiddenFirst) }) },
+    name: swap(name),
+  };
 };
 
 /** Whether the first segment of a segments pattern is a wildcard, which a hidden first segment is never matched by. */
@@ -501,9 +707,41 @@ const regexMatch = (name: string, pattern: RegexPattern, pieces: readonly Piece[
  * value does (`maybe`, saying which part), and is not where none does. A
  * pattern that cannot be read (`patternProblem`) selects nothing.
  */
-export const matchSubscription = (name: string, pattern: SubscriptionPattern): SubscriptionMatch => {
-  if (patternProblem(pattern) !== undefined) return { matches: false };
-  const pieces = piecesOf(name);
+export const matchSubscription = (name: string, pattern: SubscriptionPattern, how: MatchHow = {}): SubscriptionMatch => {
+  if (patternProblem(pattern, how) !== undefined) return { matches: false };
+  const kind = how.name ?? 'written';
+  if (kind === 'pattern' && (pattern.kind !== 'segments' || pattern.walk !== 'single-pass')) return { matches: false };
+  if (kind === 'token') {
+    // One segment no literal equals: a character the pattern does not hold, read whole.
+    if (pattern.kind !== 'segments') return { matches: false };
+    const token = freeCharacter(pattern.text, pattern.delimiter);
+    const match = matchSubscription(token, pattern, { ...how, name: 'whole' });
+    return 'because' in match ? { ...match, because: `${name} is a token the transport compares by identity, one segment no literal equals: it fits ${patternText(pattern)}` } : match;
+  }
+  if (pattern.kind === 'segments' && pattern.walk === 'single-pass') {
+    if (kind !== 'written' || !name.includes(UNREAD_PART)) return walkMatch(name, JSON.stringify(name), pattern, how);
+    // A part not read: the walk cannot be run over every value it may hold.
+    // The backtracking reading that selects at least as much says no for
+    // every value, or the answer is a maybe where the walk may hold back.
+    const loose = matchSubscription(name, loosened(pattern, how.published === true));
+    const said = JSON.stringify(name);
+    if (!isSelected(loose)) return loose;
+    if (!isMaybeMatch(loose) && !mayHoldBack(pattern)) {
+      return { matches: true, because: `every value of the part of ${said} not read (${UNREAD_PART}) fits ${pattern.text}` };
+    }
+    return {
+      maybe: true,
+      because: isMaybeMatch(loose)
+        ? `a part of ${said} is not read (${UNREAD_PART}); some values of it fit ${pattern.text} and some do not`
+        : `a part of ${said} is not read (${UNREAD_PART}); the transport walks a name once and never goes back, so whether ${pattern.text} takes it depends on that part`,
+    };
+  }
+  if (pattern.kind === 'segments' && [...pattern.delimiter].length > 1) {
+    const swapped = oneCharacterSeparator(pattern, name);
+    const match = matchSubscription(swapped.name, swapped.pattern, how);
+    return 'because' in match ? { ...match, because: match.because.split(swapped.pattern.delimiter).join(pattern.delimiter) } : match;
+  }
+  const pieces = kind === 'whole' ? (name === '' ? [] : [{ text: name }]) : piecesOf(name);
   if (pattern.kind === 'regex') return regexMatch(name, pattern, pieces);
   const hidden = pattern.kind === 'segments' ? hiddenFrom(pattern, pieces) : 'yes';
   if (hidden === 'no') return { matches: false };

@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-27T19:18:15.633Z",
+  "generatedAt": "2026-11-28T11:28:29.040Z",
   "edges": [
     {
       "edge": {
@@ -249,80 +249,6 @@
     },
     {
       "edge": {
-        "from": "producer:shop#src/orders/orders.service.ts:22:11",
-        "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
-        "type": "emits"
-      },
-      "edgeKey": "producer:shop#src/orders/orders.service.ts:22:11|emits|consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
-      "direction": "payload",
-      "status": "hash_differs",
-      "sender": {
-        "service": "shop",
-        "typeId": "type:shop#PaymentRefunded",
-        "symbol": "shop#src/orders/orders.service.ts:OrdersService.refund"
-      },
-      "receiver": {
-        "service": "shop",
-        "typeId": "{orderId:string}",
-        "symbol": "shop#src/orders/order.listeners.ts:OrderListeners.notify"
-      },
-      "findings": [
-        {
-          "severity": "info",
-          "kind": "extra_field",
-          "edge": {
-            "from": "producer:shop#src/orders/orders.service.ts:22:11",
-            "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
-            "type": "emits"
-          },
-          "edgeKey": "producer:shop#src/orders/orders.service.ts:22:11|emits|consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
-          "direction": "payload",
-          "sender": {
-            "service": "shop",
-            "typeId": "type:shop#PaymentRefunded",
-            "symbol": "shop#src/orders/orders.service.ts:OrdersService.refund"
-          },
-          "receiver": {
-            "service": "shop",
-            "typeId": "{orderId:string}",
-            "symbol": "shop#src/orders/order.listeners.ts:OrderListeners.notify"
-          },
-          "typeId": "{orderId:string}",
-          "field": "amount",
-          "expected": null,
-          "actual": "number",
-          "rule": null,
-          "message": "sender shop sends `amount: number`; receiver shop declares no such field",
-          "ignored": false,
-          "ignoredBy": null
-        }
-      ],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:shop#src/stock/stock.service.ts:18:19",
-        "to": "consumer:shop#src/stock/stock.service.ts:StockService.restock",
-        "type": "emits"
-      },
-      "edgeKey": "producer:shop#src/stock/stock.service.ts:18:19|emits|consumer:shop#src/stock/stock.service.ts:StockService.restock",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "shop",
-        "typeId": "{sku:string;left:number}",
-        "symbol": "shop#src/stock/stock.service.ts:StockService.reserve"
-      },
-      "receiver": {
-        "service": "shop",
-        "typeId": "{sku:string;left:number}",
-        "symbol": "shop#src/stock/stock.service.ts:StockService.restock"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
         "from": "producer:warehouse#src/stock/stock.service.ts:13:5",
         "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
         "type": "emits"
@@ -453,39 +379,22 @@
       "message": "sender shop sends `carrier: string`; receiver shop declares no such field",
       "ignored": false,
       "ignoredBy": null
-    },
-    {
-      "severity": "info",
-      "kind": "extra_field",
-      "edge": {
-        "from": "producer:shop#src/orders/orders.service.ts:22:11",
-        "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
-        "type": "emits"
-      },
-      "edgeKey": "producer:shop#src/orders/orders.service.ts:22:11|emits|consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
-      "direction": "payload",
-      "sender": {
-        "service": "shop",
-        "typeId": "type:shop#PaymentRefunded",
-        "symbol": "shop#src/orders/orders.service.ts:OrdersService.refund"
-      },
-      "receiver": {
-        "service": "shop",
-        "typeId": "{orderId:string}",
-        "symbol": "shop#src/orders/order.listeners.ts:OrderListeners.notify"
-      },
-      "typeId": "{orderId:string}",
-      "field": "amount",
-      "expected": null,
-      "actual": "number",
-      "rule": null,
-      "message": "sender shop sends `amount: number`; receiver shop declares no such field",
-      "ignored": false,
-      "ignoredBy": null
     }
   ],
   "ignored": [],
   "unchecked": [
+    {
+      "edge": {
+        "from": "channel:**.*.shipped@shop",
+        "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:**.*.shipped@shop|consumes|consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:**.*.shipped@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
     {
       "edge": {
         "from": "channel:invoice.*@billing",
@@ -608,6 +517,54 @@
     },
     {
       "edge": {
+        "from": "producer:shop#src/stock/stock.service.ts:18:19",
+        "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/stock/stock.service.ts:18:19|emits|consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "shop#src/orders/order.listeners.ts:OrderListeners.everything declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+        "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+        "type": "emits"
+      },
+      "edgeKey": "producer:warehouse#src/stock/stock.service.ts:18:5|emits|consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "direction": "payload",
+      "reason": "no-type-on-sender",
+      "message": "warehouse#src/stock/stock.service.ts:StockService.restockEverywhere declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+        "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+        "type": "emits"
+      },
+      "edgeKey": "producer:warehouse#src/stock/stock.service.ts:18:5|emits|consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "direction": "payload",
+      "reason": "no-type-on-sender",
+      "message": "warehouse#src/stock/stock.service.ts:StockService.restockEverywhere declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+        "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+        "type": "emits"
+      },
+      "edgeKey": "producer:warehouse#src/stock/stock.service.ts:18:5|emits|consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "direction": "payload",
+      "reason": "no-type-on-sender",
+      "message": "warehouse#src/stock/stock.service.ts:StockService.restockEverywhere declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
         "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
         "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.north",
         "type": "emits"
@@ -632,14 +589,14 @@
     }
   ],
   "summary": {
-    "edges": 11,
+    "edges": 9,
     "shared": 0,
-    "identical": 7,
-    "hash_differs": 4,
-    "unchecked": 12,
+    "identical": 6,
+    "hash_differs": 3,
+    "unchecked": 17,
     "errors": 0,
     "warnings": 0,
-    "infos": 4,
+    "infos": 3,
     "ignored": 0
   }
 }

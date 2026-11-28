@@ -1,10 +1,11 @@
 import {
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
-  NOT_SELECTED_BY_PATTERN_META,
+  NAME_READ_WHOLE_META,
   PATTERN_SELECTS_META,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
+  TOKEN_NAME_META,
   type GraphEdge,
   type GraphNode,
   type PatternScope,
@@ -347,17 +348,99 @@ describe('joinSubscribedPatterns on a bus that lives in one process (P408)', () 
     expect(survey.noProducers).toEqual([]);
   });
 
-  it('never selects a channel addressed by a symbol, whatever its name spells', () => {
-    const symbol = own('Symbol(stock.low)', 'shop', { [NOT_SELECTED_BY_PATTERN_META]: 'a symbol' });
-    const everything = many('**', 'shop');
+  /** The emitter's spelling as P408 D1 settled it: walked once. */
+  const once = (text: string, service = 'shop'): SubscriptionPattern => ({ ...(many(text, service) as SegmentsPattern), walk: 'single-pass' });
+
+  it('reads a channel addressed by a symbol as one segment no literal equals, whatever its name spells', () => {
+    const symbol = own('Symbol(stock.low)', 'shop', { [TOKEN_NAME_META]: 'a symbol' });
+    const everything = once('**');
+    const stockAny = once('stock.*');
     const allPattern = own('**', 'shop', { [SUBSCRIBED_PATTERN_META]: everything });
+    const stockPattern = own('stock.*', 'shop', { [SUBSCRIBED_PATTERN_META]: stockAny });
     const publish = producer('stock', 'shop', 'event-emitter');
     const onEverything = consumer('everything', 'shop', 'event-emitter');
+    const onStock = consumer('stock', 'shop', 'event-emitter');
     const { consumes: joined, rows } = run(
-      [symbol, allPattern, publish, onEverything],
-      [emits(publish, symbol), consumes(allPattern, onEverything, { [SUBSCRIBED_PATTERN_META]: everything })],
+      [symbol, allPattern, stockPattern, publish, onEverything, onStock],
+      [
+        emits(publish, symbol),
+        consumes(allPattern, onEverything, { [SUBSCRIBED_PATTERN_META]: everything }),
+        consumes(stockPattern, onStock, { [SUBSCRIBED_PATTERN_META]: stockAny }),
+      ],
     );
+    // `**` takes it; `stock.*` never does, though the symbol's description reads stock.low.
+    expect(joined).toEqual([`channel:Symbol(stock.low)@shop -> ${onEverything.id} static`]);
+    expect(rows.map((row) => `${row.reason} ${row.meta?.['pattern']}`)).toEqual(['pattern-selects-nothing stock.*']);
+  });
+
+  it('joins a publish to a pattern to the listeners registered under patterns it reaches, which are then fed', () => {
+    const sentTo = once('order.*');
+    const sentPattern = own('order.*', 'shop', { [PUBLISHED_PATTERN_META]: sentTo });
+    const deep = once('order.**');
+    const deepPattern = own('order.**', 'shop', { [SUBSCRIBED_PATTERN_META]: deep });
+    const pay = once('payment.*');
+    const payPattern = own('payment.*', 'shop', { [SUBSCRIBED_PATTERN_META]: pay });
+    const created = own('order.created', 'shop');
+    const publish = producer('orders', 'shop', 'event-emitter');
+    const onDeep = consumer('deep', 'shop', 'event-emitter');
+    const onCreated = consumer('created', 'shop', 'event-emitter');
+    const onPay = consumer('pay', 'shop', 'event-emitter');
+    const { emits: sent, consumes: joined, rows, byId } = run(
+      [sentPattern, deepPattern, payPattern, created, publish, onDeep, onCreated, onPay],
+      [
+        emits(publish, sentPattern, { [PUBLISHED_PATTERN_META]: sentTo }),
+        consumes(created, onCreated),
+        consumes(deepPattern, onDeep, { [SUBSCRIBED_PATTERN_META]: deep }),
+        consumes(payPattern, onPay, { [SUBSCRIBED_PATTERN_META]: pay }),
+      ],
+    );
+    expect(sent).toEqual([`${publish.id} -> channel:order.**@shop static`, `${publish.id} -> channel:order.created@shop static`]);
+    // The listener under order.** takes what order.* reaches by name too, and has no row: it is fed.
+    expect(joined).toEqual([`channel:order.created@shop -> ${onDeep.id} static`]);
+    expect(rows.map((row) => `${row.reason} ${row.meta?.['pattern']}`)).toEqual(['pattern-selects-nothing payment.*']);
+    expect(byId.get('channel:order.*@shop')?.meta?.[PATTERN_SELECTS_META]).toEqual(['channel:order.**@shop', 'channel:order.created@shop']);
+  });
+
+  it('says why a listener the walk never gets past, or the transport never registers, is joined to nothing', () => {
+    const stuck = once('**.*.shipped');
+    // Drawn with patterns only taken as on: the row says so beside the reason.
+    const twice = { ...once('order.**.**'), assumed: 'patterns taken as on: no maker read' };
+    const stuckPattern = own('**.*.shipped', 'shop', { [SUBSCRIBED_PATTERN_META]: stuck });
+    const twicePattern = own('order.**.**', 'shop', { [SUBSCRIBED_PATTERN_META]: twice });
+    const shipped = own('order.shipped', 'shop');
+    const publish = producer('orders', 'shop', 'event-emitter');
+    const onStuck = consumer('stuck', 'shop', 'event-emitter');
+    const onTwice = consumer('twice', 'shop', 'event-emitter');
+    const { consumes: joined, rows } = run(
+      [stuckPattern, twicePattern, shipped, publish, onStuck, onTwice],
+      [
+        emits(publish, shipped),
+        consumes(stuckPattern, onStuck, { [SUBSCRIBED_PATTERN_META]: stuck }),
+        consumes(twicePattern, onTwice, { [SUBSCRIBED_PATTERN_META]: twice }),
+      ],
+    );
+    // The plain reading would join both to order.shipped.
     expect(joined).toEqual([]);
-    expect(rows.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
+    expect(rows.map((row) => [row.reason, row.level, row.meta?.['pattern']])).toEqual([
+      ['pattern-unreadable', 'action', '**.*.shipped'],
+      ['pattern-unreadable', 'action', 'order.**.**'],
+    ]);
+    expect(rows[0]?.message).toContain('never reached');
+    expect(rows[1]?.message).toContain('never registers');
+    expect(rows[1]?.message).toContain('(patterns taken as on: no maker read)');
+  });
+
+  it("reads a `*` in a name read whole as the character it is, and one from a template as a part not read", () => {
+    const anyOrder = once('order.*');
+    const orderPattern = own('order.*', 'shop', { [SUBSCRIBED_PATTERN_META]: anyOrder });
+    const starred = own('order.cr*', 'shop', { [NAME_READ_WHOLE_META]: true });
+    const templated = own('order.x*', 'shop');
+    const publish = producer('orders', 'shop', 'event-emitter');
+    const onAny = consumer('anyOrder', 'shop', 'event-emitter');
+    const { consumes: joined } = run(
+      [orderPattern, starred, templated, publish, onAny],
+      [emits(publish, starred), emits(publish, templated), consumes(orderPattern, onAny, { [SUBSCRIBED_PATTERN_META]: anyOrder })],
+    );
+    expect(joined).toEqual([`channel:order.cr*@shop -> ${onAny.id} static`, `channel:order.x*@shop -> ${onAny.id} heuristic maybe`]);
   });
 });

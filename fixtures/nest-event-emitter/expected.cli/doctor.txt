@@ -1,13 +1,23 @@
-unresolved: total=0 (missing) · markers: errors=0 warnings=0 · desync=0 · contracts: errors=0 ignored=0 · rules: errors=0 new=0 · exit=0
+unresolved: total=2 (missing) · markers: errors=0 warnings=0 · desync=0 · contracts: errors=0 ignored=0 · rules: errors=0 new=0 · exit=0
 
-unresolved: none
+unresolved: 2 to act on · missed: 2 · notes: 0 · findings: 0
+  pattern-unreadable: 2 rows
+    A subscription pattern cannot be run: a regular expression that does not compile, a wildcard standing where its transport does not allow it, or a part of it worked out when the code runs (P409). It is joined to no channel it would select. Write the pattern the transport accepts, as a literal or a const.
+      shop/src/orders/order.listeners.ts:32  OrderListeners.neverHeard takes messages by the pattern **.*.shipped, which cannot be read: ** is followed by * before the last segment of **.*.shipped: the transport walks a name once, ** takes every segment left and what follows it is never reached, so no name is delivered to it (only a publish sent to a pattern may be)
+        ↳ It is joined to no channel. Write the pattern the transport accepts; the transport refuses this one, or reads it in a way this reading does not.
+      shop/src/stock/stock.service.ts:25  StockService.restock
+        ↳ The emitter has wildcards on, and with them on it never registers a listener on a symbol (Symbol(stock.low)): it keeps listeners by the segments of their names, and a symbol has none. It is joined to nothing, and hears nothing when the code runs. Listen on a name written as text, or turn the emitter's wildcards off.
 
 markers: none
   note: no annotation is recorded on any symbol in this graph, so nothing was checked
 
 desync: none
 
-contracts: no errors, 0 excused, 12 boundary directions nothing could be compared on
+contracts: no errors, 0 excused, 17 boundary directions nothing could be compared on
 
-baseline: missing (0 accepted, 0 now, +0)
+baseline: missing (0 accepted, 2 now, +2)
   no baseline at <root>/fixtures/nest-event-emitter/flowatlas.baseline.json; run flowatlas doctor --accept to write one
+  pattern-unreadable: 0 → 2 (+2)
+  new (2):
+    shop|src/orders/order.listeners.ts|consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard|pattern-unreadable
+    shop|src/stock/stock.service.ts|StockService.restock|pattern-unreadable

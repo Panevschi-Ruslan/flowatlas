@@ -6,16 +6,19 @@ import {
   isSelected,
   isSubscriptionPattern,
   matchSubscription,
-  NOT_SELECTED_BY_PATTERN_META,
+  NAME_READ_WHOLE_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,
+  patternLimit,
   patternProblem,
   patternText,
   PUBLISHED_PATTERN_META,
   scopeSaid,
   SUBSCRIBED_PATTERN_META,
+  TOKEN_NAME_META,
   type GraphEdge,
   type GraphNode,
+  type MatchHow,
   type PatternScope,
   type SubscriptionPattern,
   type Unresolved,
@@ -46,9 +49,14 @@ import { cmp, edgeKey } from './order.js';
  *
  * A consumer already joined to a channel by its name keeps that one edge; the
  * pattern is added to it under `alsoBy`. A pattern's own channel is never a
- * channel a pattern selects. A pattern selecting nothing is one `info` row,
- * and one that cannot be run - a regular expression that does not compile -
- * is one row too, never a throw.
+ * channel a pattern selects, but one: on a bus that walks a name once
+ * (`walk: 'single-pass'`, P408), a publish sent to a pattern reaches a listener
+ * registered under another pattern where the bus's walk says so, and the
+ * listener is then fed. A symbol's channel is one segment no literal equals,
+ * and a name read whole keeps its `*` as a character. A pattern selecting
+ * nothing is one `info` row, and one that cannot be run - a regular expression
+ * that does not compile, a listener the transport never registers or never
+ * walks past - is one row too, never a throw.
  *
  * Runs after the filters (`joinChannelPatterns`) and every-channel subscribers
  * (`joinEveryChannel`), over the channels both may have drawn.
@@ -130,7 +138,9 @@ const rowOf = (written: Written, reason: 'pattern-unreadable' | 'pattern-selects
     level: reason === 'pattern-unreadable' ? 'action' : 'info',
     message:
       reason === 'pattern-unreadable'
-        ? `${written.end.label} ${takes} the pattern ${text}, which cannot be read: ${problem ?? 'unknown'}`
+        ? `${written.end.label} ${takes} the pattern ${text}, which cannot be read: ${problem ?? 'unknown'}` +
+          // Where patterns are only taken as on, the reason holds only if they are (P408).
+          (written.pattern.assumed === undefined ? '' : ` (${written.pattern.assumed})`)
         : `${written.end.label} ${takes} the pattern ${text}, and no channel ${scope} in the configured services matches it`,
     hint:
       reason === 'pattern-unreadable'
@@ -184,25 +194,47 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   for (const written of subscribed) mark(written.channel, SUBSCRIBED_PATTERN_META, written.pattern);
   for (const written of published) mark(written.channel, PUBLISHED_PATTERN_META, written.pattern);
   const candidates = [...nodes.values()]
-    // A channel addressed by a token compared by identity (a symbol) is never
-    // selected, whatever its name spells (P408).
-    .filter((node) => node.type === 'channel' && !isMessageTypeNode(node) && !isPatternChannel(node) && node.meta?.[NOT_SELECTED_BY_PATTERN_META] === undefined)
+    .filter((node) => node.type === 'channel' && !isMessageTypeNode(node) && !isPatternChannel(node))
     .sort((a, b) => cmp(a.id, b.id));
+  // A listener registered under a pattern, which a publish sent to a pattern
+  // on a single-pass bus may reach (P408): each with its own pattern.
+  const listening = new Map<string, SubscriptionPattern>();
+  for (const written of subscribed) if (!listening.has(written.channel.id)) listening.set(written.channel.id, written.pattern);
 
   const rows: Unresolved[] = [];
   const selected = new Map<string, Set<string>>();
+  /** The listeners' pattern channels a publish to a pattern reached: fed, whatever they select. */
+  const reached = new Set<string>();
+  /** The channels a pattern is matched against, each with how its name is read. */
+  const targetsOf = (written: Written, direction: 'consumes' | 'emits'): Array<{ channel: GraphNode; how: MatchHow }> => {
+    const published = direction === 'emits';
+    const own = candidates
+      .filter((channel) => inScope(carriers.get(channel.id) ?? [], written.pattern.scope))
+      .map((channel) => ({ channel, how: { published, name: nameKindOf(channel) } }));
+    if (!published || written.pattern.kind !== 'segments' || written.pattern.walk !== 'single-pass') return own;
+    const sent = written.pattern;
+    const patterns = [...listening]
+      .filter(([id, pattern]) => id !== written.channel.id && sameBus(pattern, sent) && patternProblem(pattern) === undefined)
+      .flatMap(([id]) => {
+        const channel = nodes.get(id);
+        return channel === undefined ? [] : [{ channel, how: { published, name: 'pattern' } as const }];
+      });
+    return [...own, ...patterns];
+  };
   const join = (written: Written, direction: 'consumes' | 'emits'): void => {
-    const problem = patternProblem(written.pattern);
+    const problem = patternProblem(written.pattern, { published: direction === 'emits' });
     if (problem !== undefined) {
       rows.push(rowOf(written, 'pattern-unreadable', problem));
       return;
     }
     const text = patternText(written.pattern);
     let any = false;
-    for (const channel of candidates) {
-      if (!inScope(carriers.get(channel.id) ?? [], written.pattern.scope)) continue;
-      const match = matchSubscription(nameOf(channel), written.pattern);
+    for (const { channel, how } of targetsOf(written, direction)) {
+      // A listener's pattern is matched by its own text, a name by the name the code writes.
+      const target = how.name === 'pattern' ? patternText(listening.get(channel.id)!) : nameOf(channel);
+      const match = matchSubscription(target, written.pattern, how);
       if (!isSelected(match)) continue;
+      if (how.name === 'pattern') reached.add(channel.id);
       any = true;
       const set = selected.get(written.channel.id) ?? new Set<string>();
       set.add(channel.id);
@@ -234,10 +266,14 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
     // channel (`shop:${id}:orders` is `shop:*:orders`): joined by that name,
     // the pattern is not one selecting nothing (P409).
     const other = direction === 'consumes' ? named.emits : named.consumes;
-    if (!any && !other.has(written.channel.id)) rows.push(rowOf(written, 'pattern-selects-nothing'));
+    if (any || other.has(written.channel.id) || (direction === 'consumes' && reached.has(written.channel.id))) return;
+    // A listener's pattern a single-pass walk never gets past says why it selects nothing (P408).
+    const limit = direction === 'consumes' ? patternLimit(written.pattern) : undefined;
+    rows.push(limit === undefined ? rowOf(written, 'pattern-selects-nothing') : rowOf(written, 'pattern-unreadable', limit));
   };
-  for (const written of subscribed) join(written, 'consumes');
+  // Publishes first: a listener's pattern one of them reaches is fed, and has no row for selecting nothing.
   for (const written of published) join(written, 'emits');
+  for (const written of subscribed) join(written, 'consumes');
   for (const [id, set] of selected) {
     const channel = nodes.get(id);
     if (channel !== undefined) channel.meta = { ...channel.meta, [PATTERN_SELECTS_META]: [...set].sort(cmp) };
@@ -251,6 +287,26 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
  * apart (P408), since a pattern is written against the name the code writes.
  */
 const nameOf = (channel: GraphNode): string => channelNameOf(channel);
+
+/**
+ * How a channel's name is read against a pattern (P408): a token compared by
+ * identity (a symbol), a name read whole whose `*` is a character the code
+ * wrote, or - by default - a name whose `*` is a part not read.
+ */
+const nameKindOf = (channel: GraphNode): MatchHow['name'] =>
+  channel.meta?.[TOKEN_NAME_META] !== undefined ? 'token' : channel.meta?.[NAME_READ_WHOLE_META] === true ? 'whole' : 'written';
+
+/** Whether two patterns are of one bus, spelled alike: a publish to one may reach a listener on the other. */
+const sameBus = (listener: SubscriptionPattern, sent: SubscriptionPattern): boolean =>
+  listener.kind === 'segments' &&
+  sent.kind === 'segments' &&
+  listener.walk === sent.walk &&
+  listener.delimiter === sent.delimiter &&
+  listener.one === sent.one &&
+  listener.many === sent.many &&
+  listener.scope.adapter === sent.scope.adapter &&
+  listener.scope.service === sent.scope.service &&
+  listener.scope.exchange === sent.scope.exchange;
 
 const placeOf = (edge: GraphEdge): { file?: string; line?: number } => ({
   ...(edge.file === undefined ? {} : { file: edge.file }),

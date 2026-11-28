@@ -29,7 +29,7 @@ only one of them moved.
 - **Events emitted in one process, read without configuration (P408).**
   `@nestjs/event-emitter` and `eventemitter2` are a built-in transport,
   `event-emitter`: `emit` and `emitAsync` publish; `@OnEvent(name)`,
-  `@OnEvent([a, b])` (one handler, both events), a symbol held in a `const`,
+  `@OnEvent([a, b])` (the segments of one name), a symbol held in a `const`,
   and `on`, `once`, `many`, `addListener` and `prependListener` listen; `onAny`
   listens to every event of the emitter in its service. Such a channel is the
   service's own: its id carries the service (`channel:order.created@shop`), so
@@ -43,8 +43,7 @@ only one of them moved.
   every listener it selects; without it, `*` is a character, as the library
   treats it. Settings built when the code runs, spread from elsewhere, set two
   ways or not found draw the pattern with what was assumed, and its joins
-  `heuristic`. A symbol is never selected by a wildcard
-  (`fixtures/nest-event-emitter`). A `broker.custom` entry that described the
+  `heuristic` (`fixtures/nest-event-emitter`). A `broker.custom` entry that described the
   emitter is no longer needed, and should be removed: it reads the same calls
   again onto channels of no service.
 - **NATS and MQTT, each read as a broker of its own (P410).** A NestJS client
@@ -138,6 +137,19 @@ only one of them moved.
 
 ### Fixed
 
+- **The in-process emitter reads names as eventemitter2 does (P408).** Its
+  rules are checked against the library (6.4.9) by running it, not taken
+  from its README: a separator of several characters (`::`) is read; the
+  emitter walks a name once, so `**.a` is held to the first `a` it meets and
+  `a.**.*` also takes `a`; a listener holding `**` twice in a row, or `**.*`
+  before its last segment, is joined to nothing and says why
+  (`pattern-unreadable`); `emit('order.*')` also reaches a listener
+  registered under a pattern (`order.**`); with wildcards on, a listener on a
+  symbol is never registered (a row says so) and an emitted symbol reaches
+  `*` and `**`; a list handed as the name (`@OnEvent(['order', 'created'])`)
+  is one name - its segments, or `order,created` with wildcards off - no
+  longer several events; a `*` inside a name read whole (`order.cr*`) is a
+  character, no longer a part not read.
 - **The quickstart works inside one monorepo (R182).** `init --dir .` at a
   repository's root (a `.git`) or a workspace's (`workspaces` in the manifest,
   `pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`)

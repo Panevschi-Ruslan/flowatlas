@@ -45,14 +45,28 @@ describe('the in-process emitter (P408)', () => {
     expect(channel(shop, 'channel:order.created@shop')?.meta?.['inProcessChannel']).toEqual({ service: 'shop', name: 'order.created' });
   });
 
-  it('reads @OnEvent with a name, a list of names and a symbol, and on, many and onAny', () => {
+  it('reads @OnEvent with a name and a list of segments, and on, many and onAny', () => {
     expect(consumersOf(shop, 'channel:order.created@shop')).toEqual(['OrderListeners.created', 'StockService.hold']);
+    // `@OnEvent(['order', 'shipped'])` is the one name order.shipped, wildcards being on (P408 D1).
     expect(consumersOf(shop, 'channel:order.shipped@shop')).toEqual(['AuditService.firstShipments', 'OrderListeners.notify']);
-    expect(consumersOf(shop, 'channel:payment.refunded@shop')).toEqual(['OrderListeners.notify']);
-    expect(consumersOf(shop, 'channel:Symbol(stock.low)@shop')).toEqual(['StockService.restock']);
-    expect(channel(shop, 'channel:Symbol(stock.low)@shop')?.meta?.['notSelectedByPattern']).toBeDefined();
+    expect(consumersOf(shop, 'channel:payment.refunded@shop')).toEqual([]);
     const onAny = shop.nodes.find((node) => node.id.endsWith('AuditService.record'));
     expect(onAny?.meta?.[EVERY_CHANNEL_META]).toBe('event-emitter');
+  });
+
+  it('draws no listener on a symbol where wildcards are on, and says why; the symbol stays a token for patterns (P408 D1)', () => {
+    expect(consumersOf(shop, 'channel:Symbol(stock.low)@shop')).toEqual([]);
+    expect(channel(shop, 'channel:Symbol(stock.low)@shop')?.meta?.['nameIsToken']).toBeDefined();
+    const row = shop.unresolved.find((each) => each.symbol === 'StockService.restock');
+    expect(row).toMatchObject({ reason: 'pattern-unreadable' });
+    expect(row?.hint).toContain('never registers a listener on a symbol');
+  });
+
+  it('marks a name read whole holding `*` as such, and a pattern walked once (P408 D1)', () => {
+    expect(channel(warehouse, 'channel:stock.*@warehouse')?.meta?.['nameReadWhole']).toBe(true);
+    expect(channel(shop, 'channel:order.*@shop')?.meta).not.toHaveProperty('nameReadWhole');
+    expect(channel(shop, 'channel:**.*.shipped@shop')?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({ walk: 'single-pass' });
+    expect(channel(warehouse, 'channel:restock:**@warehouse')?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({ text: 'restock:**', delimiter: ':' });
   });
 
   it('writes a wildcard name as a pattern where the module turns patterns on, split on the separator it sets', () => {

@@ -2003,7 +2003,7 @@ row (`info`); one that cannot be run, one `pattern-unreadable` row.
 | Written | Read as |
 |---|---|
 | `emit(name, payload)`, `emitAsync(name, payload)` on an `EventEmitter2`, injected, constructed or a class extending it | a publish; the payload is the second argument |
-| `@OnEvent(name)`, `@OnEvent(name, options)`, `@OnEvent([a, b])` | a handler of each event named; a symbol held in a `const` is the event `Symbol(<description>)` |
+| `@OnEvent(name)`, `@OnEvent(name, options)`, `@OnEvent([a, b])` | a handler of the event named; a list is one name (see below); a symbol held in a `const` is the event `Symbol(<description>)` |
 | `on`, `once`, `addListener`, `prependListener` (`name, listener`), `many` (`name, times, listener`) | a handler, the listener followed as for any subscription |
 | `onAny(listener)` | a handler of every event the emitter carries in its service |
 | `EventEmitterModule.forRoot({ wildcard, delimiter })`, `new EventEmitter2({ wildcard, delimiter })` | the emitter's settings, literal or through a `const` |
@@ -2020,8 +2020,36 @@ selects (P407). Without `wildcard: true`, as the library's default, `*` is a
 character like any other. Where a setting is built when the code runs, spread
 from elsewhere, set differently where the emitter is made twice, or nothing
 that makes the emitter is read, the pattern is still drawn, with what was
-assumed, and its joins are `heuristic`. A symbol is compared by identity and no
-wildcard selects it.
+assumed, and its joins are `heuristic`.
+
+These rules are checked against eventemitter2 6.4.9 by running it (P408 D1),
+and where the library differs from a plain reading of its patterns, the
+library is followed:
+
+- `delimiter` may be any non-empty string (`::`, `->`); a name is split on the
+  whole of it.
+- The emitter walks a name once and never goes back: `**` followed by a
+  segment stops at the first place that segment fits (`**.a` takes `x.a`, not
+  `a.a.a`); a last `**.*`, or `*` before a last `**`, may take no segment
+  (`a.**.*` takes `a`).
+- A listener holding `**` twice in a row is never registered, and one holding
+  `**.*` before its last segment is handed no name; each is joined to nothing,
+  with a `pattern-unreadable` row saying why.
+- `emit('order.*')` reaches a listener registered under a pattern too
+  (`@OnEvent('order.**')`), as the emitter's walk decides.
+- With `wildcard: true` a listener on a symbol is never registered (a
+  `pattern-unreadable` row), and an emitted symbol is one segment: `*` and
+  `**` hear it, `stock.*` does not. With patterns off a symbol is a name like
+  any other; where `wildcard` is not read the listener is joined `heuristic`,
+  saying so.
+- A list handed as the name (`emit(['order', 'created'])`,
+  `@OnEvent(['order', 'created'])`) is one name: its segments joined by the
+  separator with `wildcard: true`, the text `order,created` without. Where
+  `wildcard` is not read, or an entry holds the separator, it is not read and
+  a row says why. That `@OnEvent` hands its list to the emitter unchanged was
+  not checked by running the framework module.
+- A `*` inside a name read whole (`emit('order.cr*')`) is a character, and
+  `order.*` selects it as any other segment.
 
 **Redis subscriptions by pattern (P409).** The pattern verb of either client
 (`psubscribe`, `pSubscribe`, `PSUBSCRIBE`, with its `pmessage` listener)

@@ -15,6 +15,12 @@ export class StockListeners {
     void event.sku;
   }
 
+  // Registered under a pattern: emit('restock:*') reaches it too, its `*` taking `**` as one segment.
+  @OnEvent('restock:**')
+  anyRestock(event: { sku: string }): void {
+    void event.sku;
+  }
+
   @OnEvent('restock:north')
   north(event: { sku: string }): void {
     void event.sku;

@@ -22,9 +22,15 @@ export class OrderListeners {
     void event;
   }
 
-  // One handler, two events.
-  @OnEvent(['order.shipped', 'payment.refunded'], { async: true })
+  // A list is the segments of one name with wildcards on: order.shipped.
+  @OnEvent(['order', 'shipped'], { async: true })
   notify(event: { orderId: string }): void {
     void event.orderId;
+  }
+
+  // Walked once, `**` takes every segment left and `*` is never reached: the emitter delivers no name to it.
+  @OnEvent('**.*.shipped')
+  neverHeard(event: unknown): void {
+    void event;
   }
 }

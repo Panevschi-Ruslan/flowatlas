@@ -3,7 +3,7 @@ import { Project, SyntaxKind } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { eventEmitter } from './adapters/event-emitter.js';
 import { resolveChannelName } from './channel-name.js';
-import { patternOfName, readBusSettings, type BusSettings } from './in-process.js';
+import { listAt, nameOfList, patternOfName, readBusSettings, tokenListener, type BusSettings } from './in-process.js';
 
 /**
  * The in-process emitter's settings and patterns (P408), read on in-memory
@@ -79,6 +79,7 @@ describe('a name made a pattern by the settings (P408)', () => {
       many: '**',
       manyAt: 'anywhere',
       manyMayBeEmpty: true,
+      walk: 'single-pass',
       scope,
     });
     expect(patternOfName('**', 'const', bus, on, scope)?.text).toBe('**');
@@ -101,6 +102,58 @@ describe('a name made a pattern by the settings (P408)', () => {
     const pattern = patternOfName('order.*', 'literal', bus, unread, scope);
     expect(pattern?.delimiter).toBe('.');
     expect(pattern?.assumed).toBe('patterns taken as on: no maker read; segments taken as split on ".": no maker read');
+  });
+});
+
+/**
+ * What eventemitter2 6.4.9 does where its README says nothing (P408 D1),
+ * as the reading answers it: a separator of several characters, a listener
+ * on a symbol, a list as the name.
+ */
+describe('the emitter as run, not as described (P408 D1)', () => {
+  const on: BusSettings = { wildcard: true, delimiter: '.' };
+  const off: BusSettings = { wildcard: false, delimiter: '.' };
+  const unread: BusSettings = { wildcard: undefined, delimiter: '.', wildcardUnread: 'options built when the code runs' };
+
+  it('reads a separator of several characters, and splits a name on the whole of it', () => {
+    expect(settingsOf(`${IMPORT}EventEmitterModule.forRoot({ wildcard: true, delimiter: '::' });`)).toEqual({ wildcard: true, delimiter: '::' });
+    const colons: BusSettings = { wildcard: true, delimiter: '::' };
+    expect(patternOfName('order::*', 'literal', bus, colons, scope)).toMatchObject({ text: 'order::*', delimiter: '::', walk: 'single-pass' });
+    // `:` alone is no separator here, so `order:*` holds no wildcard segment.
+    expect(patternOfName('order:*', 'literal', bus, colons, scope)).toBeUndefined();
+    // No separator at all splits into characters: drawn, and refused by the linker.
+    expect(patternOfName('a*', 'literal', bus, { wildcard: true, delimiter: '' }, scope)?.delimiter).toBe('');
+  });
+
+  it('registers a listener on a symbol only with wildcards off, and says the doubt where they are not read', () => {
+    expect(tokenListener(bus, off, 'Symbol(stock.low)')).toEqual({ registered: true });
+    expect(tokenListener(bus, on, 'Symbol(stock.low)')).toEqual({ never: expect.stringContaining('never registers a listener on a symbol') });
+    expect(tokenListener(bus, unread, 'Symbol(stock.low)')).toEqual({ registered: true, doubt: expect.stringContaining('options built when the code runs') });
+  });
+
+  it('reads a list handed as the name: written, through a const, or not read', () => {
+    const argument = (text: string) => {
+      const project = new Project({ useInMemoryFileSystem: true, compilerOptions: { strict: false } });
+      const file = project.createSourceFile(`/shop/src/l${(count += 1)}.ts`, `declare function emit(e: unknown): void;\n${text}`);
+      const call = file.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'emit');
+      return listAt(call!.getArguments()[0]);
+    };
+    expect(argument("emit(['order', 'created']);")).toEqual({ list: ['order', 'created'] });
+    expect(argument("const NAME = ['order', 'paid'];\nemit(NAME);")).toEqual({ list: ['order', 'paid'] });
+    expect(argument("declare const id: string;\nemit(['order', id]);")).toMatchObject({ unread: expect.stringContaining('worked out when the code runs') });
+    expect(argument("const LOW = Symbol('low');\nemit(['stock', LOW]);")).toMatchObject({ unread: expect.any(String) });
+    expect(argument("emit('order.created');")).toBeUndefined();
+  });
+
+  it('makes a list one name: its segments with wildcards on, its text with them off', () => {
+    expect(nameOfList(['order', 'created'], bus, on)).toEqual({ name: 'order.created' });
+    expect(nameOfList(['order', '*'], bus, on)).toEqual({ name: 'order.*' });
+    expect(nameOfList(['order', 'created'], bus, { wildcard: true, delimiter: '::' })).toEqual({ name: 'order::created' });
+    expect(nameOfList(['order', 'created'], bus, off)).toEqual({ name: 'order,created' });
+    // Neither reading is sure, or no text spells it.
+    expect(nameOfList(['order', 'created'], bus, unread)).toMatchObject({ unread: expect.stringContaining('order.created') });
+    expect(nameOfList(['order.shipped', 'payment.refunded'], bus, on)).toMatchObject({ unread: expect.stringContaining('holds the separator') });
+    expect(nameOfList([], bus, on)).toMatchObject({ unread: expect.stringContaining('empty') });
   });
 });
 

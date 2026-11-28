@@ -198,8 +198,10 @@ export const patternOfName = (
 ): SegmentsPattern | undefined => {
   if (settings.wildcard === false || via === 'template' || via === 'symbol') return undefined;
   const delimiter = settings.delimiter ?? bus.defaults.delimiter;
-  const { one, many, manyAt, manyMayBeEmpty } = bus.pattern;
-  if (!name.split(delimiter).some((segment) => segment === one || segment === many)) return undefined;
+  const { one, many, manyAt, manyMayBeEmpty, walk } = bus.pattern;
+  // An empty separator splits nothing the bus can use: the pattern is drawn, and the linker says it cannot be read.
+  const segments = delimiter === '' ? [...name] : name.split(delimiter);
+  if (!segments.some((segment) => segment === one || segment === many)) return undefined;
   const assumed = [
     ...(settings.wildcardUnread === undefined ? [] : [`patterns taken as on: ${settings.wildcardUnread}`]),
     ...(settings.delimiterUnread === undefined ? [] : [`segments taken as split on ${JSON.stringify(delimiter)}: ${settings.delimiterUnread}`]),
@@ -212,7 +214,69 @@ export const patternOfName = (
     many,
     manyAt,
     manyMayBeEmpty,
+    ...(walk === undefined ? {} : { walk }),
     scope,
     ...(assumed.length === 0 ? {} : { assumed: assumed.join('; ') }),
   };
+};
+
+/**
+ * Whether the bus registers a listener on a token (a symbol) under its
+ * settings (P408 D1): yes with patterns off; never with them on, which is
+ * said; and, where the setting is not read, yes with the doubt said.
+ */
+export const tokenListener = (bus: InProcessBus, settings: BusSettings, token: string): { registered: true; doubt?: string } | { never: string } => {
+  if (bus.tokenListenersNeedPatternsOff !== true || settings.wildcard === false) return { registered: true };
+  if (settings.wildcard === true) {
+    return { never: `the emitter has wildcards on, and with them on it never registers a listener on a symbol (${token}): it keeps listeners by the segments of their names, and a symbol has none` };
+  }
+  return { registered: true, doubt: `with the emitter's wildcards on, a listener on a symbol is never registered, and whether they are on is not read: ${settings.wildcardUnread ?? 'unknown'}` };
+};
+
+/** A list handed where a name goes, read: its entries, or why they are not read. */
+export type ListRead = { readonly list: readonly string[] } | { readonly unread: string };
+
+/**
+ * The list an argument holds, where it is one (P408 D1): a literal array or a
+ * `const` holding one. `undefined` where the argument is no list.
+ */
+export const listAt = (node: TsNode | undefined): ListRead | undefined => {
+  if (node === undefined) return undefined;
+  const held = objectBehind(node);
+  const value = evaluateExpression(held);
+  if (value.resolved && Array.isArray(value.value)) {
+    const entries = value.value as unknown[];
+    return entries.every((entry): entry is string => typeof entry === 'string')
+      ? { list: entries }
+      : { unread: `the list ${held.getText().slice(0, 60)} holds something other than text` };
+  }
+  if (Node.isArrayLiteralExpression(held)) return { unread: `an entry of the list ${held.getText().slice(0, 60)} is worked out when the code runs, or is a symbol` };
+  return undefined;
+};
+
+/**
+ * The one name a list handed as the name stands for under the bus's settings
+ * (P408 D1): with patterns on, the entries are its segments, joined by the
+ * separator; with them off, the list's text. Not read where the setting is
+ * not (the two readings differ), where the list is empty, or where an entry
+ * holds the separator - a name no text can spell.
+ */
+export const nameOfList = (list: readonly string[], bus: InProcessBus, settings: BusSettings): { name: string } | { unread: string } => {
+  const joiner = bus.listName?.offJoiner ?? ',';
+  const said = JSON.stringify(list);
+  if (list.length === 0) return { unread: `the list ${said} is empty, so it names no event` };
+  if (settings.wildcard === false) return { name: list.join(joiner) };
+  const delimiter = settings.delimiter ?? bus.defaults.delimiter;
+  if (settings.wildcard === undefined) {
+    return {
+      unread: `the list ${said} is the segments of one name (${list.join(delimiter)}) with the emitter's wildcards on and the name ${list.join(joiner)} with them off, and whether they are on is not read: ${settings.wildcardUnread ?? 'unknown'}`,
+    };
+  }
+  if (settings.delimiter === undefined) {
+    return { unread: `the list ${said} is the segments of one name, and the separator they are joined by is not read: ${settings.delimiterUnread ?? 'unknown'}` };
+  }
+  if (delimiter !== '' && list.some((entry) => entry.includes(delimiter))) {
+    return { unread: `the list ${said} is the segments of one name, and an entry holds the separator ${JSON.stringify(delimiter)}, so no name written as text is that name` };
+  }
+  return { name: list.join(delimiter) };
 };

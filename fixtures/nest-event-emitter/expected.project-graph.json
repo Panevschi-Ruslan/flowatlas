@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T19:18:14.913Z",
+  "builtAt": "2026-11-28T11:42:30.513Z",
   "services": [
     {
       "name": "shop",
@@ -235,6 +235,40 @@
       }
     },
     {
+      "id": "channel:**.*.shipped@shop",
+      "type": "channel",
+      "label": "**.*.shipped",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "**.*.shipped"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "**.*.shipped",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:**@shop",
       "type": "channel",
       "label": "**",
@@ -258,12 +292,14 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "shop"
           }
         },
         "patternSelects": [
+          "channel:Symbol(stock.low)@shop",
           "channel:order.created@shop",
           "channel:order.shipped@shop",
           "channel:payment.refunded@shop"
@@ -288,7 +324,7 @@
           "service": "shop",
           "name": "Symbol(stock.low)"
         },
-        "notSelectedByPattern": "a symbol, which the bus compares by identity: no wildcard selects it",
+        "nameIsToken": "a symbol, which the bus compares by identity: one segment to a pattern, equal to no literal",
         "producers": 1,
         "consumers": 2
       }
@@ -309,6 +345,7 @@
           "service": "billing",
           "name": "invoice.*"
         },
+        "nameReadWhole": true,
         "producers": 0,
         "consumers": 1
       }
@@ -357,6 +394,7 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "shop"
@@ -435,8 +473,8 @@
       "type": "channel",
       "label": "payment.refunded",
       "repo": "shop",
-      "file": "src/orders/order.listeners.ts",
-      "line": 26,
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -447,7 +485,45 @@
           "name": "payment.refunded"
         },
         "producers": 1,
-        "consumers": 3
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:restock:**@warehouse",
+      "type": "channel",
+      "label": "restock:**",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "warehouse",
+          "name": "restock:**"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "restock:**",
+          "delimiter": ":",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "warehouse"
+          }
+        },
+        "patternSelects": [
+          "channel:restock:north@warehouse",
+          "channel:restock:south@warehouse"
+        ],
+        "producers": 1,
+        "consumers": 1
       }
     },
     {
@@ -474,12 +550,14 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "warehouse"
           }
         },
         "patternSelects": [
+          "channel:restock:**@warehouse",
           "channel:restock:north@warehouse",
           "channel:restock:south@warehouse"
         ],
@@ -493,7 +571,7 @@
       "label": "restock:north",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18,
+      "line": 24,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -504,7 +582,7 @@
           "name": "restock:north"
         },
         "producers": 1,
-        "consumers": 1
+        "consumers": 2
       }
     },
     {
@@ -513,7 +591,7 @@
       "label": "restock:south",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23,
+      "line": 29,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -524,7 +602,7 @@
           "name": "restock:south"
         },
         "producers": 1,
-        "consumers": 1
+        "consumers": 2
       }
     },
     {
@@ -543,6 +621,7 @@
           "service": "warehouse",
           "name": "stock.*"
         },
+        "nameReadWhole": true,
         "producers": 0,
         "consumers": 1
       }
@@ -571,6 +650,7 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "warehouse"
@@ -738,6 +818,21 @@
       }
     },
     {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "type": "consumer",
+      "label": "OrderListeners.neverHeard",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:**.*.shipped"
+      }
+    },
+    {
       "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
       "type": "consumer",
       "label": "OrderListeners.notify",
@@ -783,6 +878,21 @@
       }
     },
     {
+      "id": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "type": "consumer",
+      "label": "StockListeners.anyRestock",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:warehouse:event:restock:**"
+      }
+    },
+    {
       "id": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
       "type": "consumer",
       "label": "StockListeners.anyStock",
@@ -818,7 +928,7 @@
       "label": "StockListeners.north",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18,
+      "line": 24,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -833,7 +943,7 @@
       "label": "StockListeners.south",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23,
+      "line": 29,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -914,6 +1024,19 @@
       }
     },
     {
+      "id": "entry:shop:event:**.*.shipped",
+      "type": "entry",
+      "label": "event **.*.shipped",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "kind": "event",
+      "meta": {
+        "pattern": "**.*.shipped",
+        "adapter": "event-emitter"
+      }
+    },
+    {
       "id": "entry:shop:event:Symbol(stock.low)",
       "type": "entry",
       "label": "event Symbol(stock.low)",
@@ -966,19 +1089,6 @@
       }
     },
     {
-      "id": "entry:shop:event:payment.refunded",
-      "type": "entry",
-      "label": "event payment.refunded",
-      "repo": "shop",
-      "file": "src/orders/order.listeners.ts",
-      "line": 26,
-      "kind": "event",
-      "meta": {
-        "pattern": "payment.refunded",
-        "adapter": "event-emitter"
-      }
-    },
-    {
       "id": "entry:shop:http:POST:/orders",
       "type": "entry",
       "label": "POST /orders",
@@ -1027,12 +1137,25 @@
       }
     },
     {
+      "id": "entry:warehouse:event:restock:**",
+      "type": "entry",
+      "label": "event restock:**",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "pattern": "restock:**",
+        "adapter": "event-emitter"
+      }
+    },
+    {
       "id": "entry:warehouse:event:restock:north",
       "type": "entry",
       "label": "event restock:north",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18,
+      "line": 24,
       "kind": "event",
       "meta": {
         "pattern": "restock:north",
@@ -1045,7 +1168,7 @@
       "label": "event restock:south",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23,
+      "line": 29,
       "kind": "event",
       "meta": {
         "pattern": "restock:south",
@@ -1558,6 +1681,26 @@
       }
     },
     {
+      "id": "shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "type": "method",
+      "label": "OrderListeners.neverHeard",
+      "repo": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
       "id": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
       "type": "method",
       "label": "OrderListeners.notify",
@@ -2016,6 +2159,31 @@
       }
     },
     {
+      "id": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "type": "method",
+      "label": "StockListeners.anyRestock",
+      "repo": "warehouse",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
       "id": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
       "type": "method",
       "label": "StockListeners.anyStock",
@@ -2071,7 +2239,7 @@
       "label": "StockListeners.north",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18,
+      "line": 24,
       "meta": {
         "signature": {
           "params": [
@@ -2085,7 +2253,7 @@
         "fieldsRead": [
           {
             "field": "sku",
-            "line": 20
+            "line": 26
           }
         ]
       }
@@ -2096,7 +2264,7 @@
       "label": "StockListeners.south",
       "repo": "warehouse",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23,
+      "line": 29,
       "meta": {
         "signature": {
           "params": [
@@ -2110,7 +2278,7 @@
         "fieldsRead": [
           {
             "field": "sku",
-            "line": 25
+            "line": 31
           }
         ]
       }
@@ -2263,6 +2431,30 @@
       "line": 14
     },
     {
+      "from": "channel:**.*.shipped@shop",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "**.*.shipped",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        }
+      }
+    },
+    {
       "from": "channel:**@shop",
       "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
       "type": "consumes",
@@ -2278,6 +2470,7 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "shop"
@@ -2298,11 +2491,19 @@
     },
     {
       "from": "channel:Symbol(stock.low)@shop",
-      "to": "consumer:shop#src/stock/stock.service.ts:StockService.restock",
+      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
       "type": "consumes",
       "confidence": "static",
-      "file": "src/stock/stock.service.ts",
-      "line": 25
+      "file": "src/orders/order.listeners.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "**",
+        "because": [
+          "Symbol(stock.low) is a token the transport compares by identity, one segment no literal equals: it fits **"
+        ],
+        "patternChannel": "channel:**@shop"
+      }
     },
     {
       "from": "channel:invoice.*@billing",
@@ -2328,6 +2529,7 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "shop"
@@ -2489,12 +2691,44 @@
       }
     },
     {
-      "from": "channel:payment.refunded@shop",
-      "to": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "from": "channel:restock:**@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
       "type": "consumes",
       "confidence": "static",
-      "file": "src/orders/order.listeners.ts",
-      "line": 26
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "restock:**",
+          "delimiter": ":",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "warehouse"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:restock:north@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "meta": {
+        "via": "pattern",
+        "pattern": "restock:**",
+        "because": [
+          "\"restock:north\" fits restock:**"
+        ],
+        "patternChannel": "channel:restock:**@warehouse"
+      }
     },
     {
       "from": "channel:restock:north@warehouse",
@@ -2502,7 +2736,23 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18
+      "line": 24
+    },
+    {
+      "from": "channel:restock:south@warehouse",
+      "to": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "meta": {
+        "via": "pattern",
+        "pattern": "restock:**",
+        "because": [
+          "\"restock:south\" fits restock:**"
+        ],
+        "patternChannel": "channel:restock:**@warehouse"
+      }
     },
     {
       "from": "channel:restock:south@warehouse",
@@ -2510,7 +2760,7 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23
+      "line": 29
     },
     {
       "from": "channel:stock.*@warehouse",
@@ -2536,6 +2786,7 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "warehouse"
@@ -2661,6 +2912,18 @@
       "line": 20
     },
     {
+      "from": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32
+    },
+    {
       "from": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
       "to": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
       "type": "handles",
@@ -2697,6 +2960,18 @@
       "line": 25
     },
     {
+      "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19
+    },
+    {
       "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
       "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyStock",
       "type": "handles",
@@ -2730,7 +3005,7 @@
       ],
       "returns": "void",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18
+      "line": 24
     },
     {
       "from": "consumer:warehouse#src/stock/stock.listeners.ts:StockListeners.south",
@@ -2742,7 +3017,7 @@
       ],
       "returns": "void",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23
+      "line": 29
     },
     {
       "from": "entry:billing:event:invoice.*",
@@ -2815,6 +3090,21 @@
       "returns": "void",
       "file": "src/orders/order.listeners.ts",
       "line": 20,
+      "meta": {
+        "body": "unknown"
+      }
+    },
+    {
+      "from": "entry:shop:event:**.*.shipped",
+      "to": "shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
       "meta": {
         "body": "unknown"
       }
@@ -2904,21 +3194,6 @@
       }
     },
     {
-      "from": "entry:shop:event:payment.refunded",
-      "to": "shop#src/orders/order.listeners.ts:OrderListeners.notify",
-      "type": "handles",
-      "confidence": "static",
-      "params": [
-        "{orderId:string}"
-      ],
-      "returns": "void",
-      "file": "src/orders/order.listeners.ts",
-      "line": 26,
-      "meta": {
-        "body": "{orderId:string}"
-      }
-    },
-    {
       "from": "entry:shop:http:POST:/orders",
       "to": "shop#src/orders/orders.controller.ts:OrdersController.create",
       "type": "handles",
@@ -2968,6 +3243,21 @@
       }
     },
     {
+      "from": "entry:warehouse:event:restock:**",
+      "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.anyRestock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.listeners.ts",
+      "line": 19,
+      "meta": {
+        "body": "{sku:string}"
+      }
+    },
+    {
       "from": "entry:warehouse:event:restock:north",
       "to": "warehouse#src/stock/stock.listeners.ts:StockListeners.north",
       "type": "handles",
@@ -2977,7 +3267,7 @@
       ],
       "returns": "void",
       "file": "src/stock/stock.listeners.ts",
-      "line": 18,
+      "line": 24,
       "meta": {
         "body": "{sku:string}"
       }
@@ -2992,7 +3282,7 @@
       ],
       "returns": "void",
       "file": "src/stock/stock.listeners.ts",
-      "line": 23,
+      "line": 29,
       "meta": {
         "body": "{sku:string}"
       }
@@ -3151,6 +3441,22 @@
     },
     {
       "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
+      "to": "channel:restock:**@warehouse",
+      "type": "emits",
+      "confidence": "static",
+      "file": "src/stock/stock.service.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "restock:*",
+        "because": [
+          "a publish to restock:* reaches what is registered under the pattern restock:**"
+        ],
+        "patternChannel": "channel:restock:*@warehouse"
+      }
+    },
+    {
+      "from": "producer:warehouse#src/stock/stock.service.ts:18:5",
       "to": "channel:restock:*@warehouse",
       "type": "emits",
       "confidence": "static",
@@ -3168,6 +3474,7 @@
           "many": "**",
           "manyAt": "anywhere",
           "manyMayBeEmpty": true,
+          "walk": "single-pass",
           "scope": {
             "adapter": "event-emitter",
             "service": "warehouse"
@@ -3527,5 +3834,33 @@
       }
     }
   },
-  "unresolved": []
+  "unresolved": [
+    {
+      "service": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "reason": "pattern-unreadable",
+      "level": "action",
+      "message": "OrderListeners.neverHeard takes messages by the pattern **.*.shipped, which cannot be read: ** is followed by * before the last segment of **.*.shipped: the transport walks a name once, ** takes every segment left and what follows it is never reached, so no name is delivered to it (only a publish sent to a pattern may be)",
+      "hint": "It is joined to no channel. Write the pattern the transport accepts; the transport refuses this one, or reads it in a way this reading does not.",
+      "symbol": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "meta": {
+        "pattern": "**.*.shipped",
+        "scope": {
+          "adapter": "event-emitter",
+          "service": "shop"
+        }
+      }
+    },
+    {
+      "file": "src/stock/stock.service.ts",
+      "line": 25,
+      "reason": "pattern-unreadable",
+      "message": "StockService.restock listens on Symbol(stock.low), which is never registered: the emitter has wildcards on, and with them on it never registers a listener on a symbol (Symbol(stock.low)): it keeps listeners by the segments of their names, and a symbol has none",
+      "hint": "The emitter has wildcards on, and with them on it never registers a listener on a symbol (Symbol(stock.low)): it keeps listeners by the segments of their names, and a symbol has none. It is joined to nothing, and hears nothing when the code runs. Listen on a name written as text, or turn the emitter's wildcards off.",
+      "symbol": "StockService.restock",
+      "adapter": "event-emitter",
+      "service": "shop"
+    }
+  ]
 }

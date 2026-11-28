@@ -60,11 +60,13 @@ import {
   subscriptionsOf,
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
-  NOT_SELECTED_BY_PATTERN_META,
+  NAME_READ_WHOLE_META,
+  TOKEN_NAME_META,
+  UNREAD_PART,
   PUBLISHED_PATTERN_META,
   type SubscriptionPattern,
 } from '@flowatlas/core';
-import { patternOfName, readBusSettings, type BusSettings } from './in-process.js';
+import { listAt, nameOfList, patternOfName, readBusSettings, tokenListener, type BusSettings } from './in-process.js';
 // The context and the body walk, from the package neither extractor owns. This
 // import is the whole of R46's answer at this end: a channel reader is not part
 // of any extractor, so it names none, and the Angular reader that borrows its
@@ -121,6 +123,13 @@ const receiverOf = (call: CallExpression): TsNode => {
   const callee = call.getExpression();
   return Node.isPropertyAccessExpression(callee) ? callee.getExpression() : callee;
 };
+
+/**
+ * Whether an in-process channel's name, holding the mark of a part not read,
+ * is read whole (P408): the earlier ends' answer and how this end read it. An
+ * end reading the spelling from a template makes it `false` for good.
+ */
+const readWhole = (prior: unknown, via: ChannelVia): boolean => prior !== false && via !== 'template';
 
 /**
  * The channel a site is addressed to, read through the locators of its pattern.
@@ -725,9 +734,14 @@ export const extractBrokers = (ctx: PassContext): void => {
       ...((existing?.meta?.['adapters'] as string[] | undefined) ?? []),
       spec.name,
     ]);
+    // A name read whole that holds the mark of a part not read wrote that
+    // character itself; one end reading the same spelling from a template
+    // makes it a part not read again.
+    const whole = inProcess && name.includes(UNREAD_PART) && via !== undefined ? readWhole(existing?.meta?.[NAME_READ_WHOLE_META], via) : undefined;
     const own = {
       ...(inProcess ? { [IN_PROCESS_CHANNEL_META]: { service: ctx.repo, name } } : {}),
-      ...(inProcess && via === 'symbol' ? { [NOT_SELECTED_BY_PATTERN_META]: 'a symbol, which the bus compares by identity: no wildcard selects it' } : {}),
+      ...(inProcess && via === 'symbol' ? { [TOKEN_NAME_META]: 'a symbol, which the bus compares by identity: one segment to a pattern, equal to no literal' } : {}),
+      ...(whole === undefined ? {} : { [NAME_READ_WHOLE_META]: whole }),
     };
     const node = ctx.builder.addNode({
       id,
@@ -769,8 +783,56 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (spec.inProcess === undefined || settings === undefined || via === undefined) return undefined;
     const pattern = patternOfName(name, via, spec.inProcess, settings, { adapter: spec.name, service: ctx.repo });
     if (pattern === undefined) return undefined;
+    // A pattern's own channel is matched by its pattern, never by its name: whether the name was read whole says nothing.
+    if (channel.meta?.[NAME_READ_WHOLE_META] !== undefined) {
+      const { [NAME_READ_WHOLE_META]: _whole, ...rest } = channel.meta;
+      channel.meta = rest;
+    }
     if (channel.meta?.[key] === undefined) channel.meta = { ...channel.meta, [key]: pattern };
     return { [key]: pattern };
+  };
+
+  /**
+   * The one name a list handed as an in-process event's name stands for
+   * (P408 D1), as a resolution: the list's segments joined, or its text, by
+   * the bus's settings; a refusal saying why where neither is sure.
+   * `undefined` where the argument is no list, or the bus reads none.
+   */
+  const listedName = (spec: BrokerSpec, argument: TsNode | undefined): ChannelResolution | undefined => {
+    const bus = spec.inProcess;
+    const settings = settingsOf(spec);
+    if (bus?.listName === undefined || settings === undefined || argument === undefined) return undefined;
+    const read = listAt(argument);
+    if (read === undefined) return undefined;
+    const text = argument.getText().slice(0, 60);
+    const named = 'unread' in read ? read : nameOfList(read.list, bus, settings);
+    if ('name' in named) return { name: named.name, names: [named.name], via: 'const' };
+    return { unresolved: 'channel-dynamic', text, why: `${named.unread.charAt(0).toUpperCase()}${named.unread.slice(1)}.` };
+  };
+
+  /**
+   * Whether a listener on an in-process event is drawn on its channel (P408
+   * D1): one on a symbol, which the bus with wildcards on never registers, is
+   * not - a row says so - and one whose bus's wildcards are not read is, with
+   * the doubt to say on its edge.
+   */
+  const listenerDrawn = (spec: BrokerSpec, name: string, via: ChannelVia | undefined, file: string, line: number, symbol: string): { doubt?: string } | undefined => {
+    const settings = settingsOf(spec);
+    if (spec.inProcess === undefined || settings === undefined || via !== 'symbol') return {};
+    const verdict = tokenListener(spec.inProcess, settings, name);
+    if ('never' in verdict) {
+      ctx.report({
+        file,
+        line,
+        reason: 'pattern-unreadable',
+        message: `${symbol} listens on ${name}, which is never registered: ${verdict.never}`,
+        hint: `${verdict.never.charAt(0).toUpperCase()}${verdict.never.slice(1)}. It is joined to nothing, and hears nothing when the code runs. Listen on a name written as text, or turn the emitter's wildcards off.`,
+        symbol,
+        adapter: spec.name,
+      });
+      return undefined;
+    }
+    return verdict.doubt === undefined ? {} : { doubt: verdict.doubt };
   };
 
   const reportChannel = (
@@ -993,8 +1055,13 @@ export const extractBrokers = (ctx: PassContext): void => {
     // One element per address the call is sent to: one for an ordinary publish,
     // one per entry for a call that sends a list of them.
     // A record read where a queue is named is no queue (R181).
+    // A list handed as an in-process event's name is one name (P408 D1).
+    const nameArgument = caller === undefined && from === undefined && pattern.channel === undefined ? args[pattern.channelArg] : undefined;
+    const listed = listedName(spec, nameArgument);
     const elements = (
-      caller?.elements ?? from?.elements ?? readAddress(call, addressOf(pattern), pattern.payload, context, ctx.config, fallback)
+      listed !== undefined
+        ? [{ resolution: listed, written: nameArgument!.getText() }]
+        : (caller?.elements ?? from?.elements ?? readAddress(call, addressOf(pattern), pattern.payload, context, ctx.config, fallback))
     ).map((element) => ({ ...element, resolution: nameForKind(element.resolution, spec.channelKind) }));
 
     // A queue its callers decide is drawn where each of them decides it, and
@@ -1432,7 +1499,11 @@ export const extractBrokers = (ctx: PassContext): void => {
     const methodId = ctx.methodIdOf(method);
     if (methodId === undefined) return;
     const { line } = lineColOf(method);
-    const { resolution, jobName } = consumerChannel(pattern, method, owner, spec.channelKind);
+    const read = consumerChannel(pattern, method, owner, spec.channelKind);
+    const { jobName } = read;
+    // A list handed as an in-process event's name is one name (P408 D1).
+    const listed = pattern.classDecorator === undefined ? listedName(spec, getDecorator(method, pattern.decorator)?.getArguments()[0]) : undefined;
+    const resolution = listed ?? read.resolution;
     const shaping = endpointShapingAt(spec, owner);
     // How the binding reads its key, where the transport binds on exchanges (P411).
     const routing = spec.subscriptionSpelling?.exchange;
@@ -1532,23 +1603,23 @@ export const extractBrokers = (ctx: PassContext): void => {
     const via = isResolved(resolution) ? resolution.via : undefined;
     reportUnreadPattern(subscribed, written, file, line, `${className}.${method.getName()}`, spec.name);
     for (const { name, pattern: subscribedBy } of subscribed) {
+      // A listener the in-process bus never registers is drawn on no channel (P408 D1).
+      const drawn = listenerDrawn(spec, name, via, file, line, `${className}.${method.getName()}`);
+      if (drawn === undefined) continue;
       const channel = channelNodeOf(name, spec, file, line, via);
       markPattern(channel, subscribedBy);
       alreadyStatic.add(pairKey(methodId, name));
       // A handler listening by a pattern, on a bus that reads its names as patterns (P408).
       const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
+      const meta = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
       ctx.builder.addEdge({
         from: channel.id,
         to: consumerId,
         type: 'consumes',
-        confidence: 'static',
+        confidence: drawn.doubt === undefined ? 'static' : 'heuristic',
         file,
         line,
-        ...(subscribedBy !== undefined
-          ? { meta: { [SUBSCRIBED_PATTERN_META]: subscribedBy } }
-          : inProcessPattern === undefined
-            ? {}
-            : { meta: inProcessPattern }),
+        ...(meta === undefined && drawn.doubt === undefined ? {} : { meta: { ...meta, ...(drawn.doubt === undefined ? {} : { because: [drawn.doubt] }) } }),
       });
     }
   };
@@ -1809,8 +1880,10 @@ export const extractBrokers = (ctx: PassContext): void => {
                   call.getText().slice(0, 60),
                 )
               : undefined;
+          // A list handed as an in-process event's name is one name (P408 D1).
+          const listed = pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg]) : undefined;
           const resolution = nameForKind(
-            topics?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
+            listed ?? topics?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
             spec.channelKind,
           );
           const { line } = lineColOf(call);
@@ -1964,24 +2037,24 @@ export const extractBrokers = (ctx: PassContext): void => {
           const via = isResolved(resolution) ? resolution.via : undefined;
           reportUnreadPattern(subscribed, writtenName, file, line, `${className}.${method.getName()}`, spec.name);
           for (const { name, pattern: subscribedBy } of [...subscribed, ...byRegex]) {
+            // A listener the in-process bus never registers is drawn on no channel (P408 D1).
+            const drawn = listenerDrawn(spec, name, via, file, line, `${className}.${handlerMethod.getName()}`);
+            if (drawn === undefined) continue;
             const channel = channelNodeOf(name, spec, file, line, via);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
             const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
+            const meta = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
             ctx.builder.addEdge({
               from: channel.id,
               to: consumerId,
               type: 'consumes',
               // A receiver known only from what the source states is what the
               // author meant rather than what a compiler checked.
-              confidence: stated.has(call) ? 'heuristic' : 'static',
+              confidence: stated.has(call) || drawn.doubt !== undefined ? 'heuristic' : 'static',
               file,
               line,
-              ...(subscribedBy !== undefined
-                ? { meta: { [SUBSCRIBED_PATTERN_META]: subscribedBy } }
-                : inProcessPattern === undefined
-                  ? {}
-                  : { meta: inProcessPattern }),
+              ...(meta === undefined && drawn.doubt === undefined ? {} : { meta: { ...meta, ...(drawn.doubt === undefined ? {} : { because: [drawn.doubt] }) } }),
             });
           }
           if (choice !== undefined) {

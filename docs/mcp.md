@@ -1821,8 +1821,12 @@ under `meta.inProcessChannel`. Every tool that takes a channel reads the name
 the code writes as that channel: `who_consumes({ channel: "order.shipped" })`
 answers for the one service that emits it, with `channelUsed`; a name two
 services each emit lists both as candidates. A pattern on such a bus selects
-only its own service's events, and an event addressed by a symbol
-(`Symbol(stock.low)@shop`, `meta.notSelectedByPattern`) is never selected.
+only its own service's events, walked as the emitter walks a name (P408 D1),
+and an event addressed by a symbol (`Symbol(stock.low)@shop`,
+`meta.nameIsToken`) is one segment no literal equals: `**` selects it,
+`stock.*` never does. A publish to a pattern reaches a listener registered
+under a pattern where the emitter's walk says so, `via: pattern` onto that
+listener's channel.
 
 On Redis (P409) the pattern verb's argument (`pSubscribe('orders:*')`) and the
 handlers of a NestJS service on `Transport.REDIS` with `wildcards: true` are
