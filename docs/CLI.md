@@ -215,6 +215,21 @@ are one service. `fixtures/next-monorepo` is a workspace with one application in
 directory holding it, or at the workspace root itself, proposes `web` and
 nothing else.
 
+A member that gives a framework away is still not proposed when it reads as a
+library (R188): its manifest points `main`, `module`, `types`, `typings` or its
+whole-package export (`"."`, or an `exports` string) into `dist`, `lib` or
+`build`, no script starts it (`start`, `dev`, `serve`, or one of them with a
+suffix such as `start:prod`), and none of `src/main.ts`, `src/index.ts`,
+`src/server.ts`, `src/app.ts` (and their top-level and `.js` spellings) creates a
+Nest application, calls `listen(` or `createServer(`; or a build tool's
+description calls it a library. An export map of subpaths only is a server
+compiled in place, not a library, and when unsure a member is proposed. `init`
+names every member it took for a library in one line:
+
+```
+Took 4 workspace member(s) for libraries, not services: auth, mail, metrics, queue. Each exports its build output with no script or entry file that starts it, or a build tool describes it as a library; add one with `flowatlas link <dir>` if it is an application.
+```
+
 A workspace that keeps one manifest for everything (see `link`) is proposed as
 the applications its build tool's description names - `nest-cli.json`,
 `angular.json`, `workspace.json`, a `project.json` per project - each named as the

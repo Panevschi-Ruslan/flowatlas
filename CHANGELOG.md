@@ -137,6 +137,19 @@ only one of them moved.
 
 ### Fixed
 
+- **`init` no longer offers a workspace's libraries as services (R188).** With
+  the workspace's dependencies to go by, a library of guards that declares
+  the framework as a peer looked exactly like the application using it, so
+  `init` offered it, and its code was read once for itself and again for
+  every application importing it, each row in it repeated. A member is now
+  taken for a library when its manifest points `main`, `module`, `types`,
+  `typings` or its whole-package export into `dist`, `lib` or `build`, no
+  script starts it (`start`, `dev`, `serve`, or one of them with a suffix)
+  and none of its usual entry files starts an application; or when a build
+  tool's description calls it a library. An export map of subpaths only
+  still reads as an application compiled in place, and when unsure the
+  member is offered as before. `init` names the members it took for
+  libraries in one line, so a wrong guess is one `flowatlas link` away.
 - **`init` offers the applications beside the ones a build tool describes
   (R187).** Once `nest-cli.json` (or another build tool's description) named
   its applications, `init` offered those and nothing else, so a front end

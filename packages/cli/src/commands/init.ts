@@ -28,6 +28,7 @@ import {
   UNKNOWN_TYPE,
 } from '../stacks.js';
 import { READABLE_TYPES } from '../readers.js';
+import { readsAsLibrary } from '../libraries.js';
 import { NAMED_AT_MOST, unreadSummary } from './init-summary.js';
 import { installMcp } from './mcp.js';
 import { installHooks } from './hook.js';
@@ -192,7 +193,9 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
       return { ...candidate, name: application.name };
     });
     // The applications beside them that keep a manifest of their own (R187).
-    const beside = besideDescribed(absPath, configDir, applications.map((application) => application.dir), asOne);
+    const libraries: string[] = [];
+    const beside = besideDescribed(absPath, configDir, applications.map((application) => application.dir), asOne, libraries);
+    if (libraries.length > 0) notes.push(librariesLine(libraries));
     // One the description names and this does not read is said, never dropped
     // in silence (R186).
     for (const { project, reason } of described.refused) {
@@ -218,11 +221,20 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
   }
 
   const found: Candidate[] = [];
+  // A member a build tool's description calls a library, or whose manifest
+  // reads as one, is not offered, and is named (R188).
+  const describedLibraries = describedProjects(absPath).filter((project) => !project.application).map((project) => project.dir);
+  const libraries: string[] = [];
   for (const member of workspacePackages(absPath)) {
     const manifest = readPackageJson(member.dir);
     if (manifest === undefined || !looksLikeApplication(manifest, pkg)) continue;
+    if (describedLibraries.includes(member.dir) || readsAsLibrary(member.dir, manifest)) {
+      libraries.push(suggestName(manifest, member.dir));
+      continue;
+    }
     found.push(asOne(member.dir, manifest, pkg));
   }
+  if (found.length > 0 && libraries.length > 0) notes.push(librariesLine(libraries));
   // A workspace whose members include applications is a workspace and not one of
   // them: offering the root as well would read every application twice, once on
   // its own and once as part of the whole. A video platform is the case — its root
@@ -230,6 +242,14 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
   // so the root looks exactly like the server it is not.
   return found.length === 0 ? [asOne(absPath, pkg)] : found;
 };
+
+/**
+ * The line that names the workspace members `init` took for libraries (R188),
+ * so a wrong guess is visible and one edit away.
+ */
+const librariesLine = (names: readonly string[]): string =>
+  `Took ${names.length} workspace member(s) for libraries, not services: ${[...names].sort().join(', ')}. ` +
+  'Each exports its build output with no script or entry file that starts it, or a build tool describes it as a library; add one with `flowatlas link <dir>` if it is an application.';
 
 /** Whether a manifest declares at least one dependency, in whichever section. */
 const declaresDependencies = (pkg: PackageJson | undefined): boolean =>
@@ -262,6 +282,7 @@ const besideDescribed = (
   configDir: string,
   taken: readonly string[],
   asOne: (dir: string, manifest: PackageJson) => Candidate,
+  libraries: string[],
 ): Candidate[] => {
   const projects = describedProjects(root);
   const self = resolve(configDir);
@@ -280,7 +301,10 @@ const besideDescribed = (
       if (project !== undefined && !project.application) continue;
       const manifest = readPackageJson(child);
       if (manifest !== undefined) {
-        if (looksLikeApplication(manifest, undefined)) {
+        // A library that gives its framework away is named, not offered (R188).
+        if (looksLikeApplication(manifest, undefined) && project === undefined && readsAsLibrary(child, manifest)) {
+          libraries.push(suggestName(manifest, child));
+        } else if (looksLikeApplication(manifest, undefined)) {
           const candidate = asOne(child, manifest);
           found.push(project === undefined ? candidate : { ...candidate, name: project.name });
         }
