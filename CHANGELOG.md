@@ -29,7 +29,7 @@ only one of them moved.
   it selects among), and the linker joins the handler to each channel of that
   scope whose name the pattern selects, `via: pattern`, with the pattern and
   why; a publish sent to a pattern is joined to each channel it reaches the
-  same way. A published name with a part not read (`order.*` for
+  same way. A published name with a part not read (`order.${…}` for
   `order.${x}`) is never taken for a pattern, and matched against one is a
   maybe. The pattern's own channel stays, and is never counted as having no
   publisher while a channel it selects has one; the build summary says
@@ -213,6 +213,28 @@ only one of them moved.
   publish on another exchange or transport changes nothing, and one whose name
   is read in part is matched as before; a publish sent to a pattern beside a
   listener whose name was not read is said the same way.
+- **A part of a channel's name not read is written `${…}`, no longer `*`
+  (R183).** `*` is a wildcard on NATS, AMQP topics, Redis patterns and the
+  in-process emitter, so a publish to `` `orders.${id}` `` and a subscription
+  by the pattern `orders.*` were one channel, joined as a sure match by name.
+  The broker readers now write a part not read as the HTTP side does
+  (`orders.${…}`): it never shares a channel with a pattern, matched against
+  one it stays a maybe, and a `*` in a name is always a character the code
+  wrote. A name with no part read at all (`` `${stream}.${event.name}` ``,
+  formerly the channel `*.*`) is no channel: the publish is a
+  `channel-dynamic` row saying no part of the name is read, and unrelated
+  publishes built that way are no longer merged on one node. A subscription
+  whose name has a part not read and a wildcard beside it is said in a
+  `pattern-unreadable` row on every transport, not only on a glob one. The
+  hub feeders, the S3 key filters and a channel asked by a placeholder in the
+  MCP tools read the new spelling; a channel asked with a `*` where no channel
+  is named so is read as a placeholder. Two things written with the old
+  spelling change meaning: a marker naming such a channel writes it as the
+  graph does (`@Emits('order:${…}:opened')`), and a subscription on a custom
+  bus, which states no pattern syntax, written `subscribe('tenant:*:events')`
+  is the name with a `*` in it, no longer the channel a publish built from
+  `` `tenant:${id}:events` `` lands on; subscribing by the same template, or a
+  marker, joins them again.
 - **The in-process emitter reads names as eventemitter2 does (P408).** Its
   rules are checked against the library (6.4.9) by running it, not taken
   from its README: a separator of several characters (`::`) is read; the

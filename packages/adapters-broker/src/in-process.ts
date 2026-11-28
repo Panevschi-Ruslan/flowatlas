@@ -185,9 +185,10 @@ export const readBusSettings = (sources: Iterable<SourceFile>, bus: InProcessBus
  *
  * A name is a pattern where patterns are on (or not known to be off) and one
  * of its segments is a wildcard word, split on the separator read (or the
- * bus's own default, said as assumed). A name built from a template is never
- * one: its `*` is a part the reader could not read, not a wildcard the code
- * wrote (P407 #7), and a symbol is compared by identity, never split.
+ * bus's own default, said as assumed). A name with a part the reader could
+ * not read (`${…}`, via `template`) is never one, what the code wrote around
+ * it being only part of the pattern (P407 #7), and a symbol is compared by
+ * identity, never split.
  */
 export const patternOfName = (
   name: string,

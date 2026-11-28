@@ -6,6 +6,9 @@ import { SpaceBus } from '../bus/space-bus.service';
 /** Open connections to browsers, each sent every message as it is. */
 @Injectable()
 export class Clients {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   broadcast(message: unknown): void {
     void message;
   }
@@ -23,7 +26,7 @@ export class StreamRelay implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('space:*:events', (message: unknown) => this.forward(message));
+    this.bus.subscribe(`space:${this.scope}:events`, (message: unknown) => this.forward(message));
   }
 
   forward(message: unknown): void {

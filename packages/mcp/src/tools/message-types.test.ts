@@ -12,7 +12,7 @@ import { createFlowatlasServer } from '../server.js';
  */
 const ROOT = resolve(import.meta.dirname, '../../../..');
 const CONFIG = join(ROOT, 'fixtures', 'space-message-types', 'flowatlas.config.json');
-const CHANNEL = 'channel:space:*:events';
+const CHANNEL = 'channel:space:${…}:events';
 
 let client: Client;
 
@@ -37,7 +37,7 @@ const labels = (rows: Array<{ label: string }>): string[] => rows.map((row) => r
 
 describe('who handles one type of message', () => {
   it('lists the handlers that select it, each with where and how the choice was made', async () => {
-    const answer = await call('who_consumes', { channel: 'space:*:events', type: 'MEMBER_JOINED' });
+    const answer = await call('who_consumes', { channel: 'space:${…}:events', type: 'MEMBER_JOINED' });
     expect(answer.type).toBe('MEMBER_JOINED');
     expect(labels(answer.consumers)).toEqual(['AuditTrail.recordJoin', 'Notices.digest', 'WelcomeHandlers.greet']);
     const greet = answer.consumers.find((row: { label: string }) => row.label === 'WelcomeHandlers.greet');
@@ -107,7 +107,7 @@ describe('searching for a type by its value', () => {
   it('finds it under messages, with its publishes and the handlers that select it', async () => {
     const answer = await call('search', { query: 'DOC_PUBLISHED', kinds: ['messages'] });
     const [hit] = answer.results.messages;
-    expect(hit).toMatchObject({ id: `${CHANNEL}#DOC_PUBLISHED`, type: 'message_type', label: 'DOC_PUBLISHED', channel: 'space:*:events' });
+    expect(hit).toMatchObject({ id: `${CHANNEL}#DOC_PUBLISHED`, type: 'message_type', label: 'DOC_PUBLISHED', channel: 'space:${…}:events' });
     expect(hit.producers).toEqual(['producer:docs-api#src/spaces/spaces.service.ts:16:5']);
     expect(hit.handlers).toHaveLength(2);
     expect(answer.next[0]).toBe(`who_consumes({channel: "${CHANNEL}", type: "DOC_PUBLISHED"})`);
@@ -135,9 +135,9 @@ describe('dead, per type', () => {
     const answer = await call('impact', { symbol });
     expect(answer.entries).toEqual([]);
     expect(answer.throughChannels).toEqual([
-      { consumer: symbol, channels: [{ channel: 'space:*:events', type: 'EXPORT_FINISHED' }], ways: 1, sample: [{ id: 'entry:docs-api:http:POST:/spaces/:param/exports/:param/done', by: 'docs-api#src/spaces/spaces.controller.ts:SpacesController.exportDone' }] },
+      { consumer: symbol, channels: [{ channel: 'space:${…}:events', type: 'EXPORT_FINISHED' }], ways: 1, sample: [{ id: 'entry:docs-api:http:POST:/spaces/:param/exports/:param/done', by: 'docs-api#src/spaces/spaces.controller.ts:SpacesController.exportDone' }] },
     ]);
-    const across = await call('impact', { symbol, channel: 'space:*:events' });
+    const across = await call('impact', { symbol, channel: 'space:${…}:events' });
     expect(across.entries.map((row: { id: string }) => row.id)).toEqual(['entry:docs-api:http:POST:/spaces/:param/exports/:param/done']);
   });
 });

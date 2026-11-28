@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:desk:*:events",
+    "id": "channel:desk:${…}:events",
     "type": "channel",
-    "label": "desk:*:events",
+    "label": "desk:${…}:events",
     "loc": "src/live/live.controller.ts:13",
     "service": "desk-api"
   },
@@ -10,7 +10,7 @@
     {
       "id": "producer:desk-api#src/tickets/tickets.service.ts:15:11",
       "type": "producer",
-      "label": "message desk:*:events",
+      "label": "message desk:${…}:events",
       "loc": "src/tickets/tickets.service.ts:15",
       "service": "desk-api",
       "kind": "message",
@@ -23,7 +23,7 @@
   "type": "TICKET_ASSIGNED",
   "complete": true,
   "next": [
-    "who_consumes({channel: \"channel:desk:*:events\", type: \"TICKET_ASSIGNED\"})",
+    "who_consumes({channel: \"channel:desk:${…}:events\", type: \"TICKET_ASSIGNED\"})",
     "impact({symbol: \"producer:desk-api#src/tickets/tickets.service.ts:15:11\"})",
     "get_source({symbol: \"producer:desk-api#src/tickets/tickets.service.ts:15:11\"})"
   ]

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:58:43.693Z",
+  "builtAt": "2026-11-28T13:41:07.340Z",
   "services": [
     {
       "name": "planner",
@@ -450,9 +450,9 @@
       }
     },
     {
-      "id": "channel:board:*:activity",
+      "id": "channel:board:${…}:activity",
       "type": "channel",
-      "label": "board:*:activity",
+      "label": "board:${…}:activity",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 11,
@@ -466,15 +466,15 @@
       }
     },
     {
-      "id": "channel:board:*:activity#CARD_ADDED",
+      "id": "channel:board:${…}:activity#CARD_ADDED",
       "type": "channel",
-      "label": "board:*:activity#CARD_ADDED",
+      "label": "board:${…}:activity#CARD_ADDED",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 11,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:activity",
+        "channel": "channel:board:${…}:activity",
         "messageType": "CARD_ADDED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -598,9 +598,9 @@
       }
     },
     {
-      "id": "channel:team:*:feed",
+      "id": "channel:team:${…}:feed",
       "type": "channel",
-      "label": "team:*:feed",
+      "label": "team:${…}:feed",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 12,
@@ -614,15 +614,15 @@
       }
     },
     {
-      "id": "channel:team:*:feed#CARD_ADDED",
+      "id": "channel:team:${…}:feed#CARD_ADDED",
       "type": "channel",
-      "label": "team:*:feed#CARD_ADDED",
+      "label": "team:${…}:feed#CARD_ADDED",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 12,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:team:*:feed",
+        "channel": "channel:team:${…}:feed",
         "messageType": "CARD_ADDED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -907,7 +907,7 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "decorator": "subscribe",
-        "entryId": "entry:digest-worker:event:team:*:feed",
+        "entryId": "entry:digest-worker:event:team:${…}:feed",
         "subscriptions": [
           {
             "line": 14,
@@ -1102,15 +1102,15 @@
       }
     },
     {
-      "id": "entry:digest-worker:event:team:*:feed",
+      "id": "entry:digest-worker:event:team:${…}:feed",
       "type": "entry",
-      "label": "event team:*:feed",
+      "label": "event team:${…}:feed",
       "repo": "digest-worker",
       "file": "src/team-feed.ts",
       "line": 14,
       "kind": "event",
       "meta": {
-        "pattern": "team:*:feed",
+        "pattern": "team:${…}:feed",
         "adapter": "redis-pubsub"
       }
     },
@@ -1176,7 +1176,7 @@
           }
         ],
         "relays": [
-          "channel:team:*:feed"
+          "channel:team:${…}:feed"
         ]
       }
     },
@@ -1244,7 +1244,7 @@
           }
         ],
         "relays": [
-          "channel:board:*:activity"
+          "channel:board:${…}:activity"
         ]
       }
     },
@@ -1958,7 +1958,7 @@
     {
       "id": "producer:planner#src/boards/boards.service.ts:11:11",
       "type": "producer",
-      "label": "message board:*:activity",
+      "label": "message board:${…}:activity",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 11,
@@ -1977,7 +1977,7 @@
     {
       "id": "producer:planner#src/boards/boards.service.ts:12:11",
       "type": "producer",
-      "label": "message team:*:feed",
+      "label": "message team:${…}:feed",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 12,
@@ -2381,7 +2381,7 @@
       "line": 20
     },
     {
-      "from": "channel:board:*:activity",
+      "from": "channel:board:${…}:activity",
       "to": "consumer:board-web#src/screens/BoardScreen.tsx:handleActivity",
       "type": "consumes",
       "confidence": "static",
@@ -2394,7 +2394,7 @@
       }
     },
     {
-      "from": "channel:board:*:activity",
+      "from": "channel:board:${…}:activity",
       "to": "consumer:gateway#src/index.ts:GET /boards/:boardId/activity@14",
       "type": "consumes",
       "confidence": "static",
@@ -2402,7 +2402,7 @@
       "line": 8
     },
     {
-      "from": "channel:board:*:activity#CARD_ADDED",
+      "from": "channel:board:${…}:activity#CARD_ADDED",
       "to": "consumer:board-web#src/screens/BoardScreen.tsx:handleActivity",
       "type": "consumes",
       "confidence": "static",
@@ -2476,7 +2476,7 @@
       }
     },
     {
-      "from": "channel:team:*:feed",
+      "from": "channel:team:${…}:feed",
       "to": "consumer:board-web#src/live/digest.ts:onTeamCard",
       "type": "consumes",
       "confidence": "static",
@@ -2489,7 +2489,7 @@
       }
     },
     {
-      "from": "channel:team:*:feed",
+      "from": "channel:team:${…}:feed",
       "to": "consumer:digest-worker#src/team-feed.ts:TeamFeed.fetch",
       "type": "consumes",
       "confidence": "static",
@@ -2497,7 +2497,7 @@
       "line": 14
     },
     {
-      "from": "channel:team:*:feed",
+      "from": "channel:team:${…}:feed",
       "to": "consumer:digest-worker#src/worker.ts:default.fetch@GET /teams/:param/feed",
       "type": "consumes",
       "confidence": "static",
@@ -2665,7 +2665,7 @@
       "line": 13
     },
     {
-      "from": "entry:digest-worker:event:team:*:feed",
+      "from": "entry:digest-worker:event:team:${…}:feed",
       "to": "digest-worker#src/team-feed.ts:TeamFeed.fetch",
       "type": "handles",
       "confidence": "static",
@@ -3114,7 +3114,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:11:11",
-      "to": "channel:board:*:activity",
+      "to": "channel:board:${…}:activity",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3125,7 +3125,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:11:11",
-      "to": "channel:board:*:activity#CARD_ADDED",
+      "to": "channel:board:${…}:activity#CARD_ADDED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -3136,7 +3136,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:12:11",
-      "to": "channel:team:*:feed",
+      "to": "channel:team:${…}:feed",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3147,7 +3147,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:12:11",
-      "to": "channel:team:*:feed#CARD_ADDED",
+      "to": "channel:team:${…}:feed#CARD_ADDED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",

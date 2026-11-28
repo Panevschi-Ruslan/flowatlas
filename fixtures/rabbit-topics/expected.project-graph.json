@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T20:34:16.448Z",
+  "builtAt": "2026-11-28T13:34:13.196Z",
   "services": [
     {
       "name": "orders",
@@ -76,7 +76,7 @@
           }
         },
         "patternSelects": [
-          "channel:order.*",
+          "channel:order.${…}",
           "channel:order.created",
           "channel:order.eu.shipped"
         ],
@@ -110,7 +110,7 @@
           }
         },
         "patternSelects": [
-          "channel:order.*",
+          "channel:order.${…}",
           "channel:order.created"
         ],
         "producers": 0,
@@ -286,7 +286,7 @@
           }
         },
         "patternSelects": [
-          "channel:order.*",
+          "channel:order.${…}",
           "channel:order.created",
           "channel:order.eu.shipped"
         ],
@@ -295,9 +295,9 @@
       }
     },
     {
-      "id": "channel:order.*",
+      "id": "channel:order.${…}",
       "type": "channel",
-      "label": "order.*",
+      "label": "order.${…}",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
       "line": 33,
@@ -336,7 +336,7 @@
           }
         },
         "patternSelects": [
-          "channel:order.*",
+          "channel:order.${…}",
           "channel:order.created"
         ],
         "producers": 0,
@@ -369,7 +369,7 @@
           }
         },
         "patternSelects": [
-          "channel:order.*",
+          "channel:order.${…}",
           "channel:order.eu.shipped"
         ],
         "producers": 0,
@@ -1134,7 +1134,7 @@
     {
       "id": "producer:orders#src/orders/orders.service.ts:33:12",
       "type": "producer",
-      "label": "message order.*",
+      "label": "message order.${…}",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
       "line": 33,
@@ -1934,7 +1934,7 @@
       }
     },
     {
-      "from": "channel:order.*",
+      "from": "channel:order.${…}",
       "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
       "type": "consumes",
       "confidence": "heuristic",
@@ -1944,14 +1944,14 @@
         "via": "pattern",
         "pattern": "*.created",
         "because": [
-          "a part of \"order.*\" is not read (*); some values of it fit *.created and some do not"
+          "a part of \"order.${…}\" is not read (${…}); some values of it fit *.created and some do not"
         ],
         "maybe": true,
         "patternChannel": "channel:*.created (exchange orders)"
       }
     },
     {
-      "from": "channel:order.*",
+      "from": "channel:order.${…}",
       "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
       "type": "consumes",
       "confidence": "static",
@@ -1961,13 +1961,13 @@
         "via": "pattern",
         "pattern": "order.#",
         "because": [
-          "every value of the part of \"order.*\" not read (*) fits order.#"
+          "every value of the part of \"order.${…}\" not read (${…}) fits order.#"
         ],
         "patternChannel": "channel:order.# (exchange orders)"
       }
     },
     {
-      "from": "channel:order.*",
+      "from": "channel:order.${…}",
       "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
       "type": "consumes",
       "confidence": "static",
@@ -1977,13 +1977,13 @@
         "via": "pattern",
         "pattern": "#",
         "because": [
-          "every value of the part of \"order.*\" not read (*) fits #"
+          "every value of the part of \"order.${…}\" not read (${…}) fits #"
         ],
         "patternChannel": "channel:# (exchange orders)"
       }
     },
     {
-      "from": "channel:order.*",
+      "from": "channel:order.${…}",
       "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
       "type": "consumes",
       "confidence": "heuristic",
@@ -1993,14 +1993,14 @@
         "via": "pattern",
         "pattern": "order.*",
         "because": [
-          "a part of \"order.*\" is not read (*); some values of it fit order.* and some do not"
+          "a part of \"order.${…}\" is not read (${…}); some values of it fit order.* and some do not"
         ],
         "maybe": true,
         "patternChannel": "channel:order.* (exchange orders)"
       }
     },
     {
-      "from": "channel:order.*",
+      "from": "channel:order.${…}",
       "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
       "type": "consumes",
       "confidence": "heuristic",
@@ -2010,7 +2010,7 @@
         "via": "pattern",
         "pattern": "order.*.shipped",
         "because": [
-          "a part of \"order.*\" is not read (*); some values of it fit order.*.shipped and some do not"
+          "a part of \"order.${…}\" is not read (${…}); some values of it fit order.*.shipped and some do not"
         ],
         "maybe": true,
         "patternChannel": "channel:order.*.shipped (exchange orders)"
@@ -2714,7 +2714,7 @@
     },
     {
       "from": "producer:orders#src/orders/orders.service.ts:33:12",
-      "to": "channel:order.*",
+      "to": "channel:order.${…}",
       "type": "emits",
       "confidence": "static",
       "params": [

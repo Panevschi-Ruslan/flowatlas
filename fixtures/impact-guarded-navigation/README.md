@@ -42,8 +42,9 @@ Type-checked, never executed:
 ## The bot - `store-bot` (Nest, telegraf, redis)
 
 - `/items` requests the list route through `ApiClient.getItems`.
-- `StoreBot.onStatusEvent`, on every message of `shop:*:orders`,
-  `shop:*:paid` and `shop:*:closed`, fetches the list again through the same
+- `StoreBot.onStatusEvent`, on every message of the patterns `shop:*:orders`,
+  `shop:*:paid` and `shop:*:closed` - each selecting the published channel spelled
+  `shop:${…}:<status>`, its order not read (R183) - fetches the list again through the same
   route.
 
 ## What the answers say
@@ -61,8 +62,8 @@ Type-checked, never executed:
   (navigating to the dashboard), every screen the two guards are on (the role
   guard redirects to the dashboard, and the sign-in guard to the login
   screen), and the ticket screens again.
-- `impact` with `channel: "shop:*:orders"`: the four beyond it, each
-  `via: "channel shop:*:orders"`; with `channel` the bot's consumer, the five
+- `impact` with `channel: "shop:${…}:orders"`: the four beyond it, each
+  `via: "channel shop:${…}:orders"`; with `channel` the bot's consumer, the five
   beyond any of its channels, `acrossConsumer` naming it.
 - `who_calls` on `ItemsService.listByShop`: the same ways in under `waysIn`,
   and the bot's consumer once under `throughChannels`, its ways in counted

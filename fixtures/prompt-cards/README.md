@@ -15,7 +15,7 @@ Type-checked, never executed. `web/node_modules` holds the hand-written stubs fo
   plain-named channel `audit`. `ReportsController`'s `GET reports/daily` is called by nothing.
 - `stock-api` (Nest, `stock/`): an `OrdersController.findOne` spelled exactly as `shop-api`'s, serving
   `GET orders/:orderId/reserved`.
-- `mailer` (Nest, `mailer/`): takes `shop:*:orders`, choosing `ORDER_CANCELLED` in a switch, and `audit`.
+- `mailer` (Nest, `mailer/`): takes `shop:${…}:orders`, choosing `ORDER_CANCELLED` in a switch, and `audit`.
   `Mails.cancelled` and `Mails.subjectOf` are reached from the other repositories only across the channel.
 - `shop-web` (Angular, `web/`): the `/orders` screen and its client `OrdersApiService`, whose methods request both
   back ends. `OrdersPageComponent.cancel` and `ngOnInit` are reached only from inside `shop-web`.

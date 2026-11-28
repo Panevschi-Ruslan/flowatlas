@@ -19,7 +19,7 @@ const ITEMS = 'store-api#src/items.service.ts:ItemsService.listByShop';
 const TICKETS = 'store-api#src/tickets.service.ts:TicketsService.acknowledge';
 const ROLE = 'store-web#src/app/auth.service.ts:AuthService.role';
 const BOT = 'consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent';
-const CHANNELS = ['shop:*:closed', 'shop:*:orders', 'shop:*:paid'];
+const CHANNELS = ['shop:${…}:closed', 'shop:${…}:orders', 'shop:${…}:paid'];
 /** The ways in beyond any of the bot's three channels, each once. */
 const BEYOND = [
   'entry:store-api:http:DELETE:/api/orders/:param',
@@ -105,20 +105,21 @@ describe('what lies only beyond a channel is counted apart, and listed on asking
         ],
       },
     ]);
-    expect(answer.channels).toEqual(CHANNELS.map((channel) => `channel:${channel}`));
+    // The patterns' own channels too, apart from the channels they select since R183, a part not read being `${…}`.
+    expect(answer.channels).toEqual([...CHANNELS, 'shop:*:closed', 'shop:*:orders', 'shop:*:paid'].map((channel) => `channel:${channel}`));
     // Counted whole, the ways beyond are in the answer: no call lists them again (P403); asked, a consumer on
     // several channels is listed by the consumer.
     expect(answer.next.some((hint: string) => hint.includes('channel:'))).toBe(false);
   });
 
   it('lists the ways in beyond the channel when it is asked for, each through it', async () => {
-    const answer = await call('impact', { symbol: ITEMS, channel: 'shop:*:orders' });
-    expect(answer.acrossChannel).toBe('shop:*:orders');
+    const answer = await call('impact', { symbol: ITEMS, channel: 'shop:${…}:orders' });
+    expect(answer.acrossChannel).toBe('shop:${…}:orders');
     expect(answer.entries.map((row: { id: string; via?: string }) => [row.id, row.via ?? ''])).toEqual([
-      ['entry:store-api:http:PATCH:/api/orders/:param/status', 'channel shop:*:orders'],
-      ['entry:store-api:http:POST:/api/orders', 'channel shop:*:orders'],
-      ['entry:store-api:http:POST:/api/orders/:param/pay', 'channel shop:*:orders'],
-      ['entry:store-web:screen:/orders', 'channel shop:*:orders'],
+      ['entry:store-api:http:PATCH:/api/orders/:param/status', 'channel shop:${…}:orders'],
+      ['entry:store-api:http:POST:/api/orders', 'channel shop:${…}:orders'],
+      ['entry:store-api:http:POST:/api/orders/:param/pay', 'channel shop:${…}:orders'],
+      ['entry:store-web:screen:/orders', 'channel shop:${…}:orders'],
     ]);
     expect(answer.throughChannels).toBeUndefined();
     expect(answer.complete).toBe(true);
@@ -136,9 +137,9 @@ describe('what lies only beyond a channel is counted apart, and listed on asking
   });
 
   it('says so when the channel asked for is not on the way', async () => {
-    const answer = await call('impact', { symbol: TICKETS, channel: 'shop:*:orders' });
+    const answer = await call('impact', { symbol: TICKETS, channel: 'shop:${…}:orders' });
     expect(answer.entries).toEqual([]);
-    expect(answer.entriesNone).toContain('no way in lies beyond a channel shop:*:orders');
+    expect(answer.entriesNone).toContain('no way in lies beyond a channel shop:${…}:orders');
   });
 });
 

@@ -496,7 +496,7 @@ s3.send(new PutObjectCommand({ Bucket: 'arn:aws:s3:::library-covers', Key: \`inc
       adapter: 'aws-s3',
       kind: 's3:ObjectCreated:Put',
       names: [bucketChannel('library-covers')],
-      recorded: ['incoming/*.png'],
+      recorded: ['incoming/${…}.png'],
       payloads: [undefined],
     });
   });

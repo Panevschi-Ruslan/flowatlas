@@ -13,11 +13,15 @@
  * here reads them all.
  *
  * A channel's name may itself have a part the reader could not read, written
- * `*` (UNREAD_PART). That `*` is never a pattern: a pattern is what a reader
- * marked as one, by origin, never a name that happens to hold the character.
- * Matched against a pattern, an unread part is "anything": where some value of
- * it fits the pattern and some does not, the answer is a maybe, saying so.
+ * `${…}` (UNREAD_PART), as an address of the HTTP side is (R183). No broker's
+ * wildcard and no name the code writes is spelled so, so a part not read never
+ * meets a pattern's `*` on one channel, and a `*` in a name is always a
+ * character the code wrote. Matched against a pattern, an unread part is
+ * "anything": where some value of it fits the pattern and some does not, the
+ * answer is a maybe, saying so.
  */
+
+import { UNREAD_SPAN } from './ids.js';
 
 /**
  * On a channel drawn for a pattern a consumer subscribes by, and on the
@@ -40,14 +44,6 @@ export const PUBLISHED_PATTERN_META = 'publishedPattern';
  * (or for several) selects it and nothing else does (`MatchHow.name: 'token'`).
  */
 export const TOKEN_NAME_META = 'nameIsToken';
-
-/**
- * On a channel whose name was read whole - a literal or a `const` - and holds
- * the character an unread part is marked with (P408): `true`. Its `*` is then
- * a character the code wrote, matched as one (`MatchHow.name: 'whole'`), not a
- * part not read. `false` once any end reads the same spelling from a template.
- */
-export const NAME_READ_WHOLE_META = 'nameReadWhole';
 
 /** On a pattern's channel, once the linker has joined it: the channel ids the pattern selects. */
 export const PATTERN_SELECTS_META = 'patternSelects';
@@ -73,8 +69,22 @@ export const FANOUT_VIA = 'fanout';
 /** Whether an edge's `via` says it was joined through a pattern: by the name it selects, or by a fan-out. */
 export const isPatternVia = (via: unknown): boolean => via === PATTERN_VIA || via === FANOUT_VIA;
 
-/** The mark a channel's name carries where a part of it was not read. */
-export const UNREAD_PART = '*';
+/**
+ * The mark a channel's name carries where a part of it was not read (R183):
+ * the HTTP side's own, `${…}`. Not `*`, which is a wildcard on most
+ * transports that subscribe by a pattern: an unread publish to `orders.*` and
+ * a subscription by the pattern `orders.*` were one channel, joined as a sure
+ * match.
+ */
+export const UNREAD_PART = UNREAD_SPAN;
+
+/**
+ * Whether a name has no part read at all: nothing but unread parts and the
+ * separators between them (`${…}.${…}`). Such a name says nothing two
+ * publishes could share, so it is no channel: drawn as one, it merged every
+ * unrelated publish whose name was built the same way (R183).
+ */
+export const nameReadNowhere = (name: string): boolean => !/[\p{L}\p{N}]/u.test(name.split(UNREAD_PART).join(''));
 
 /**
  * What a pattern selects among: the channels one transport carries. The
@@ -300,7 +310,7 @@ const representatives = (automaton: Automaton): number[] => {
 
 type Piece = { readonly text: string } | { readonly unread: true };
 
-/** A name, its unread parts apart: `order.*.done` is `order.`, an unread part, `.done`. */
+/** A name, its unread parts apart: `order.${…}.done` is `order.`, an unread part, `.done`. */
 const piecesOf = (name: string): Piece[] => {
   const pieces: Piece[] = [];
   name.split(UNREAD_PART).forEach((text, index) => {
@@ -520,8 +530,8 @@ export interface MatchHow {
    */
   readonly published?: boolean;
   /**
-   * What the name is. `written` (the default): a `*` in it is a part not
-   * read. `whole`: read whole, a `*` in it a character the code wrote.
+   * What the name is. `written` (the default): a `${…}` in it is a part
+   * not read, any `*` a character. `whole`: read whole, nothing in it unread.
    * `pattern`: another pattern's text in the same spelling - a listener
    * registered under a pattern that a published pattern may reach, on a
    * single-pass walk only. `token`: a token the transport compares by
@@ -663,7 +673,8 @@ const oneCharacterSeparator = (pattern: SegmentsPattern, name: string): { patter
   const swap = (text: string): string => text.split(pattern.delimiter).join(free);
   return {
     pattern: { ...pattern, text: swap(pattern.text), delimiter: free, ...(pattern.hiddenFirst === undefined ? {} : { hiddenFirst: swap(pattern.hiddenFirst) }) },
-    name: swap(name),
+    // The mark of a part not read stays whole, whatever characters it shares with the separator.
+    name: name.split(UNREAD_PART).map(swap).join(UNREAD_PART),
   };
 };
 
@@ -710,7 +721,7 @@ const regexMatch = (name: string, pattern: RegexPattern, pieces: readonly Piece[
  * Whether a channel's name is selected by a pattern.
  *
  * `name` is the channel's name as the graph keeps it, each part not read
- * written `*`. A name read whole is selected or not; one with a part not read
+ * written `${…}`. A name read whole is selected or not; one with a part not read
  * is selected where every value of the part fits, may be selected where some
  * value does (`maybe`, saying which part), and is not where none does. A
  * pattern that cannot be read (`patternProblem`) selects nothing.

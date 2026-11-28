@@ -559,7 +559,7 @@
       "fixture": "helpdesk-screen-reach",
       "tool": "who_consumes",
       "args": {
-        "channel": "desk:*:events",
+        "channel": "desk:${…}:events",
         "type": "TICKET_ASSIGNED"
       },
       "lists": [
@@ -673,7 +673,7 @@
         "complete": true,
         "lists": {
           "messages": [
-            "channel:desk:*:events#TICKET_ASSIGNED"
+            "channel:desk:${…}:events#TICKET_ASSIGNED"
           ]
         }
       }
@@ -1259,9 +1259,9 @@
           "throughChannels": {
             "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent": {
               "channels": [
-                "shop:*:closed",
-                "shop:*:orders",
-                "shop:*:paid"
+                "shop:${…}:closed",
+                "shop:${…}:orders",
+                "shop:${…}:paid"
               ],
               "ways": 5
             }
@@ -1308,9 +1308,9 @@
           "throughChannels": {
             "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent": {
               "channels": [
-                "shop:*:closed",
-                "shop:*:orders",
-                "shop:*:paid"
+                "shop:${…}:closed",
+                "shop:${…}:orders",
+                "shop:${…}:paid"
               ],
               "ways": 5
             }
@@ -2156,7 +2156,7 @@
       "expect": {
         "lists": {
           "type-never-published": [
-            "channel:shop:*:events#ORDER_REFUNDED"
+            "channel:shop:${…}:events#ORDER_REFUNDED"
           ],
           "answer-field-never-returned": [
             "shop-web#src/screens/StorePage.tsx:StorePage"
@@ -2167,9 +2167,9 @@
         },
         "notListed": {
           "type-never-published": [
-            "channel:shop:*:orders#AUDIT_ENTRY_CREATED",
-            "channel:shop:*:events#ORDER_PLACED",
-            "channel:shop:*:orders#ALERT_RAISED"
+            "channel:shop:${…}:orders#AUDIT_ENTRY_CREATED",
+            "channel:shop:${…}:events#ORDER_PLACED",
+            "channel:shop:${…}:orders#ALERT_RAISED"
           ],
           "answer-field-never-returned": [
             "shop-web#src/screens/StorePage.tsx:distanceLabel",
@@ -2201,16 +2201,16 @@
         },
         "notListed": {
           "rows": [
-            "channel:crew:*:shifts#CARD_MOVED",
-            "channel:crew:*:shifts#CARD_ARCHIVED",
-            "channel:crew:*:shifts#CARD_ADDED"
+            "channel:crew:${…}:shifts#CARD_MOVED",
+            "channel:crew:${…}:shifts#CARD_ARCHIVED",
+            "channel:crew:${…}:shifts#CARD_ADDED"
           ]
         },
         "exact": [
           "rows"
         ]
       },
-      "note": "P395: ten rows at high before, each a type checked against crew:*:shifts alone though the hub relays board:*:events too, which publishes most of them; the one published on neither is held back, since a publish on board:*:events sends a type not read."
+      "note": "P395: ten rows at high before, each a type checked against crew:${…}:shifts alone though the hub relays board:${…}:events too, which publishes most of them; the one published on neither is held back, since a publish on board:${…}:events sends a type not read."
     },
     {
       "id": "findings.handler-types",
@@ -2475,8 +2475,8 @@
       "prompt": "which code handles ORDER_CANCELLED?",
       "expect": {
         "cards": [
-          "who_emits({channel: \"channel:shop:*:orders#ORDER_CANCELLED\"})",
-          "who_consumes({channel: \"channel:shop:*:orders#ORDER_CANCELLED\"})"
+          "who_emits({channel: \"channel:shop:${…}:orders#ORDER_CANCELLED\"})",
+          "who_consumes({channel: \"channel:shop:${…}:orders#ORDER_CANCELLED\"})"
         ],
         "mentions": [
           "consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
@@ -3418,7 +3418,7 @@
       "fixture": "pilot-left-open",
       "tool": "who_consumes",
       "args": {
-        "channel": "tenant:*:events",
+        "channel": "tenant:${…}:events",
         "type": "STEP_READY",
         "field": "stepName"
       },
@@ -3460,7 +3460,7 @@
       "fixture": "pilot-left-open",
       "tool": "check_contract",
       "args": {
-        "channel": "tenant:*:events",
+        "channel": "tenant:${…}:events",
         "type": "CALL_STAFF"
       },
       "lists": [
@@ -3494,7 +3494,7 @@
       "fixture": "pilot-left-open",
       "tool": "who_consumes",
       "args": {
-        "channel": "tenant:*:events",
+        "channel": "tenant:${…}:events",
         "type": "RESYNC"
       },
       "lists": [
@@ -3552,7 +3552,7 @@
       "fixture": "pilot-left-open",
       "tool": "who_consumes",
       "args": {
-        "channel": "tenant:*:events",
+        "channel": "tenant:${…}:events",
         "type": "STEP_READY",
         "field": "step"
       },

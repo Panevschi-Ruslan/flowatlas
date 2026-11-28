@@ -4,8 +4,10 @@ import {
   foldedChoices,
   isRunTimeValue,
   MOST_CHOICES,
+  nameReadNowhere,
   packageNameOf,
   stableKey,
+  UNREAD_PART,
   type FlowatlasConfig,
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
@@ -147,7 +149,8 @@ const MOST_NAMES = MOST_CHOICES;
  *
  * The one string the hole evaluates to, then the closed set the code states —
  * a union in the type of whatever fills it, or a value folded from one through
- * plain string work. A hole neither can settle stays a hole and reads as `*`.
+ * plain string work. A hole neither can settle stays a hole and reads as
+ * `${…}` (UNREAD_PART, R183).
  *
  * There is deliberately no third source. An annotation was built for this and
  * removed before it shipped: every hole it could have named can be named in
@@ -166,17 +169,9 @@ const holeValuesOf = (template: TsNode): (string[] | undefined)[] => {
   });
 };
 
-/**
- * Whether every part of an address is read: no hole of a template stays `*`.
- * A subscription by a pattern needs it (P409), since its own `*` is a
- * wildcard and a hole's is not.
- */
-export const everyPartRead = (expression: TsNode): boolean =>
-  !Node.isTemplateExpression(expression) || holeValuesOf(expression).every((values) => values !== undefined);
-
-/** The template read as one name, every hole a `*`. */
+/** The template read as one name, every hole not read a `${…}`. */
 const patternOf = (template: TsNode): string => {
-  if (!Node.isTemplateExpression(template)) return '*';
+  if (!Node.isTemplateExpression(template)) return UNREAD_PART;
   const head = template.getHead().getLiteralText();
   return (
     head +
@@ -184,7 +179,7 @@ const patternOf = (template: TsNode): string => {
       .getTemplateSpans()
       .map((span) => {
         const value = evaluateExpression(span.getExpression());
-        const piece = value.resolved && typeof value.value === 'string' ? value.value : '*';
+        const piece = value.resolved && typeof value.value === 'string' ? value.value : UNREAD_PART;
         return piece + span.getLiteral().getLiteralText();
       })
       .join('')
@@ -217,6 +212,9 @@ const isAddress = (value: object): boolean => {
   const values = Object.values(value);
   return values.length > 0 && values.every((each) => each === null || typeof each !== 'object');
 };
+
+/** Why a template none of whose parts is read is no channel (R183). */
+const NO_PART_READ = 'No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one.';
 
 /**
  * Works out which channel a call is addressed to.
@@ -260,17 +258,17 @@ export const resolveChannelName = (
   if (Node.isTemplateExpression(expr)) {
     const head = expr.getHead().getLiteralText();
     // Each hole contributes either the one string it reads as, the closed set
-    // of strings it can hold, or `*`. A hole with a set multiplies the names
+    // of strings it can hold, or `${…}`. A hole with a set multiplies the names
     // this address reaches; `holes` is what the annotation may narrow.
     const holes = holeValuesOf(expr);
     let names: string[] | undefined = [head];
     for (const [index, span] of expr.getTemplateSpans().entries()) {
       const tail = span.getLiteral().getLiteralText();
-      const pieces = holes[index] ?? ['*'];
+      const pieces = holes[index] ?? [UNREAD_PART];
       if (names === undefined || names.length * pieces.length > MOST_NAMES) {
         // More combinations than are worth listing. Keeping the first prefix
         // and dropping the rest would assert one family and hide the others —
-        // `${a}.${b}` over two values of `a` became `one.*` alone, and the
+        // `${a}.${b}` over two values of `a` became `one.${…}` alone, and the
         // edge said so. The whole address goes back to being a pattern.
         names = undefined;
         continue;
@@ -281,13 +279,15 @@ export const resolveChannelName = (
     // still one address.
     if (names !== undefined) names = [...new Set(names)];
     const pattern = names !== undefined && names.length === 1 ? (names[0] as string) : patternOf(expr);
-    // Nothing but holes names nothing.
-    if (pattern.replace(/[*]/g, '').trim() === '') return { unresolved: 'channel-dynamic', text };
+    // Nothing but holes, and the separators between them, names nothing: two
+    // publishes built as `${stream}.${name}` on two unrelated buses were one
+    // channel `*.*` (R183).
+    if (nameReadNowhere(pattern)) return { unresolved: 'channel-dynamic', text, why: NO_PART_READ };
     const reached = names ?? [pattern];
     return {
       name: pattern,
       names: reached,
-      via: reached.some((each) => each.includes('*')) ? 'template' : 'literal',
+      via: reached.some((each) => each.includes(UNREAD_PART)) ? 'template' : 'literal',
     };
   }
 

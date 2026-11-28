@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-27T19:27:36.038Z",
+  "generatedAt": "2026-11-28T13:49:01.505Z",
   "edges": [
     {
       "edge": {
@@ -562,6 +562,54 @@
       "reason": "body-already-serialised",
       "message": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.captured has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
       "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/payments/payments.publisher.ts:22:5",
+        "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/payments/payments.publisher.ts:22:5|emits|consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/payments/payments.publisher.ts:22:5",
+        "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/payments/payments.publisher.ts:22:5|emits|consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/payments/payments.publisher.ts:22:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/payments/payments.publisher.ts:22:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/payments/payments.publisher.ts:22:5",
+        "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/payments/payments.publisher.ts:22:5|emits|consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
     }
   ],
   "summary": {
@@ -569,7 +617,7 @@
     "shared": 0,
     "identical": 4,
     "hash_differs": 3,
-    "unchecked": 9,
+    "unchecked": 13,
     "errors": 0,
     "warnings": 0,
     "infos": 5,

@@ -1,3 +1,5 @@
+import { UNREAD_SPAN } from './ids.js';
+
 /**
  * A consumer that takes only some of what is published on its channel (P52).
  *
@@ -87,15 +89,16 @@ export const strongestTaken = (answers: readonly Taken[]): Taken =>
 const weaker = (a: Taken, b: Taken): Taken => (a.taken === 'no' || b.taken === 'no' ? NO : a.taken === 'heuristic' ? a : b);
 
 /**
- * Whether a value as written has the filter at one end. A value written as a
- * pattern (`incoming/*.png`, from a template) fixes its start up to its first
- * `*` and its end after its last; a filter longer than what is fixed may hold.
+ * Whether a value as written has the filter at one end. A value with a part
+ * not read (`incoming/${…}.png`, from a template) fixes its start up to its
+ * first `${…}` and its end after its last; a filter longer than what is fixed
+ * may hold. A `*` in a value is a character the code wrote (R183).
  */
 const ENDS: Readonly<Record<'prefix' | 'suffix', { word: string; test: (value: string, filter: string) => Taken }>> = {
   prefix: {
     word: 'starting',
     test: (value, filter) => {
-      const star = value.indexOf(ANY);
+      const star = value.indexOf(UNREAD_SPAN);
       const fixed = star < 0 ? value : value.slice(0, star);
       if (fixed.startsWith(filter)) return STATIC;
       return star >= 0 && filter.startsWith(fixed) ? { taken: 'heuristic', because: `is written as starting "${fixed}", and only one starting "${filter}" is taken` } : NO;
@@ -104,8 +107,8 @@ const ENDS: Readonly<Record<'prefix' | 'suffix', { word: string; test: (value: s
   suffix: {
     word: 'ending',
     test: (value, filter) => {
-      const star = value.lastIndexOf(ANY);
-      const fixed = star < 0 ? value : value.slice(star + 1);
+      const star = value.lastIndexOf(UNREAD_SPAN);
+      const fixed = star < 0 ? value : value.slice(star + UNREAD_SPAN.length);
       if (fixed.endsWith(filter)) return STATIC;
       return star >= 0 && filter.endsWith(fixed) ? { taken: 'heuristic', because: `is written as ending "${fixed}", and only one ending "${filter}" is taken` } : NO;
     },

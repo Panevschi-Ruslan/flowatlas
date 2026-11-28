@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:tenant:*:events",
+    "id": "channel:tenant:${…}:events",
     "type": "channel",
-    "label": "tenant:*:events",
+    "label": "tenant:${…}:events",
     "loc": "src/steps/steps.controller.ts:58",
     "service": "desk-api"
   },
@@ -11,18 +11,18 @@
       "id": "consumer:push-worker#src/push/push.service.ts:PushService.dispatch",
       "type": "consumer",
       "label": "PushService.dispatch",
-      "loc": "src/push/push.service.ts:36",
+      "loc": "src/push/push.service.ts:39",
       "service": "push-worker",
       "kind": "event",
       "selectedIn": "PushService.onEvent",
       "via": "switch",
-      "endLine": 54,
+      "endLine": 57,
       "reach": "alive",
-      "from": "event tenant:*:events",
+      "from": "event tenant:${…}:events",
       "readIn": [
         {
           "id": "push-worker#src/push/push.service.ts:PushService.dispatch",
-          "line": 49
+          "line": 52
         }
       ]
     }
@@ -37,8 +37,8 @@
   ],
   "complete": true,
   "next": [
-    "check_contract({channel: \"channel:tenant:*:events\", type: \"STEP_READY\", field: \"step\"})",
-    "who_emits({channel: \"channel:tenant:*:events\", type: \"STEP_READY\", field: \"step\"})",
+    "check_contract({channel: \"channel:tenant:${…}:events\", type: \"STEP_READY\", field: \"step\"})",
+    "who_emits({channel: \"channel:tenant:${…}:events\", type: \"STEP_READY\", field: \"step\"})",
     "impact({symbol: \"consumer:push-worker#src/push/push.service.ts:PushService.dispatch\"})",
     "get_source({symbol: \"consumer:push-worker#src/push/push.service.ts:PushService.dispatch\"})"
   ]

@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-27T20:05:39.739Z",
+  "generatedAt": "2026-11-28T13:34:25.147Z",
   "edges": [
     {
       "edge": {
@@ -243,14 +243,14 @@
     },
     {
       "edge": {
-        "from": "channel:stock:*:*",
+        "from": "channel:stock:${…}:*",
         "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
         "type": "consumes"
       },
-      "edgeKey": "channel:stock:*:*|consumes|consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
+      "edgeKey": "channel:stock:${…}:*|consumes|consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
       "direction": "payload",
       "reason": "channel-without-producer",
-      "message": "channel:stock:*:* is handled and nothing publishes to it",
+      "message": "channel:stock:${…}:* is handled and nothing publishes to it",
       "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
     },
     {

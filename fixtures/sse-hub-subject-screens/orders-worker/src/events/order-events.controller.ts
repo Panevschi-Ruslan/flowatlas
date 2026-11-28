@@ -13,7 +13,7 @@ interface OrderEvent {
 @Controller('events')
 export class OrderEventsController {
   @Post('orders')
-  @Consumes('board:*:orders')
+  @Consumes('board:${…}:orders')
   receive(@Body() event: OrderEvent): string {
     switch (event.type) {
       case 'SCHEDULED_ALERT':

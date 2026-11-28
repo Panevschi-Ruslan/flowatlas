@@ -27,8 +27,8 @@ Type-checked, never executed:
 ```
 POST /workspaces/:param/parcels/:param/packed      shipping
   ParcelsService.markPacked
-    producer  message workspace:*:events           emits, static
-      channel:workspace:*:events
+    producer  message workspace:${…}:events           emits, static
+      channel:workspace:${…}:events
         consumer  LiveController.events            relay of GET /workspaces/:param/events
         consumer  GET /live/:workspaceId@15        relay of GET /live/:param (edge)
         consumer  handleParcelEvent                portal, via GET /workspaces/:param/events
@@ -45,10 +45,10 @@ three links it stands for; the screen's consumer lists the routes in
 
 | Route | How it streams (`meta.streamFrom`) | What feeds it | `meta.relays` |
 |---|---|---|---|
-| `GET /workspaces/:param/events` | `@Sse('events')`, the decorator alone (`decorator`) | `listener.subscribe(\`workspace:${…}:events\`, …)` in its own body | `channel:workspace:*:events` |
-| `GET /workspaces/:param/warehouses/:param/packing` | `@Sse(…)` (`decorator`) | `RelayService.frames(channel)`, handed `warehouse:${…}:parcels` by the route | `channel:warehouse:*:parcels` |
+| `GET /workspaces/:param/events` | `@Sse('events')`, the decorator alone (`decorator`) | `listener.subscribe(\`workspace:${…}:events\`, …)` in its own body | `channel:workspace:${…}:events` |
+| `GET /workspaces/:param/warehouses/:param/packing` | `@Sse(…)` (`decorator`) | `RelayService.frames(channel)`, handed `warehouse:${…}:parcels` by the route | `channel:warehouse:${…}:parcels` |
 | `GET /workspaces/:param/audit` | `@Sse('audit')` (`decorator`) | nothing a subscription says | — : `stream-relay-unread` at `live.controller.ts:34` |
-| `GET /live/:param` (edge) | `streamSSE(c, …)` and `writeSSE` (`helper`) | `listen(channel, …)`, a function of the worker's own, handed `workspace:${…}:events` | `channel:workspace:*:events` |
+| `GET /live/:param` (edge) | `streamSSE(c, …)` and `writeSSE` (`helper`) | `listen(channel, …)`, a function of the worker's own, handed `workspace:${…}:events` | `channel:workspace:${…}:events` |
 | `GET /rooms/:param/stream` (edge) | not seen: the request is handed to a per-scope object, `ROOMS`, that no worker configuration binds and whose type names no class (`meta.handedTo`, P361) | code this route does not hold | — : `stream-relay-unread` from the linker, because a browser holds it open, saying why the object was not followed |
 
 `@Sse(path)` with no other route decorator is a `GET` route of its own; beside

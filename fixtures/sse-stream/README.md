@@ -26,8 +26,8 @@ through the shared fixture manifest.
 click Cancel            web/src/app/orders.component.ts:14
   POST /depots/:param/orders/:param/cancel      hits, static
     OrdersService.cancel                             api/src/orders/orders.service.ts:15
-      producer  event depot:*:events            emits, static
-        channel:depot:*:events
+      producer  event depot:${…}:events         emits, static
+        channel:depot:${…}:events
           consumer  EventBus.receive                 consumes, static
 ```
 
@@ -79,17 +79,19 @@ row, because there is no stream to have missed.
 
 | Site | Line | Channel | Confidence | `unresolved.reason` |
 |---|---|---|---|---|
-| `events.publish(\`depot:${id}:events\`, …)` | `orders/orders.service.ts:16` | `depot:*:events` | static | — |
-| `broadcaster.pSubscribe('depot:*:events', …)` | `events/event-bus.service.ts:30` | `depot:*:events` | static | — |
-| `metrics.pSubscribe('depot:*:events', …)` | `events/event-bus.service.ts:34` | none | — | nothing at all |
-| `broadcaster.pSubscribe(pattern, …)` | `events/event-bus.service.ts:41` | none | — | `channel-dynamic`: `pattern` is a parameter, not a constant (R140) |
+| `events.publish(\`depot:${id}:events\`, …)` | `orders/orders.service.ts:16` | `depot:${…}:events` | static | — |
+| `broadcaster.pSubscribe(\`depot:${this.scope}:events\`, …)` | `events/event-bus.service.ts:34` | `depot:${…}:events` | static | — |
+| `metrics.pSubscribe(\`depot:${this.scope}:events\`, …)` | `events/event-bus.service.ts:38` | none | — | nothing at all |
+| `broadcaster.pSubscribe(pattern, …)` | `events/event-bus.service.ts:45` | none | — | `channel-dynamic`: `pattern` is a parameter, not a constant (R140) |
 
-The publisher writes a template and the subscriber writes a pattern, and they
-meet on one node: the hole the template leaves is the segment the `*` stands for,
-so both resolve to `depot:*:events`. `meta.channelVia` is `template` on the
-producer and the name is read as a literal on the subscriber.
+The publisher and the subscriber each write a template with a part not read,
+and they meet on one node because they are spelled alike: both resolve to
+`depot:${…}:events` (R183). A subscription written `'depot:*:events'` would not
+meet it: this bus states no pattern syntax, so its `*` is a character of the
+name, and a part not read is never spelled `*`. `meta.channelVia` is `template`
+on both ends.
 
-Line 34 is the second precision case. `Metrics` has a method of the same name and
+Line 38 is the second precision case. `Metrics` has a method of the same name and
 the configuration does not name the type, so nothing is recorded — a method
 called `pSubscribe` is not evidence of a subscription.
 

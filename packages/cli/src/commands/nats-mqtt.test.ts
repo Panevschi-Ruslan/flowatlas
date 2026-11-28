@@ -116,9 +116,26 @@ describe('NATS (P410)', () => {
   });
 
   it('joins a subject with a part not read as a maybe where some values fit, saying which part', () => {
-    const maybe = consumersOf(natsProject, 'channel:orders.eu.*').find((edge) => node(natsProject, edge.to)?.label === 'CancellationsSubscriber.onCancelled');
+    const maybe = consumersOf(natsProject, 'channel:orders.eu.${…}').find((edge) => node(natsProject, edge.to)?.label === 'CancellationsSubscriber.onCancelled');
     expect(maybe?.confidence).toBe('heuristic');
     expect(maybe?.meta).toMatchObject({ via: 'pattern', pattern: 'orders.*.cancelled', maybe: true });
+  });
+
+  it('keeps a subject with a part not read apart from the pattern spelled alike, and joins it as a maybe (R183)', () => {
+    // `orders.${kind}` is `orders.${…}`, never the channel `orders.*` the handler subscribes by.
+    const pattern = node(natsProject, 'channel:orders.*');
+    expect(natsProject.edges.filter((edge) => edge.type === 'emits' && edge.to === pattern?.id)).toEqual([]);
+    const joined = consumersOf(natsProject, 'channel:orders.${…}');
+    const onOrder = joined.find((edge) => node(natsProject, edge.to)?.label === 'ShippingController.onOrder');
+    expect(onOrder).toMatchObject({ confidence: 'heuristic', meta: { via: 'pattern', pattern: 'orders.*', maybe: true } });
+    expect(joined.every((edge) => edge.confidence === 'heuristic')).toBe(true);
+  });
+
+  it('draws no channel for a subject no part of which is read, and never one two such publishes share (R183)', () => {
+    expect(natsProject.nodes.filter((each) => each.type === 'channel' && !/[A-Za-z0-9]/.test(each.label))).toEqual([]);
+    const rows = natsProject.unresolved.filter((row) => row.reason === 'channel-dynamic' && /No part of the name is read/.test(row.hint ?? ''));
+    expect(rows.map((row) => `${row.service} ${row.file}`)).toEqual(['orders src/payments/payments.publisher.ts', 'orders src/payments/payments.publisher.ts']);
+    expect(new Set(rows.map((row) => row.line)).size).toBe(2);
   });
 });
 

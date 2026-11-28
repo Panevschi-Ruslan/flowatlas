@@ -68,7 +68,7 @@
     {
       "text": "ORDER_CANCELLED",
       "kind": "type",
-      "id": "channel:shop:*:orders#ORDER_CANCELLED",
+      "id": "channel:shop:${…}:orders#ORDER_CANCELLED",
       "service": null
     },
     {
@@ -180,9 +180,9 @@
       "service": null
     },
     {
-      "text": "shop:*:orders",
+      "text": "shop:${…}:orders",
       "kind": "channel",
-      "id": "channel:shop:*:orders",
+      "id": "channel:shop:${…}:orders",
       "service": null
     }
   ]

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:35:04.285Z",
+  "builtAt": "2026-11-28T13:48:44.751Z",
   "configHash": "a2182287a03c",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 12,
       "types": 2,
       "unresolved": 1,
-      "durationMs": 996,
+      "durationMs": 3995,
       "packages": {
         "name": "api",
         "runtime": [
@@ -32,7 +32,7 @@
       "edges": 14,
       "types": 1,
       "unresolved": 1,
-      "durationMs": 994,
+      "durationMs": 4261,
       "packages": {
         "name": "worker",
         "runtime": [
@@ -64,7 +64,7 @@
     "total": 4,
     "linked": 3,
     "noConsumers": [
-      "channel:order:*:*:archived"
+      "channel:order:${…}:${…}:archived"
     ],
     "noProducers": []
   },

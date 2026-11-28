@@ -412,7 +412,7 @@ const foldedConfig = join(foldedFixture, 'flowatlas.config.json');
  * which is the part a producer reaching several channels used to get wrong.
  */
 const FOLDED_CASES = [
-  ['expected.channel.closed.tree.txt', (io) => runChannel('order:*:closed', { config: foldedConfig, color: false, ascii: true, format: 'tree' }, io)],
+  ['expected.channel.closed.tree.txt', (io) => runChannel('order:${…}:closed', { config: foldedConfig, color: false, ascii: true, format: 'tree' }, io)],
   ['expected.doctor.txt', (io) => runDoctorCommand({ config: foldedConfig }, io)],
 ];
 
@@ -486,7 +486,7 @@ const GUARDED_TARGET = 'store-api#src/items.service.ts:ItemsService.listByShop';
 const GUARDED_CASES = [
   ['impact.items.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree' }, io)],
   ['impact.tickets.tree.txt', (io) => runImpact('store-api#src/tickets.service.ts:TicketsService.acknowledge', { ...guardedPlain, format: 'tree' }, io)],
-  ['impact.items-across-channel.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree', channel: 'shop:*:orders' }, io)],
+  ['impact.items-across-channel.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree', channel: 'shop:${…}:orders' }, io)],
   ['impact.items-across-consumer.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree', channel: 'StoreBot.onStatusEvent' }, io)],
 ];
 

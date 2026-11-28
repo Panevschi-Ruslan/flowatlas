@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T08:28:30.859Z",
+  "builtAt": "2026-11-28T13:26:09.821Z",
   "configHash": "5e0e3d578191",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 34,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1588,
+      "durationMs": 2358,
       "packages": {
         "name": "store-api",
         "runtime": [
@@ -33,7 +33,7 @@
       "edges": 20,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1598,
+      "durationMs": 2390,
       "packages": {
         "name": "store-bot",
         "runtime": [
@@ -57,7 +57,7 @@
       "edges": 62,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 1399,
       "packages": {
         "name": "store-web",
         "runtime": [
@@ -87,8 +87,9 @@
     "byReason": {}
   },
   "channels": {
-    "total": 3,
-    "linked": 3,
+    "total": 6,
+    "linked": 6,
+    "byPattern": 6,
     "noConsumers": [],
     "noProducers": []
   },
@@ -108,8 +109,8 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 125,
-    "edges": 124,
+    "nodes": 128,
+    "edges": 127,
     "types": 0,
     "missed": 1,
     "sites": 1,

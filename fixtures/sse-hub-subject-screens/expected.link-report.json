@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:49:29.465Z",
+  "builtAt": "2026-11-28T13:48:59.490Z",
   "configHash": "44d9a210c3c4",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 61,
       "types": 5,
       "unresolved": 0,
-      "durationMs": 1515,
+      "durationMs": 0,
       "packages": {
         "name": "admin",
         "runtime": [
@@ -31,7 +31,7 @@
       "edges": 95,
       "types": 3,
       "unresolved": 2,
-      "durationMs": 1712,
+      "durationMs": 0,
       "packages": {
         "name": "boards-api",
         "runtime": [
@@ -52,7 +52,7 @@
       "edges": 7,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 1621,
+      "durationMs": 1773,
       "packages": {
         "name": "orders-worker",
         "runtime": [
@@ -72,7 +72,7 @@
       "edges": 5,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1348,
+      "durationMs": 0,
       "packages": {
         "name": "web",
         "runtime": [
@@ -103,13 +103,13 @@
     "total": 5,
     "linked": 4,
     "noConsumers": [
-      "channel:board:*:audit"
+      "channel:board:${…}:audit"
     ],
     "noProducers": [],
     "unselectedTypes": [
-      "channel:board:*:events#BOARD_RENAMED",
-      "channel:board:*:events#CARD_COMMENTED",
-      "channel:board:*:orders#ORDER_SHIPPED"
+      "channel:board:${…}:events#BOARD_RENAMED",
+      "channel:board:${…}:events#CARD_COMMENTED",
+      "channel:board:${…}:orders#ORDER_SHIPPED"
     ]
   },
   "routes": {
@@ -142,12 +142,12 @@
       "file": "src/boards/boards.service.ts",
       "line": 28,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects BOARD_RENAMED on board:*:events: only RenameWatcher.retitle selects it, and nothing injects or makes LegacyBoardFeed: no constructor is handed it, no inject() asks for it and no new builds it; 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
+      "message": "no code that runs selects BOARD_RENAMED on board:${…}:events: only RenameWatcher.retitle selects it, and nothing injects or makes LegacyBoardFeed: no constructor is handed it, no inject() asks for it and no new builds it; 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
       "symbol": "producer:boards-api#src/boards/boards.service.ts:28:11",
       "service": "boards-api",
       "meta": {
-        "type": "channel:board:*:events#BOARD_RENAMED",
-        "channel": "channel:board:*:events",
+        "type": "channel:board:${…}:events#BOARD_RENAMED",
+        "channel": "channel:board:${…}:events",
         "messageType": "BOARD_RENAMED",
         "sureness": "sure"
       }
@@ -156,12 +156,12 @@
       "file": "src/boards/boards.service.ts",
       "line": 33,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects CARD_COMMENTED on board:*:events: 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
+      "message": "no code that runs selects CARD_COMMENTED on board:${…}:events: 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
       "symbol": "producer:boards-api#src/boards/boards.service.ts:33:11",
       "service": "boards-api",
       "meta": {
-        "type": "channel:board:*:events#CARD_COMMENTED",
-        "channel": "channel:board:*:events",
+        "type": "channel:board:${…}:events#CARD_COMMENTED",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_COMMENTED",
         "sureness": "sure"
       }
@@ -170,12 +170,12 @@
       "file": "src/boards/orders.service.ts",
       "line": 25,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects ORDER_SHIPPED on board:*:orders: 1 consumer chooses other types (OrderEventsController.receive)",
+      "message": "no code that runs selects ORDER_SHIPPED on board:${…}:orders: 1 consumer chooses other types (OrderEventsController.receive)",
       "symbol": "producer:boards-api#src/boards/orders.service.ts:25:11",
       "service": "boards-api",
       "meta": {
-        "type": "channel:board:*:orders#ORDER_SHIPPED",
-        "channel": "channel:board:*:orders",
+        "type": "channel:board:${…}:orders#ORDER_SHIPPED",
+        "channel": "channel:board:${…}:orders",
         "messageType": "ORDER_SHIPPED",
         "sureness": "sure"
       }

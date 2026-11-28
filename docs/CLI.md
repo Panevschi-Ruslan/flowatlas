@@ -2093,8 +2093,9 @@ library is followed:
   `wildcard` is not read, or an entry holds the separator, it is not read and
   a row says why. That `@OnEvent` hands its list to the emitter unchanged was
   not checked by running the framework module.
-- A `*` inside a name read whole (`emit('order.cr*')`) is a character, and
-  `order.*` selects it as any other segment.
+- A `*` inside a name (`emit('order.cr*')`) is a character, and `order.*`
+  selects it as any other segment. A part of a name not read is written
+  `${…}` (R183), never `*`, so the two are never confused.
 
 **Redis subscriptions by pattern (P409).** The pattern verb of either client
 (`psubscribe`, `pSubscribe`, `PSUBSCRIBE`, with its `pmessage` listener)
@@ -6367,7 +6368,11 @@ the path, not a controller's name, not a handler that takes no user. A `GET
 
 **A channel addressed as a template.** `` `ticket:${id}:${verb}` `` has two
 holes and they are not the same kind of thing. The id is genuinely unknowable
-and reads as `*`. The event usually is not, and is read two ways, neither of
+and reads as `${…}`, as an address of the HTTP side does: never `*`, which most
+transports that subscribe by a pattern read as a wildcard (R183). A name with no
+part read at all (`` `${stream}.${event.name}` ``, read `${…}.${…}`) names no
+channel: the publish is a `channel-dynamic` row saying no part of the name is
+read, and two publishes built that way are never drawn as one. The event usually is not, and is read two ways, neither of
 which needs anything written down:
 
 ```ts
@@ -6392,7 +6397,7 @@ instead — including with a cast at the use site, for code you do not own — a
 the type is checked, renames with its members, narrows the value for the rest
 of the function, and cannot drift from the code because it *is* the code. A
 comment does none of that and can be silently wrong. Where neither the type nor
-folding can settle a hole, the channel reads `*` and says so.
+folding can settle a hole, the channel reads `${…}` and says so.
 
 **Rules the contract check applies on top of the wire.** `optional-accepts-null`
 (a field a receiving validator marks `@IsOptional` reads `null` too),
@@ -7559,7 +7564,7 @@ microservice (`exchange`, else the queue's name where `wildcards` is on;
 
 | Exchange type | A binding's key |
 |---|---|
-| `topic` | a pattern scoped to the exchange: `.` separates words, `*` is one word, `#` zero or more anywhere (`order.*`, `order.#`, `#`, `*.created`); a list of keys is one consumer with each key read on its own. The pattern is drawn on a channel of its own, `order.* (exchange orders)`, so a publish whose key has a part not read (`` `order.${kind}` ``, the channel `order.*`) is selected by `order.#` and is a maybe for `order.*` |
+| `topic` | a pattern scoped to the exchange: `.` separates words, `*` is one word, `#` zero or more anywhere (`order.*`, `order.#`, `#`, `*.created`); a list of keys is one consumer with each key read on its own. The pattern is drawn on a channel of its own, `order.* (exchange orders)`, so a publish whose key has a part not read (`` `order.${kind}` ``, the channel `order.${…}`) is selected by `order.#` and is a maybe for `order.*` |
 | `direct` | a name, compared whole: `payment.*` hears only a publish with that very key |
 | `fanout` | ignored: the binding hears every publish to the exchange, joined with `via: fanout`, static |
 | `headers` | a name, compared whole, with an `exchange-by-headers` row (`info`): the message's headers decide |
@@ -10741,6 +10746,12 @@ see it. One assembled — `[...BASE, 'cart:left']`, or `NAMES.map(...)` — is r
 at run time and cannot be followed, and says so rather than resolving to
 nothing. `@FlowEntry` takes exactly one name, deliberately: an entry point is
 where one flow begins.
+
+**A channel with a part not read** is named the way the graph spells it:
+`@Emits('order:${…}:opened')` for the channel a publish to
+`` `order:${id}:opened` `` lands on (R183). A `*` in a marker's name is a
+character, as everywhere else: `@Consumes('order:*:opened')` names a channel of
+that very name, which a publish built from a template never reaches.
 
 **An argument that names nothing is reported, never dropped.** `doctor` says
 which of the three it was: `marker-unknown-arg` for an argument the resolver

@@ -33,8 +33,8 @@ the shared fixture manifest.
 ```
 POST /boards/:param/cards                         planner
   BoardsService.addCard
-    producer  message board:*:activity            emits, static
-      channel:board:*:activity
+    producer  message board:${…}:activity            emits, static
+      channel:board:${…}:activity
         consumer  GET /boards/:boardId/activity   relay of GET /boards/:param/activity (gateway),
                                                   served by BoardFeed.fetch
         consumer  handleActivity                  board-web, via that route
@@ -86,7 +86,7 @@ worker's `fetch` read for that branch alone:
 | Test | Route | Object | Relays |
 |---|---|---|---|
 | `url.pathname === '/digest/stream'` | `GET /digest/stream` | `DigestFeed` | `channel:digest:daily` |
-| `url.pathname.match(/^\/teams\/([^/]+)\/feed$/)`, held in `team` | `GET /teams/:param/feed` | `TeamFeed` | `channel:team:*:feed` |
+| `url.pathname.match(/^\/teams\/([^/]+)\/feed$/)`, held in `team` | `GET /teams/:param/feed` | `TeamFeed` | `channel:team:${…}:feed` |
 | `url.pathname.endsWith('/watch')` | none | `DigestFeed` | — : `route-path-dynamic` at `worker.ts:24` |
 
 Each route has a consumer of its own (`consumer:…:default.fetch@GET …`), since

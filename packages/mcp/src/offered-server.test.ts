@@ -166,14 +166,14 @@ describe('a channel written with placeholders, asked of a server (P360)', () => 
     writeTestDb(
       {
         nodes: [
-          channel('tenant:*:events'),
-          channel('tenant:*:audit'),
-          node('producer:orders#src/orders.service.ts:20:5', { type: 'producer', label: 'publish tenant:*:events', file: 'src/orders.service.ts', line: 20 }),
+          channel('tenant:${…}:events'),
+          channel('tenant:${…}:audit'),
+          node('producer:orders#src/orders.service.ts:20:5', { type: 'producer', label: 'publish tenant:${…}:events', file: 'src/orders.service.ts', line: 20 }),
           node('orders#src/events.handler.ts:EventsHandler.handle', { label: 'EventsHandler.handle', file: 'src/events.handler.ts', line: 8 }),
         ],
         edges: [
-          edge('producer:orders#src/orders.service.ts:20:5', 'channel:tenant:*:events', { type: 'emits' }),
-          edge('channel:tenant:*:events', 'orders#src/events.handler.ts:EventsHandler.handle', { type: 'consumes' }),
+          edge('producer:orders#src/orders.service.ts:20:5', 'channel:tenant:${…}:events', { type: 'emits' }),
+          edge('channel:tenant:${…}:events', 'orders#src/events.handler.ts:EventsHandler.handle', { type: 'consumes' }),
         ],
       },
       dbPath,
@@ -184,17 +184,17 @@ describe('a channel written with placeholders, asked of a server (P360)', () => 
 
   it('answers who_consumes for the one channel it denotes, saying which', async () => {
     const answer = await answerOf(client, 'who_consumes', { channel: 'tenant:<id>:events' });
-    expect(answer.channel.id).toBe('channel:tenant:*:events');
-    expect(answer.channelUsed).toBe('channel:tenant:*:events');
+    expect(answer.channel.id).toBe('channel:tenant:${…}:events');
+    expect(answer.channelUsed).toBe('channel:tenant:${…}:events');
     expect(answer.consumers.map((row: { id: string }) => row.id)).toEqual(['orders#src/events.handler.ts:EventsHandler.handle']);
     const emits = await answerOf(client, 'who_emits', { channel: 'channel:tenant:${tenantId}:events' });
     expect(emits.producers.map((row: { id: string }) => row.id)).toEqual(['producer:orders#src/orders.service.ts:20:5']);
     const valued = await answerOf(client, 'who_consumes', { channel: 'tenant:42:events' });
-    expect(valued.channelUsed).toBe('channel:tenant:*:events');
+    expect(valued.channelUsed).toBe('channel:tenant:${…}:events');
   });
 
   it('answers an exact name as before, with no channelUsed', async () => {
-    const answer = await answerOf(client, 'who_consumes', { channel: 'tenant:*:events' });
+    const answer = await answerOf(client, 'who_consumes', { channel: 'tenant:${…}:events' });
     expect(answer.channelUsed).toBeUndefined();
     expect(answer.consumers).toHaveLength(1);
   });
@@ -202,19 +202,19 @@ describe('a channel written with placeholders, asked of a server (P360)', () => 
   it('lists the channels a name fits when it fits several', async () => {
     const answer = await answerOf(client, 'who_consumes', { channel: 'tenant:{id}:{kind}' });
     expect(answer.error).toBe('"tenant:{id}:{kind}" fits 2 channels; ask for one of them');
-    expect(answer.suggestions.map((row: { id: string }) => row.id)).toEqual(['channel:tenant:*:audit', 'channel:tenant:*:events']);
-    expect(answer.next).toEqual(['who_consumes({channel: "channel:tenant:*:audit"})', 'who_consumes({channel: "channel:tenant:*:events"})']);
+    expect(answer.suggestions.map((row: { id: string }) => row.id)).toEqual(['channel:tenant:${…}:audit', 'channel:tenant:${…}:events']);
+    expect(answer.next).toEqual(['who_consumes({channel: "channel:tenant:${…}:audit"})', 'who_consumes({channel: "channel:tenant:${…}:events"})']);
   });
 
   it('reads the same name in the tools that take any node', async () => {
     const dead = await answerOf(client, 'dead', { id: 'tenant:<id>:events' });
-    expect(dead.id).toBe('channel:tenant:*:events');
-    expect(dead.channelUsed).toBe('channel:tenant:*:events');
+    expect(dead.id).toBe('channel:tenant:${…}:events');
+    expect(dead.channelUsed).toBe('channel:tenant:${…}:events');
     const described = await answerOf(client, 'describe_for_prompt', { id: 'tenant:42:events' });
-    expect(described.id).toBe('channel:tenant:*:events');
-    expect(described.channelUsed).toBe('channel:tenant:*:events');
+    expect(described.id).toBe('channel:tenant:${…}:events');
+    expect(described.channelUsed).toBe('channel:tenant:${…}:events');
     const callers = await answerOf(client, 'who_calls', { symbol: 'tenant:<id>:events' });
-    expect(callers.target.id).toBe('channel:tenant:*:events');
-    expect(callers.channelUsed).toBe('channel:tenant:*:events');
+    expect(callers.target.id).toBe('channel:tenant:${…}:events');
+    expect(callers.channelUsed).toBe('channel:tenant:${…}:events');
   });
 });

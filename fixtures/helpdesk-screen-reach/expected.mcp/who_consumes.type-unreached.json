@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:desk:*:events",
+    "id": "channel:desk:${…}:events",
     "type": "channel",
-    "label": "desk:*:events",
+    "label": "desk:${…}:events",
     "loc": "src/live/live.controller.ts:13",
     "service": "desk-api"
   },
@@ -28,7 +28,7 @@
   "type": "TICKET_REOPENED",
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:desk:*:events\", type: \"TICKET_REOPENED\"})",
+    "who_emits({channel: \"channel:desk:${…}:events\", type: \"TICKET_REOPENED\"})",
     "impact({symbol: \"consumer:console#src/screens/ArchivePanel.tsx:onArchiveEvent\"})",
     "get_source({symbol: \"consumer:console#src/screens/ArchivePanel.tsx:onArchiveEvent\"})"
   ]

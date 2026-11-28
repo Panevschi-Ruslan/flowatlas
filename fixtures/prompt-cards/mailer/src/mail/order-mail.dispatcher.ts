@@ -18,13 +18,16 @@ interface AuditLine {
 /** The shop's channel arrives here and is told apart by `type`; the audit channel goes straight to a method. */
 @Injectable()
 export class OrderMailDispatcher implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   constructor(
     private readonly bus: ShopBus,
     private readonly mails: Mails,
   ) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('shop:*:orders', (event: OrderCancelled) => this.dispatch(event));
+    this.bus.subscribe(`shop:${this.scope}:orders`, (event: OrderCancelled) => this.dispatch(event));
     this.bus.subscribe('audit', (line: AuditLine) => this.mails.audit(line));
   }
 

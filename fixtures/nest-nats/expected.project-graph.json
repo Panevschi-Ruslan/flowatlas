@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:50:40.139Z",
+  "builtAt": "2026-11-28T13:49:00.696Z",
   "services": [
     {
       "name": "orders",
@@ -24,12 +24,28 @@
       "file": "src/orders/orders.service.ts",
       "line": 17,
       "meta": {
-        "channelKind": "channel",
+        "channelKind": "topic",
         "adapters": [
-          "nestjs-tcp"
+          "nestjs-kafka"
         ],
         "producers": 1,
         "consumers": 0
+      }
+    },
+    {
+      "id": "channel:orders.${…}",
+      "type": "channel",
+      "label": "orders.${…}",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 4
       }
     },
     {
@@ -57,6 +73,7 @@
           }
         },
         "patternSelects": [
+          "channel:orders.${…}",
           "channel:orders.created",
           "channel:orders.paid",
           "channel:orders.quote"
@@ -90,7 +107,8 @@
           }
         },
         "patternSelects": [
-          "channel:orders.eu.*"
+          "channel:orders.${…}",
+          "channel:orders.eu.${…}"
         ],
         "producers": 0,
         "consumers": 1
@@ -121,8 +139,9 @@
           }
         },
         "patternSelects": [
+          "channel:orders.${…}",
           "channel:orders.created",
-          "channel:orders.eu.*",
+          "channel:orders.eu.${…}",
           "channel:orders.eu.shipped",
           "channel:orders.paid",
           "channel:orders.quote"
@@ -148,9 +167,9 @@
       }
     },
     {
-      "id": "channel:orders.eu.*",
+      "id": "channel:orders.eu.${…}",
       "type": "channel",
-      "label": "orders.eu.*",
+      "label": "orders.eu.${…}",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
       "line": 27,
@@ -188,7 +207,8 @@
           }
         },
         "patternSelects": [
-          "channel:orders.eu.*",
+          "channel:orders.${…}",
+          "channel:orders.eu.${…}",
           "channel:orders.eu.shipped"
         ],
         "producers": 0,
@@ -741,6 +761,29 @@
       }
     },
     {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor",
+      "type": "method",
+      "label": "PaymentsPublisher.capturedFor",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.onModuleInit",
       "type": "method",
       "label": "PaymentsPublisher.onModuleInit",
@@ -755,6 +798,56 @@
         "frameworkCalls": {
           "hook": "onModuleInit",
           "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toLedger",
+      "type": "method",
+      "label": "PaymentsPublisher.toLedger",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "ledger",
+              "type": "string"
+            },
+            {
+              "name": "entry",
+              "type": "{name:string}"
+            },
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toStream",
+      "type": "method",
+      "label": "PaymentsPublisher.toStream",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "stream",
+              "type": "string"
+            },
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
         }
       }
     },
@@ -783,7 +876,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-tcp",
+        "adapter": "nestjs-kafka",
         "channelVia": "literal",
         "method": "emit"
       }
@@ -806,7 +899,7 @@
     {
       "id": "producer:orders#src/orders/orders.service.ts:27:5",
       "type": "producer",
-      "label": "event orders.eu.*",
+      "label": "event orders.eu.${…}",
       "repo": "orders",
       "file": "src/orders/orders.service.ts",
       "line": 27,
@@ -849,6 +942,51 @@
       }
     },
     {
+      "id": "producer:orders#src/payments/payments.publisher.ts:22:5",
+      "type": "producer",
+      "label": "message orders.${…}",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "template",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/payments/payments.publisher.ts:27:5",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "unresolved",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/payments/payments.publisher.ts:31:5",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 31,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "unresolved",
+        "method": "publish"
+      }
+    },
+    {
       "id": "repo:orders",
       "type": "repo",
       "label": "orders",
@@ -861,7 +999,7 @@
           "classes": 4,
           "skippedExternalCalls": {
             "@nestjs/microservices": 5,
-            "nats": 2
+            "nats": 8
           }
         },
         "bootstrap": "src/main.ts",
@@ -1082,6 +1220,74 @@
   ],
   "edges": [
     {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.eu.>",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.eu.> and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.eu.>"
+      }
+    },
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*.cancelled",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.*.cancelled and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.*.cancelled"
+      }
+    },
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.> and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.* and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.*"
+      }
+    },
+    {
       "from": "channel:orders.*",
       "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
       "type": "consumes",
@@ -1180,7 +1386,7 @@
       }
     },
     {
-      "from": "channel:orders.eu.*",
+      "from": "channel:orders.eu.${…}",
       "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
       "type": "consumes",
       "confidence": "heuristic",
@@ -1190,14 +1396,14 @@
         "via": "pattern",
         "pattern": "orders.eu.>",
         "because": [
-          "a part of \"orders.eu.*\" is not read (*); some values of it fit orders.eu.> and some do not"
+          "a part of \"orders.eu.${…}\" is not read (${…}); some values of it fit orders.eu.> and some do not"
         ],
         "maybe": true,
         "patternChannel": "channel:orders.eu.>"
       }
     },
     {
-      "from": "channel:orders.eu.*",
+      "from": "channel:orders.eu.${…}",
       "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
       "type": "consumes",
       "confidence": "heuristic",
@@ -1207,14 +1413,14 @@
         "via": "pattern",
         "pattern": "orders.*.cancelled",
         "because": [
-          "a part of \"orders.eu.*\" is not read (*); some values of it fit orders.*.cancelled and some do not"
+          "a part of \"orders.eu.${…}\" is not read (${…}); some values of it fit orders.*.cancelled and some do not"
         ],
         "maybe": true,
         "patternChannel": "channel:orders.*.cancelled"
       }
     },
     {
-      "from": "channel:orders.eu.*",
+      "from": "channel:orders.eu.${…}",
       "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
       "type": "consumes",
       "confidence": "static",
@@ -1224,7 +1430,7 @@
         "via": "pattern",
         "pattern": "orders.>",
         "because": [
-          "every value of the part of \"orders.eu.*\" not read (*) fits orders.>"
+          "every value of the part of \"orders.eu.${…}\" not read (${…}) fits orders.>"
         ],
         "patternChannel": "channel:orders.>"
       }
@@ -1658,6 +1864,30 @@
       "line": 17
     },
     {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor",
+      "to": "producer:orders#src/payments/payments.publisher.ts:22:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toLedger",
+      "to": "producer:orders#src/payments/payments.publisher.ts:31:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 31
+    },
+    {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toStream",
+      "to": "producer:orders#src/payments/payments.publisher.ts:27:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 27
+    },
+    {
       "from": "producer:orders#src/orders/orders.service.ts:15:5",
       "to": "channel:orders.created",
       "type": "emits",
@@ -1692,7 +1922,7 @@
     },
     {
       "from": "producer:orders#src/orders/orders.service.ts:27:5",
-      "to": "channel:orders.eu.*",
+      "to": "channel:orders.eu.${…}",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -1723,6 +1953,17 @@
       ],
       "file": "src/payments/payments.publisher.ts",
       "line": 17
+    },
+    {
+      "from": "producer:orders#src/payments/payments.publisher.ts:22:5",
+      "to": "channel:orders.${…}",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22
     },
     {
       "from": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onModuleInit",
@@ -1893,5 +2134,24 @@
       }
     }
   },
-  "unresolved": []
+  "unresolved": [
+    {
+      "file": "src/payments/payments.publisher.ts",
+      "line": 27,
+      "reason": "channel-dynamic",
+      "message": "PaymentsPublisher.toStream -> `${stream}.${payment.constructor.name}`",
+      "hint": "No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one. Annotate PaymentsPublisher.toStream with the channel it uses.",
+      "symbol": "producer:orders#src/payments/payments.publisher.ts:27:5",
+      "service": "orders"
+    },
+    {
+      "file": "src/payments/payments.publisher.ts",
+      "line": 31,
+      "reason": "channel-dynamic",
+      "message": "PaymentsPublisher.toLedger -> `${ledger}.${entry.name}`",
+      "hint": "No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one. Annotate PaymentsPublisher.toLedger with the channel it uses.",
+      "symbol": "producer:orders#src/payments/payments.publisher.ts:31:5",
+      "service": "orders"
+    }
+  ]
 }

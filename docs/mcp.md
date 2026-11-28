@@ -1796,9 +1796,13 @@ the channels it selects under `meta.patternSelects`; it is never counted as
 having no publisher while a channel it selects has one. Its scope is the
 transport, and the exchange or the service where the reader says one, so two
 transports carrying a channel of the same name are never joined through a
-pattern. A `*` a reader writes for a part of a published name it could not read
-(`order.${x}` is `order.*`) is never a pattern; matched against one, it is a
-maybe where some value of the part fits and some does not.
+pattern. A part of a published name the reader could not read is written
+`${…}` (`order.${x}` is `order.${…}`, R183), never `*`: it is no pattern and
+never shares a channel with one, and matched against one it is a maybe where
+some value of the part fits and some does not. A `*` in a name is always a
+character the code wrote. A name with no part read (`${…}.${…}`) is no channel
+at all: its publish is a `channel-dynamic` row. A channel asked with a
+placeholder (`order.<id>`, `` order.${id} ``) finds the `${…}` channel.
 
 | Asked | Says |
 |---|---|

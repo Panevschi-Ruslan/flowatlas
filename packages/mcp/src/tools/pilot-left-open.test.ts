@@ -13,7 +13,7 @@ import { createFlowatlasServer } from '../server.js';
  */
 const ROOT = resolve(import.meta.dirname, '../../../..');
 const CONFIG = join(ROOT, 'fixtures', 'pilot-left-open', 'flowatlas.config.json');
-const EVENTS = 'tenant:*:events';
+const EVENTS = 'tenant:${…}:events';
 const DISPATCH = 'consumer:push-worker#src/push/push.service.ts:PushService.dispatch';
 const BOT = 'consumer:push-worker#src/bot/chat-bot.service.ts:ChatBot.handleStepReady';
 const SCREENS = [
@@ -54,16 +54,16 @@ describe('what the pilot left open (P405)', () => {
   it('ranks who_emits\' other channels by their publishes, none cut', async () => {
     const answer = await call('who_emits', { channel: EVENTS, type: 'STEP_READY' });
     expect((answer.alsoOn as Array<{ channel: string }>).map((row) => row.channel)).toEqual([
-      'channel:session:*:closed',
-      'channel:session:*:paid',
-      'channel:session:*:split',
+      'channel:session:${…}:closed',
+      'channel:session:${…}:paid',
+      'channel:session:${…}:split',
       'channel:status_feed',
     ]);
   });
 
   it('reads the dispatcher through its cast: roomId missing, read behind a check that returns early', async () => {
     const answer = await call('check_contract', { channel: EVENTS, type: 'CALL_STAFF' });
-    expect(answer.missing).toEqual([{ field: 'roomId', id: 'push-worker#src/push/push.service.ts:PushService.dispatch', line: 42, guarded: true, effect: 'returns early' }]);
+    expect(answer.missing).toEqual([{ field: 'roomId', id: 'push-worker#src/push/push.service.ts:PushService.dispatch', line: 45, guarded: true, effect: 'returns early' }]);
     const dispatch = (answer.consumers as Array<{ id: string; reads?: string[]; readsNothing?: boolean }>).find((row) => row.id === DISPATCH);
     expect(dispatch?.reads).toEqual(['orderId', 'roomId', 'scopeId', 'ts', 'type']);
     const board = (answer.consumers as Array<{ id: string; readsNothing?: boolean }>).find((row) => row.id === SCREENS[0]);

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:20:33.095Z",
+  "builtAt": "2026-11-28T13:48:56.435Z",
   "services": [
     {
       "name": "api",
@@ -115,7 +115,7 @@
       "label": "EventBus.count",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 48,
+      "line": 52,
       "meta": {
         "signature": {
           "params": [
@@ -134,7 +134,7 @@
       "label": "EventBus.forDepot",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 52,
+      "line": 56,
       "meta": {
         "signature": {
           "params": [
@@ -153,7 +153,7 @@
       "label": "EventBus.listenTo",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 38,
+      "line": 42,
       "meta": {
         "signature": {
           "params": [
@@ -172,7 +172,7 @@
       "label": "EventBus.onModuleInit",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "signature": {
           "params": [],
@@ -190,7 +190,7 @@
       "label": "EventBus.receive",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 44,
+      "line": 48,
       "meta": {
         "signature": {
           "params": [
@@ -204,7 +204,7 @@
         "fieldsRead": [],
         "fieldsUnread": [
           {
-            "line": 45,
+            "line": 49,
             "why": "handed to this.events.next"
           }
         ]
@@ -349,12 +349,12 @@
       }
     },
     {
-      "id": "channel:depot:*:events",
+      "id": "channel:depot:${…}:events",
       "type": "channel",
-      "label": "depot:*:events",
+      "label": "depot:${…}:events",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 30,
+      "line": 34,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -365,15 +365,15 @@
       }
     },
     {
-      "id": "channel:depot:*:events#ORDER_CANCELED",
+      "id": "channel:depot:${…}:events#ORDER_CANCELED",
       "type": "channel",
-      "label": "depot:*:events#ORDER_CANCELED",
+      "label": "depot:${…}:events#ORDER_CANCELED",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 16,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:depot:*:events",
+        "channel": "channel:depot:${…}:events",
         "messageType": "ORDER_CANCELED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -401,13 +401,13 @@
       "label": "EventBus.receive",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 30,
+      "line": 34,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "house-bus",
         "decorator": "pSubscribe",
-        "entryId": "entry:api:event:depot:*:events"
+        "entryId": "entry:api:event:depot:${…}:events"
       }
     },
     {
@@ -471,15 +471,15 @@
       }
     },
     {
-      "id": "entry:api:event:depot:*:events",
+      "id": "entry:api:event:depot:${…}:events",
       "type": "entry",
-      "label": "event depot:*:events",
+      "label": "event depot:${…}:events",
       "repo": "api",
       "file": "src/events/event-bus.service.ts",
-      "line": 30,
+      "line": 34,
       "kind": "event",
       "meta": {
-        "pattern": "depot:*:events",
+        "pattern": "depot:${…}:events",
         "adapter": "house-bus"
       }
     },
@@ -529,7 +529,7 @@
     {
       "id": "producer:api#src/orders/orders.service.ts:16:11",
       "type": "producer",
-      "label": "event depot:*:events",
+      "label": "event depot:${…}:events",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 16,
@@ -1129,7 +1129,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/events/event-bus.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus",
@@ -1137,7 +1137,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/events/event-bus.service.ts",
-      "line": 22
+      "line": 25
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus.listenTo",
@@ -1150,7 +1150,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 41
+      "line": 45
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus.listenTo",
@@ -1162,7 +1162,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 41
+      "line": 45
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus.onModuleInit",
@@ -1175,7 +1175,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 30
+      "line": 34
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus.onModuleInit",
@@ -1187,7 +1187,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 34
+      "line": 38
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus.onModuleInit",
@@ -1199,7 +1199,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 30
+      "line": 34
     },
     {
       "from": "api#src/events/event-bus.service.ts:EventBus.onModuleInit",
@@ -1212,7 +1212,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 34
+      "line": 38
     },
     {
       "from": "api#src/orders/events.controller.ts:EventsController",
@@ -1285,12 +1285,12 @@
       "line": 16
     },
     {
-      "from": "channel:depot:*:events",
+      "from": "channel:depot:${…}:events",
       "to": "consumer:api#src/events/event-bus.service.ts:EventBus.receive",
       "type": "consumes",
       "confidence": "static",
       "file": "src/events/event-bus.service.ts",
-      "line": 30
+      "line": 34
     },
     {
       "from": "consumer:api#src/events/event-bus.service.ts:EventBus.receive",
@@ -1302,7 +1302,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 30
+      "line": 34
     },
     {
       "from": "consumer:web#src/app/live-events.service.ts:LiveEventsService.open",
@@ -1329,7 +1329,7 @@
       "line": 37
     },
     {
-      "from": "entry:api:event:depot:*:events",
+      "from": "entry:api:event:depot:${…}:events",
       "to": "api#src/events/event-bus.service.ts:EventBus.receive",
       "type": "handles",
       "confidence": "static",
@@ -1338,7 +1338,7 @@
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
-      "line": 30
+      "line": 34
     },
     {
       "from": "entry:api:http:GET:/depots/:param/events",
@@ -1373,7 +1373,7 @@
     },
     {
       "from": "producer:api#src/orders/orders.service.ts:16:11",
-      "to": "channel:depot:*:events",
+      "to": "channel:depot:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -1384,7 +1384,7 @@
     },
     {
       "from": "producer:api#src/orders/orders.service.ts:16:11",
-      "to": "channel:depot:*:events#ORDER_CANCELED",
+      "to": "channel:depot:${…}:events#ORDER_CANCELED",
       "type": "emits",
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
@@ -1726,7 +1726,7 @@
   "unresolved": [
     {
       "file": "src/events/event-bus.service.ts",
-      "line": 41,
+      "line": 45,
       "reason": "channel-dynamic",
       "hint": "The channel name cannot be read here. Annotate EventBus.listenTo with the channel it uses.",
       "symbol": "EventBus.listenTo -> pattern",

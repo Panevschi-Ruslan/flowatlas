@@ -5,7 +5,7 @@ import { readSubscribed } from './subscribed.js';
 
 /** A subscription's name read by its transport's spelling (P410), and what the P407 matcher then makes of it. */
 describe('a NATS subject', () => {
-  const read = (name: string, whole = true) => readSubscribed(nats.subscriptionSpelling, name, whole, nats.name);
+  const read = (name: string) => readSubscribed(nats.subscriptionSpelling, name, nats.name);
 
   it('is a pattern where a token is * or >, in the NATS scope', () => {
     expect(read('orders.*').pattern).toMatchObject({ kind: 'segments', text: 'orders.*', delimiter: '.', one: '*', many: '>', manyAt: 'end', manyMayBeEmpty: false, scope: { adapter: 'nats' } });
@@ -24,13 +24,14 @@ describe('a NATS subject', () => {
     expect(matchSubscription('orders', many)).toEqual({ matches: false });
   });
 
-  it('is never a pattern where a part of it was not read: that * is a hole, not a wildcard', () => {
-    expect(read('orders.*', false)).toEqual({ name: 'orders.*' });
+  it('is never a pattern where a part of it was not read (R183): the part is ${…}, no wildcard, and a wildcard beside it is said unread', () => {
+    expect(read('orders.${…}')).toEqual({ name: 'orders.${…}' });
+    expect(read('orders.${…}.*')).toEqual({ name: 'orders.${…}.*', unread: true });
   });
 });
 
 describe('an MQTT topic filter', () => {
-  const read = (name: string, whole = true) => readSubscribed(mqtt.subscriptionSpelling, name, whole, mqtt.name);
+  const read = (name: string) => readSubscribed(mqtt.subscriptionSpelling, name, mqtt.name);
 
   it('is a pattern where a level is + or #', () => {
     expect(read('orders/+/created').pattern).toMatchObject({ delimiter: '/', one: '+', many: '#', manyMayBeEmpty: true, hiddenFirst: '$', scope: { adapter: 'mqtt' } });
@@ -56,7 +57,7 @@ describe('an MQTT topic filter', () => {
 });
 
 describe('a Redis pattern (P409)', () => {
-  const read = (name: string, whole = true, at = {}) => readSubscribed(redisPubSub.subscriptionSpelling, name, whole, redisPubSub.name, at);
+  const read = (name: string, at = {}) => readSubscribed(redisPubSub.subscriptionSpelling, name, redisPubSub.name, at);
 
   it('is a glob where the name holds * ? [ or \\, in the Redis scope', () => {
     expect(read('orders:*').pattern).toEqual({ kind: 'glob', text: 'orders:*', scope: { adapter: 'redis-pubsub' } });
@@ -76,18 +77,18 @@ describe('a Redis pattern (P409)', () => {
   });
 
   it('is a name where patterns are off, carries what was assumed where they are only taken to be on', () => {
-    expect(read('orders:*', true, { off: true })).toEqual({ name: 'orders:*' });
-    expect(read('orders:*', true, { assumed: 'not read' }).pattern).toMatchObject({ assumed: 'not read' });
+    expect(read('orders:*', { off: true })).toEqual({ name: 'orders:*' });
+    expect(read('orders:*', { assumed: 'not read' }).pattern).toMatchObject({ assumed: 'not read' });
   });
 
   it('is a name said to be unread where a part of it was not read', () => {
-    expect(read('stock:*:*', false)).toEqual({ name: 'stock:*:*', unread: true });
-    expect(read('stock:created', false)).toEqual({ name: 'stock:created' });
+    expect(read('stock:*:${…}')).toEqual({ name: 'stock:*:${…}', unread: true });
+    expect(read('stock:${…}:created')).toEqual({ name: 'stock:${…}:created' });
   });
 });
 
 describe('a transport with no spelling', () => {
   it('keeps every name as written', () => {
-    expect(readSubscribed(undefined, 'orders.*', true, 'nestjs-kafka')).toEqual({ name: 'orders.*' });
+    expect(readSubscribed(undefined, 'orders.*', 'nestjs-kafka')).toEqual({ name: 'orders.*' });
   });
 });

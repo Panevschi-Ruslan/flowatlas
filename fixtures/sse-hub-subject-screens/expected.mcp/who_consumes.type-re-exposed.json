@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:board:*:events",
+    "id": "channel:board:${…}:events",
     "type": "channel",
-    "label": "board:*:events",
+    "label": "board:${…}:events",
     "loc": "src/boards/boards.service.ts:15",
     "service": "boards-api"
   },
@@ -40,7 +40,7 @@
   "type": "CARD_ADDED",
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:board:*:events\", type: \"CARD_ADDED\"})",
+    "who_emits({channel: \"channel:board:${…}:events\", type: \"CARD_ADDED\"})",
     "impact({symbol: \"consumer:admin#src/app/boards/board-page.component.ts:BoardPageComponent.load\"})",
     "get_source({symbol: \"consumer:admin#src/app/boards/board-page.component.ts:BoardPageComponent.load\"})"
   ]

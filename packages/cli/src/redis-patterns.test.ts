@@ -40,7 +40,7 @@ describe('Redis subscriptions by pattern (P409)', () => {
       ['channel:orders:?:paid', 'WatchService.onPaid', glob('orders:?:paid')],
       ['channel:parcel:[cs]hipped', 'WatchService.onParcel', glob('parcel:[cs]hipped')],
       ['channel:parcel:skipped', 'WatchService.onSkipped', undefined],
-      ['channel:stock:*:*', 'WatchService.onStock', undefined],
+      ['channel:stock:${…}:*', 'WatchService.onStock', undefined],
     ]);
     expect(orders.nodes.find((node) => node.id === 'channel:orders:*')?.meta?.[SUBSCRIBED_PATTERN_META]).toEqual(glob('orders:*'));
   });

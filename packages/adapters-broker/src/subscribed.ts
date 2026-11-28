@@ -1,4 +1,4 @@
-import { patternText, type SubscriptionPattern } from '@flowatlas/core';
+import { patternText, UNREAD_PART, type SubscriptionPattern } from '@flowatlas/core';
 import type { PatternSpelling, SubscriptionSpelling } from './adapters/types.js';
 
 /**
@@ -19,9 +19,9 @@ export interface Subscribed {
   readonly pattern?: SubscriptionPattern;
   /**
    * The name is written in a pattern's syntax and a part of it was not read
-   * (P409): kept as a name, which the reader says in a row. Only where the
-   * syntax tells a pattern from a name by its characters alone (`glob`): a
-   * segment that is a hole's `*` is a name on a segments transport, as ever.
+   * (P409): kept as a name, which the reader says in a row. The part not
+   * read is `${…}`, no wildcard of anyone's (R183), so the wildcards the
+   * row is about are ones the code wrote.
    */
   readonly unread?: true;
 }
@@ -93,16 +93,15 @@ export const regexSubscribed = (source: string, flags: string, adapter: string):
  * A subscription's name read by its transport's spelling.
  *
  * A pattern is what the code wrote whole: a name with a part that could not
- * be read (`orders.${region}`) carries the reader's `*` for that part, which
- * is no wildcard of anyone's, so such a name is never read as a pattern
- * (P407, item 7) - it keeps today's reading as a name. On a segments
- * transport a wildcard is a whole segment: `orders*` is a name; on a glob
- * transport any of `*` `?` `[` `\` makes the name a pattern.
+ * be read (`orders.${region}`) carries the reader's `${…}` for that part
+ * (R183), and is never read as a pattern (P407, item 7) - it keeps the
+ * reading as a name, said `unread` where the parts read hold a wildcard. On a
+ * segments transport a wildcard is a whole segment: `orders*` is a name; on a
+ * glob transport any of `*` `?` `[` `\` makes the name a pattern.
  */
 export const readSubscribed = (
   spelling: SubscriptionSpelling | undefined,
   written: string,
-  wholeRead: boolean,
   adapter: string,
   at: PatternsAt = {},
 ): Subscribed => {
@@ -121,7 +120,7 @@ export const readSubscribed = (
   }
   const shared = group === undefined ? {} : { group };
   if (at.off === true) return { name, ...shared };
-  if (!wholeRead) return syntax.kind === 'glob' && GLOB_CHARACTERS.test(name) ? { name, ...shared, unread: true } : { name, ...shared };
   const pattern = patternOf(syntax, name, adapter, at.assumed);
-  return pattern === undefined ? { name, ...shared } : { name, ...shared, pattern: boundTo(pattern, at) };
+  if (pattern === undefined) return { name, ...shared };
+  return name.includes(UNREAD_PART) ? { name, ...shared, unread: true } : { name, ...shared, pattern: boundTo(pattern, at) };
 };

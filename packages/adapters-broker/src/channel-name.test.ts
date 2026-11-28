@@ -186,20 +186,20 @@ describe('resolving which channel a call addresses', () => {
     it('folds pure string operations over a literal union', () => {
       const resolved = ofReturn('folded');
       expect(isResolved(resolved) && resolved.names).toEqual([
-        'ticket:*:closed',
-        'ticket:*:on-hold',
-        'ticket:*:opened',
+        'ticket:${…}:closed',
+        'ticket:${…}:on-hold',
+        'ticket:${…}:opened',
       ]);
     });
 
     it('keeps the wildcard pattern as the representative name', () => {
       const resolved = ofReturn('folded');
-      expect(isResolved(resolved) && resolved.name).toBe('ticket:*:*');
+      expect(isResolved(resolved) && resolved.name).toBe('ticket:${…}:${…}');
     });
 
     it('expands a hole typed as a union directly, with no computation', () => {
       const resolved = of('foldedDirect');
-      expect(isResolved(resolved) && resolved.names).toEqual(['x:*:a', 'x:*:b']);
+      expect(isResolved(resolved) && resolved.names).toEqual(['x:${…}:a', 'x:${…}:b']);
     });
 
     it('a reassigned `let` is a hole, not its first value', () => {
@@ -207,20 +207,20 @@ describe('resolving which channel a call addresses', () => {
       // silently omit `session:*:closed` — a confident wrong answer, which is
       // worse than the wildcard it replaces.
       const resolved = ofReturn('reassigned');
-      expect(isResolved(resolved) && resolved.names).toEqual(['session:*:*']);
+      expect(isResolved(resolved) && resolved.names).toEqual(['session:${…}:${…}']);
     });
 
     it('an unsupported operation still wildcards — the closed set stays closed', () => {
       const resolved = ofReturn('unfoldable');
-      expect(isResolved(resolved) && resolved.names).toEqual(['ticket:*:*']);
+      expect(isResolved(resolved) && resolved.names).toEqual(['ticket:${…}:${…}']);
     });
 
     it('goes back to a pattern when there are more names than the cap', () => {
       // Keeping the first prefix asserted one family and hid the others: an
       // edge to `x.*.v1` for an address that reaches `y.*.v1` too.
       const resolved = ofReturn('tooMany');
-      expect(isResolved(resolved) && resolved.names).toEqual(['*.*.v1']);
-      expect(isResolved(resolved) && resolved.name).toBe('*.*.v1');
+      expect(isResolved(resolved) && resolved.names).toEqual(['${…}.${…}.v1']);
+      expect(isResolved(resolved) && resolved.name).toBe('${…}.${…}.v1');
     });
 
     it('refuses a catalogue wider than the cap rather than naming a channel after it', () => {
@@ -236,8 +236,8 @@ describe('resolving which channel a call addresses', () => {
       for (const method of ['typedLocal', 'typedInline']) {
         const resolved = ofReturn(method);
         expect(isResolved(resolved) && resolved.names, method).toEqual([
-          'ticket:*:closed',
-          'ticket:*:opened',
+          'ticket:${…}:closed',
+          'ticket:${…}:opened',
         ]);
       }
     });
@@ -260,7 +260,7 @@ describe('resolving which channel a call addresses', () => {
   });
 
   it('keeps the family of a channel addressed per entity', () => {
-    expect(of('fromTemplate')).toEqual({ name: 'order:*:created', names: ['order:*:created'], via: 'template' });
+    expect(of('fromTemplate')).toEqual({ name: 'order:${…}:created', names: ['order:${…}:created'], via: 'template' });
   });
 
   it('refuses a template that names nothing at all', () => {
@@ -414,11 +414,39 @@ describe('a channel held in a const of the function (P362)', () => {
   };
 
   it('reads a template written into a const, and through a name bound to it', () => {
-    expect(resolvedIn('const channel = `board:${id}:orders`; publish(channel, {});')).toMatchObject({ name: 'board:*:orders', via: 'template' });
-    expect(resolvedIn('const written = `board:${id}:orders`; const channel = written; publish(channel, {});')).toMatchObject({ name: 'board:*:orders' });
+    expect(resolvedIn('const channel = `board:${id}:orders`; publish(channel, {});')).toMatchObject({ name: 'board:${…}:orders', via: 'template' });
+    expect(resolvedIn('const written = `board:${id}:orders`; const channel = written; publish(channel, {});')).toMatchObject({ name: 'board:${…}:orders' });
   });
 
   it('reads nothing from a let, whose value is whichever was given last', () => {
     expect(resolvedIn('let channel = `board:${id}:orders`; channel = other; publish(channel, {});')).not.toHaveProperty('name');
+  });
+});
+
+describe('a part not read (R183)', () => {
+  const resolvedIn = (body: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    const source = project.createSourceFile('unread.ts', `declare function publish(channel: string, message: unknown): void;\nexport function send(stream: string, event: { name: string }, version: number) {\n${body}\n}`);
+    const call = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(call.getArguments()[0]!, config);
+  };
+
+  it('is written ${…}, which no broker reads as a wildcard, in every spelling of a name', () => {
+    expect(resolvedIn('publish(`orders.${stream}`, {});')).toEqual({ name: 'orders.${…}', names: ['orders.${…}'], via: 'template' });
+    expect(resolvedIn('publish(`orders:${stream}:paid`, {});')).toMatchObject({ name: 'orders:${…}:paid' });
+    expect(resolvedIn('publish(`orders/${stream}/paid`, {});')).toMatchObject({ name: 'orders/${…}/paid' });
+    expect(resolvedIn('publish(`orders.${stream}.v${version}`, {});')).toMatchObject({ name: 'orders.${…}.v${…}' });
+  });
+
+  it('a `*` the code writes stays a character, and a template every part of which is read is no template', () => {
+    expect(resolvedIn("const ANY = '*'; publish(`orders.${ANY}`, {});")).toEqual({ name: 'orders.*', names: ['orders.*'], via: 'literal' });
+  });
+
+  it('names no channel where no part of the name is read, whatever separates the parts', () => {
+    for (const written of ['`${stream}.${event.name}`', '`${stream}:${event.name}`', '`${stream}/${event.name}/${version}`', '`${stream}`']) {
+      const read = resolvedIn(`publish(${written}, {});`);
+      expect(read, written).toMatchObject({ unresolved: 'channel-dynamic', text: written });
+      expect(isResolved(read) ? '' : read.why, written).toContain('No part of the name is read');
+    }
   });
 });

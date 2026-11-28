@@ -26,7 +26,7 @@ packages are the ones hoisted in `fixtures/node_modules`.
 |---|---|---|
 | `amqp.publish('orders', 'order.created', …)` | `orders` | `order.created` |
 | `amqp.publish('orders', 'order.eu.shipped', …)` | `orders` | `order.eu.shipped` |
-| ``amqp.publish('orders', `order.${kind}`, …)`` | `orders` | `order.*`, a part not read |
+| ``amqp.publish('orders', `order.${kind}`, …)`` | `orders` | `order.${…}`, a part not read (R183) |
 | `amqp.publish('audit', 'audit.login', …)` | `audit` | `audit.login` |
 | `amqp.publish('audit', '', …)` | `audit` | `audit`: an empty key names the exchange |
 | `amqp.publish('payments', 'payment.settled', …)` | `payments` | `payment.settled` |
@@ -38,16 +38,16 @@ packages are the ones hoisted in `fixtures/node_modules`.
 
 Every `@RabbitSubscribe` consumer carries `meta.exchange`. A pattern on an
 exchange of a known type is drawn on a channel of its own,
-`<key> (exchange <name>)`, so that the publish with a built key (`order.*`) is
+`<key> (exchange <name>)`, so that the publish with a built key (`order.${…}`) is
 a channel the patterns select rather than the pattern's own node.
 
 | Handler | Binding | Hears |
 |---|---|---|
-| `OrdersConsumer.onOrderWord` | `orders`, `order.*` | `order.created`; `order.*` as a maybe |
-| `OrdersConsumer.onEveryOrder` | `orders`, `order.#` | `order.created`, `order.eu.shipped`, `order.*` |
+| `OrdersConsumer.onOrderWord` | `orders`, `order.*` | `order.created`; `order.${…}` as a maybe |
+| `OrdersConsumer.onEveryOrder` | `orders`, `order.#` | `order.created`, `order.eu.shipped`, `order.${…}` |
 | `OrdersConsumer.onEverything` | `orders`, `#` | every channel published on `orders`, and nothing on `audit` or `payments` |
-| `OrdersConsumer.onCreated` | `orders`, `*.created` | `order.created`; `order.*` as a maybe |
-| `OrdersConsumer.onTwoKeys` | `orders`, `['order.created', 'order.*.shipped']` | `order.created` by name; `order.eu.shipped` by the pattern; `order.*` as a maybe |
+| `OrdersConsumer.onCreated` | `orders`, `*.created` | `order.created`; `order.${…}` as a maybe |
+| `OrdersConsumer.onTwoKeys` | `orders`, `['order.created', 'order.*.shipped']` | `order.created` by name; `order.eu.shipped` by the pattern; `order.${…}` as a maybe |
 | `OrdersConsumer.onAudit` | `audit` (fanout), key `ignored` | `audit.login` and `audit`, `via: fanout`, static |
 | `OrdersConsumer.onPaymentWord` | `payments` (direct), `payment.*` | nothing: on a direct exchange `payment.*` is a key like any other |
 | `OrdersConsumer.onSettled` | `payments`, `payment.settled` | `payment.settled`, by name |

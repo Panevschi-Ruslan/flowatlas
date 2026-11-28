@@ -7,10 +7,10 @@
   "results": {
     "messages": [
       {
-        "id": "channel:space:*:events#QUOTA_WARNING",
+        "id": "channel:space:${…}:events#QUOTA_WARNING",
         "type": "message_type",
         "label": "QUOTA_WARNING",
-        "channel": "space:*:events",
+        "channel": "space:${…}:events",
         "service": "docs-api",
         "producers": [
           "producer:docs-api#src/spaces/spaces.service.ts:37:5"
@@ -41,8 +41,8 @@
   },
   "complete": true,
   "next": [
-    "who_consumes({channel: \"channel:space:*:events\", type: \"QUOTA_WARNING\"})",
-    "who_emits({channel: \"channel:space:*:events\", type: \"QUOTA_WARNING\"})",
+    "who_consumes({channel: \"channel:space:${…}:events\", type: \"QUOTA_WARNING\"})",
+    "who_emits({channel: \"channel:space:${…}:events\", type: \"QUOTA_WARNING\"})",
     "describe_for_prompt({id: \"gap:docs-api|src/spaces/spaces.service.ts|message-type-unselected\"})",
     "get_source({symbol: \"producer:docs-api#src/spaces/spaces.service.ts:37:5\"})"
   ]

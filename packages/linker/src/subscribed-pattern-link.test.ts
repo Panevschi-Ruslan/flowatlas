@@ -1,7 +1,6 @@
 import {
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
-  NAME_READ_WHOLE_META,
   PATTERN_MAY_BE_FED_META,
   PATTERN_SELECTS_META,
   PUBLISHED_PATTERN_META,
@@ -230,8 +229,8 @@ describe('joinSubscribedPatterns (P407)', () => {
   });
 
   it('a producer name with a part not read is a maybe, never read as a pattern', () => {
-    // `order.${x}`, written `order.*` by the broker reader: a hole, not a subscription.
-    const hole = channel('order.*');
+    // `order.${x}`, written `order.${…}` by the broker reader (R183): a hole, not a subscription.
+    const hole = channel('order.${…}');
     const late = channel('order.created.late');
     const deep = dotted('order.created.*');
     const pattern = channel('order.created.*', { [SUBSCRIBED_PATTERN_META]: deep });
@@ -240,13 +239,13 @@ describe('joinSubscribedPatterns (P407)', () => {
       [hole, late, pattern, publish, onDeep],
       [emits(publish, hole), emits(publish, late), consumes(pattern, onDeep, { [SUBSCRIBED_PATTERN_META]: deep })],
     );
-    expect(joined).toEqual([`channel:order.* -> ${onDeep.id} heuristic maybe`, `channel:order.created.late -> ${onDeep.id} static`]);
-    expect(edges.get(`channel:order.* consumes ${onDeep.id}`)?.meta?.['because']).toEqual([
-      'a part of "order.*" is not read (*); some values of it fit order.created.* and some do not',
+    expect(joined).toEqual([`channel:order.\${…} -> ${onDeep.id} heuristic maybe`, `channel:order.created.late -> ${onDeep.id} static`]);
+    expect(edges.get(`channel:order.\${…} consumes ${onDeep.id}`)?.meta?.['because']).toEqual([
+      'a part of "order.${…}" is not read (${…}); some values of it fit order.created.* and some do not',
     ]);
   });
 
-  // `publish(`order.${x}`)` and `subscribe('order.*')` land on one node: the
+  // `publish('order.*')` and `subscribe('order.*')` land on one node: the
   // publish is joined by that name, so the pattern selects nothing else and
   // is still no pattern selecting nothing (P409).
   it('says nothing of a pattern whose own channel a publish reaches by its name', () => {
@@ -532,17 +531,17 @@ describe('joinSubscribedPatterns on a bus that lives in one process (P408)', () 
     expect(rows[1]?.message).toContain('(patterns taken as on: no maker read)');
   });
 
-  it("reads a `*` in a name read whole as the character it is, and one from a template as a part not read", () => {
+  it('reads a `*` in a name as the character it is, and a `${…}` as a part not read (R183)', () => {
     const anyOrder = once('order.*');
     const orderPattern = own('order.*', 'shop', { [SUBSCRIBED_PATTERN_META]: anyOrder });
-    const starred = own('order.cr*', 'shop', { [NAME_READ_WHOLE_META]: true });
-    const templated = own('order.x*', 'shop');
+    const starred = own('order.cr*', 'shop');
+    const templated = own('order.x${…}', 'shop');
     const publish = producer('orders', 'shop', 'event-emitter');
     const onAny = consumer('anyOrder', 'shop', 'event-emitter');
     const { consumes: joined } = run(
       [orderPattern, starred, templated, publish, onAny],
       [emits(publish, starred), emits(publish, templated), consumes(orderPattern, onAny, { [SUBSCRIBED_PATTERN_META]: anyOrder })],
     );
-    expect(joined).toEqual([`channel:order.cr*@shop -> ${onAny.id} static`, `channel:order.x*@shop -> ${onAny.id} heuristic maybe`]);
+    expect(joined).toEqual([`channel:order.cr*@shop -> ${onAny.id} static`, `channel:order.x\${…}@shop -> ${onAny.id} heuristic maybe`]);
   });
 });

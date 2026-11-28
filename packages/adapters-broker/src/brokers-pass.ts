@@ -60,9 +60,7 @@ import {
   subscriptionsOf,
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
-  NAME_READ_WHOLE_META,
   TOKEN_NAME_META,
-  UNREAD_PART,
   PUBLISHED_PATTERN_META,
   type SubscriptionPattern,
 } from '@flowatlas/core';
@@ -92,7 +90,7 @@ import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
 import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
-import { everyPartRead, isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia } from './channel-name.js';
+import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
 import { pairKey, readBrokerMarkers } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
@@ -123,13 +121,6 @@ const receiverOf = (call: CallExpression): TsNode => {
   const callee = call.getExpression();
   return Node.isPropertyAccessExpression(callee) ? callee.getExpression() : callee;
 };
-
-/**
- * Whether an in-process channel's name, holding the mark of a part not read,
- * is read whole (P408): the earlier ends' answer and how this end read it. An
- * end reading the spelling from a template makes it `false` for good.
- */
-const readWhole = (prior: unknown, via: ChannelVia): boolean => prior !== false && via !== 'template';
 
 /**
  * The channel a site is addressed to, read through the locators of its pattern.
@@ -572,28 +563,23 @@ export const extractBrokers = (ctx: PassContext): void => {
   const subscribedNames = (
     spec: BrokerSpec,
     names: readonly string[],
-    resolution: ChannelResolution,
-    written?: TsNode,
     at?: PatternsAt,
     binding?: Binding,
   ): Subscribed[] => {
-    // Read whole: no template, or one whose every part is read and whose `*`
-    // is therefore the code's own, not a hole's (P409).
-    const whole = isResolved(resolution) && (resolution.via !== 'template' || (written !== undefined && everyPartRead(written)));
     // A transport binding on exchanges reads a key by its exchange's type;
     // the binding not read, a pattern only as a guess (P411).
     const read = binding ?? (spec.subscriptionSpelling?.exchange === undefined ? undefined : bindingUnread('the exchange the subscription is bound on is not read'));
-    if (read === undefined) return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, at));
+    if (read === undefined) return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, spec.name, at));
     if (read.route === 'every') {
       const every = fanoutOf(spec, read.exchange);
       return every === undefined ? names.map((name) => ({ name })) : [every];
     }
-    if (read.route !== 'pattern') return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, { off: true }));
+    if (read.route !== 'pattern') return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, spec.name, { off: true }));
     return names.map((name) => {
-      const subscribed = readSubscribed(spec.subscriptionSpelling, name, whole, spec.name, read.bound);
+      const subscribed = readSubscribed(spec.subscriptionSpelling, name, spec.name, read.bound);
       // A pattern on an exchange of a known type is that exchange's, and no
       // name: drawn apart from the channel a publish to a key spelled the same
-      // lands on - `order.${kind}` is `order.*` too - so that publish is one a
+      // lands on - `order.*` written whole - so that publish is one a
       // pattern selects. A guess keeps the key's own channel: the exchange may
       // compare it whole.
       const { exchange, assumed } = read.bound;
@@ -746,14 +732,9 @@ export const extractBrokers = (ctx: PassContext): void => {
       ...((existing?.meta?.['adapters'] as string[] | undefined) ?? []),
       spec.name,
     ]);
-    // A name read whole that holds the mark of a part not read wrote that
-    // character itself; one end reading the same spelling from a template
-    // makes it a part not read again.
-    const whole = inProcess && name.includes(UNREAD_PART) && via !== undefined ? readWhole(existing?.meta?.[NAME_READ_WHOLE_META], via) : undefined;
     const own = {
       ...(inProcess ? { [IN_PROCESS_CHANNEL_META]: { service: ctx.repo, name } } : {}),
       ...(inProcess && via === 'symbol' ? { [TOKEN_NAME_META]: 'a symbol, which the bus compares by identity: one segment to a pattern, equal to no literal' } : {}),
-      ...(whole === undefined ? {} : { [NAME_READ_WHOLE_META]: whole }),
     };
     const node = ctx.builder.addNode({
       id,
@@ -795,11 +776,6 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (spec.inProcess === undefined || settings === undefined || via === undefined) return undefined;
     const pattern = patternOfName(name, via, spec.inProcess, settings, { adapter: spec.name, service: ctx.repo });
     if (pattern === undefined) return undefined;
-    // A pattern's own channel is matched by its pattern, never by its name: whether the name was read whole says nothing.
-    if (channel.meta?.[NAME_READ_WHOLE_META] !== undefined) {
-      const { [NAME_READ_WHOLE_META]: _whole, ...rest } = channel.meta;
-      channel.meta = rest;
-    }
     if (channel.meta?.[key] === undefined) channel.meta = { ...channel.meta, [key]: pattern };
     return { [key]: pattern };
   };
@@ -1557,7 +1533,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     // Each name as the transport spells a subscription (P410), patterns on
     // where the handler's server turns them on (P409), by its exchange's type (P411).
     const written = pattern.classDecorator === undefined ? getDecorator(method, pattern.decorator)?.getArguments()[0] : undefined;
-    const subscribed = subscribedNames(spec, names, resolution, written, patternsAt, binding);
+    const subscribed = subscribedNames(spec, names, patternsAt, binding);
     const shared = group ?? subscribed.find((each) => each.group !== undefined)?.group;
 
     ctx.builder.addNode({
@@ -1934,7 +1910,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           const optionGroup = options === undefined || pattern.options?.group === undefined ? undefined : optionString(options, pattern.options.group);
           // A verb that takes a name reads it as one on a transport of patterns (P409).
           const writtenName = pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined;
-          const subscribed = subscribedNames(spec, names, resolution, writtenName, pattern.byName === true ? { off: true } : undefined);
+          const subscribed = subscribedNames(spec, names, pattern.byName === true ? { off: true } : undefined);
           const group = optionGroup ?? subscribed.find((each) => each.group !== undefined)?.group;
           // The one job it takes, where the call names one (P271).
           const named = pattern.nameArg === undefined || args.length < 2 ? undefined : args[pattern.nameArg];

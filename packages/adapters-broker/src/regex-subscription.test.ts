@@ -84,7 +84,7 @@ describe('a Kafka subscription', () => {
 
 describe('the Kafka spelling', () => {
   it('never reads a string as a pattern', () => {
-    expect(readSubscribed(kafka.subscriptionSpelling, 'orders.*', true, kafka.name)).toEqual({ name: 'orders.*' });
+    expect(readSubscribed(kafka.subscriptionSpelling, 'orders.*', kafka.name)).toEqual({ name: 'orders.*' });
   });
 
   it('draws a regular expression on the channel named by its text, a P407 regex pattern in the Kafka scope', () => {

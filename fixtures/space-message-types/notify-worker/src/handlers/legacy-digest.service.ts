@@ -11,10 +11,13 @@ import type { SpaceEvent } from './space-events';
  */
 @Injectable()
 export class LegacyDigest implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   constructor(private readonly bus: SpaceBus) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('space:*:events', (event: SpaceEvent) => this.onEvent(event));
+    this.bus.subscribe(`space:${this.scope}:events`, (event: SpaceEvent) => this.onEvent(event));
   }
 
   onEvent(event: SpaceEvent): void {

@@ -26,7 +26,7 @@ Type-checked, never executed:
   directly (`SCHEDULED_ALERT`, sent nowhere else). The routing table sends the
   orders family to the worker alone: `fanoutToWorker`, marked
   `@CallsService('orders-worker', 'POST /events/orders')`, whose route in
-  `orders-worker` is marked `@Consumes('board:*:orders')` and dispatches by
+  `orders-worker` is marked `@Consumes('board:${…}:orders')` and dispatches by
   `switch (event.type)`.
 - `BusService.publish` asks `resolveTransports(channel)` (`bus/routes.ts`: a
   constant `Map` of channel family to a set of transports, a default for a
@@ -47,11 +47,11 @@ Type-checked, never executed:
   channel is read only from the value it is sent as `channel`.
 
 Expected: the two board routes are answered by `boardEvents`, one relay
-consumer per route, and the crew route by `crewStream`; `board:*:events` and
-`crew:*:shifts` are consumed by each through `BusService.publish`,
+consumer per route, and the crew route by `crewStream`; `board:${…}:events` and
+`crew:${…}:shifts` are consumed by each through `BusService.publish`,
 `BusService.transportHandlers.hub` and `BusService.fanoutToHub`, `heuristic`
 with `filteredBy: inScope` - the hub writes a message only to the streams whose
-scope it is in, and which scope each route opens is not read; `board:*:audit`
+scope it is in, and which scope each route opens is not read; `board:${…}:audit`
 is not relayed (the table routes it to the worker alone); no channel is drawn
 for a type of message (`CARD_PINNED`) or an object handed to the helpers;
 `BusService.fanoutToHub` is a producer of `durable-object:BoardHub`, which
@@ -59,10 +59,10 @@ carries no type nodes of its own. Each direct call of `BusService.publish`
 that names a channel the walk reads - from the hub write, or from
 `fanoutToWorker` - is a producer of that channel named for the helper
 (`adapter: BusService.publish`, `channelVia: helper`), its payload's type read:
-`SCHEDULED_ALERT` on `board:*:orders`, selected by
+`SCHEDULED_ALERT` on `board:${…}:orders`, selected by
 `OrderEventsController.handleScheduledAlert`. A type a screen selects is drawn only on the
-channels whose publishes carry it: `CREW_ASSIGNED` on `crew:*:shifts`, not on
-`board:*:events`, though the crew screen is joined to both.
+channels whose publishes carry it: `CREW_ASSIGNED` on `crew:${…}:shifts`, not on
+`board:${…}:events`, though the crew screen is joined to both.
 
 ## The screens
 
@@ -87,9 +87,9 @@ stream route.
 
 ```
 who_consumes({channel: "board:<boardId>:events", type: "CARD_MOVED"})  BoardPageComponent.load (filter), BoardScreen (if)
-who_consumes({channel: "board:*:events", type: "CARD_COMMENTED"})      unselected, sure: every screen chooses other types
-who_consumes({channel: "board:*:events", type: "BOARD_RENAMED"})       unselected: only RenameWatcher, which never runs
-who_consumes({channel: "board:*:events"})                              the routes and every screen
-who_consumes({channel: "board:*:events", type: "CARD_ADDED"})          BoardPageComponent.load (filter), CardTimelineComponent.append (if)
+who_consumes({channel: "board:${…}:events", type: "CARD_COMMENTED"})      unselected, sure: every screen chooses other types
+who_consumes({channel: "board:${…}:events", type: "BOARD_RENAMED"})       unselected: only RenameWatcher, which never runs
+who_consumes({channel: "board:${…}:events"})                              the routes and every screen
+who_consumes({channel: "board:${…}:events", type: "CARD_ADDED"})          BoardPageComponent.load (filter), CardTimelineComponent.append (if)
 who_consumes({channel: "crew:<crewId>:shifts", type: "CREW_ASSIGNED"}) CrewPanelComponent.scheduleRefresh (if)
 ```

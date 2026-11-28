@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:space:*:events",
+    "id": "channel:space:${…}:events",
     "type": "channel",
-    "label": "space:*:events",
+    "label": "space:${…}:events",
     "loc": "src/spaces/spaces.service.ts:16",
     "service": "docs-api"
   },
@@ -11,15 +11,15 @@
       "id": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.mailQuota",
       "type": "consumer",
       "label": "LegacyDigest.mailQuota",
-      "loc": "src/handlers/legacy-digest.service.ts:24",
+      "loc": "src/handlers/legacy-digest.service.ts:27",
       "service": "notify-worker",
       "kind": "event",
       "selectedIn": "LegacyDigest.onEvent",
       "via": "if",
       "unreached": "nothing builds LegacyDigest: no module registers it and nothing injects it",
-      "endLine": 26,
+      "endLine": 29,
       "reach": "dead",
-      "from": "event space:*:events"
+      "from": "event space:${…}:events"
     }
   ],
   "total": 1,
@@ -28,8 +28,8 @@
   "sureness": "sure",
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:space:*:events\", type: \"QUOTA_WARNING\"})",
-    "who_consumes({channel: \"channel:space:*:events\"})",
+    "who_emits({channel: \"channel:space:${…}:events\", type: \"QUOTA_WARNING\"})",
+    "who_consumes({channel: \"channel:space:${…}:events\"})",
     "impact({symbol: \"consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.mailQuota\"})",
     "get_source({symbol: \"consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.mailQuota\"})"
   ]

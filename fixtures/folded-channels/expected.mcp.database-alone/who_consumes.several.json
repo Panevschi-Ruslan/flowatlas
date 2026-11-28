@@ -2,30 +2,30 @@
   "error": "\"order:{id}:{state}\" fits 4 channels; ask for one of them",
   "suggestions": [
     {
-      "id": "channel:order:*:*:archived",
+      "id": "channel:order:${…}:${…}:archived",
       "type": "channel",
-      "label": "order:*:*:archived"
+      "label": "order:${…}:${…}:archived"
     },
     {
-      "id": "channel:order:*:closed",
+      "id": "channel:order:${…}:closed",
       "type": "channel",
-      "label": "order:*:closed"
+      "label": "order:${…}:closed"
     },
     {
-      "id": "channel:order:*:on-hold",
+      "id": "channel:order:${…}:on-hold",
       "type": "channel",
-      "label": "order:*:on-hold"
+      "label": "order:${…}:on-hold"
     },
     {
-      "id": "channel:order:*:opened",
+      "id": "channel:order:${…}:opened",
       "type": "channel",
-      "label": "order:*:opened"
+      "label": "order:${…}:opened"
     }
   ],
   "next": [
-    "who_consumes({channel: \"channel:order:*:*:archived\"})",
-    "who_consumes({channel: \"channel:order:*:closed\"})",
-    "who_consumes({channel: \"channel:order:*:on-hold\"})",
-    "who_consumes({channel: \"channel:order:*:opened\"})"
+    "who_consumes({channel: \"channel:order:${…}:${…}:archived\"})",
+    "who_consumes({channel: \"channel:order:${…}:closed\"})",
+    "who_consumes({channel: \"channel:order:${…}:on-hold\"})",
+    "who_consumes({channel: \"channel:order:${…}:opened\"})"
   ]
 }

@@ -6,7 +6,6 @@ import {
   isSelected,
   isSubscriptionPattern,
   matchSubscription,
-  NAME_READ_WHOLE_META,
   PATTERN_MAY_BE_FED_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,
@@ -366,11 +365,10 @@ const nameOf = (channel: GraphNode): string => channelNameOf(channel);
 
 /**
  * How a channel's name is read against a pattern (P408): a token compared by
- * identity (a symbol), a name read whole whose `*` is a character the code
- * wrote, or - by default - a name whose `*` is a part not read.
+ * identity (a symbol), or - by default - a name as written, each `${…}` in it
+ * a part not read and every `*` a character the code wrote (R183).
  */
-const nameKindOf = (channel: GraphNode): MatchHow['name'] =>
-  channel.meta?.[TOKEN_NAME_META] !== undefined ? 'token' : channel.meta?.[NAME_READ_WHOLE_META] === true ? 'whole' : 'written';
+const nameKindOf = (channel: GraphNode): MatchHow['name'] => (channel.meta?.[TOKEN_NAME_META] !== undefined ? 'token' : 'written');
 
 /** Whether two patterns are of one bus, spelled alike: a publish to one may reach a listener on the other. */
 const sameBus = (listener: SubscriptionPattern, sent: SubscriptionPattern): boolean =>

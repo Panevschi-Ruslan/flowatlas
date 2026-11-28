@@ -6,7 +6,7 @@
       "id": "producer:stores-api#src/orders/orders.service.ts:15:11",
       "service": "stores-api",
       "loc": "src/orders/orders.service.ts:15",
-      "message": "no code that runs selects ORDER_SHIPPED on shop:*:orders: 2 consumers choose other types (handleFeed, handleLive)",
+      "message": "no code that runs selects ORDER_SHIPPED on shop:${…}:orders: 2 consumers choose other types (handleFeed, handleLive)",
       "precision": "medium",
       "rank": 1,
       "next": "get_source({symbol: \"producer:stores-api#src/orders/orders.service.ts:15:11\"})"

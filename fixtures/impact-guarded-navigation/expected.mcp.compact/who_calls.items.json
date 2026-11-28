@@ -88,9 +88,9 @@
     {
       "consumer": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
       "channels": [
-        "shop:*:closed",
-        "shop:*:orders",
-        "shop:*:paid"
+        "shop:${…}:closed",
+        "shop:${…}:orders",
+        "shop:${…}:paid"
       ],
       "ways": 5
     }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:57:04.774Z",
+  "builtAt": "2026-11-28T13:48:49.962Z",
   "services": [
     {
       "name": "shop-api",
@@ -45,9 +45,9 @@
       }
     },
     {
-      "id": "channel:shop:*:orders",
+      "id": "channel:shop:${…}:orders",
       "type": "channel",
-      "label": "shop:*:orders",
+      "label": "shop:${…}:orders",
       "repo": "shop-api",
       "file": "src/orders/orders.service.ts",
       "line": 28,
@@ -61,15 +61,15 @@
       }
     },
     {
-      "id": "channel:shop:*:orders#ORDER_CANCELLED",
+      "id": "channel:shop:${…}:orders#ORDER_CANCELLED",
       "type": "channel",
-      "label": "shop:*:orders#ORDER_CANCELLED",
+      "label": "shop:${…}:orders#ORDER_CANCELLED",
       "repo": "shop-api",
       "file": "src/orders/orders.service.ts",
       "line": 28,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:orders",
+        "channel": "channel:shop:${…}:orders",
         "messageType": "ORDER_CANCELLED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -97,20 +97,20 @@
       "label": "OrderMailDispatcher.dispatch",
       "repo": "mailer",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27,
+      "line": 30,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "shop-bus",
         "decorator": "subscribe",
-        "entryId": "entry:mailer:event:shop:*:orders",
+        "entryId": "entry:mailer:event:shop:${…}:orders",
         "discriminator": "type",
         "selects": [
           {
             "type": "ORDER_CANCELLED",
             "consumer": "consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
             "via": "switch",
-            "line": 33
+            "line": 36
           }
         ]
       }
@@ -121,7 +121,7 @@
       "label": "OrderMailDispatcher.onModuleInit",
       "repo": "mailer",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28,
+      "line": 31,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -130,7 +130,7 @@
         "entryId": "entry:mailer:event:audit",
         "subscriptions": [
           {
-            "line": 28,
+            "line": 31,
             "column": 33,
             "through": "this.bus.subscribe"
           }
@@ -143,7 +143,7 @@
       "label": "event audit",
       "repo": "mailer",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28,
+      "line": 31,
       "kind": "event",
       "meta": {
         "pattern": "audit",
@@ -151,15 +151,15 @@
       }
     },
     {
-      "id": "entry:mailer:event:shop:*:orders",
+      "id": "entry:mailer:event:shop:${…}:orders",
       "type": "entry",
-      "label": "event shop:*:orders",
+      "label": "event shop:${…}:orders",
       "repo": "mailer",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27,
+      "line": 30,
       "kind": "event",
       "meta": {
-        "pattern": "shop:*:orders",
+        "pattern": "shop:${…}:orders",
         "adapter": "shop-bus"
       }
     },
@@ -417,7 +417,7 @@
       "label": "OrderMailDispatcher.dispatch",
       "repo": "mailer",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 31,
+      "line": 34,
       "meta": {
         "signature": {
           "params": [
@@ -431,25 +431,25 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 32,
+            "line": 35,
             "switched": {
               "has": "default",
               "cases": [
                 "'ORDER_CANCELLED'"
               ],
-              "line": 32
+              "line": 35
             }
           },
           {
             "field": "orderId",
-            "line": 34,
+            "line": 37,
             "when": [
               "ORDER_CANCELLED"
             ]
           },
           {
             "field": "reason",
-            "line": 34,
+            "line": 37,
             "when": [
               "ORDER_CANCELLED"
             ]
@@ -463,7 +463,7 @@
       "label": "OrderMailDispatcher.onModuleInit",
       "repo": "mailer",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 26,
+      "line": 29,
       "meta": {
         "signature": {
           "params": [],
@@ -479,7 +479,7 @@
     {
       "id": "producer:shop-api#src/orders/orders.service.ts:28:5",
       "type": "producer",
-      "label": "event shop:*:orders",
+      "label": "event shop:${…}:orders",
       "repo": "shop-api",
       "file": "src/orders/orders.service.ts",
       "line": 28,
@@ -1124,23 +1124,23 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28
+      "line": 31
     },
     {
-      "from": "channel:shop:*:orders",
+      "from": "channel:shop:${…}:orders",
       "to": "consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
       "type": "consumes",
       "confidence": "static",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27
+      "line": 30
     },
     {
-      "from": "channel:shop:*:orders#ORDER_CANCELLED",
+      "from": "channel:shop:${…}:orders#ORDER_CANCELLED",
       "to": "consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
       "type": "consumes",
       "confidence": "static",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 33,
+      "line": 36,
       "meta": {
         "selectedBy": "consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
         "via": "switch"
@@ -1156,7 +1156,7 @@
       ],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.onModuleInit",
@@ -1166,7 +1166,7 @@
       "params": [],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28
+      "line": 31
     },
     {
       "from": "entry:mailer:event:audit",
@@ -1176,10 +1176,10 @@
       "params": [],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28
+      "line": 31
     },
     {
-      "from": "entry:mailer:event:shop:*:orders",
+      "from": "entry:mailer:event:shop:${…}:orders",
       "to": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
       "type": "handles",
       "confidence": "static",
@@ -1188,7 +1188,7 @@
       ],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "entry:shop-api:http:GET:/api/orders/:param",
@@ -1277,7 +1277,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 22
+      "line": 25
     },
     {
       "from": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher",
@@ -1285,7 +1285,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch",
@@ -1298,7 +1298,7 @@
       ],
       "returns": "string",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 34
+      "line": 37
     },
     {
       "from": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.onModuleInit",
@@ -1311,7 +1311,7 @@
       ],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.onModuleInit",
@@ -1323,7 +1323,7 @@
       ],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28
+      "line": 31
     },
     {
       "from": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.onModuleInit",
@@ -1335,11 +1335,11 @@
       ],
       "returns": "void",
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "producer:shop-api#src/orders/orders.service.ts:28:5",
-      "to": "channel:shop:*:orders",
+      "to": "channel:shop:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -1350,7 +1350,7 @@
     },
     {
       "from": "producer:shop-api#src/orders/orders.service.ts:28:5",
-      "to": "channel:shop:*:orders#ORDER_CANCELLED",
+      "to": "channel:shop:${…}:orders#ORDER_CANCELLED",
       "type": "emits",
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
@@ -1700,7 +1700,7 @@
     },
     {
       "file": "src/mail/order-mail.dispatcher.ts",
-      "line": 28,
+      "line": 31,
       "reason": "consumer-handler-unresolved",
       "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
       "symbol": "OrderMailDispatcher.onModuleInit",

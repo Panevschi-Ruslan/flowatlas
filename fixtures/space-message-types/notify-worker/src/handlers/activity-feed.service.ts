@@ -14,10 +14,13 @@ interface Envelope {
  */
 @Injectable()
 export class ActivityFeed implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   constructor(private readonly bus: SpaceBus) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('space:*:events', (message: Envelope) => this.onMessage(message));
+    this.bus.subscribe(`space:${this.scope}:events`, (message: Envelope) => this.onMessage(message));
   }
 
   onMessage(message: Envelope): void {

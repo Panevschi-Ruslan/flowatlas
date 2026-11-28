@@ -14,13 +14,16 @@ const LIVE: ReadonlySet<string> = new Set([...OTHER_EVENTS, ...SEAT_EVENTS, RESY
 
 @Injectable()
 export class LiveFeed implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   constructor(
     private readonly bus: TenantBus,
     private readonly resync: ResyncService,
   ) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('tenant:*:events', (raw: string) => {
+    this.bus.subscribe(`tenant:${this.scope}:events`, (raw: string) => {
       const evt = JSON.parse(raw) as { type: string; scopeId: string; tableId?: string };
       if (!LIVE.has(evt.type)) return;
       this.redraw(evt);

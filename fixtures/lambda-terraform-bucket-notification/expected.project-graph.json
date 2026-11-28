@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:21:41.104Z",
+  "builtAt": "2026-11-28T13:27:18.179Z",
   "services": [
     {
       "name": "media",
@@ -622,7 +622,7 @@
         "method": "done",
         "recorded": {
           "Key": [
-            "thumbnails/*.png"
+            "thumbnails/${…}.png"
           ]
         },
         "awaiting": [
@@ -657,7 +657,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "covers/*.png"
+            "covers/${…}.png"
           ]
         }
       }
@@ -710,7 +710,7 @@
         "method": "getSignedUrl",
         "recorded": {
           "Key": [
-            "incoming/*.png"
+            "incoming/${…}.png"
           ]
         },
         "guessed": "presigned",
@@ -746,7 +746,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "incoming/*.png"
+            "incoming/${…}.png"
           ]
         },
         "awaiting": [

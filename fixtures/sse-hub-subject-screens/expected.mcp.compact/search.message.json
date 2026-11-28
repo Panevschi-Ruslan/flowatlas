@@ -6,9 +6,9 @@
   "results": {
     "messages": [
       {
-        "id": "channel:board:*:events#CARD_MOVED",
+        "id": "channel:board:${…}:events#CARD_MOVED",
         "type": "message_type",
-        "channel": "board:*:events",
+        "channel": "board:${…}:events",
         "service": "boards-api",
         "producers": [
           "producer:boards-api#src/boards/boards.service.ts:15:11"
@@ -27,7 +27,7 @@
   },
   "complete": true,
   "next": [
-    "who_consumes({channel: \"channel:board:*:events\", type: \"CARD_MOVED\"})",
-    "who_emits({channel: \"channel:board:*:events\", type: \"CARD_MOVED\"})"
+    "who_consumes({channel: \"channel:board:${…}:events\", type: \"CARD_MOVED\"})",
+    "who_emits({channel: \"channel:board:${…}:events\", type: \"CARD_MOVED\"})"
   ]
 }

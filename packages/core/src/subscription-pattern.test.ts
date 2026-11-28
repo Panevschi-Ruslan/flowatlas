@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   isSubscriptionPattern,
   matchSubscription,
+  nameReadNowhere,
   patternLimit,
   patternProblem,
   patternText,
@@ -59,7 +60,8 @@ describe('matchSubscription: segments (P407)', () => {
   });
 
   it('a wildcard written inside a segment is the character itself', () => {
-    table(lastOnly('order*'), { 'order*x': 'no', orders: 'no', 'order*': 'maybe' });
+    // A `*` in a name is a character too (R183): only `${…}` is a part not read.
+    table(lastOnly('order*'), { 'order*x': 'no', orders: 'no', 'order*': 'yes', 'order${…}': 'maybe' });
   });
 
   it('never matches a hidden first segment by a wildcard', () => {
@@ -70,12 +72,14 @@ describe('matchSubscription: segments (P407)', () => {
 
   it('a part not read that could fall either side gives a maybe, one that cannot match gives no', () => {
     // `order.${x}` against `order.*`: x may hold a separator.
-    table(lastOnly('order.*'), { 'order.*': 'maybe', 'payment.*': 'no', '*.created': 'maybe' });
+    table(lastOnly('order.*'), { 'order.${…}': 'maybe', 'payment.${…}': 'no', '${…}.created': 'maybe' });
     // On each side of a separator.
-    table(lastOnly('order.created.*'), { 'order.*': 'maybe', 'order.created.*': 'maybe' });
+    table(lastOnly('order.created.*'), { 'order.${…}': 'maybe', 'order.created.${…}': 'maybe' });
     // Every value fits: a several-segment wildcard covers it - one that may not be empty does not cover an empty part.
-    table(lastOnly('order.>'), { 'order.x*': 'yes', 'order.*': 'maybe', 'payment.*': 'no' });
-    table(levels('#'), { 'order/*': 'yes', '*/created': 'maybe' });
+    table(lastOnly('order.>'), { 'order.x${…}': 'yes', 'order.${…}': 'maybe', 'payment.${…}': 'no' });
+    table(levels('#'), { 'order/${…}': 'yes', '${…}/created': 'maybe' });
+    // A name read as `order.*` - a pattern's text, or a `*` the code wrote - is no part not read: the real pattern and the hole are two names.
+    table(lastOnly('order.created.*'), { 'order.*': 'no' });
   });
 });
 
@@ -91,9 +95,9 @@ describe('matchSubscription: glob (P407)', () => {
   });
 
   it('a part not read', () => {
-    table(glob('order:*'), { 'order:*': 'yes', 'pay:*': 'no' });
-    table(glob('order:?'), { 'order:*': 'maybe' });
-    table(glob('order:[ab]'), { 'order:*': 'maybe' });
+    table(glob('order:*'), { 'order:${…}': 'yes', 'pay:${…}': 'no' });
+    table(glob('order:?'), { 'order:${…}': 'maybe', 'order:*': 'yes', 'order:**': 'no' });
+    table(glob('order:[ab]'), { 'order:${…}': 'maybe' });
   });
 });
 
@@ -107,7 +111,7 @@ describe('matchSubscription: regex (P407)', () => {
   });
 
   it('a part not read is tried, never matched surely', () => {
-    table(regex('^order\\.[a-z]+$'), { 'order.*': 'maybe', 'pay.*': 'no' });
+    table(regex('^order\\.[a-z]+$'), { 'order.${…}': 'maybe', 'pay.${…}': 'no', 'order.*': 'no' });
   });
 
   it('one that does not compile is a problem and selects nothing', () => {
@@ -135,7 +139,19 @@ describe('the shape (P407)', () => {
 
   it('says why it matched', () => {
     expect(matchSubscription('order.created', lastOnly('order.*'))).toEqual({ matches: true, because: '"order.created" fits order.*' });
-    expect(matchSubscription('order.*', lastOnly('order.created.*'))).toMatchObject({ maybe: true });
+    expect(matchSubscription('order.${…}', lastOnly('order.created.*'))).toEqual({
+      maybe: true,
+      because: 'a part of "order.${…}" is not read (${…}); some values of it fit order.created.* and some do not',
+    });
+  });
+
+  it('says a name with no part read, nothing but unread parts and separators (R183)', () => {
+    expect(nameReadNowhere('${…}.${…}')).toBe(true);
+    expect(nameReadNowhere('${…}')).toBe(true);
+    expect(nameReadNowhere('${…}:${…}/${…}')).toBe(true);
+    expect(nameReadNowhere('${…}.created')).toBe(false);
+    expect(nameReadNowhere('*.*')).toBe(true);
+    expect(nameReadNowhere('orders')).toBe(false);
   });
 });
 
@@ -233,16 +249,17 @@ describe('matchSubscription: a single-pass walk (P408)', () => {
     expect(matchSubscription('Symbol(stock.low)', once('**'), { name: 'token' })).toMatchObject({ because: expect.stringContaining('compares by identity') });
   });
 
-  it('reads a `*` in a name read whole as a character, and one not read as anything', () => {
+  it('reads a `*` in a name as a character, and a part not read (`${…}`) as anything', () => {
+    expect(matchSubscription('order.cr*', once('order.*'))).toEqual({ matches: true, because: '"order.cr*" fits order.*' });
     expect(matchSubscription('order.cr*', once('order.*'), { name: 'whole' })).toEqual({ matches: true, because: '"order.cr*" fits order.*' });
-    expect(said(matchSubscription('order.cr*', once('order.created'), { name: 'whole' }))).toBe('no');
+    expect(said(matchSubscription('order.cr*', once('order.created')))).toBe('no');
     // Not read: a maybe where the walk may hold back, a sure answer where it cannot.
-    expect(said(matchSubscription('order.*', once('order.*')))).toBe('maybe');
-    expect(said(matchSubscription('order.*', once('order.**')))).toBe('yes');
-    expect(said(matchSubscription('x.*', once('**.a')))).toBe('maybe');
-    expect(said(matchSubscription('x.*', once('**.b.c.d')))).toBe('maybe');
-    expect(said(matchSubscription('pay.*', once('order.**')))).toBe('no');
-    expect(matchSubscription('*.a', once('**.a'))).toMatchObject({ because: expect.stringContaining('walks a name once') });
+    expect(said(matchSubscription('order.${…}', once('order.*')))).toBe('maybe');
+    expect(said(matchSubscription('order.${…}', once('order.**')))).toBe('yes');
+    expect(said(matchSubscription('x.${…}', once('**.a')))).toBe('maybe');
+    expect(said(matchSubscription('x.${…}', once('**.b.c.d')))).toBe('maybe');
+    expect(said(matchSubscription('pay.${…}', once('order.**')))).toBe('no');
+    expect(matchSubscription('${…}.a', once('**.a'))).toMatchObject({ because: expect.stringContaining('walks a name once') });
   });
 
   it('keeps the walk on the shape', () => {

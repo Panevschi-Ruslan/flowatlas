@@ -62,8 +62,8 @@ describe('the in-process emitter (P408)', () => {
     expect(row?.hint).toContain('never registers a listener on a symbol');
   });
 
-  it('marks a name read whole holding `*` as such, and a pattern walked once (P408 D1)', () => {
-    expect(channel(warehouse, 'channel:stock.*@warehouse')?.meta?.['nameReadWhole']).toBe(true);
+  it('needs no mark on a name holding `*`, a part not read being `${…}` (R183), and marks a pattern walked once (P408 D1)', () => {
+    expect(channel(warehouse, 'channel:stock.*@warehouse')?.meta).not.toHaveProperty('nameReadWhole');
     expect(channel(shop, 'channel:order.*@shop')?.meta).not.toHaveProperty('nameReadWhole');
     expect(channel(shop, 'channel:**.*.shipped@shop')?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({ walk: 'single-pass' });
     expect(channel(warehouse, 'channel:restock:**@warehouse')?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({ text: 'restock:**', delimiter: ':' });

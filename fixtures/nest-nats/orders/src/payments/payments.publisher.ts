@@ -16,4 +16,18 @@ export class PaymentsPublisher implements OnModuleInit {
   captured(payment: PaymentCaptured): void {
     this.nc.publish('orders.paid', this.codec.encode(payment));
   }
+
+  /** A subject with a part not read: `orders.${…}`, never the pattern `orders.*` a handler subscribes by (R183). */
+  capturedFor(kind: string, payment: PaymentCaptured): void {
+    this.nc.publish(`orders.${kind}`, this.codec.encode(payment));
+  }
+
+  /** Two subjects of which no part is read: no channel each, never one channel the two share (R183). */
+  toStream(stream: string, payment: PaymentCaptured): void {
+    this.nc.publish(`${stream}.${payment.constructor.name}`, this.codec.encode(payment));
+  }
+
+  toLedger(ledger: string, entry: { name: string }, payment: PaymentCaptured): void {
+    this.nc.publish(`${ledger}.${entry.name}`, this.codec.encode(payment));
+  }
 }

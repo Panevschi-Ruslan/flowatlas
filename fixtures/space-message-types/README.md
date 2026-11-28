@@ -15,7 +15,7 @@ Type-checked, never executed:
 There is no broker library: `SpaceBus.publish` and `SpaceBus.subscribe` are
 ordinary methods, and `adapters.broker.custom` in `flowatlas.config.json` makes
 them a producer and a subscriber. Every service subscribes to
-`space:*:events`, so every consumer below is a consumer of that one channel.
+`space:${…}:events`, so every consumer below is a consumer of that one channel.
 
 ## The sends - `docs-api/src/spaces/spaces.service.ts`
 
@@ -28,7 +28,7 @@ them a producer and a subscriber. Every service subscribes to
 | `warnQuota` | a literal in place | `QUOTA_WARNING` |
 | `relay` | a parameter typed by the whole union | none: a `message-type-unread` row, the union decided by the caller |
 
-Each type is a node, `channel:space:*:events#<type>` of kind `message_type`,
+Each type is a node, `channel:space:${…}:events#<type>` of kind `message_type`,
 every publish of it `emits` onto it, beside its `emits` onto the channel.
 
 ## The choices - `notify-worker/src/handlers/`
@@ -61,7 +61,7 @@ node, with `selectedBy` naming the consumer that chose.
 ## What an agent asks
 
 ```
-who_consumes({channel: "space:*:events", type: "MEMBER_JOINED"})   three handlers, how each was chosen
-who_consumes({channel: "space:*:events", type: "QUOTA_WARNING"})   unselected, sureness: unsure
+who_consumes({channel: "space:${…}:events", type: "MEMBER_JOINED"})   three handlers, how each was chosen
+who_consumes({channel: "space:${…}:events", type: "QUOTA_WARNING"})   unselected, sureness: unsure
 search({query: "QUOTA_WARNING"})                                   the type under messages, and the finding
 ```

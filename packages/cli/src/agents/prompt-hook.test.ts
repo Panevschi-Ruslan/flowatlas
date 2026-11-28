@@ -32,7 +32,7 @@ const INDEX: CardIndex = {
     { text: 'OrdersApi.cancel', kind: 'client', id: 'client', service: 'web' },
     { text: 'fetchOrders', kind: 'method', id: 'plain-function', service: 'web' },
     { text: 'audit', kind: 'channel', id: 'channel:audit', service: null },
-    { text: 'shop:*:orders', kind: 'channel', id: 'channel:shop', service: null },
+    { text: 'shop:${…}:orders', kind: 'channel', id: 'channel:shop', service: null },
     { text: 'ORDER_PAID', kind: 'type', id: 'type-paid', service: null },
     { text: 'PAID', kind: 'type', id: 'type-short', service: null },
   ],
@@ -51,7 +51,7 @@ describe('which names a prompt card answers for (P386)', () => {
   });
 
   it('takes Class.method and spelled names in prose, plain words only in backticks', () => {
-    expect(keysOf('what does OrdersApi.cancel() send, and who takes ORDER_PAID or shop:*:orders?')).toEqual(['client', 'type-paid', 'channel:shop']);
+    expect(keysOf('what does OrdersApi.cancel() send, and who takes ORDER_PAID or shop:${…}:orders?')).toEqual(['client', 'type-paid', 'channel:shop']);
     expect(keysOf('who reads the audit channel when PAID or fetchOrders runs')).toEqual([]);
     expect(keysOf('who reads `audit`, `PAID` and `fetchOrders()`')).toEqual(['channel:audit', 'type-short', 'plain-function']);
     expect(keysOf('OrdersApi.cancelled and XOrdersApi.cancel')).toEqual([]);
@@ -73,7 +73,7 @@ describe('which names a prompt card answers for (P386)', () => {
   });
 
   it('answers at most three names, each once per session, and holds the rest back', () => {
-    const plan = planCards('GET /api/orders/:id, OrdersApi.cancel, ORDER_PAID and shop:*:orders', INDEX);
+    const plan = planCards('GET /api/orders/:id, OrdersApi.cancel, ORDER_PAID and shop:${…}:orders', INDEX);
     expect(plan.cards.map((card) => card.key)).toEqual(['route-get', 'client', 'type-paid']);
     expect(plan.more.map((card) => card.key)).toEqual(['channel:shop']);
     expect(keysOf('GET /api/orders/:id and ORDER_PAID', new Set(['route-get']))).toEqual(['type-paid']);
@@ -161,7 +161,7 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     const cards = copyOfFixture('many');
     const card = await promptCard('compare GET /api/orders/:id, POST /api/orders/:id/cancel, OrdersApiService.getOrder and ORDER_CANCELLED', cards);
     expect(card.text!.length).toBeLessThanOrEqual(MAX_CARD_CHARS);
-    expect(card.text).toContain('Also named here, not answered: who_emits({channel: "channel:shop:*:orders#ORDER_CANCELLED"})');
+    expect(card.text).toContain('Also named here, not answered: who_emits({channel: "channel:shop:${…}:orders#ORDER_CANCELLED"})');
   });
 
   it('runs as a hook: a card once per session, the prompt never written, silence for the rest', async () => {
@@ -178,13 +178,13 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     expect(outputs).toHaveLength(1);
     const said = JSON.parse(outputs[0]!) as { hookSpecificOutput: { hookEventName: string; additionalContext: string } };
     expect(said.hookSpecificOutput.hookEventName).toBe('UserPromptSubmit');
-    expect(said.hookSpecificOutput.additionalContext).toContain('who_consumes({channel: "channel:shop:*:orders#ORDER_CANCELLED"})');
+    expect(said.hookSpecificOutput.additionalContext).toContain('who_consumes({channel: "channel:shop:${…}:orders#ORDER_CANCELLED"})');
     await run(prompt);
     expect(outputs).toHaveLength(1);
     await run(prompt, 's2');
     expect(outputs).toHaveLength(2);
     const seen = readFileSync(join(scratch, 'hook', CARDS_SEEN_FILE), 'utf8');
-    expect(seen).toContain('channel:shop:*:orders#ORDER_CANCELLED');
+    expect(seen).toContain('channel:shop:${…}:orders#ORDER_CANCELLED');
     expect(seen).not.toContain('secret-words-here');
     // Nothing named, no index, a broken call: silence.
     await run('write a haiku about orders', 's3');

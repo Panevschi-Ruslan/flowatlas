@@ -12,13 +12,16 @@ import { SpaceEventType, type CommentAdded, type SpaceEvent } from './space-even
  */
 @Injectable()
 export class SpaceEventsDispatcher implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   constructor(
     private readonly bus: SpaceBus,
     private readonly notices: Notices,
   ) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('space:*:events', (event: SpaceEvent) => this.dispatch(event));
+    this.bus.subscribe(`space:${this.scope}:events`, (event: SpaceEvent) => this.dispatch(event));
   }
 
   dispatch(event: SpaceEvent): void {

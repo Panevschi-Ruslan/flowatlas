@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T11:42:30.513Z",
+  "builtAt": "2026-11-28T13:30:02.034Z",
   "services": [
     {
       "name": "shop",
@@ -345,7 +345,6 @@
           "service": "billing",
           "name": "invoice.*"
         },
-        "nameReadWhole": true,
         "producers": 0,
         "consumers": 1
       }
@@ -621,7 +620,6 @@
           "service": "warehouse",
           "name": "stock.*"
         },
-        "nameReadWhole": true,
         "producers": 0,
         "consumers": 1
       }

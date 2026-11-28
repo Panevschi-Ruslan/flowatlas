@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:crew:*:shifts",
+    "id": "channel:crew:${…}:shifts",
     "type": "channel",
-    "label": "crew:*:shifts",
+    "label": "crew:${…}:shifts",
     "loc": "src/boards/boards.service.ts:38",
     "service": "boards-api"
   },
@@ -23,17 +23,17 @@
     }
   ],
   "total": 1,
-  "channelUsed": "channel:crew:*:shifts",
+  "channelUsed": "channel:crew:${…}:shifts",
   "type": "CREW_ASSIGNED",
   "alsoOn": [
     {
-      "channel": "channel:board:*:events",
+      "channel": "channel:board:${…}:events",
       "count": 1
     }
   ],
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:crew:*:shifts\", type: \"CREW_ASSIGNED\"})",
+    "who_emits({channel: \"channel:crew:${…}:shifts\", type: \"CREW_ASSIGNED\"})",
     "impact({symbol: \"consumer:admin#src/app/boards/crew-panel.component.ts:CrewPanelComponent.scheduleRefresh\"})",
     "get_source({symbol: \"consumer:admin#src/app/boards/crew-panel.component.ts:CrewPanelComponent.scheduleRefresh\"})"
   ]

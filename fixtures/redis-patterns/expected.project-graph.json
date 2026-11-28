@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T20:05:39.173Z",
+  "builtAt": "2026-11-28T13:34:24.603Z",
   "services": [
     {
       "name": "orders",
@@ -620,9 +620,9 @@
       }
     },
     {
-      "id": "channel:stock:*:*",
+      "id": "channel:stock:${…}:*",
       "type": "channel",
-      "label": "stock:*:*",
+      "label": "stock:${…}:*",
       "repo": "orders",
       "file": "src/orders/watch.service.ts",
       "line": 29,
@@ -782,7 +782,7 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "decorator": "pSubscribe",
-        "entryId": "entry:orders:event:stock:*:*"
+        "entryId": "entry:orders:event:stock:${…}:*"
       }
     },
     {
@@ -903,15 +903,15 @@
       }
     },
     {
-      "id": "entry:orders:event:stock:*:*",
+      "id": "entry:orders:event:stock:${…}:*",
       "type": "entry",
-      "label": "event stock:*:*",
+      "label": "event stock:${…}:*",
       "repo": "orders",
       "file": "src/orders/watch.service.ts",
       "line": 29,
       "kind": "event",
       "meta": {
-        "pattern": "stock:*:*",
+        "pattern": "stock:${…}:*",
         "adapter": "redis-pubsub"
       }
     },
@@ -2039,7 +2039,7 @@
       "line": 24
     },
     {
-      "from": "channel:stock:*:*",
+      "from": "channel:stock:${…}:*",
       "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
       "type": "consumes",
       "confidence": "static",
@@ -2275,7 +2275,7 @@
       "line": 24
     },
     {
-      "from": "entry:orders:event:stock:*:*",
+      "from": "entry:orders:event:stock:${…}:*",
       "to": "orders#src/orders/watch.service.ts:WatchService.onStock",
       "type": "handles",
       "confidence": "static",

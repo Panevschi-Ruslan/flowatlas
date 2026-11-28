@@ -8,10 +8,10 @@ unresolved: 0 to act on · missed: 2 · notes: 0 · findings: 0
       worker/src/bus/event-bus.service.ts:14  T
 
 markers: 0 errors, 3 warnings:
-  severity  code                   where                                what                                                                                         to do
-  warning   marker-emits-shadowed  api src/orders/orders.service.ts:21  @Emits("order:*:opened") on OrdersService.publishLifecycle says what the code already says   Static reading finds this publish on its own, so the annotation adds nothing and will not be corrected when the channel is renamed. Remove it.
-  warning   marker-emits-shadowed  api src/orders/orders.service.ts:21  @Emits("order:*:on-hold") on OrdersService.publishLifecycle says what the code already says  Static reading finds this publish on its own, so the annotation adds nothing and will not be corrected when the channel is renamed. Remove it.
-  warning   marker-emits-shadowed  api src/orders/orders.service.ts:21  @Emits("order:*:closed") on OrdersService.publishLifecycle says what the code already says   Static reading finds this publish on its own, so the annotation adds nothing and will not be corrected when the channel is renamed. Remove it.
+  severity  code                   where                                what                                                                                            to do
+  warning   marker-emits-shadowed  api src/orders/orders.service.ts:21  @Emits("order:${…}:opened") on OrdersService.publishLifecycle says what the code already says   Static reading finds this publish on its own, so the annotation adds nothing and will not be corrected when the channel is renamed. Remove it.
+  warning   marker-emits-shadowed  api src/orders/orders.service.ts:21  @Emits("order:${…}:on-hold") on OrdersService.publishLifecycle says what the code already says  Static reading finds this publish on its own, so the annotation adds nothing and will not be corrected when the channel is renamed. Remove it.
+  warning   marker-emits-shadowed  api src/orders/orders.service.ts:21  @Emits("order:${…}:closed") on OrdersService.publishLifecycle says what the code already says   Static reading finds this publish on its own, so the annotation adds nothing and will not be corrected when the channel is renamed. Remove it.
 
 desync: none
 

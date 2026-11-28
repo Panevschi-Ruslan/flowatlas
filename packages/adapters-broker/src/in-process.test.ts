@@ -91,9 +91,11 @@ describe('a name made a pattern by the settings (P408)', () => {
     expect(patternOfName('stock.*', 'literal', bus, colons, scope)).toBeUndefined();
   });
 
-  it('keeps a name plain where patterns are off, where the `*` is a part not read, and for a symbol', () => {
+  it('keeps a name plain where patterns are off, where a part is not read, and for a symbol', () => {
     expect(patternOfName('order.*', 'literal', bus, { wildcard: false, delimiter: '.' }, scope)).toBeUndefined();
-    expect(patternOfName('order.*', 'template', bus, on, scope)).toBeUndefined();
+    // A part not read is `${…}` (R183): a wildcard the code wrote beside it is still only part of a pattern.
+    expect(patternOfName('order.${…}', 'template', bus, on, scope)).toBeUndefined();
+    expect(patternOfName('order.${…}.*', 'template', bus, on, scope)).toBeUndefined();
     expect(patternOfName('Symbol(*)', 'symbol', bus, on, scope)).toBeUndefined();
   });
 

@@ -141,13 +141,16 @@ describe('what a binding makes of its key', () => {
 });
 
 describe('a topic binding key', () => {
-  const read = (key: string, bound: Parameters<typeof readSubscribed>[4] = { exchange: 'orders' }) =>
-    readSubscribed(rabbitmq.subscriptionSpelling, key, true, rabbitmq.name, bound);
+  const read = (key: string, bound: Parameters<typeof readSubscribed>[3] = { exchange: 'orders' }) =>
+    readSubscribed(rabbitmq.subscriptionSpelling, key, rabbitmq.name, bound);
 
   it('is a pattern scoped to its exchange where a word is * or #', () => {
     expect(read('order.*').pattern).toMatchObject({ kind: 'segments', text: 'order.*', delimiter: '.', one: '*', many: '#', manyAt: 'anywhere', manyMayBeEmpty: true, scope: { adapter: 'nestjs-rabbitmq', exchange: 'orders' } });
     expect(read('order.created').pattern).toBeUndefined();
     expect(read('order*').pattern).toBeUndefined();
+    // A word not read is `${…}` (R183), no wildcard: a name; a wildcard the code wrote beside it, a pattern not read.
+    expect(read('order.${…}')).toEqual({ name: 'order.${…}' });
+    expect(read('order.${…}.#')).toEqual({ name: 'order.${…}.#', unread: true });
     expect(read('stock.*', { exchange: 'stock', assumed: 'not read' }).pattern).toMatchObject({ assumed: 'not read', scope: { exchange: 'stock' } });
   });
 

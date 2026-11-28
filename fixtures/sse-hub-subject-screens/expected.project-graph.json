@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:20:28.646Z",
+  "builtAt": "2026-11-28T13:48:59.490Z",
   "services": [
     {
       "name": "boards-api",
@@ -1594,9 +1594,9 @@
       }
     },
     {
-      "id": "channel:board:*:audit",
+      "id": "channel:board:${…}:audit",
       "type": "channel",
-      "label": "board:*:audit",
+      "label": "board:${…}:audit",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 43,
@@ -1610,15 +1610,15 @@
       }
     },
     {
-      "id": "channel:board:*:audit#BOARD_AUDITED",
+      "id": "channel:board:${…}:audit#BOARD_AUDITED",
       "type": "channel",
-      "label": "board:*:audit#BOARD_AUDITED",
+      "label": "board:${…}:audit#BOARD_AUDITED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 43,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:audit",
+        "channel": "channel:board:${…}:audit",
         "messageType": "BOARD_AUDITED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1641,9 +1641,9 @@
       }
     },
     {
-      "id": "channel:board:*:events",
+      "id": "channel:board:${…}:events",
       "type": "channel",
-      "label": "board:*:events",
+      "label": "board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 15,
@@ -1658,15 +1658,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#BOARD_RENAMED",
+      "id": "channel:board:${…}:events#BOARD_RENAMED",
       "type": "channel",
-      "label": "board:*:events#BOARD_RENAMED",
+      "label": "board:${…}:events#BOARD_RENAMED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 28,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "BOARD_RENAMED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1689,15 +1689,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CARD_ADDED",
+      "id": "channel:board:${…}:events#CARD_ADDED",
       "type": "channel",
-      "label": "board:*:events#CARD_ADDED",
+      "label": "board:${…}:events#CARD_ADDED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 19,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_ADDED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1720,15 +1720,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CARD_ARCHIVED",
+      "id": "channel:board:${…}:events#CARD_ARCHIVED",
       "type": "channel",
-      "label": "board:*:events#CARD_ARCHIVED",
+      "label": "board:${…}:events#CARD_ARCHIVED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 23,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_ARCHIVED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1764,15 +1764,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CARD_COMMENTED",
+      "id": "channel:board:${…}:events#CARD_COMMENTED",
       "type": "channel",
-      "label": "board:*:events#CARD_COMMENTED",
+      "label": "board:${…}:events#CARD_COMMENTED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 33,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_COMMENTED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1795,15 +1795,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CARD_IMPORTED",
+      "id": "channel:board:${…}:events#CARD_IMPORTED",
       "type": "channel",
-      "label": "board:*:events#CARD_IMPORTED",
+      "label": "board:${…}:events#CARD_IMPORTED",
       "repo": "boards-api",
       "file": "src/boards/card-events.service.ts",
       "line": 19,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_IMPORTED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1833,15 +1833,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CARD_MOVED",
+      "id": "channel:board:${…}:events#CARD_MOVED",
       "type": "channel",
-      "label": "board:*:events#CARD_MOVED",
+      "label": "board:${…}:events#CARD_MOVED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 15,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_MOVED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1871,15 +1871,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CARD_PINNED",
+      "id": "channel:board:${…}:events#CARD_PINNED",
       "type": "channel",
-      "label": "board:*:events#CARD_PINNED",
+      "label": "board:${…}:events#CARD_PINNED",
       "repo": "web",
       "file": "src/screens/BoardScreen.tsx",
       "line": 13,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_PINNED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1909,15 +1909,15 @@
       }
     },
     {
-      "id": "channel:board:*:events#CREW_ASSIGNED",
+      "id": "channel:board:${…}:events#CREW_ASSIGNED",
       "type": "channel",
-      "label": "board:*:events#CREW_ASSIGNED",
+      "label": "board:${…}:events#CREW_ASSIGNED",
       "repo": "admin",
       "file": "src/app/boards/crew-panel.component.ts",
       "line": 18,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:events",
+        "channel": "channel:board:${…}:events",
         "messageType": "CREW_ASSIGNED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1947,9 +1947,9 @@
       }
     },
     {
-      "id": "channel:board:*:orders",
+      "id": "channel:board:${…}:orders",
       "type": "channel",
-      "label": "board:*:orders",
+      "label": "board:${…}:orders",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 20,
@@ -1964,15 +1964,15 @@
       }
     },
     {
-      "id": "channel:board:*:orders#ORDER_PLACED",
+      "id": "channel:board:${…}:orders#ORDER_PLACED",
       "type": "channel",
-      "label": "board:*:orders#ORDER_PLACED",
+      "label": "board:${…}:orders#ORDER_PLACED",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 20,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:orders",
+        "channel": "channel:board:${…}:orders",
         "messageType": "ORDER_PLACED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1995,15 +1995,15 @@
       }
     },
     {
-      "id": "channel:board:*:orders#ORDER_SHIPPED",
+      "id": "channel:board:${…}:orders#ORDER_SHIPPED",
       "type": "channel",
-      "label": "board:*:orders#ORDER_SHIPPED",
+      "label": "board:${…}:orders#ORDER_SHIPPED",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 25,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:orders",
+        "channel": "channel:board:${…}:orders",
         "messageType": "ORDER_SHIPPED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -2026,15 +2026,15 @@
       }
     },
     {
-      "id": "channel:board:*:orders#SCHEDULED_ALERT",
+      "id": "channel:board:${…}:orders#SCHEDULED_ALERT",
       "type": "channel",
-      "label": "board:*:orders#SCHEDULED_ALERT",
+      "label": "board:${…}:orders#SCHEDULED_ALERT",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 29,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:orders",
+        "channel": "channel:board:${…}:orders",
         "messageType": "SCHEDULED_ALERT",
         "discriminator": "type",
         "channelKind": "channel",
@@ -2057,9 +2057,9 @@
       }
     },
     {
-      "id": "channel:crew:*:shifts",
+      "id": "channel:crew:${…}:shifts",
       "type": "channel",
-      "label": "crew:*:shifts",
+      "label": "crew:${…}:shifts",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 38,
@@ -2073,15 +2073,15 @@
       }
     },
     {
-      "id": "channel:crew:*:shifts#CREW_ASSIGNED",
+      "id": "channel:crew:${…}:shifts#CREW_ASSIGNED",
       "type": "channel",
-      "label": "crew:*:shifts#CREW_ASSIGNED",
+      "label": "crew:${…}:shifts#CREW_ASSIGNED",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 38,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:crew:*:shifts",
+        "channel": "channel:crew:${…}:shifts",
         "messageType": "CREW_ASSIGNED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -2125,8 +2125,8 @@
         "heldBy": "BoardHub",
         "binding": "BOARD_HUB",
         "forwards": [
-          "channel:board:*:events",
-          "channel:crew:*:shifts"
+          "channel:board:${…}:events",
+          "channel:crew:${…}:shifts"
         ],
         "producers": 1,
         "consumers": 14
@@ -2815,8 +2815,8 @@
           }
         ],
         "relays": [
-          "channel:board:*:events",
-          "channel:crew:*:shifts",
+          "channel:board:${…}:events",
+          "channel:crew:${…}:shifts",
           "channel:durable-object:BoardHub"
         ]
       }
@@ -2850,8 +2850,8 @@
           }
         ],
         "relays": [
-          "channel:board:*:events",
-          "channel:crew:*:shifts",
+          "channel:board:${…}:events",
+          "channel:crew:${…}:shifts",
           "channel:durable-object:BoardHub"
         ]
       }
@@ -2885,8 +2885,8 @@
           }
         ],
         "relays": [
-          "channel:board:*:events",
-          "channel:crew:*:shifts",
+          "channel:board:${…}:events",
+          "channel:crew:${…}:shifts",
           "channel:durable-object:BoardHub"
         ]
       }
@@ -3118,7 +3118,7 @@
           {
             "name": "Consumes",
             "args": [
-              "board:*:orders"
+              "board:${…}:orders"
             ]
           }
         ],
@@ -3193,7 +3193,7 @@
           {
             "name": "Consumes",
             "args": [
-              "board:*:orders"
+              "board:${…}:orders"
             ]
           }
         ],
@@ -3251,7 +3251,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:15:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 15,
@@ -3270,7 +3270,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:19:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 19,
@@ -3289,7 +3289,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:23:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 23,
@@ -3308,7 +3308,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:28:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 28,
@@ -3327,7 +3327,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:33:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 33,
@@ -3346,7 +3346,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:38:11",
       "type": "producer",
-      "label": "event crew:*:shifts",
+      "label": "event crew:${…}:shifts",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 38,
@@ -3365,7 +3365,7 @@
     {
       "id": "producer:boards-api#src/boards/boards.service.ts:43:11",
       "type": "producer",
-      "label": "event board:*:audit",
+      "label": "event board:${…}:audit",
       "repo": "boards-api",
       "file": "src/boards/boards.service.ts",
       "line": 43,
@@ -3384,7 +3384,7 @@
     {
       "id": "producer:boards-api#src/boards/card-events.service.ts:15:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/card-events.service.ts",
       "line": 15,
@@ -3401,7 +3401,7 @@
     {
       "id": "producer:boards-api#src/boards/card-events.service.ts:19:11",
       "type": "producer",
-      "label": "event board:*:events",
+      "label": "event board:${…}:events",
       "repo": "boards-api",
       "file": "src/boards/card-events.service.ts",
       "line": 19,
@@ -3420,7 +3420,7 @@
     {
       "id": "producer:boards-api#src/boards/orders.service.ts:20:11",
       "type": "producer",
-      "label": "event board:*:orders",
+      "label": "event board:${…}:orders",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 20,
@@ -3439,7 +3439,7 @@
     {
       "id": "producer:boards-api#src/boards/orders.service.ts:25:11",
       "type": "producer",
-      "label": "event board:*:orders",
+      "label": "event board:${…}:orders",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 25,
@@ -3458,7 +3458,7 @@
     {
       "id": "producer:boards-api#src/boards/orders.service.ts:29:11",
       "type": "producer",
-      "label": "event board:*:orders",
+      "label": "event board:${…}:orders",
       "repo": "boards-api",
       "file": "src/boards/orders.service.ts",
       "line": 29,
@@ -4741,7 +4741,7 @@
       "line": 26
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4754,7 +4754,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/boards/archive-panel.component.ts:ArchivePanelComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4767,7 +4767,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/boards/board-page.component.ts:BoardPageComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4780,7 +4780,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/boards/card-timeline.component.ts:CardTimelineComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4793,7 +4793,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/boards/crew-panel.component.ts:CrewPanelComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4806,7 +4806,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/live/board-stream.service.ts:BoardStreamService.openStream",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4819,7 +4819,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/live/legacy-board-feed.service.ts:LegacyBoardFeed.open",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4832,7 +4832,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/live/live-stream.ts:LiveStream.open",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4845,7 +4845,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:admin#src/app/live/rename-watcher.ts:RenameWatcher.watch",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4858,7 +4858,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:boards-api#src/stream/stream-handlers.ts:boardEvents@GET /api/boards/:param/events",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4876,7 +4876,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:boards-api#src/stream/stream-handlers.ts:boardEvents@GET /api/boards/:param/stream",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4894,7 +4894,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:boards-api#src/stream/stream-handlers.ts:crewStream",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4912,7 +4912,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:web#src/live/board-feed.ts:BoardFeed.connect",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4925,7 +4925,7 @@
       }
     },
     {
-      "from": "channel:board:*:events",
+      "from": "channel:board:${…}:events",
       "to": "consumer:web#src/screens/BoardScreen.tsx:BoardScreen",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4938,7 +4938,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#BOARD_RENAMED",
+      "from": "channel:board:${…}:events#BOARD_RENAMED",
       "to": "consumer:admin#src/app/live/rename-watcher.ts:RenameWatcher.retitle",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4950,7 +4950,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_ADDED",
+      "from": "channel:board:${…}:events#CARD_ADDED",
       "to": "consumer:admin#src/app/boards/board-page.component.ts:BoardPageComponent.load",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4962,7 +4962,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_ADDED",
+      "from": "channel:board:${…}:events#CARD_ADDED",
       "to": "consumer:admin#src/app/boards/card-timeline.component.ts:CardTimelineComponent.append",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4974,7 +4974,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_ARCHIVED",
+      "from": "channel:board:${…}:events#CARD_ARCHIVED",
       "to": "consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.bump",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4986,7 +4986,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_ARCHIVED",
+      "from": "channel:board:${…}:events#CARD_ARCHIVED",
       "to": "consumer:admin#src/app/boards/archive-panel.component.ts:ArchivePanelComponent.refreshArchive",
       "type": "consumes",
       "confidence": "heuristic",
@@ -4998,7 +4998,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_ARCHIVED",
+      "from": "channel:board:${…}:events#CARD_ARCHIVED",
       "to": "consumer:web#src/screens/BoardScreen.tsx:BoardScreen",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5010,7 +5010,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_IMPORTED",
+      "from": "channel:board:${…}:events#CARD_IMPORTED",
       "to": "consumer:web#src/screens/BoardScreen.tsx:BoardScreen",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5022,7 +5022,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_MOVED",
+      "from": "channel:board:${…}:events#CARD_MOVED",
       "to": "consumer:admin#src/app/boards/board-page.component.ts:BoardPageComponent.load",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5034,7 +5034,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_MOVED",
+      "from": "channel:board:${…}:events#CARD_MOVED",
       "to": "consumer:admin#src/app/boards/card-timeline.component.ts:CardTimelineComponent.reorder",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5046,7 +5046,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_MOVED",
+      "from": "channel:board:${…}:events#CARD_MOVED",
       "to": "consumer:web#src/screens/BoardScreen.tsx:BoardScreen",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5058,7 +5058,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CARD_PINNED",
+      "from": "channel:board:${…}:events#CARD_PINNED",
       "to": "consumer:web#src/screens/BoardScreen.tsx:BoardScreen",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5070,7 +5070,7 @@
       }
     },
     {
-      "from": "channel:board:*:events#CREW_ASSIGNED",
+      "from": "channel:board:${…}:events#CREW_ASSIGNED",
       "to": "consumer:admin#src/app/boards/crew-panel.component.ts:CrewPanelComponent.scheduleRefresh",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5082,7 +5082,7 @@
       }
     },
     {
-      "from": "channel:board:*:orders",
+      "from": "channel:board:${…}:orders",
       "to": "consumer:orders-worker#src/events/order-events.controller.ts:OrderEventsController.receive",
       "type": "consumes",
       "confidence": "marker",
@@ -5090,7 +5090,7 @@
       "line": 15
     },
     {
-      "from": "channel:board:*:orders#ORDER_PLACED",
+      "from": "channel:board:${…}:orders#ORDER_PLACED",
       "to": "consumer:orders-worker#src/events/order-events.controller.ts:OrderEventsController.recordPlaced",
       "type": "consumes",
       "confidence": "marker",
@@ -5102,7 +5102,7 @@
       }
     },
     {
-      "from": "channel:board:*:orders#SCHEDULED_ALERT",
+      "from": "channel:board:${…}:orders#SCHEDULED_ALERT",
       "to": "consumer:orders-worker#src/events/order-events.controller.ts:OrderEventsController.handleScheduledAlert",
       "type": "consumes",
       "confidence": "marker",
@@ -5114,7 +5114,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5127,7 +5127,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/boards/archive-panel.component.ts:ArchivePanelComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5140,7 +5140,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/boards/board-page.component.ts:BoardPageComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5153,7 +5153,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/boards/card-timeline.component.ts:CardTimelineComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5166,7 +5166,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/boards/crew-panel.component.ts:CrewPanelComponent.ngOnInit",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5179,7 +5179,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/live/board-stream.service.ts:BoardStreamService.openStream",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5192,7 +5192,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/live/legacy-board-feed.service.ts:LegacyBoardFeed.open",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5205,7 +5205,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/live/live-stream.ts:LiveStream.open",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5218,7 +5218,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:admin#src/app/live/rename-watcher.ts:RenameWatcher.watch",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5231,7 +5231,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:boards-api#src/stream/stream-handlers.ts:boardEvents@GET /api/boards/:param/events",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5250,7 +5250,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:boards-api#src/stream/stream-handlers.ts:boardEvents@GET /api/boards/:param/stream",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5269,7 +5269,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:boards-api#src/stream/stream-handlers.ts:crewStream",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5288,7 +5288,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:web#src/live/board-feed.ts:BoardFeed.connect",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5301,7 +5301,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts",
+      "from": "channel:crew:${…}:shifts",
       "to": "consumer:web#src/screens/BoardScreen.tsx:BoardScreen",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5314,7 +5314,7 @@
       }
     },
     {
-      "from": "channel:crew:*:shifts#CREW_ASSIGNED",
+      "from": "channel:crew:${…}:shifts#CREW_ASSIGNED",
       "to": "consumer:admin#src/app/boards/crew-panel.component.ts:CrewPanelComponent.scheduleRefresh",
       "type": "consumes",
       "confidence": "heuristic",
@@ -5995,7 +5995,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:15:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6006,7 +6006,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:15:11",
-      "to": "channel:board:*:events#CARD_MOVED",
+      "to": "channel:board:${…}:events#CARD_MOVED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6017,7 +6017,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:19:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6028,7 +6028,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:19:11",
-      "to": "channel:board:*:events#CARD_ADDED",
+      "to": "channel:board:${…}:events#CARD_ADDED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6039,7 +6039,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:23:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6050,7 +6050,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:23:11",
-      "to": "channel:board:*:events#CARD_ARCHIVED",
+      "to": "channel:board:${…}:events#CARD_ARCHIVED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6061,7 +6061,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:28:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6072,7 +6072,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:28:11",
-      "to": "channel:board:*:events#BOARD_RENAMED",
+      "to": "channel:board:${…}:events#BOARD_RENAMED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6083,7 +6083,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:33:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6094,7 +6094,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:33:11",
-      "to": "channel:board:*:events#CARD_COMMENTED",
+      "to": "channel:board:${…}:events#CARD_COMMENTED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6105,7 +6105,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:38:11",
-      "to": "channel:crew:*:shifts",
+      "to": "channel:crew:${…}:shifts",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6116,7 +6116,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:38:11",
-      "to": "channel:crew:*:shifts#CREW_ASSIGNED",
+      "to": "channel:crew:${…}:shifts#CREW_ASSIGNED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6127,7 +6127,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:43:11",
-      "to": "channel:board:*:audit",
+      "to": "channel:board:${…}:audit",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6138,7 +6138,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/boards.service.ts:43:11",
-      "to": "channel:board:*:audit#BOARD_AUDITED",
+      "to": "channel:board:${…}:audit#BOARD_AUDITED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -6149,7 +6149,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/card-events.service.ts:15:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6160,7 +6160,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/card-events.service.ts:19:11",
-      "to": "channel:board:*:events",
+      "to": "channel:board:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6171,7 +6171,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/card-events.service.ts:19:11",
-      "to": "channel:board:*:events#CARD_IMPORTED",
+      "to": "channel:board:${…}:events#CARD_IMPORTED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/card-events.service.ts",
@@ -6182,7 +6182,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/orders.service.ts:20:11",
-      "to": "channel:board:*:orders",
+      "to": "channel:board:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6193,7 +6193,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/orders.service.ts:20:11",
-      "to": "channel:board:*:orders#ORDER_PLACED",
+      "to": "channel:board:${…}:orders#ORDER_PLACED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/orders.service.ts",
@@ -6204,7 +6204,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/orders.service.ts:25:11",
-      "to": "channel:board:*:orders",
+      "to": "channel:board:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6215,7 +6215,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/orders.service.ts:25:11",
-      "to": "channel:board:*:orders#ORDER_SHIPPED",
+      "to": "channel:board:${…}:orders#ORDER_SHIPPED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/orders.service.ts",
@@ -6226,7 +6226,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/orders.service.ts:29:11",
-      "to": "channel:board:*:orders",
+      "to": "channel:board:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -6237,7 +6237,7 @@
     },
     {
       "from": "producer:boards-api#src/boards/orders.service.ts:29:11",
-      "to": "channel:board:*:orders#SCHEDULED_ALERT",
+      "to": "channel:board:${…}:orders#SCHEDULED_ALERT",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/orders.service.ts",
@@ -6692,12 +6692,12 @@
       "file": "src/boards/boards.service.ts",
       "line": 28,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects BOARD_RENAMED on board:*:events: only RenameWatcher.retitle selects it, and nothing injects or makes LegacyBoardFeed: no constructor is handed it, no inject() asks for it and no new builds it; 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
+      "message": "no code that runs selects BOARD_RENAMED on board:${…}:events: only RenameWatcher.retitle selects it, and nothing injects or makes LegacyBoardFeed: no constructor is handed it, no inject() asks for it and no new builds it; 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
       "symbol": "producer:boards-api#src/boards/boards.service.ts:28:11",
       "service": "boards-api",
       "meta": {
-        "type": "channel:board:*:events#BOARD_RENAMED",
-        "channel": "channel:board:*:events",
+        "type": "channel:board:${…}:events#BOARD_RENAMED",
+        "channel": "channel:board:${…}:events",
         "messageType": "BOARD_RENAMED",
         "sureness": "sure"
       }
@@ -6706,12 +6706,12 @@
       "file": "src/boards/boards.service.ts",
       "line": 33,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects CARD_COMMENTED on board:*:events: 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
+      "message": "no code that runs selects CARD_COMMENTED on board:${…}:events: 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
       "symbol": "producer:boards-api#src/boards/boards.service.ts:33:11",
       "service": "boards-api",
       "meta": {
-        "type": "channel:board:*:events#CARD_COMMENTED",
-        "channel": "channel:board:*:events",
+        "type": "channel:board:${…}:events#CARD_COMMENTED",
+        "channel": "channel:board:${…}:events",
         "messageType": "CARD_COMMENTED",
         "sureness": "sure"
       }
@@ -6720,12 +6720,12 @@
       "file": "src/boards/orders.service.ts",
       "line": 25,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects ORDER_SHIPPED on board:*:orders: 1 consumer chooses other types (OrderEventsController.receive)",
+      "message": "no code that runs selects ORDER_SHIPPED on board:${…}:orders: 1 consumer chooses other types (OrderEventsController.receive)",
       "symbol": "producer:boards-api#src/boards/orders.service.ts:25:11",
       "service": "boards-api",
       "meta": {
-        "type": "channel:board:*:orders#ORDER_SHIPPED",
-        "channel": "channel:board:*:orders",
+        "type": "channel:board:${…}:orders#ORDER_SHIPPED",
+        "channel": "channel:board:${…}:orders",
         "messageType": "ORDER_SHIPPED",
         "sureness": "sure"
       }

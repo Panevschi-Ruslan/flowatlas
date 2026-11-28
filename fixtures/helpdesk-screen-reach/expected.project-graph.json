@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:52:37.581Z",
+  "builtAt": "2026-11-28T13:25:53.047Z",
   "services": [
     {
       "name": "desk-api",
@@ -87,9 +87,9 @@
       }
     },
     {
-      "id": "channel:desk:*:events",
+      "id": "channel:desk:${…}:events",
       "type": "channel",
-      "label": "desk:*:events",
+      "label": "desk:${…}:events",
       "repo": "desk-api",
       "file": "src/live/live.controller.ts",
       "line": 13,
@@ -103,15 +103,15 @@
       }
     },
     {
-      "id": "channel:desk:*:events#TICKET_ASSIGNED",
+      "id": "channel:desk:${…}:events#TICKET_ASSIGNED",
       "type": "channel",
-      "label": "desk:*:events#TICKET_ASSIGNED",
+      "label": "desk:${…}:events#TICKET_ASSIGNED",
       "repo": "desk-api",
       "file": "src/tickets/tickets.service.ts",
       "line": 15,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:desk:*:events",
+        "channel": "channel:desk:${…}:events",
         "messageType": "TICKET_ASSIGNED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -134,15 +134,15 @@
       }
     },
     {
-      "id": "channel:desk:*:events#TICKET_CLOSED",
+      "id": "channel:desk:${…}:events#TICKET_CLOSED",
       "type": "channel",
-      "label": "desk:*:events#TICKET_CLOSED",
+      "label": "desk:${…}:events#TICKET_CLOSED",
       "repo": "desk-api",
       "file": "src/tickets/tickets.service.ts",
       "line": 19,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:desk:*:events",
+        "channel": "channel:desk:${…}:events",
         "messageType": "TICKET_CLOSED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -165,15 +165,15 @@
       }
     },
     {
-      "id": "channel:desk:*:events#TICKET_REOPENED",
+      "id": "channel:desk:${…}:events#TICKET_REOPENED",
       "type": "channel",
-      "label": "desk:*:events#TICKET_REOPENED",
+      "label": "desk:${…}:events#TICKET_REOPENED",
       "repo": "desk-api",
       "file": "src/tickets/tickets.service.ts",
       "line": 23,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:desk:*:events",
+        "channel": "channel:desk:${…}:events",
         "messageType": "TICKET_REOPENED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -448,7 +448,7 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "relay": "entry:desk-api:http:GET:/desks/:param/events",
-        "entryId": "entry:desk-api:event:desk:*:events",
+        "entryId": "entry:desk-api:event:desk:${…}:events",
         "decorator": "subscribe",
         "subscriptions": [
           {
@@ -697,15 +697,15 @@
       }
     },
     {
-      "id": "entry:desk-api:event:desk:*:events",
+      "id": "entry:desk-api:event:desk:${…}:events",
       "type": "entry",
-      "label": "event desk:*:events",
+      "label": "event desk:${…}:events",
       "repo": "desk-api",
       "file": "src/live/live.controller.ts",
       "line": 13,
       "kind": "event",
       "meta": {
-        "pattern": "desk:*:events",
+        "pattern": "desk:${…}:events",
         "adapter": "redis-pubsub"
       }
     },
@@ -737,7 +737,7 @@
           "message"
         ],
         "relays": [
-          "channel:desk:*:events"
+          "channel:desk:${…}:events"
         ]
       }
     },
@@ -776,7 +776,7 @@
     {
       "id": "producer:desk-api#src/tickets/tickets.service.ts:15:11",
       "type": "producer",
-      "label": "message desk:*:events",
+      "label": "message desk:${…}:events",
       "repo": "desk-api",
       "file": "src/tickets/tickets.service.ts",
       "line": 15,
@@ -795,7 +795,7 @@
     {
       "id": "producer:desk-api#src/tickets/tickets.service.ts:19:11",
       "type": "producer",
-      "label": "message desk:*:events",
+      "label": "message desk:${…}:events",
       "repo": "desk-api",
       "file": "src/tickets/tickets.service.ts",
       "line": 19,
@@ -814,7 +814,7 @@
     {
       "id": "producer:desk-api#src/tickets/tickets.service.ts:23:11",
       "type": "producer",
-      "label": "message desk:*:events",
+      "label": "message desk:${…}:events",
       "repo": "desk-api",
       "file": "src/tickets/tickets.service.ts",
       "line": 23,
@@ -910,7 +910,7 @@
   ],
   "edges": [
     {
-      "from": "channel:desk:*:events",
+      "from": "channel:desk:${…}:events",
       "to": "consumer:console#src/screens/ArchivePanel.tsx:onArchiveEvent",
       "type": "consumes",
       "confidence": "static",
@@ -923,7 +923,7 @@
       }
     },
     {
-      "from": "channel:desk:*:events",
+      "from": "channel:desk:${…}:events",
       "to": "consumer:console#src/screens/QueueScreen.tsx:onQueueEvent",
       "type": "consumes",
       "confidence": "static",
@@ -936,7 +936,7 @@
       }
     },
     {
-      "from": "channel:desk:*:events",
+      "from": "channel:desk:${…}:events",
       "to": "consumer:console#src/screens/TicketScreen.tsx:onTicketEvent",
       "type": "consumes",
       "confidence": "static",
@@ -949,7 +949,7 @@
       }
     },
     {
-      "from": "channel:desk:*:events",
+      "from": "channel:desk:${…}:events",
       "to": "consumer:desk-api#src/live/live.controller.ts:LiveController.events",
       "type": "consumes",
       "confidence": "static",
@@ -957,7 +957,7 @@
       "line": 13
     },
     {
-      "from": "channel:desk:*:events#TICKET_ASSIGNED",
+      "from": "channel:desk:${…}:events#TICKET_ASSIGNED",
       "to": "consumer:console#src/screens/QueueScreen.tsx:onQueueEvent",
       "type": "consumes",
       "confidence": "static",
@@ -969,7 +969,7 @@
       }
     },
     {
-      "from": "channel:desk:*:events#TICKET_ASSIGNED",
+      "from": "channel:desk:${…}:events#TICKET_ASSIGNED",
       "to": "consumer:console#src/screens/TicketScreen.tsx:onTicketEvent",
       "type": "consumes",
       "confidence": "static",
@@ -981,7 +981,7 @@
       }
     },
     {
-      "from": "channel:desk:*:events#TICKET_CLOSED",
+      "from": "channel:desk:${…}:events#TICKET_CLOSED",
       "to": "consumer:console#src/screens/TicketScreen.tsx:onTicketEvent",
       "type": "consumes",
       "confidence": "static",
@@ -993,7 +993,7 @@
       }
     },
     {
-      "from": "channel:desk:*:events#TICKET_REOPENED",
+      "from": "channel:desk:${…}:events#TICKET_REOPENED",
       "to": "consumer:console#src/screens/ArchivePanel.tsx:onArchiveEvent",
       "type": "consumes",
       "confidence": "static",
@@ -1212,7 +1212,7 @@
       }
     },
     {
-      "from": "entry:desk-api:event:desk:*:events",
+      "from": "entry:desk-api:event:desk:${…}:events",
       "to": "desk-api#src/live/live.controller.ts:LiveController.events",
       "type": "handles",
       "confidence": "static",
@@ -1277,7 +1277,7 @@
     },
     {
       "from": "producer:desk-api#src/tickets/tickets.service.ts:15:11",
-      "to": "channel:desk:*:events",
+      "to": "channel:desk:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -1288,7 +1288,7 @@
     },
     {
       "from": "producer:desk-api#src/tickets/tickets.service.ts:15:11",
-      "to": "channel:desk:*:events#TICKET_ASSIGNED",
+      "to": "channel:desk:${…}:events#TICKET_ASSIGNED",
       "type": "emits",
       "confidence": "static",
       "file": "src/tickets/tickets.service.ts",
@@ -1299,7 +1299,7 @@
     },
     {
       "from": "producer:desk-api#src/tickets/tickets.service.ts:19:11",
-      "to": "channel:desk:*:events",
+      "to": "channel:desk:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -1310,7 +1310,7 @@
     },
     {
       "from": "producer:desk-api#src/tickets/tickets.service.ts:19:11",
-      "to": "channel:desk:*:events#TICKET_CLOSED",
+      "to": "channel:desk:${…}:events#TICKET_CLOSED",
       "type": "emits",
       "confidence": "static",
       "file": "src/tickets/tickets.service.ts",
@@ -1321,7 +1321,7 @@
     },
     {
       "from": "producer:desk-api#src/tickets/tickets.service.ts:23:11",
-      "to": "channel:desk:*:events",
+      "to": "channel:desk:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -1332,7 +1332,7 @@
     },
     {
       "from": "producer:desk-api#src/tickets/tickets.service.ts:23:11",
-      "to": "channel:desk:*:events#TICKET_REOPENED",
+      "to": "channel:desk:${…}:events#TICKET_REOPENED",
       "type": "emits",
       "confidence": "static",
       "file": "src/tickets/tickets.service.ts",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:18:34.515Z",
+  "builtAt": "2026-11-28T13:48:47.668Z",
   "services": [
     {
       "name": "desk-api",
@@ -23,9 +23,9 @@
   ],
   "nodes": [
     {
-      "id": "channel:session:*:closed",
+      "id": "channel:session:${…}:closed",
       "type": "channel",
-      "label": "session:*:closed",
+      "label": "session:${…}:closed",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 21,
@@ -39,15 +39,15 @@
       }
     },
     {
-      "id": "channel:session:*:closed#STEP_READY",
+      "id": "channel:session:${…}:closed#STEP_READY",
       "type": "channel",
-      "label": "session:*:closed#STEP_READY",
+      "label": "session:${…}:closed#STEP_READY",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 21,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:session:*:closed",
+        "channel": "channel:session:${…}:closed",
         "messageType": "STEP_READY",
         "discriminator": "type",
         "channelKind": "channel",
@@ -75,7 +75,7 @@
           "open": [
             {
               "service": "push-worker",
-              "loc": "src/push/push.service.ts:18",
+              "loc": "src/push/push.service.ts:21",
               "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
@@ -93,9 +93,9 @@
       }
     },
     {
-      "id": "channel:session:*:paid",
+      "id": "channel:session:${…}:paid",
       "type": "channel",
-      "label": "session:*:paid",
+      "label": "session:${…}:paid",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 22,
@@ -109,15 +109,15 @@
       }
     },
     {
-      "id": "channel:session:*:paid#STEP_READY",
+      "id": "channel:session:${…}:paid#STEP_READY",
       "type": "channel",
-      "label": "session:*:paid#STEP_READY",
+      "label": "session:${…}:paid#STEP_READY",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 22,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:session:*:paid",
+        "channel": "channel:session:${…}:paid",
         "messageType": "STEP_READY",
         "discriminator": "type",
         "channelKind": "channel",
@@ -145,7 +145,7 @@
           "open": [
             {
               "service": "push-worker",
-              "loc": "src/push/push.service.ts:18",
+              "loc": "src/push/push.service.ts:21",
               "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
@@ -163,9 +163,9 @@
       }
     },
     {
-      "id": "channel:session:*:split",
+      "id": "channel:session:${…}:split",
       "type": "channel",
-      "label": "session:*:split",
+      "label": "session:${…}:split",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 23,
@@ -179,15 +179,15 @@
       }
     },
     {
-      "id": "channel:session:*:split#STEP_READY",
+      "id": "channel:session:${…}:split#STEP_READY",
       "type": "channel",
-      "label": "session:*:split#STEP_READY",
+      "label": "session:${…}:split#STEP_READY",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 23,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:session:*:split",
+        "channel": "channel:session:${…}:split",
         "messageType": "STEP_READY",
         "discriminator": "type",
         "channelKind": "channel",
@@ -215,7 +215,7 @@
           "open": [
             {
               "service": "push-worker",
-              "loc": "src/push/push.service.ts:18",
+              "loc": "src/push/push.service.ts:21",
               "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
@@ -285,7 +285,7 @@
           "open": [
             {
               "service": "push-worker",
-              "loc": "src/push/push.service.ts:18",
+              "loc": "src/push/push.service.ts:21",
               "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
@@ -303,9 +303,9 @@
       }
     },
     {
-      "id": "channel:tenant:*:events",
+      "id": "channel:tenant:${…}:events",
       "type": "channel",
-      "label": "tenant:*:events",
+      "label": "tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.controller.ts",
       "line": 58,
@@ -319,15 +319,15 @@
       }
     },
     {
-      "id": "channel:tenant:*:events#CALL_STAFF",
+      "id": "channel:tenant:${…}:events#CALL_STAFF",
       "type": "channel",
-      "label": "tenant:*:events#CALL_STAFF",
+      "label": "tenant:${…}:events#CALL_STAFF",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 16,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:tenant:*:events",
+        "channel": "channel:tenant:${…}:events",
         "messageType": "CALL_STAFF",
         "discriminator": "type",
         "channelKind": "channel",
@@ -345,7 +345,7 @@
           "open": [
             {
               "service": "push-worker",
-              "loc": "src/push/push.service.ts:18",
+              "loc": "src/push/push.service.ts:21",
               "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
               "why": "CALL_STAFF is written here; the graph read no choice of it"
             }
@@ -357,15 +357,15 @@
       }
     },
     {
-      "id": "channel:tenant:*:events#ORDER_MOVED",
+      "id": "channel:tenant:${…}:events#ORDER_MOVED",
       "type": "channel",
-      "label": "tenant:*:events#ORDER_MOVED",
+      "label": "tenant:${…}:events#ORDER_MOVED",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 28,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:tenant:*:events",
+        "channel": "channel:tenant:${…}:events",
         "messageType": "ORDER_MOVED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -395,15 +395,15 @@
       }
     },
     {
-      "id": "channel:tenant:*:events#RESYNC",
+      "id": "channel:tenant:${…}:events#RESYNC",
       "type": "channel",
-      "label": "tenant:*:events#RESYNC",
+      "label": "tenant:${…}:events#RESYNC",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 40,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:tenant:*:events",
+        "channel": "channel:tenant:${…}:events",
         "messageType": "RESYNC",
         "discriminator": "type",
         "channelKind": "channel",
@@ -433,15 +433,15 @@
       }
     },
     {
-      "id": "channel:tenant:*:events#STEP_READY",
+      "id": "channel:tenant:${…}:events#STEP_READY",
       "type": "channel",
-      "label": "tenant:*:events#STEP_READY",
+      "label": "tenant:${…}:events#STEP_READY",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 20,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:tenant:*:events",
+        "channel": "channel:tenant:${…}:events",
         "messageType": "STEP_READY",
         "discriminator": "type",
         "channelKind": "channel",
@@ -469,7 +469,7 @@
           "open": [
             {
               "service": "push-worker",
-              "loc": "src/push/push.service.ts:18",
+              "loc": "src/push/push.service.ts:21",
               "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
@@ -487,15 +487,15 @@
       }
     },
     {
-      "id": "channel:tenant:*:events#TABLE_MERGED",
+      "id": "channel:tenant:${…}:events#TABLE_MERGED",
       "type": "channel",
-      "label": "tenant:*:events#TABLE_MERGED",
+      "label": "tenant:${…}:events#TABLE_MERGED",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 36,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:tenant:*:events",
+        "channel": "channel:tenant:${…}:events",
         "messageType": "TABLE_MERGED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -525,15 +525,15 @@
       }
     },
     {
-      "id": "channel:tenant:*:events#TABLE_MOVED",
+      "id": "channel:tenant:${…}:events#TABLE_MOVED",
       "type": "channel",
-      "label": "tenant:*:events#TABLE_MOVED",
+      "label": "tenant:${…}:events#TABLE_MOVED",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 32,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:tenant:*:events",
+        "channel": "channel:tenant:${…}:events",
         "messageType": "TABLE_MOVED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -574,7 +574,7 @@
         "kind": "event",
         "adapter": "tenant-bus",
         "relay": "entry:desk-api:http:GET:/api/:param/stream",
-        "entryId": "entry:desk-api:event:tenant:*:events",
+        "entryId": "entry:desk-api:event:tenant:${…}:events",
         "decorator": "subscribe",
         "subscriptions": [
           {
@@ -615,38 +615,38 @@
       "label": "LiveFeed.redraw",
       "repo": "push-worker",
       "file": "src/live/live-feed.service.ts",
-      "line": 23,
+      "line": 26,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "tenant-bus",
         "decorator": "subscribe",
-        "entryId": "entry:push-worker:event:tenant:*:events",
+        "entryId": "entry:push-worker:event:tenant:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "ORDER_MOVED",
             "consumer": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
             "via": "guard",
-            "line": 25
+            "line": 28
           },
           {
             "type": "RESYNC",
             "consumer": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
             "via": "guard",
-            "line": 25
+            "line": 28
           },
           {
             "type": "TABLE_MERGED",
             "consumer": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
             "via": "guard",
-            "line": 25
+            "line": 28
           },
           {
             "type": "TABLE_MOVED",
             "consumer": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
             "via": "guard",
-            "line": 25
+            "line": 28
           }
         ]
       }
@@ -657,7 +657,7 @@
       "label": "PushService.dispatch",
       "repo": "push-worker",
       "file": "src/push/push.service.ts",
-      "line": 36,
+      "line": 39,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -675,26 +675,26 @@
       "label": "PushService.onEvent",
       "repo": "push-worker",
       "file": "src/push/push.service.ts",
-      "line": 27,
+      "line": 30,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "tenant-bus",
         "decorator": "subscribe",
-        "entryId": "entry:push-worker:event:tenant:*:events",
+        "entryId": "entry:push-worker:event:tenant:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "CALL_STAFF",
             "consumer": "consumer:push-worker#src/push/push.service.ts:PushService.dispatch",
             "via": "switch",
-            "line": 41
+            "line": 44
           },
           {
             "type": "STEP_READY",
             "consumer": "consumer:push-worker#src/push/push.service.ts:PushService.dispatch",
             "via": "switch",
-            "line": 48
+            "line": 51
           }
         ]
       }
@@ -705,13 +705,13 @@
       "label": "SessionAudit.record",
       "repo": "push-worker",
       "file": "src/session/session-audit.service.ts",
-      "line": 14,
+      "line": 17,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "tenant-bus",
         "decorator": "subscribe",
-        "entryId": "entry:push-worker:event:session:*:closed"
+        "entryId": "entry:push-worker:event:session:${…}:closed"
       }
     },
     {
@@ -1389,15 +1389,15 @@
       }
     },
     {
-      "id": "entry:desk-api:event:tenant:*:events",
+      "id": "entry:desk-api:event:tenant:${…}:events",
       "type": "entry",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.controller.ts",
       "line": 58,
       "kind": "event",
       "meta": {
-        "pattern": "tenant:*:events",
+        "pattern": "tenant:${…}:events",
         "adapter": "tenant-bus"
       }
     },
@@ -1445,7 +1445,7 @@
           "message"
         ],
         "relays": [
-          "channel:tenant:*:events"
+          "channel:tenant:${…}:events"
         ]
       }
     },
@@ -1578,41 +1578,41 @@
       }
     },
     {
-      "id": "entry:push-worker:event:session:*:closed",
+      "id": "entry:push-worker:event:session:${…}:closed",
       "type": "entry",
-      "label": "event session:*:closed",
+      "label": "event session:${…}:closed",
       "repo": "push-worker",
       "file": "src/session/session-audit.service.ts",
-      "line": 14,
+      "line": 17,
       "kind": "event",
       "meta": {
-        "pattern": "session:*:closed",
+        "pattern": "session:${…}:closed",
         "adapter": "tenant-bus"
       }
     },
     {
-      "id": "entry:push-worker:event:session:*:paid",
+      "id": "entry:push-worker:event:session:${…}:paid",
       "type": "entry",
-      "label": "event session:*:paid",
+      "label": "event session:${…}:paid",
       "repo": "push-worker",
       "file": "src/session/session-audit.service.ts",
-      "line": 15,
+      "line": 18,
       "kind": "event",
       "meta": {
-        "pattern": "session:*:paid",
+        "pattern": "session:${…}:paid",
         "adapter": "tenant-bus"
       }
     },
     {
-      "id": "entry:push-worker:event:session:*:split",
+      "id": "entry:push-worker:event:session:${…}:split",
       "type": "entry",
-      "label": "event session:*:split",
+      "label": "event session:${…}:split",
       "repo": "push-worker",
       "file": "src/session/session-audit.service.ts",
-      "line": 16,
+      "line": 19,
       "kind": "event",
       "meta": {
-        "pattern": "session:*:split",
+        "pattern": "session:${…}:split",
         "adapter": "tenant-bus"
       }
     },
@@ -1630,22 +1630,22 @@
       }
     },
     {
-      "id": "entry:push-worker:event:tenant:*:events",
+      "id": "entry:push-worker:event:tenant:${…}:events",
       "type": "entry",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "push-worker",
       "file": "src/live/live-feed.service.ts",
-      "line": 23,
+      "line": 26,
       "kind": "event",
       "meta": {
-        "pattern": "tenant:*:events",
+        "pattern": "tenant:${…}:events",
         "adapter": "tenant-bus"
       }
     },
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:16:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 16,
@@ -1664,7 +1664,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:20:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 20,
@@ -1683,7 +1683,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:21:5",
       "type": "producer",
-      "label": "event session:*:closed",
+      "label": "event session:${…}:closed",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 21,
@@ -1702,7 +1702,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:22:5",
       "type": "producer",
-      "label": "event session:*:paid",
+      "label": "event session:${…}:paid",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 22,
@@ -1721,7 +1721,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:23:5",
       "type": "producer",
-      "label": "event session:*:split",
+      "label": "event session:${…}:split",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 23,
@@ -1759,7 +1759,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:28:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 28,
@@ -1778,7 +1778,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:32:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 32,
@@ -1797,7 +1797,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:36:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 36,
@@ -1816,7 +1816,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:40:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "repo": "desk-api",
       "file": "src/steps/steps.service.ts",
       "line": 40,
@@ -1987,7 +1987,7 @@
       "label": "LiveFeed.onModuleInit",
       "repo": "push-worker",
       "file": "src/live/live-feed.service.ts",
-      "line": 22,
+      "line": 25,
       "meta": {
         "signature": {
           "params": [],
@@ -2005,7 +2005,7 @@
       "label": "LiveFeed.redraw",
       "repo": "push-worker",
       "file": "src/live/live-feed.service.ts",
-      "line": 30,
+      "line": 33,
       "meta": {
         "signature": {
           "params": [
@@ -2019,11 +2019,11 @@
         "fieldsRead": [
           {
             "field": "scopeId",
-            "line": 31
+            "line": 34
           },
           {
             "field": "tableId",
-            "line": 31,
+            "line": 34,
             "guarded": true
           }
         ]
@@ -2082,7 +2082,7 @@
       "label": "PushService.dispatch",
       "repo": "push-worker",
       "file": "src/push/push.service.ts",
-      "line": 36,
+      "line": 39,
       "meta": {
         "signature": {
           "params": [
@@ -2100,37 +2100,37 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 40,
+            "line": 43,
             "switched": {
               "has": "none",
               "cases": [
                 "'CALL_STAFF'",
                 "'STEP_READY'"
               ],
-              "line": 40
+              "line": 43
             }
           },
           {
             "field": "roomId",
-            "line": 42,
-            "when": [
-              "CALL_STAFF"
-            ],
-            "guarded": true,
-            "whenAbsent": "returns"
-          },
-          {
-            "field": "roomId",
-            "line": 43,
-            "when": [
-              "CALL_STAFF"
-            ],
-            "guarded": true,
-            "whenAbsent": "returns"
-          },
-          {
-            "field": "roomId",
             "line": 45,
+            "when": [
+              "CALL_STAFF"
+            ],
+            "guarded": true,
+            "whenAbsent": "returns"
+          },
+          {
+            "field": "roomId",
+            "line": 46,
+            "when": [
+              "CALL_STAFF"
+            ],
+            "guarded": true,
+            "whenAbsent": "returns"
+          },
+          {
+            "field": "roomId",
+            "line": 48,
             "when": [
               "CALL_STAFF"
             ],
@@ -2139,7 +2139,7 @@
           },
           {
             "field": "ts",
-            "line": 45,
+            "line": 48,
             "when": [
               "CALL_STAFF"
             ],
@@ -2147,14 +2147,14 @@
           },
           {
             "field": "orderId",
-            "line": 49,
+            "line": 52,
             "when": [
               "STEP_READY"
             ]
           },
           {
             "field": "step",
-            "line": 49,
+            "line": 52,
             "when": [
               "STEP_READY"
             ]
@@ -2162,7 +2162,7 @@
           {
             "field": "orderId",
             "in": "push-worker#src/push/push.service.ts:PushService.resolveAssigned",
-            "line": 57,
+            "line": 60,
             "guarded": true
           }
         ]
@@ -2174,7 +2174,7 @@
       "label": "PushService.onEvent",
       "repo": "push-worker",
       "file": "src/push/push.service.ts",
-      "line": 30,
+      "line": 33,
       "meta": {
         "signature": {
           "params": [
@@ -2188,49 +2188,49 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 32
+            "line": 35
           },
           {
             "field": "scopeId",
-            "line": 33
+            "line": 36
           },
           {
             "field": "type",
             "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
-            "line": 40,
+            "line": 43,
             "switched": {
               "has": "none",
               "cases": [
                 "'CALL_STAFF'",
                 "'STEP_READY'"
               ],
-              "line": 40
+              "line": 43
             }
           },
           {
             "field": "roomId",
             "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
-            "line": 42,
-            "when": [
-              "CALL_STAFF"
-            ],
-            "guarded": true,
-            "whenAbsent": "returns"
-          },
-          {
-            "field": "roomId",
-            "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
-            "line": 43,
-            "when": [
-              "CALL_STAFF"
-            ],
-            "guarded": true,
-            "whenAbsent": "returns"
-          },
-          {
-            "field": "roomId",
-            "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
             "line": 45,
+            "when": [
+              "CALL_STAFF"
+            ],
+            "guarded": true,
+            "whenAbsent": "returns"
+          },
+          {
+            "field": "roomId",
+            "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
+            "line": 46,
+            "when": [
+              "CALL_STAFF"
+            ],
+            "guarded": true,
+            "whenAbsent": "returns"
+          },
+          {
+            "field": "roomId",
+            "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
+            "line": 48,
             "when": [
               "CALL_STAFF"
             ],
@@ -2240,7 +2240,7 @@
           {
             "field": "ts",
             "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
-            "line": 45,
+            "line": 48,
             "when": [
               "CALL_STAFF"
             ],
@@ -2249,7 +2249,7 @@
           {
             "field": "orderId",
             "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
-            "line": 49,
+            "line": 52,
             "when": [
               "STEP_READY"
             ]
@@ -2257,7 +2257,7 @@
           {
             "field": "step",
             "in": "push-worker#src/push/push.service.ts:PushService.dispatch",
-            "line": 49,
+            "line": 52,
             "when": [
               "STEP_READY"
             ]
@@ -2265,7 +2265,7 @@
           {
             "field": "orderId",
             "in": "push-worker#src/push/push.service.ts:PushService.resolveAssigned",
-            "line": 57,
+            "line": 60,
             "guarded": true
           }
         ]
@@ -2277,7 +2277,7 @@
       "label": "PushService.onModuleInit",
       "repo": "push-worker",
       "file": "src/push/push.service.ts",
-      "line": 26,
+      "line": 29,
       "meta": {
         "signature": {
           "params": [],
@@ -2295,7 +2295,7 @@
       "label": "PushService.resolveAssigned",
       "repo": "push-worker",
       "file": "src/push/push.service.ts",
-      "line": 56,
+      "line": 59,
       "meta": {
         "signature": {
           "params": [
@@ -2361,7 +2361,7 @@
       "label": "SessionAudit.onModuleInit",
       "repo": "push-worker",
       "file": "src/session/session-audit.service.ts",
-      "line": 13,
+      "line": 16,
       "meta": {
         "signature": {
           "params": [],
@@ -2379,7 +2379,7 @@
       "label": "SessionAudit.record",
       "repo": "push-worker",
       "file": "src/session/session-audit.service.ts",
-      "line": 19,
+      "line": 22,
       "meta": {
         "signature": {
           "params": [
@@ -2393,7 +2393,7 @@
         "fieldsRead": [],
         "fieldsUnread": [
           {
-            "line": 20,
+            "line": 23,
             "why": "handed to this.seen.push"
           }
         ]
@@ -2755,28 +2755,28 @@
   ],
   "edges": [
     {
-      "from": "channel:session:*:closed",
+      "from": "channel:session:${…}:closed",
       "to": "consumer:push-worker#src/session/session-audit.service.ts:SessionAudit.record",
       "type": "consumes",
       "confidence": "static",
       "file": "src/session/session-audit.service.ts",
-      "line": 14
+      "line": 17
     },
     {
-      "from": "channel:session:*:paid",
+      "from": "channel:session:${…}:paid",
       "to": "consumer:push-worker#src/session/session-audit.service.ts:SessionAudit.record",
       "type": "consumes",
       "confidence": "static",
       "file": "src/session/session-audit.service.ts",
-      "line": 15
+      "line": 18
     },
     {
-      "from": "channel:session:*:split",
+      "from": "channel:session:${…}:split",
       "to": "consumer:push-worker#src/session/session-audit.service.ts:SessionAudit.record",
       "type": "consumes",
       "confidence": "static",
       "file": "src/session/session-audit.service.ts",
-      "line": 16
+      "line": 19
     },
     {
       "from": "channel:status_feed",
@@ -2799,7 +2799,7 @@
       }
     },
     {
-      "from": "channel:tenant:*:events",
+      "from": "channel:tenant:${…}:events",
       "to": "consumer:desk-api#src/steps/steps.controller.ts:StepsController.stream",
       "type": "consumes",
       "confidence": "static",
@@ -2807,23 +2807,23 @@
       "line": 58
     },
     {
-      "from": "channel:tenant:*:events",
+      "from": "channel:tenant:${…}:events",
       "to": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
       "type": "consumes",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 23
+      "line": 26
     },
     {
-      "from": "channel:tenant:*:events",
+      "from": "channel:tenant:${…}:events",
       "to": "consumer:push-worker#src/push/push.service.ts:PushService.onEvent",
       "type": "consumes",
       "confidence": "static",
       "file": "src/push/push.service.ts",
-      "line": 27
+      "line": 30
     },
     {
-      "from": "channel:tenant:*:events",
+      "from": "channel:tenant:${…}:events",
       "to": "consumer:staff-web#src/app/live/desk-stream.service.ts:DeskStreamService.connect",
       "type": "consumes",
       "confidence": "static",
@@ -2836,7 +2836,7 @@
       }
     },
     {
-      "from": "channel:tenant:*:events",
+      "from": "channel:tenant:${…}:events",
       "to": "consumer:staff-web#src/app/steps/call-board.component.ts:CallBoardComponent.ngOnInit",
       "type": "consumes",
       "confidence": "static",
@@ -2849,7 +2849,7 @@
       }
     },
     {
-      "from": "channel:tenant:*:events",
+      "from": "channel:tenant:${…}:events",
       "to": "consumer:staff-web#src/app/steps/staff-steps.component.ts:StaffStepsComponent.ngOnInit",
       "type": "consumes",
       "confidence": "static",
@@ -2862,19 +2862,19 @@
       }
     },
     {
-      "from": "channel:tenant:*:events#CALL_STAFF",
+      "from": "channel:tenant:${…}:events#CALL_STAFF",
       "to": "consumer:push-worker#src/push/push.service.ts:PushService.dispatch",
       "type": "consumes",
       "confidence": "static",
       "file": "src/push/push.service.ts",
-      "line": 41,
+      "line": 44,
       "meta": {
         "selectedBy": "consumer:push-worker#src/push/push.service.ts:PushService.onEvent",
         "via": "switch"
       }
     },
     {
-      "from": "channel:tenant:*:events#CALL_STAFF",
+      "from": "channel:tenant:${…}:events#CALL_STAFF",
       "to": "consumer:staff-web#src/app/steps/call-board.component.ts:CallBoardComponent.load",
       "type": "consumes",
       "confidence": "static",
@@ -2886,43 +2886,43 @@
       }
     },
     {
-      "from": "channel:tenant:*:events#ORDER_MOVED",
+      "from": "channel:tenant:${…}:events#ORDER_MOVED",
       "to": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
       "type": "consumes",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "selectedBy": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
         "via": "guard"
       }
     },
     {
-      "from": "channel:tenant:*:events#RESYNC",
+      "from": "channel:tenant:${…}:events#RESYNC",
       "to": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
       "type": "consumes",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "selectedBy": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
         "via": "guard"
       }
     },
     {
-      "from": "channel:tenant:*:events#STEP_READY",
+      "from": "channel:tenant:${…}:events#STEP_READY",
       "to": "consumer:push-worker#src/push/push.service.ts:PushService.dispatch",
       "type": "consumes",
       "confidence": "static",
       "file": "src/push/push.service.ts",
-      "line": 48,
+      "line": 51,
       "meta": {
         "selectedBy": "consumer:push-worker#src/push/push.service.ts:PushService.onEvent",
         "via": "switch"
       }
     },
     {
-      "from": "channel:tenant:*:events#STEP_READY",
+      "from": "channel:tenant:${…}:events#STEP_READY",
       "to": "consumer:staff-web#src/app/steps/call-board.component.ts:CallBoardComponent.load",
       "type": "consumes",
       "confidence": "static",
@@ -2934,7 +2934,7 @@
       }
     },
     {
-      "from": "channel:tenant:*:events#STEP_READY",
+      "from": "channel:tenant:${…}:events#STEP_READY",
       "to": "consumer:staff-web#src/app/steps/staff-steps.component.ts:StaffStepsComponent.load",
       "type": "consumes",
       "confidence": "static",
@@ -2946,24 +2946,24 @@
       }
     },
     {
-      "from": "channel:tenant:*:events#TABLE_MERGED",
+      "from": "channel:tenant:${…}:events#TABLE_MERGED",
       "to": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
       "type": "consumes",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "selectedBy": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
         "via": "guard"
       }
     },
     {
-      "from": "channel:tenant:*:events#TABLE_MOVED",
+      "from": "channel:tenant:${…}:events#TABLE_MOVED",
       "to": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
       "type": "consumes",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "selectedBy": "consumer:push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
         "via": "guard"
@@ -3006,7 +3006,7 @@
       ],
       "returns": "void",
       "file": "src/live/live-feed.service.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "consumer:push-worker#src/push/push.service.ts:PushService.dispatch",
@@ -3019,7 +3019,7 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 36
+      "line": 39
     },
     {
       "from": "consumer:push-worker#src/push/push.service.ts:PushService.onEvent",
@@ -3031,7 +3031,7 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "consumer:push-worker#src/session/session-audit.service.ts:SessionAudit.record",
@@ -3043,7 +3043,7 @@
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",
-      "line": 14
+      "line": 17
     },
     {
       "from": "consumer:staff-web#src/app/live/desk-stream.service.ts:DeskStreamService.connect",
@@ -3363,7 +3363,7 @@
       "line": 24
     },
     {
-      "from": "entry:desk-api:event:tenant:*:events",
+      "from": "entry:desk-api:event:tenant:${…}:events",
       "to": "desk-api#src/steps/steps.controller.ts:StepsController.stream",
       "type": "handles",
       "confidence": "static",
@@ -3541,7 +3541,7 @@
       }
     },
     {
-      "from": "entry:push-worker:event:session:*:closed",
+      "from": "entry:push-worker:event:session:${…}:closed",
       "to": "push-worker#src/session/session-audit.service.ts:SessionAudit.record",
       "type": "handles",
       "confidence": "static",
@@ -3550,10 +3550,10 @@
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",
-      "line": 14
+      "line": 17
     },
     {
-      "from": "entry:push-worker:event:session:*:paid",
+      "from": "entry:push-worker:event:session:${…}:paid",
       "to": "push-worker#src/session/session-audit.service.ts:SessionAudit.record",
       "type": "handles",
       "confidence": "static",
@@ -3562,10 +3562,10 @@
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",
-      "line": 15
+      "line": 18
     },
     {
-      "from": "entry:push-worker:event:session:*:split",
+      "from": "entry:push-worker:event:session:${…}:split",
       "to": "push-worker#src/session/session-audit.service.ts:SessionAudit.record",
       "type": "handles",
       "confidence": "static",
@@ -3574,7 +3574,7 @@
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",
-      "line": 16
+      "line": 19
     },
     {
       "from": "entry:push-worker:event:status_feed",
@@ -3589,7 +3589,7 @@
       "line": 21
     },
     {
-      "from": "entry:push-worker:event:tenant:*:events",
+      "from": "entry:push-worker:event:tenant:${…}:events",
       "to": "push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
       "type": "handles",
       "confidence": "static",
@@ -3598,10 +3598,10 @@
       ],
       "returns": "void",
       "file": "src/live/live-feed.service.ts",
-      "line": 23
+      "line": 26
     },
     {
-      "from": "entry:push-worker:event:tenant:*:events",
+      "from": "entry:push-worker:event:tenant:${…}:events",
       "to": "push-worker#src/push/push.service.ts:PushService.onEvent",
       "type": "handles",
       "confidence": "static",
@@ -3610,11 +3610,11 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:16:5",
-      "to": "channel:tenant:*:events",
+      "to": "channel:tenant:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3625,7 +3625,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:16:5",
-      "to": "channel:tenant:*:events#CALL_STAFF",
+      "to": "channel:tenant:${…}:events#CALL_STAFF",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3636,7 +3636,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:20:5",
-      "to": "channel:tenant:*:events",
+      "to": "channel:tenant:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3647,7 +3647,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:20:5",
-      "to": "channel:tenant:*:events#STEP_READY",
+      "to": "channel:tenant:${…}:events#STEP_READY",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3658,7 +3658,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:21:5",
-      "to": "channel:session:*:closed",
+      "to": "channel:session:${…}:closed",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3669,7 +3669,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:21:5",
-      "to": "channel:session:*:closed#STEP_READY",
+      "to": "channel:session:${…}:closed#STEP_READY",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3680,7 +3680,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:22:5",
-      "to": "channel:session:*:paid",
+      "to": "channel:session:${…}:paid",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3691,7 +3691,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:22:5",
-      "to": "channel:session:*:paid#STEP_READY",
+      "to": "channel:session:${…}:paid#STEP_READY",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3702,7 +3702,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:23:5",
-      "to": "channel:session:*:split",
+      "to": "channel:session:${…}:split",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3713,7 +3713,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:23:5",
-      "to": "channel:session:*:split#STEP_READY",
+      "to": "channel:session:${…}:split#STEP_READY",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3746,7 +3746,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:28:5",
-      "to": "channel:tenant:*:events",
+      "to": "channel:tenant:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3757,7 +3757,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:28:5",
-      "to": "channel:tenant:*:events#ORDER_MOVED",
+      "to": "channel:tenant:${…}:events#ORDER_MOVED",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3768,7 +3768,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:32:5",
-      "to": "channel:tenant:*:events",
+      "to": "channel:tenant:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3779,7 +3779,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:32:5",
-      "to": "channel:tenant:*:events#TABLE_MOVED",
+      "to": "channel:tenant:${…}:events#TABLE_MOVED",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3790,7 +3790,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:36:5",
-      "to": "channel:tenant:*:events",
+      "to": "channel:tenant:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3801,7 +3801,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:36:5",
-      "to": "channel:tenant:*:events#TABLE_MERGED",
+      "to": "channel:tenant:${…}:events#TABLE_MERGED",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3812,7 +3812,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:40:5",
-      "to": "channel:tenant:*:events",
+      "to": "channel:tenant:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3823,7 +3823,7 @@
     },
     {
       "from": "producer:desk-api#src/steps/steps.service.ts:40:5",
-      "to": "channel:tenant:*:events#RESYNC",
+      "to": "channel:tenant:${…}:events#RESYNC",
       "type": "emits",
       "confidence": "static",
       "file": "src/steps/steps.service.ts",
@@ -3892,7 +3892,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 18
+      "line": 21
     },
     {
       "from": "push-worker#src/live/live-feed.service.ts:LiveFeed",
@@ -3900,7 +3900,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/live/live-feed.service.ts",
-      "line": 19
+      "line": 22
     },
     {
       "from": "push-worker#src/live/live-feed.service.ts:LiveFeed.onModuleInit",
@@ -3913,7 +3913,7 @@
       ],
       "returns": "void",
       "file": "src/live/live-feed.service.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "push-worker#src/live/live-feed.service.ts:LiveFeed.onModuleInit",
@@ -3925,7 +3925,7 @@
       ],
       "returns": "void",
       "file": "src/live/live-feed.service.ts",
-      "line": 26
+      "line": 29
     },
     {
       "from": "push-worker#src/live/live-feed.service.ts:LiveFeed.redraw",
@@ -3937,7 +3937,7 @@
       ],
       "returns": "void",
       "file": "src/live/live-feed.service.ts",
-      "line": 31
+      "line": 34
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService",
@@ -3945,7 +3945,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/push/push.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService",
@@ -3953,7 +3953,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/push/push.service.ts",
-      "line": 22
+      "line": 25
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService",
@@ -3961,7 +3961,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/push/push.service.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService.dispatch",
@@ -3974,7 +3974,7 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 53
+      "line": 56
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService.dispatch",
@@ -3987,7 +3987,7 @@
       ],
       "returns": "string[]",
       "file": "src/push/push.service.ts",
-      "line": 38
+      "line": 41
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService.dispatch",
@@ -3999,7 +3999,7 @@
       ],
       "returns": "type:push-worker#Room",
       "file": "src/push/push.service.ts",
-      "line": 43
+      "line": 46
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService.onEvent",
@@ -4012,7 +4012,7 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 33
+      "line": 36
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService.onModuleInit",
@@ -4025,7 +4025,7 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "push-worker#src/push/push.service.ts:PushService.onModuleInit",
@@ -4037,7 +4037,7 @@
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "push-worker#src/session/session-audit.service.ts:SessionAudit",
@@ -4045,7 +4045,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/session/session-audit.service.ts",
-      "line": 11
+      "line": 14
     },
     {
       "from": "push-worker#src/session/session-audit.service.ts:SessionAudit.onModuleInit",
@@ -4058,7 +4058,7 @@
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",
-      "line": 14
+      "line": 17
     },
     {
       "from": "push-worker#src/session/session-audit.service.ts:SessionAudit.onModuleInit",
@@ -4070,7 +4070,7 @@
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",
-      "line": 14
+      "line": 17
     },
     {
       "from": "staff-web#src/app/live/desk-stream.service.ts:DeskStreamService.connect",

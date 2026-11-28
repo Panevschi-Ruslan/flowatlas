@@ -180,8 +180,8 @@ describe('the address a description states, in each spelling', () => {
     const file = parse(`declare const id: string;
 bus.send(\`order:\${id}:created\`);`);
     expect(collapsed(readAddress(callTo(file, 'send'), addressOf(pattern({})), undefined, {}, config, ''))).toEqual({
-      name: 'order:*:created',
-      names: ['order:*:created'],
+      name: 'order:${…}:created',
+      names: ['order:${…}:created'],
       via: 'template',
     });
   });

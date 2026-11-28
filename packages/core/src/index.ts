@@ -338,7 +338,7 @@ export {
   isSelected,
   isSubscriptionPattern,
   matchSubscription,
-  NAME_READ_WHOLE_META,
+  nameReadNowhere,
   PATTERN_MAY_BE_FED_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,

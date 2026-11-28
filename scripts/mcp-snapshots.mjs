@@ -159,8 +159,8 @@ const HELPER_CASES = [
  */
 const MESSAGE_TYPE_CASES = [
   ['who_consumes.type', 'who_consumes', { channel: 'space:<spaceId>:events', type: 'MEMBER_JOINED' }],
-  ['who_consumes.unselected', 'who_consumes', { channel: 'space:*:events', type: 'QUOTA_WARNING' }],
-  ['who_emits.type-unread', 'who_emits', { channel: 'space:*:events', type: 'DOC_ARCHIVED' }],
+  ['who_consumes.unselected', 'who_consumes', { channel: 'space:${…}:events', type: 'QUOTA_WARNING' }],
+  ['who_emits.type-unread', 'who_emits', { channel: 'space:${…}:events', type: 'DOC_ARCHIVED' }],
   ['search.message', 'search', { query: 'QUOTA_WARNING' }],
 ];
 
@@ -174,20 +174,20 @@ const MESSAGE_TYPE_CASES = [
  */
 const HUB_SUBJECT_CASES = [
   ['who_consumes.type-filter', 'who_consumes', { channel: 'board:<boardId>:events', type: 'CARD_MOVED' }],
-  ['who_consumes.type-set', 'who_consumes', { channel: 'board:*:events', type: 'CARD_ARCHIVED' }],
-  ['who_consumes.unselected', 'who_consumes', { channel: 'board:*:events', type: 'CARD_COMMENTED' }],
-  ['who_consumes.unreached', 'who_consumes', { channel: 'board:*:events', type: 'BOARD_RENAMED' }],
-  ['who_consumes.channel', 'who_consumes', { channel: 'board:*:events' }],
+  ['who_consumes.type-set', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_ARCHIVED' }],
+  ['who_consumes.unselected', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_COMMENTED' }],
+  ['who_consumes.unreached', 'who_consumes', { channel: 'board:${…}:events', type: 'BOARD_RENAMED' }],
+  ['who_consumes.channel', 'who_consumes', { channel: 'board:${…}:events' }],
   // Through another service's method, cast, the type read in brackets.
-  ['who_consumes.type-re-exposed', 'who_consumes', { channel: 'board:*:events', type: 'CARD_ADDED' }],
+  ['who_consumes.type-re-exposed', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_ADDED' }],
   // Through one instance of a generic stream class, on the channel the routing table hands the hub.
   ['who_consumes.type-generic-stream', 'who_consumes', { channel: 'crew:<crewId>:shifts', type: 'CREW_ASSIGNED' }],
   // The trap: a type handed to a helper that works the channel out inside is no channel, and no publish read carries it.
-  ['who_consumes.trap-type', 'who_consumes', { channel: 'board:*:events', type: 'CARD_PINNED' }],
+  ['who_consumes.trap-type', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_PINNED' }],
   ['who_consumes.trap-channel', 'who_consumes', { channel: 'CARD_PINNED' }],
   // Published only by a direct call to the project's own bus, which no broker description names.
-  ['who_consumes.helper-publish', 'who_consumes', { channel: 'board:*:orders', type: 'SCHEDULED_ALERT' }],
-  ['who_emits.helper-publish', 'who_emits', { channel: 'board:*:orders', type: 'SCHEDULED_ALERT' }],
+  ['who_consumes.helper-publish', 'who_consumes', { channel: 'board:${…}:orders', type: 'SCHEDULED_ALERT' }],
+  ['who_emits.helper-publish', 'who_emits', { channel: 'board:${…}:orders', type: 'SCHEDULED_ALERT' }],
   // The screens are joined to every channel the hub relays (P395): a type chosen is checked against all of them, held back where one is not read whole.
   ['findings.type-never-published', 'findings', { kind: 'type-never-published' }],
 ];
@@ -217,8 +217,8 @@ const COMPACT_CASES = [
 /** Message types chosen by screens' handlers through a stream wrapper, compact (P365), at both levels of detail. */
 const HUB_SUBJECT_COMPACT_CASES = [
   ['who_consumes.type-filter', 'who_consumes', { channel: 'board:<boardId>:events', type: 'CARD_MOVED', verbose: false }],
-  ['who_consumes.type-filter-detail', 'who_consumes', { channel: 'board:*:events', type: 'CARD_MOVED', detail: 2, verbose: false }],
-  ['who_consumes.channel', 'who_consumes', { channel: 'board:*:events', verbose: false }],
+  ['who_consumes.type-filter-detail', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_MOVED', detail: 2, verbose: false }],
+  ['who_consumes.channel', 'who_consumes', { channel: 'board:${…}:events', verbose: false }],
   ['search.message', 'search', { query: 'CARD_MOVED', verbose: false }],
 ];
 
@@ -327,12 +327,12 @@ const ANSWERS_SETTLE_COMPACT_CASES = ANSWERS_SETTLE_CASES.map(([name, tool, args
  * screens that refetch said to read nothing.
  */
 const PILOT_LEFT_OPEN_CASES = [
-  ['who_consumes.field-on-the-fifth-channel', 'who_consumes', { channel: 'tenant:*:events', type: 'STEP_READY', field: 'stepName' }],
-  ['who_emits.other-channels-ranked', 'who_emits', { channel: 'tenant:*:events', type: 'STEP_READY' }],
-  ['check_contract.dispatch-through-a-cast', 'check_contract', { channel: 'tenant:*:events', type: 'CALL_STAFF' }],
-  ['who_consumes.spread-set', 'who_consumes', { channel: 'tenant:*:events', type: 'RESYNC' }],
+  ['who_consumes.field-on-the-fifth-channel', 'who_consumes', { channel: 'tenant:${…}:events', type: 'STEP_READY', field: 'stepName' }],
+  ['who_emits.other-channels-ranked', 'who_emits', { channel: 'tenant:${…}:events', type: 'STEP_READY' }],
+  ['check_contract.dispatch-through-a-cast', 'check_contract', { channel: 'tenant:${…}:events', type: 'CALL_STAFF' }],
+  ['who_consumes.spread-set', 'who_consumes', { channel: 'tenant:${…}:events', type: 'RESYNC' }],
   ['list_entries.raw-path', 'list_entries', { in: 'KitsController' }],
-  ['who_consumes.reads-nothing', 'who_consumes', { channel: 'tenant:*:events', type: 'STEP_READY', field: 'step' }],
+  ['who_consumes.reads-nothing', 'who_consumes', { channel: 'tenant:${…}:events', type: 'STEP_READY', field: 'step' }],
 ];
 const PILOT_LEFT_OPEN_COMPACT_CASES = PILOT_LEFT_OPEN_CASES.map(([name, tool, args]) => [name, tool, { ...args, verbose: false }]);
 
@@ -401,7 +401,7 @@ const GUARDED_BOT = 'consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent'
 const GUARDED_CASES = [
   ['impact.items', 'impact', { symbol: GUARDED_ITEMS }],
   ['impact.tickets', 'impact', { symbol: GUARDED_TICKETS }],
-  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:*:orders' }],
+  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:${…}:orders' }],
   ['impact.guard-own-code', 'impact', { symbol: 'store-web#src/app/auth.service.ts:AuthService.role' }],
   ['find_symbol.navigated', 'find_symbol', { queries: ['DashboardComponent.loadData', 'TicketBoardComponent.routeAction', 'StoreBot.onStatusEvent'] }],
   // The bot takes messages from three channels: one row of throughChannels, its ways in each once, listed by the consumer (P378).
@@ -412,7 +412,7 @@ const GUARDED_CASES = [
 const GUARDED_COMPACT_CASES = [
   ['impact.items', 'impact', { symbol: GUARDED_ITEMS, verbose: false }],
   ['impact.tickets', 'impact', { symbol: GUARDED_TICKETS, verbose: false }],
-  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:*:orders', verbose: false }],
+  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:${…}:orders', verbose: false }],
   ['impact.items-across-consumer', 'impact', { symbol: GUARDED_ITEMS, channel: GUARDED_BOT, verbose: false }],
   ['who_calls.items', 'who_calls', { symbol: GUARDED_ITEMS, verbose: false }],
 ];
@@ -794,9 +794,9 @@ const MISMATCH_COMPACT_CASES = [
  * row already answers.
  */
 const SCREEN_REACH_CASES = [
-  ['who_consumes.type-screens', 'who_consumes', { channel: 'desk:*:events', type: 'TICKET_ASSIGNED' }],
-  ['who_consumes.type-unreached', 'who_consumes', { channel: 'desk:*:events', type: 'TICKET_REOPENED' }],
-  ['who_emits.type-route', 'who_emits', { channel: 'desk:*:events', type: 'TICKET_ASSIGNED' }],
+  ['who_consumes.type-screens', 'who_consumes', { channel: 'desk:${…}:events', type: 'TICKET_ASSIGNED' }],
+  ['who_consumes.type-unreached', 'who_consumes', { channel: 'desk:${…}:events', type: 'TICKET_REOPENED' }],
+  ['who_emits.type-route', 'who_emits', { channel: 'desk:${…}:events', type: 'TICKET_ASSIGNED' }],
   ['who_calls.depth-drawn', 'who_calls', { symbol: 'desk-api#src/tickets/tickets.service.ts:TicketsService.assign', depth: 1 }],
   ['impact.reach', 'impact', { symbol: 'desk-api#src/tickets/tickets.service.ts:TicketsService.close' }],
   ['dead.several', 'dead', { ids: ['consumer:console#src/screens/QueueScreen.tsx:onQueueEvent', 'desk-api#src/tickets/tickets.service.ts:TicketsService.reopen'] }],
@@ -944,7 +944,7 @@ const RULES_CASES = [
 /**
  * A channel asked for as code writes it, of a server started on a database
  * alone (P360): `fixtures/folded-channels`, whose channels are named at run
- * time (`order:*:closed`). A placeholder and a value each answer for the one
+ * time (`order:${…}:closed`). A placeholder and a value each answer for the one
  * channel they denote, saying which; a name that fits several lists them; and
  * with no configuration `get_source` is not listed, so an answer that would
  * send the agent to read a step says the file and line instead.

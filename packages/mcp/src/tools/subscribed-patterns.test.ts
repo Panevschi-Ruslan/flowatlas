@@ -14,7 +14,7 @@ import { edge, entry, node } from '../test-graph.js';
  * ticket was written from: one service publishes `order.created`,
  * `order.shipped` and `payment.refunded` through an in-process bus, and a
  * legacy route publishes on a name whose first part is not read
- * (`*.created`); handlers listen to `order.*`, `order.created` and `**`. The
+ * (`${…}.created`, R183); handlers listen to `order.*`, `order.created` and `**`. The
  * graph is joined by the linker's own pass, so what is asked of it is what a
  * build would hold.
  */
@@ -61,7 +61,7 @@ const graphOf = (): ProjectGraph => {
       channel('order.created'),
       channel('order.shipped'),
       channel('payment.refunded'),
-      channel('*.created'),
+      channel('${…}.created'),
       channel('order.*', { [SUBSCRIBED_PATTERN_META]: anyOrder }),
       channel('**', { [SUBSCRIBED_PATTERN_META]: everything }),
       producer(SEND_CREATED),
@@ -85,7 +85,7 @@ const graphOf = (): ProjectGraph => {
     edge(REFUND_METHOD, SEND_REFUND),
     edge(SEND_CREATED, 'channel:order.created', { type: 'emits', params: ['{id:string;total:number}'] }),
     edge(SEND_SHIPPED, 'channel:order.shipped', { type: 'emits', params: ['{id:string}'] }),
-    edge(SEND_LEGACY, 'channel:*.created', { type: 'emits', params: ['{id:string;total:number}'] }),
+    edge(SEND_LEGACY, 'channel:${…}.created', { type: 'emits', params: ['{id:string;total:number}'] }),
     edge(SEND_REFUND, 'channel:payment.refunded', { type: 'emits' }),
     edge('channel:order.created', ON_CREATED, { type: 'consumes' }),
     edge('channel:order.*', ON_ANY_ORDER, { type: 'consumes', meta: { [SUBSCRIBED_PATTERN_META]: anyOrder } }),
@@ -148,7 +148,7 @@ describe('a subscription by a pattern, asked about (P407)', () => {
       [ON_ANY_ORDER, 'pattern', 'order.*'],
       [ON_EVERYTHING, 'pattern', '**'],
     ]);
-    const hole = await call('who_consumes', { channel: '*.created' });
+    const hole = await call('who_consumes', { channel: '${…}.created' });
     expect(hole.consumers.find((row: { id: string }) => row.id === ON_ANY_ORDER)).toMatchObject({ via: 'pattern', pattern: 'order.*', maybe: true });
   });
 
@@ -157,7 +157,7 @@ describe('a subscription by a pattern, asked about (P407)', () => {
     expect(answer.producers).toEqual([]);
     expect(answer.pattern).toBe('order.*');
     expect(answer.selects).toEqual([
-      { channel: 'channel:*.created', producers: [SEND_LEGACY], maybe: true },
+      { channel: 'channel:${…}.created', producers: [SEND_LEGACY], maybe: true },
       { channel: 'channel:order.created', producers: [SEND_CREATED] },
       { channel: 'channel:order.shipped', producers: [SEND_SHIPPED] },
     ]);
@@ -172,7 +172,7 @@ describe('a subscription by a pattern, asked about (P407)', () => {
   it('impact walks through the pattern join, a maybe said as a maybe', async () => {
     const answer = await call('impact', { symbol: ANY_ORDER });
     const row = answer.throughChannels.find((through: { consumer: string }) => through.consumer === ON_ANY_ORDER);
-    expect(row.channels).toEqual(expect.arrayContaining([{ channel: '*.created', maybe: true }, 'order.created', 'order.shipped']));
+    expect(row.channels).toEqual(expect.arrayContaining([{ channel: '${…}.created', maybe: true }, 'order.created', 'order.shipped']));
     expect(row.ways).toBe(2);
   });
 

@@ -38,11 +38,11 @@
     "type-never-published": [
       {
         "kind": "type-never-published",
-        "id": "channel:shop:*:events#ORDER_REFUNDED",
-        "to": "channel:shop:*:events",
+        "id": "channel:shop:${…}:events#ORDER_REFUNDED",
+        "to": "channel:shop:${…}:events",
         "service": "shop-web",
         "loc": "src/screens/AuditLog.tsx:17",
-        "message": "handleLive handles ORDER_REFUNDED, which nothing publishes on the 2 channels it receives (shop:*:events, shop:*:orders); their 4 publish(es) send ALERT_RAISED, AUDIT_ENTRY_CREATED, ORDER_PLACED, ORDER_SHIPPED",
+        "message": "handleLive handles ORDER_REFUNDED, which nothing publishes on the 2 channels it receives (shop:${…}:events, shop:${…}:orders); their 4 publish(es) send ALERT_RAISED, AUDIT_ENTRY_CREATED, ORDER_PLACED, ORDER_SHIPPED",
         "precision": "high",
         "evidence": "every channel it receives was read, and every publish on each says the type it sends",
         "seenBy": [
@@ -54,7 +54,7 @@
         "reach": {
           "waysIn": 3
         },
-        "next": "who_emits({channel: \"channel:shop:*:events\"})"
+        "next": "who_emits({channel: \"channel:shop:${…}:events\"})"
       }
     ],
     "contract-break": [
@@ -76,7 +76,7 @@
       {
         "kind": "message-type-unselected",
         "id": "producer:stores-api#src/orders/orders.service.ts:15:11",
-        "message": "no code that runs selects ORDER_SHIPPED on shop:*:orders: 2 consumers choose other types (handleFeed, handleLive)",
+        "message": "no code that runs selects ORDER_SHIPPED on shop:${…}:orders: 2 consumers choose other types (handleFeed, handleLive)",
         "precision": "medium",
         "rank": 1,
         "next": "get_source({symbol: \"producer:stores-api#src/orders/orders.service.ts:15:11\"})"

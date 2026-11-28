@@ -38,8 +38,8 @@ describe('findings that hold', () => {
   it('checks a type a screen chooses against every channel its stream relays, and holds it back where the relays are not all read', async () => {
     const answer = await call('findings', { kind: 'type-never-published' });
     // AUDIT_ENTRY_CREATED comes on the events channel, ORDER_PLACED on the orders channel: only the refund, on neither, is listed.
-    expect(answer.rows.map((row: { id: string }) => row.id)).toEqual(['channel:shop:*:events#ORDER_REFUNDED']);
-    expect(answer.rows[0].message).toContain('on the 2 channels it receives (shop:*:events, shop:*:orders)');
+    expect(answer.rows.map((row: { id: string }) => row.id)).toEqual(['channel:shop:${…}:events#ORDER_REFUNDED']);
+    expect(answer.rows[0].message).toContain('on the 2 channels it receives (shop:${…}:events, shop:${…}:orders)');
     expect(answer.heldBack['type-never-published']).toEqual({ count: 1, why: '1 subscription(s) behind GET /shops/:param/feed name a channel not read' });
   });
 
