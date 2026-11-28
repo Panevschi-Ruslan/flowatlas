@@ -216,10 +216,14 @@ const pairsIn = (fixture: string, snapshot: string): Placed[] => {
   }
   for (const edge of graph.edges ?? []) {
     // An edge names the site that produced it, and the repo of that site is the
-    // one the `from` end belongs to. A shared node — a channel, a third party —
-    // carries no repo of its own, and an edge out of one is left alone rather
+    // one the `from` end belongs to - unless that end is a channel. A channel is
+    // shared: the repo it carries is only where it was first drawn, so a
+    // `consumes` edge out of it is measured from the consumer's repo, the `to`
+    // end, whose handler the site is (several services may each have a
+    // `src/main.ts`). A shared node with no repo of its own is left alone rather
     // than measured from a directory that was guessed.
-    const owner = (graph.nodes ?? []).find((node) => node.id === edge.from);
+    const from = (graph.nodes ?? []).find((node) => node.id === edge.from);
+    const owner = edge.from.startsWith('channel:') ? (graph.nodes ?? []).find((node) => node.id === edge.to) : from;
     placed.push({
       where: `${fixture}/${snapshot} edge ${edge.type} ${edge.from} -> ${edge.to}`,
       ...(owner?.repo === undefined ? {} : { repo: owner.repo }),
