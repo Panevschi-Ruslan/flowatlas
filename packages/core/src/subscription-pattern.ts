@@ -52,6 +52,14 @@ export const NAME_READ_WHOLE_META = 'nameReadWhole';
 /** On a pattern's channel, once the linker has joined it: the channel ids the pattern selects. */
 export const PATTERN_SELECTS_META = 'patternSelects';
 
+/**
+ * On a pattern's channel that selects no channel read (R184): the ids of the
+ * publishes - or, for a published pattern, the listeners - of its scope whose
+ * name was not read. Any of them may be on a name the pattern selects, so the
+ * pattern is not one selecting nothing: it may be fed by them.
+ */
+export const PATTERN_MAY_BE_FED_META = 'patternMayBeFedBy';
+
 /** The `via` on an edge joining a pattern's consumer (or publish) to a channel it selects. */
 export const PATTERN_VIA = 'pattern';
 

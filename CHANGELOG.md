@@ -188,6 +188,18 @@ only one of them moved.
   not offer is named with the reason, one line each (`Not offered: search
   (./apps/search), which nest-cli.json describes as an application: its
   tsconfig does not extend the workspace root's.`).
+- **A pattern beside a publish whose name was not read no longer says nothing
+  matches it (R184).** Where a subscription's pattern selects no channel read
+  and a publish of its scope - the same transport, and the same exchange or
+  service where the pattern has one - has a name that was not read, the row is
+  `pattern-may-be-fed-by-unread` (`info`, a gap), naming where that publish is,
+  in place of `pattern-selects-nothing`; the pattern's channel carries the
+  publishes (`meta.patternMayBeFedBy`). `who_emits` of the pattern's channel
+  answers them under `maybe` with "possibly fed by", not complete, and `impact`
+  of the handler answers `mayBeFedBy` in place of "nothing reaches this". A
+  publish on another exchange or transport changes nothing, and one whose name
+  is read in part is matched as before; a publish sent to a pattern beside a
+  listener whose name was not read is said the same way.
 - **The in-process emitter reads names as eventemitter2 does (P408).** Its
   rules are checked against the library (6.4.9) by running it, not taken
   from its README: a separator of several characters (`::`) is read; the

@@ -856,6 +856,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'A rule takes events by a pattern that nothing the configured services publish matches. A rule for events from outside - another account, a partner, the platform itself - is a way in, not a fault. Nothing to fix if that is what it is.',
   'pattern-selects-nothing': () =>
     'A handler takes messages by a pattern (or a publish is sent to one), and no channel of its transport the configured services publish on (or listen on) matches it. The other side may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
+  'pattern-may-be-fed-by-unread': () =>
+    'A handler takes messages by a pattern (or a publish is sent to one) that selects no channel read, and a publish (or a listener) of the same transport and exchange has a name that was not read: it may be on a name the pattern selects (R184). Nothing is joined. Write that name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.',
   'pattern-unreadable': () =>
     'A subscription pattern cannot be run: a regular expression that does not compile, a wildcard standing where its transport does not allow it, or a part of it worked out when the code runs (P409). It is joined to no channel it would select. Write the pattern the transport accepts, as a literal or a const.',
   'invoker-not-read': () =>
@@ -1036,8 +1038,7 @@ export const FINDING_LABELS: Readonly<Record<string, readonly [one: string, many
   'message-type-unselected': ['type of message no handler selects', 'types of message no handler selects'],
   'stream-no-writer': ['stream nothing writes to', 'streams nothing writes to'],
   'subscription-matches-nothing': ['rule nothing published matches', 'rules nothing published matches'],
-  'pattern-selects-nothing': ['pattern selecting no channel', 'patterns selecting no channel'],
-  'failure-seen-undeclared': ['status seen that the code does not declare', 'statuses seen that the code does not declare'],
+  'pattern-selects-nothing': ['pattern selecting no channel', 'patterns selecting no channel'],  'failure-seen-undeclared': ['status seen that the code does not declare', 'statuses seen that the code does not declare'],
   'batch-failures-unreported': ['batch reporting failures its handler never returns', 'batches reporting failures their handlers never return'],
   'batch-failures-ignored': ['batch failures a mapping ignores', 'batch failures mappings ignore'],
   'queue-visibility-short': ['queue hiding a message too briefly', 'queues hiding a message too briefly'],

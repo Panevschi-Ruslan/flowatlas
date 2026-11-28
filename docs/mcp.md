@@ -1809,7 +1809,18 @@ maybe where some value of the part fits and some does not.
 | `who_consumes({channel, type})` | a pattern's handler choosing the type, on a selected channel where a publish sends that type (or one not read), as for a subscriber to every channel |
 
 A pattern selecting no channel of its scope is one `pattern-selects-nothing`
-row (`info`); one that cannot be run - a regular expression that does not
+row (`info`). Where a publish of the same scope (transport, and exchange or
+service where the pattern has one) has a name that was not read, the graph
+cannot say nothing matches: the row is `pattern-may-be-fed-by-unread` (`info`,
+a gap) naming that publish's file and line (R184), and the pattern's channel
+carries the publishes under `meta.patternMayBeFedBy`. `who_emits` of that
+channel answers `maybe` with them and a note "possibly fed by", not complete;
+`impact` of the handler answers `mayBeFedBy` (each consumer on the way, its
+pattern's channel and the publishes) in place of "nothing reaches this". A
+publish whose name is read in part (`delivery.${kind}`) is matched as before,
+and leaves `pattern-selects-nothing` where no value of it fits; a publish sent
+to a pattern beside a listener whose name was not read is said the same way.
+One that cannot be run - a regular expression that does not
 compile, a wildcard standing where its transport forbids it - is one
 `pattern-unreadable` row, and joins nothing. The readers that write patterns
 are per transport; the join, the matcher and the answers are shared.

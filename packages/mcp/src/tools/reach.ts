@@ -1,4 +1,4 @@
-import { frameworkCallOf, isMessageTypeNode, wasMissed, type GraphNode } from '@flowatlas/core';
+import { frameworkCallOf, isMessageTypeNode, PATTERN_MAY_BE_FED_META, SUBSCRIBED_PATTERN_META, wasMissed, type GraphNode } from '@flowatlas/core';
 import { botFilesOf, classifyRoute, isBotKind, methodsOf, routeFactsOf, type GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -302,6 +302,39 @@ export interface ThroughChannel {
   /** Every consumer on the way takes from it through a pattern join that is a maybe (P407). */
   maybe?: true;
 }
+
+/** The most publishes whose name was not read a row of `mayBeFedBy` names (R184). */
+const MOST_MAY_BE_FED = 3;
+
+/**
+ * The consumers on the way that may be fed by a publish whose name was not
+ * read (R184): each takes messages by a pattern selecting no channel read,
+ * and a publish of the pattern's scope has a name that was not read, which
+ * the linker marked the pattern's channel with. Nothing read publishes to
+ * them, and the answer says "possibly fed", never "nothing reaches".
+ */
+const mayBeFedRows = (db: GraphDb, nodes: readonly GraphNode[]): Array<{ consumer: string; channel: string; publishes: string[]; more?: number }> => {
+  const rows: Array<{ consumer: string; channel: string; publishes: string[]; more?: number }> = [];
+  const seen = new Set<string>();
+  for (const consumer of nodes) {
+    if (consumer.type !== 'consumer' || seen.has(consumer.id)) continue;
+    seen.add(consumer.id);
+    for (const edge of db.edgesTo(consumer.id, ['consumes'])) {
+      const channel = db.node(edge.from);
+      const ids = channel?.meta?.[PATTERN_MAY_BE_FED_META];
+      if (channel === undefined || channel.meta?.[SUBSCRIBED_PATTERN_META] === undefined || !Array.isArray(ids)) continue;
+      const publishes = ids.filter((id): id is string => typeof id === 'string' && db.node(id)?.type === 'producer');
+      if (publishes.length === 0) continue;
+      rows.push({
+        consumer: consumer.id,
+        channel: channel.label,
+        publishes: publishes.slice(0, MOST_MAY_BE_FED),
+        ...(publishes.length > MOST_MAY_BE_FED ? { more: publishes.length - MOST_MAY_BE_FED } : {}),
+      });
+    }
+  }
+  return rows;
+};
 
 /** A channel, or a message type of one, as `throughChannels` says it. */
 const channelSaid = (db: GraphDb, node: GraphNode): { channel: string; type?: string } => {
@@ -813,6 +846,8 @@ const impactOn = (
   // from by channel, said apart, and listed only when that channel is asked for.
   const crossed = throughChannelsOf(db, reader, walked, (way) => !ownIds.has(way.node.id) && inScope(way.node));
   const throughs = crossed.filter((through) => through.ways.length > 0);
+  // A consumer on the way possibly fed by a publish whose name was not read (R184).
+  const mayBeFed = mayBeFedRows(db, [...starts, ...walked.met]);
   const channels = new Set<string>();
   // Every channel a consumer on the way takes messages from, whether or not a way in lies beyond it.
   for (const { from } of walked.crossings) {
@@ -950,9 +985,11 @@ const impactOn = (
             ? beyondSaid(distinctWays(throughs).length)
             : components !== undefined
               ? COMPONENTS_NONE
-              : reached > 0
-              ? 'nothing in the graph reaches this from a way in; the callers may be behind a gap'
-              : 'nothing reaches this';
+              : mayBeFed.length > 0
+                ? 'nothing read publishes to a consumer on the way to this, and it may be fed by a publish whose name was not read: mayBeFedBy'
+                : reached > 0
+                  ? 'nothing in the graph reaches this from a way in; the callers may be behind a gap'
+                  : 'nothing reaches this';
   // The ways in beyond a channel, one call away (P372), only where `throughChannels` could not count them all: its walk
   // stopped at its bound (P403). Counted, they are in the answer; the channel's impact repeated them at length.
   const acrossCut = folded.find((through) => through.cut);
@@ -1003,6 +1040,8 @@ const impactOn = (
     ...(unreachedEnds === 0 || asked !== undefined ? {} : { unreached: unreachedEnds }),
     // Reached only across a channel: counted by channel, never complete-blocking (P372).
     ...(asked !== undefined || folded.length === 0 ? {} : { throughChannels: folded.map((through) => throughRow(through, true)) }),
+    // Possibly fed by a publish whose name was not read (R184): never "nothing publishes there".
+    ...(asked !== undefined || mayBeFed.length === 0 ? {} : { mayBeFedBy: mayBeFed }),
     reachedByService,
     servicesWithoutEntry,
     channels: [...channels].sort(),
@@ -1026,8 +1065,12 @@ const impactOn = (
         elsewhere === 0 &&
         maybes.length === 0 &&
         throughs.length === 0 &&
+        mayBeFed.length === 0 &&
         unreachedEnds < walked.tops.length &&
         'gaps: something reaches it but no way in does; its callers may be behind a gap',
+      asked === undefined &&
+        mayBeFed.length > 0 &&
+        `unread: ${mayBeFed.length} consumer${mayBeFed.length === 1 ? '' : 's'} on the way may be fed by a publish whose name was not read: mayBeFedBy`,
       ...reader.left(),
     ]),
     ...(note === undefined ? {} : { note }),

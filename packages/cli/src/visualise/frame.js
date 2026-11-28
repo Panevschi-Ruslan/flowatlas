@@ -452,6 +452,7 @@ export const PAGE_WORDS = Object.freeze({
     'pattern-file-unread': 'pattern file not read',
     'pattern-not-expressible': 'pattern rule cannot be read',
     'pattern-selects-nothing': 'subscription pattern selects no channel',
+    'pattern-may-be-fed-by-unread': 'pattern possibly fed by a name not read',
     'pattern-shadowed': 'pattern rule overruled by a description',
     'pattern-unmatched': 'pattern rule matches nothing',
     'pattern-unreadable': 'subscription pattern cannot be run',

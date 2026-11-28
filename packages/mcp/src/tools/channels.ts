@@ -3,6 +3,7 @@ import {
   isPatternVia,
   isSubscriptionPattern,
   makeMessageTypeId,
+  PATTERN_MAY_BE_FED_META,
   patternText,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
@@ -154,7 +155,12 @@ const endsOutput = (key: 'producers' | 'consumers') => ({
   alsoOnRest: z.string().optional(),
   /** With `field`: the handlers choosing the type that are handed nothing of the message, so read none of its fields (P405). */
   readsNothing: z.array(z.string()).optional(),
-  /** Publishes on the channel whose type was not read: any may send the type asked about. */
+  /**
+   * Publishes on the channel whose type was not read: any may send the type
+   * asked about. On a pattern's own channel selecting nothing read (R184): the
+   * publishes (listeners) of its scope whose name was not read, any of which
+   * may feed it (be reached by it).
+   */
   maybe: z.array(nodeOutput).optional(),
   note: z.string().optional(),
   next: nextOutput,
@@ -428,6 +434,37 @@ const selectedEnds = (
     selects: shown,
     ...(rows.length > shown.length ? { left: `page: the pattern selects ${rows.length - shown.length} more channels` } : {}),
   };
+};
+
+/** The most ends whose name was not read an answer names beside a pattern (R184). */
+const MOST_MAYBE_FED = 3;
+
+/**
+ * A pattern's own channel that selects no channel read (R184): the ends of
+ * its scope whose name was not read, which the linker marked it with - the
+ * publishes for who_emits of a subscription's pattern, the listeners for
+ * who_consumes of a publish's - and how the answer says them. Never "nothing
+ * publishes": any of them may be on a name the pattern selects.
+ */
+const mayBeFedOf = (
+  db: GraphDb,
+  channel: GraphNode,
+  key: 'producers' | 'consumers',
+): { nodes: GraphNode[]; note: string; left: string } | undefined => {
+  const pattern = channel.meta?.[key === 'producers' ? SUBSCRIBED_PATTERN_META : PUBLISHED_PATTERN_META];
+  const ids = channel.meta?.[PATTERN_MAY_BE_FED_META];
+  if (!isSubscriptionPattern(pattern) || !Array.isArray(ids)) return undefined;
+  const type = key === 'producers' ? 'producer' : 'consumer';
+  const nodes = ids.flatMap((id) => (typeof id === 'string' ? (db.node(id) ?? []) : [])).filter((node) => node.type === type);
+  if (nodes.length === 0) return undefined;
+  const count = nodes.length;
+  const text = patternText(pattern);
+  const ends = key === 'producers' ? `publish${count === 1 ? '' : 'es'}` : `listener${count === 1 ? '' : 's'}`;
+  const said =
+    key === 'producers'
+      ? `possibly fed by ${count} ${ends} whose name was not read: nothing read publishes on a channel ${text} selects, and any of them may`
+      : `possibly reaches ${count} ${ends} whose name was not read: nothing read listens on a channel ${text} reaches, and any of them may`;
+  return { nodes, note: said, left: `unread: ${count} ${ends} of the pattern's scope whose name was not read may ${key === 'producers' ? 'feed it' : 'be reached by it'}: maybe` };
 };
 
 /** What who_emits and who_consumes are asked of one channel. */
@@ -711,6 +748,9 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
       const values = typeValues(db, id);
       // A pattern's own channel (P407): the other end is in the channels it selects, each with its ends.
       const selects = selectedEnds(db, channel, key, input.service);
+      // A pattern selecting nothing read beside ends whose name was not read: possibly fed by them (R184).
+      const mayBeFed = selects === undefined && total === 0 ? mayBeFedOf(db, channel, key) : undefined;
+      const said = mayBeFed === undefined ? note : note === undefined ? mayBeFed.note : `${mayBeFed.note}; ${note}`;
       return withNext(
         {
           channel: projectDetail(channel, detail),
@@ -721,8 +761,16 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
           ...(field === undefined ? {} : { field }),
           ...(values.length === 0 ? {} : { types: values }),
           ...(selects === undefined ? {} : { pattern: selects.pattern, selects: selects.selects }),
-          ...completeOf([pageLeft(total, items.length, input.offset, nextOffset), filterLeft(elsewhere, key, input.service), selects?.left, ...ends.left, ...reader.left()]),
-          ...(note === undefined ? {} : { note }),
+          ...(mayBeFed === undefined ? {} : { maybe: mayBeFed.nodes.slice(0, MOST_MAYBE_FED).map((node) => reader.annotate(projectDetail(node, detail))) }),
+          ...completeOf([
+            pageLeft(total, items.length, input.offset, nextOffset),
+            filterLeft(elsewhere, key, input.service),
+            selects?.left,
+            mayBeFed?.left,
+            ...ends.left,
+            ...reader.left(),
+          ]),
+          ...(said === undefined ? {} : { note: said }),
         },
         pagedNext(
           { tool: name, args, nextOffset },

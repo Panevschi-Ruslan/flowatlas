@@ -261,6 +261,9 @@ const GAPS: readonly string[] = [
   // that does not compile, a wildcard where its transport forbids it, a part
   // of it not read (P409).
   'pattern-unreadable',
+  // A pattern selecting no channel read, beside a publish (or a listener) of
+  // its scope whose name was not read, which may be on a name it selects (R184)
+  'pattern-may-be-fed-by-unread',
   // Reading and the build (core/project.ts, cli/commands/build.ts)
   'file-not-parsed',
   'service-read-nothing',

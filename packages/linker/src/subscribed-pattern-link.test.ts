@@ -2,6 +2,7 @@ import {
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
   NAME_READ_WHOLE_META,
+  PATTERN_MAY_BE_FED_META,
   PATTERN_SELECTS_META,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
@@ -307,6 +308,107 @@ describe('joinSubscribedPatterns (P407)', () => {
     );
     expect(joined).toEqual([]);
     expect(rows.map((row) => row.reason)).toEqual(['pattern-unreadable']);
+  });
+});
+
+describe('a pattern selecting nothing read beside an end whose name was not read (R184)', () => {
+  const topic = (text: string, exchange: string): SubscriptionPattern => ({
+    kind: 'segments',
+    text,
+    delimiter: '.',
+    one: '*',
+    many: '#',
+    manyAt: 'anywhere',
+    manyMayBeEmpty: true,
+    scope: { adapter: 'topic-bus', exchange },
+  });
+  const anyAlert = topic('alert.#', 'alerts');
+  const onAlerts = consumer('onAlerts', 'notifier', 'topic-bus');
+  const alertPattern = (): GraphNode => channel('alert.#', { [SUBSCRIBED_PATTERN_META]: anyAlert });
+  /** A publish whose key a helper returns: the exchange read, the key not, so no channel at its end. */
+  const unreadOn = (exchange: string, repo = 'shop'): GraphNode => ({
+    ...producer(`send-${exchange}`, repo, 'topic-bus', { exchange, channelVia: 'unresolved' }),
+    file: 'src/events.service.ts',
+    line: 27,
+  });
+
+  it('says the pattern may be fed by the publish, where it is, and marks the pattern channel with it', () => {
+    const pattern = alertPattern();
+    const sender = unreadOn('alerts');
+    const { byId, rows, consumes: joined } = run([pattern, sender, onAlerts], [consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: anyAlert })]);
+    expect(joined).toEqual([]);
+    expect(rows.map((row) => `${row.reason}:${row.level}`)).toEqual(['pattern-may-be-fed-by-unread:info']);
+    expect(rows[0]?.message).toBe(
+      'Listeners.onAlerts takes messages by the pattern alert.#; no channel of topic-bus on exchange alerts read in the configured services matches it, ' +
+        'and it may be fed by 1 publish of topic-bus on exchange alerts whose name was not read (src/events.service.ts:27 in shop)',
+    );
+    expect(rows[0]?.message).not.toContain('no channel of topic-bus on exchange alerts in the configured services matches it');
+    expect(rows[0]?.meta).toMatchObject({ pattern: 'alert.#', [PATTERN_MAY_BE_FED_META]: [sender.id] });
+    expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_META]).toEqual([sender.id]);
+  });
+
+  it('a publish on another exchange, or another transport, leaves the original row', () => {
+    const pattern = alertPattern();
+    const elsewhere = unreadOn('billing');
+    const otherBus = { ...unreadOn('alerts'), id: 'producer:shop#src/other.ts:1:1', meta: { adapter: 'other-bus', exchange: 'alerts' } };
+    const { byId, rows } = run([pattern, elsewhere, otherBus, onAlerts], [consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: anyAlert })]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
+    expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_META]).toBeUndefined();
+  });
+
+  it('a publish whose read part rules the pattern out leaves the original row', () => {
+    // `delivery.${kind}` on the same exchange: read in part, drawn `delivery.*`, and no value of it is `alert.…`.
+    const pattern = alertPattern();
+    const partly = producer('delivery', 'shop', 'topic-bus', { exchange: 'alerts' });
+    const hole = channel('delivery.*');
+    const { rows, consumes: joined } = run(
+      [pattern, partly, hole, onAlerts],
+      [emits(partly, hole), consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: anyAlert })],
+    );
+    expect(joined).toEqual([]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
+  });
+
+  it('a publish whose read part may fit is joined as a maybe, with no row', () => {
+    const pattern = alertPattern();
+    const partly = producer('alert', 'shop', 'topic-bus', { exchange: 'alerts' });
+    const hole = channel('alert.*');
+    const { rows, consumes: joined } = run(
+      [pattern, partly, hole, onAlerts],
+      [emits(partly, hole), consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: anyAlert })],
+    );
+    expect(joined).toEqual([`channel:alert.* -> ${onAlerts.id} static`]);
+    expect(rows).toEqual([]);
+  });
+
+  it('names three publishes and counts the rest', () => {
+    const pattern = alertPattern();
+    const senders = ['a', 'b', 'c', 'd'].map((repo) => unreadOn('alerts', repo));
+    const { rows } = run([pattern, ...senders, onAlerts], [consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: anyAlert })]);
+    expect(rows[0]?.message).toContain('may be fed by 4 publishes');
+    expect(rows[0]?.message).toContain('(src/events.service.ts:27 in a, src/events.service.ts:27 in b, src/events.service.ts:27 in c and 1 more)');
+  });
+
+  it('a regular expression selecting nothing read is fed the same way', () => {
+    const regex: SubscriptionPattern = { kind: 'regex', source: '^alert\\.', flags: '', scope: { adapter: 'topic-bus', exchange: 'alerts' } };
+    const pattern = channel('/^alert\\./', { [SUBSCRIBED_PATTERN_META]: regex });
+    const sender = unreadOn('alerts');
+    const { rows } = run([pattern, sender, onAlerts], [consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: regex })]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-may-be-fed-by-unread']);
+  });
+
+  it('a publish sent to a pattern may reach a listener whose name was not read', () => {
+    const broadcast = dotted('order.*');
+    const pattern = channel('order.*', { [PUBLISHED_PATTERN_META]: broadcast });
+    const shout = producer('broadcast');
+    const unheard = consumer('unread');
+    const { byId, rows } = run([pattern, shout, unheard], [emits(shout, pattern, { [PUBLISHED_PATTERN_META]: broadcast })]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-may-be-fed-by-unread']);
+    expect(rows[0]?.message).toBe(
+      'broadcast publishes by the pattern order.*; no channel of shop-bus in service shop read in the configured services matches it, ' +
+        'and it may reach 1 listener of shop-bus in service shop whose name was not read (src/listeners.ts:10)',
+    );
+    expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_META]).toEqual([unheard.id]);
   });
 });
 

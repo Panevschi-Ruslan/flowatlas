@@ -7,6 +7,7 @@ import {
   isSubscriptionPattern,
   matchSubscription,
   NAME_READ_WHOLE_META,
+  PATTERN_MAY_BE_FED_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,
   patternLimit,
@@ -56,7 +57,11 @@ import { cmp, edgeKey } from './order.js';
  * and a name read whole keeps its `*` as a character. A pattern selecting
  * nothing is one `info` row, and one that cannot be run - a regular expression
  * that does not compile, a listener the transport never registers or never
- * walks past - is one row too, never a throw.
+ * walks past - is one row too, never a throw. Selecting nothing is a claim
+ * only while every publish of the scope has its name read: beside one whose
+ * name was not read - a producer of the scope with no channel at its end -
+ * the row says the pattern may be fed by it, and where it is (R184), and the
+ * pattern's channel keeps the publishes under `PATTERN_MAY_BE_FED_META`.
  *
  * Runs after the filters (`joinChannelPatterns`) and every-channel subscribers
  * (`joinEveryChannel`), over the channels both may have drawn.
@@ -125,6 +130,46 @@ const at = (written: Written): Pick<GraphEdge, 'file' | 'line'> => {
   return { ...(file === undefined ? {} : { file }), ...(line === undefined ? {} : { line }) };
 };
 
+/** The most ends whose name was not read a row names (R184); the rest are counted. */
+const UNREAD_NAMED = 3;
+
+/** Where an end is, for a row: its file and line, and its service where that is not the row's own. */
+const placeSaid = (end: GraphNode, service: string): string =>
+  `${end.file ?? end.id}${end.line === undefined ? '' : `:${end.line}`}${end.repo === service ? '' : ` in ${end.repo}`}`;
+
+/**
+ * The row of a pattern that selects no channel read while an end of its scope
+ * has a name that was not read (R184): a publish (a listener) whose name may
+ * be one the pattern selects. "No channel matches it" is a claim the graph
+ * cannot make there, so the row says it may be fed by them, and where they are.
+ */
+const mayBeFedRow = (written: Written, unread: readonly GraphNode[]): Unresolved => {
+  const text = patternText(written.pattern);
+  const producer = written.end.type === 'producer';
+  const takes = producer ? 'publishes by' : 'takes messages by';
+  const scope = scopeSaid(written.pattern.scope);
+  const service = written.end.repo;
+  const named = unread.slice(0, UNREAD_NAMED).map((end) => placeSaid(end, service));
+  const more = unread.length > named.length ? ` and ${unread.length - named.length} more` : '';
+  const ends = producer ? (unread.length === 1 ? 'listener' : 'listeners') : unread.length === 1 ? 'publish' : 'publishes';
+  const verb = producer ? 'may reach' : 'may be fed by';
+  return {
+    service,
+    file: written.file ?? written.end.file ?? '',
+    line: written.line ?? written.end.line ?? 0,
+    reason: 'pattern-may-be-fed-by-unread',
+    level: 'info',
+    message:
+      `${written.end.label} ${takes} the pattern ${text}; no channel ${scope} read in the configured services matches it, ` +
+      `and it ${verb} ${unread.length} ${ends} ${scope} whose name was not read (${named.join(', ')}${more})`,
+    hint: producer
+      ? 'Whether the pattern reaches those listeners depends on the names they listen on, which are not read. Write each name as a literal or a const, or annotate the handler with the channel it takes, and the pattern is matched against it.'
+      : 'Whether those publishes feed the pattern depends on the names they publish to, which are not read. Write each name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.',
+    symbol: written.end.id,
+    meta: { pattern: text, scope: written.pattern.scope, [PATTERN_MAY_BE_FED_META]: unread.map((end) => end.id) },
+  };
+};
+
 /** The rows a written pattern leaves: one it cannot run, or one that selects nothing. */
 const rowOf = (written: Written, reason: 'pattern-unreadable' | 'pattern-selects-nothing', problem?: string): Unresolved => {
   const text = patternText(written.pattern);
@@ -188,6 +233,24 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
     }
   }
   if (subscribed.length === 0 && published.length === 0) return [];
+
+  // The publishes and listeners whose name was not read (R184): a producer
+  // (consumer) of a transport with no channel at its end. A pattern of their
+  // scope may select the name they are on, so it is never one selecting nothing.
+  const joined = { producers: new Set<string>(), consumers: new Set<string>() };
+  for (const edge of edges.values()) {
+    if (edge.type === 'emits' && nodes.get(edge.to)?.type === 'channel') joined.producers.add(edge.from);
+    else if (edge.type === 'consumes' && nodes.get(edge.from)?.type === 'channel') joined.consumers.add(edge.to);
+  }
+  const unreadEnds = { producers: [] as GraphNode[], consumers: [] as GraphNode[] };
+  for (const node of [...nodes.values()].sort((a, b) => cmp(a.id, b.id))) {
+    if (carrierOf(node) === undefined) continue;
+    if (node.type === 'producer' && !joined.producers.has(node.id)) unreadEnds.producers.push(node);
+    else if (node.type === 'consumer' && !joined.consumers.has(node.id)) unreadEnds.consumers.push(node);
+  }
+  /** The ends of a pattern's scope whose name was not read: publishes for a subscription, listeners for a publish. */
+  const unreadIn = (written: Written, direction: 'consumes' | 'emits'): GraphNode[] =>
+    (direction === 'consumes' ? unreadEnds.producers : unreadEnds.consumers).filter((end) => inScope([carrierOf(end)!], written.pattern.scope));
 
   // A pattern's channel is marked as one, whoever wrote the mark first: it is
   // what `list_channels` shows, and what is never selected by a pattern.
@@ -269,7 +332,20 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
     if (any || other.has(written.channel.id) || (direction === 'consumes' && reached.has(written.channel.id))) return;
     // A listener's pattern a single-pass walk never gets past says why it selects nothing (P408).
     const limit = direction === 'consumes' ? patternLimit(written.pattern) : undefined;
-    rows.push(limit === undefined ? rowOf(written, 'pattern-selects-nothing') : rowOf(written, 'pattern-unreadable', limit));
+    if (limit !== undefined) {
+      rows.push(rowOf(written, 'pattern-unreadable', limit));
+      return;
+    }
+    // An end of its scope whose name was not read may be on a name it selects (R184).
+    const unread = unreadIn(written, direction);
+    if (unread.length === 0) {
+      rows.push(rowOf(written, 'pattern-selects-nothing'));
+      return;
+    }
+    rows.push(mayBeFedRow(written, unread));
+    const known = written.channel.meta?.[PATTERN_MAY_BE_FED_META];
+    const all = [...new Set([...(Array.isArray(known) ? (known as string[]) : []), ...unread.map((end) => end.id)])].sort(cmp);
+    written.channel.meta = { ...written.channel.meta, [PATTERN_MAY_BE_FED_META]: all };
   };
   // Publishes first: a listener's pattern one of them reaches is fed, and has no row for selecting nothing.
   for (const written of published) join(written, 'emits');

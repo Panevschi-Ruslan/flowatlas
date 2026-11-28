@@ -2035,7 +2035,11 @@ channels: 5 total, 5 joined (4 by pattern), 0 with no handler, 0 with no publish
 
 `doctor`, `stats` and the MCP server's `start_here` count a pattern's channel
 the same way. A pattern that selects no channel is one `pattern-selects-nothing`
-row (`info`); one that cannot be run, one `pattern-unreadable` row.
+row (`info`); one that cannot be run, one `pattern-unreadable` row. Where a
+publish of the pattern's scope (its transport, and its exchange or service) has
+a name that was not read, nothing matching is not a claim the graph can make:
+the row is `pattern-may-be-fed-by-unread` instead, naming where that publish
+is (R184).
 
 **Events emitted in one process (P408).** `@nestjs/event-emitter` and
 `eventemitter2` are read with no configuration, as the built-in transport
