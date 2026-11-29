@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:54:31.667Z",
+  "builtAt": "2026-11-29T09:37:29.908Z",
   "services": [
     {
       "name": "orders",
@@ -84,6 +84,87 @@
       }
     },
     {
+      "id": "channel:# (exchange broadcasts)",
+      "type": "channel",
+      "label": "# (exchange broadcasts)",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 51,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "broadcasts"
+          },
+          "via": "fanout"
+        },
+        "patternSelects": [
+          "channel:broadcasts"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:broadcasts",
+      "type": "channel",
+      "label": "broadcasts",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 37,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:carrier.assigned",
+      "type": "channel",
+      "label": "carrier.assigned",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 32,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:dispatch.updates",
+      "type": "channel",
+      "label": "dispatch.updates",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:order.placed",
       "type": "channel",
       "label": "order.placed",
@@ -100,18 +181,82 @@
       }
     },
     {
+      "id": "channel:shipment.*.delayed (exchange shipments)",
+      "type": "channel",
+      "label": "shipment.*.delayed (exchange shipments)",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "shipment.*.delayed",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "shipments"
+          }
+        },
+        "patternSelects": [
+          "channel:shipment.eu.delayed"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:shipment.dispatched",
       "type": "channel",
       "label": "shipment.dispatched",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 34,
+      "line": 58,
       "meta": {
         "channelKind": "topic",
         "adapters": [
           "nats"
         ],
         "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shipment.eu.delayed",
+      "type": "channel",
+      "label": "shipment.eu.delayed",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shipment.lost",
+      "type": "channel",
+      "label": "shipment.lost",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
         "consumers": 1
       }
     },
@@ -147,18 +292,53 @@
       }
     },
     {
+      "id": "consumer:dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "consumer",
+      "label": "DispatchWorker.onBroadcast",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 51,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:dispatch:event:# (exchange broadcasts)",
+        "exchange": "broadcasts"
+      }
+    },
+    {
       "id": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
       "type": "consumer",
       "label": "DispatchWorker.onRequested",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 27,
+      "line": 33,
       "kind": "message",
       "meta": {
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
         "entryId": "entry:dispatch:event:shipment.requested"
+      }
+    },
+    {
+      "id": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "consumer",
+      "label": "DispatchWorker.onUpdate",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 44,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:dispatch:event:dispatch.updates",
+        "exchanges": [
+          "carriers",
+          "shipments"
+        ]
       }
     },
     {
@@ -183,7 +363,7 @@
       "label": "ShippingWorker.onPlaced",
       "repo": "shipping",
       "file": "src/main.ts",
-      "line": 34,
+      "line": 49,
       "kind": "message",
       "meta": {
         "kind": "message",
@@ -198,8 +378,33 @@
       "label": "DispatchWorker",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 19,
+      "line": 25,
       "kind": "injectable"
+    },
+    {
+      "id": "dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "method",
+      "label": "DispatchWorker.onBroadcast",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 68,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.exchange",
+            "line": 70
+          }
+        ]
+      }
     },
     {
       "id": "dispatch#src/main.ts:DispatchWorker.onRequested",
@@ -207,7 +412,7 @@
       "label": "DispatchWorker.onRequested",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 31,
+      "line": 55,
       "meta": {
         "signature": {
           "params": [
@@ -221,7 +426,32 @@
         "fieldsRead": [
           {
             "field": "content",
-            "line": 33
+            "line": 57
+          }
+        ]
+      }
+    },
+    {
+      "id": "dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "method",
+      "label": "DispatchWorker.onUpdate",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 62,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.routingKey",
+            "line": 64
           }
         ]
       }
@@ -232,7 +462,7 @@
       "label": "DispatchWorker.start",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 22,
+      "line": 28,
       "meta": {
         "signature": {
           "params": [],
@@ -254,12 +484,38 @@
       }
     },
     {
+      "id": "entry:dispatch:event:# (exchange broadcasts)",
+      "type": "entry",
+      "label": "event # (exchange broadcasts)",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 51,
+      "kind": "event",
+      "meta": {
+        "pattern": "# (exchange broadcasts)",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:dispatch:event:dispatch.updates",
+      "type": "entry",
+      "label": "event dispatch.updates",
+      "repo": "dispatch",
+      "file": "src/main.ts",
+      "line": 44,
+      "kind": "event",
+      "meta": {
+        "pattern": "dispatch.updates",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
       "id": "entry:dispatch:event:shipment.requested",
       "type": "entry",
       "label": "event shipment.requested",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 27,
+      "line": 33,
       "kind": "event",
       "meta": {
         "pattern": "shipment.requested",
@@ -285,7 +541,7 @@
       "label": "event order.placed",
       "repo": "shipping",
       "file": "src/main.ts",
-      "line": 34,
+      "line": 49,
       "kind": "event",
       "meta": {
         "pattern": "order.placed",
@@ -374,12 +630,12 @@
       }
     },
     {
-      "id": "producer:dispatch#src/main.ts:34:5",
+      "id": "producer:dispatch#src/main.ts:58:5",
       "type": "producer",
       "label": "message shipment.dispatched",
       "repo": "dispatch",
       "file": "src/main.ts",
-      "line": 34,
+      "line": 58,
       "kind": "message",
       "meta": {
         "kind": "message",
@@ -419,6 +675,54 @@
       }
     },
     {
+      "id": "producer:shipping#src/main.ts:27:3",
+      "type": "producer",
+      "label": "message shipment.eu.delayed",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "shipments"
+      }
+    },
+    {
+      "id": "producer:shipping#src/main.ts:32:3",
+      "type": "producer",
+      "label": "message carrier.assigned",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 32,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "carriers"
+      }
+    },
+    {
+      "id": "producer:shipping#src/main.ts:37:3",
+      "type": "producer",
+      "label": "message broadcasts",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 37,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "broadcasts"
+      }
+    },
+    {
       "id": "repo:billing",
       "type": "repo",
       "label": "billing",
@@ -449,9 +753,9 @@
           "files": 1,
           "filesRead": 1,
           "filesUnreadable": 0,
-          "classes": 1,
+          "classes": 2,
           "skippedExternalCalls": {
-            "amqplib": 3,
+            "amqplib": 15,
             "nats": 2
           }
         },
@@ -529,7 +833,7 @@
       "label": "ShippingWorker",
       "repo": "shipping",
       "file": "src/main.ts",
-      "line": 26,
+      "line": 41,
       "kind": "injectable"
     },
     {
@@ -538,7 +842,7 @@
       "label": "ShippingWorker.onPlaced",
       "repo": "shipping",
       "file": "src/main.ts",
-      "line": 40,
+      "line": 55,
       "meta": {
         "signature": {
           "params": [
@@ -564,10 +868,79 @@
       "label": "ShippingWorker.start",
       "repo": "shipping",
       "file": "src/main.ts",
-      "line": 30,
+      "line": 45,
       "meta": {
         "signature": {
           "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shipping#src/main.ts:assignCarrier",
+      "type": "function",
+      "label": "assignCarrier",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            },
+            {
+              "name": "order",
+              "type": "type:shipping#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shipping#src/main.ts:broadcastShipment",
+      "type": "function",
+      "label": "broadcastShipment",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 36,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            },
+            {
+              "name": "order",
+              "type": "type:shipping#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shipping#src/main.ts:reportDelay",
+      "type": "function",
+      "label": "reportDelay",
+      "repo": "shipping",
+      "file": "src/main.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            },
+            {
+              "name": "order",
+              "type": "type:shipping#OrderPlaced"
+            }
+          ],
           "returns": "void"
         }
       }
@@ -610,6 +983,72 @@
       "line": 15
     },
     {
+      "from": "channel:# (exchange broadcasts)",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 51,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "broadcasts"
+          },
+          "via": "fanout"
+        },
+        "binding": {
+          "exchange": "broadcasts"
+        }
+      }
+    },
+    {
+      "from": "channel:broadcasts",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 51,
+      "meta": {
+        "via": "fanout",
+        "pattern": "#",
+        "because": [
+          "every publish of nestjs-rabbitmq on exchange broadcasts reaches every binding of it, whatever its name"
+        ],
+        "patternChannel": "channel:# (exchange broadcasts)"
+      }
+    },
+    {
+      "from": "channel:carrier.assigned",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "binding": {
+          "queue": "dispatch.updates",
+          "exchange": "carriers",
+          "key": "carrier.assigned"
+        }
+      }
+    },
+    {
+      "from": "channel:dispatch.updates",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 44
+    },
+    {
       "from": "channel:order.placed",
       "to": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
       "type": "consumes",
@@ -623,7 +1062,35 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/main.ts",
-      "line": 34
+      "line": 49
+    },
+    {
+      "from": "channel:shipment.*.delayed (exchange shipments)",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "shipment.*.delayed",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "shipments"
+          }
+        },
+        "binding": {
+          "queue": "dispatch.updates",
+          "exchange": "shipments",
+          "key": "shipment.*.delayed"
+        }
+      }
     },
     {
       "from": "channel:shipment.dispatched",
@@ -634,12 +1101,42 @@
       "line": 14
     },
     {
+      "from": "channel:shipment.eu.delayed",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "via": "pattern",
+        "pattern": "shipment.*.delayed",
+        "because": [
+          "\"shipment.eu.delayed\" fits shipment.*.delayed"
+        ],
+        "patternChannel": "channel:shipment.*.delayed (exchange shipments)"
+      }
+    },
+    {
+      "from": "channel:shipment.lost",
+      "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 44,
+      "meta": {
+        "binding": {
+          "queue": "dispatch.updates",
+          "key": "shipment.lost"
+        }
+      }
+    },
+    {
       "from": "channel:shipment.requested",
       "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
       "type": "consumes",
       "confidence": "static",
       "file": "src/main.ts",
-      "line": 27
+      "line": 33
     },
     {
       "from": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
@@ -654,6 +1151,18 @@
       "line": 13
     },
     {
+      "from": "consumer:dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "to": "dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 51
+    },
+    {
       "from": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
       "to": "dispatch#src/main.ts:DispatchWorker.onRequested",
       "type": "handles",
@@ -663,7 +1172,19 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 27
+      "line": 33
+    },
+    {
+      "from": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "to": "dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 44
     },
     {
       "from": "consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
@@ -687,15 +1208,27 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 34
+      "line": 49
     },
     {
       "from": "dispatch#src/main.ts:DispatchWorker.onRequested",
-      "to": "producer:dispatch#src/main.ts:34:5",
+      "to": "producer:dispatch#src/main.ts:58:5",
       "type": "calls",
       "confidence": "static",
       "file": "src/main.ts",
-      "line": 34
+      "line": 58
+    },
+    {
+      "from": "dispatch#src/main.ts:DispatchWorker.start",
+      "to": "dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 51
     },
     {
       "from": "dispatch#src/main.ts:DispatchWorker.start",
@@ -707,7 +1240,19 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 27
+      "line": 33
+    },
+    {
+      "from": "dispatch#src/main.ts:DispatchWorker.start",
+      "to": "dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 44
     },
     {
       "from": "entry:billing:event:order.placed",
@@ -722,6 +1267,30 @@
       "line": 13
     },
     {
+      "from": "entry:dispatch:event:# (exchange broadcasts)",
+      "to": "dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 51
+    },
+    {
+      "from": "entry:dispatch:event:dispatch.updates",
+      "to": "dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 44
+    },
+    {
       "from": "entry:dispatch:event:shipment.requested",
       "to": "dispatch#src/main.ts:DispatchWorker.onRequested",
       "type": "handles",
@@ -731,7 +1300,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 27
+      "line": 33
     },
     {
       "from": "entry:notifier:event:shipment.dispatched",
@@ -755,7 +1324,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 34
+      "line": 49
     },
     {
       "from": "notifier#src/main.ts:NotifierWorker.start",
@@ -790,7 +1359,7 @@
       "line": 14
     },
     {
-      "from": "producer:dispatch#src/main.ts:34:5",
+      "from": "producer:dispatch#src/main.ts:58:5",
       "to": "channel:shipment.dispatched",
       "type": "emits",
       "confidence": "static",
@@ -798,7 +1367,7 @@
         "Uint8Array<ArrayBufferLike>"
       ],
       "file": "src/main.ts",
-      "line": 34
+      "line": 58
     },
     {
       "from": "producer:orders#src/main.ts:14:9",
@@ -823,6 +1392,39 @@
       "line": 22
     },
     {
+      "from": "producer:shipping#src/main.ts:27:3",
+      "to": "channel:shipment.eu.delayed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 27
+    },
+    {
+      "from": "producer:shipping#src/main.ts:32:3",
+      "to": "channel:carrier.assigned",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 32
+    },
+    {
+      "from": "producer:shipping#src/main.ts:37:3",
+      "to": "channel:broadcasts",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 37
+    },
+    {
       "from": "shipping#src/main.ts:ShippingWorker.onPlaced",
       "to": "shipping#src/main.ts:requestShipment",
       "type": "calls",
@@ -833,7 +1435,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 41
+      "line": 56
     },
     {
       "from": "shipping#src/main.ts:ShippingWorker.start",
@@ -845,7 +1447,31 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 36
+      "line": 51
+    },
+    {
+      "from": "shipping#src/main.ts:assignCarrier",
+      "to": "producer:shipping#src/main.ts:32:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 32
+    },
+    {
+      "from": "shipping#src/main.ts:broadcastShipment",
+      "to": "producer:shipping#src/main.ts:37:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 37
+    },
+    {
+      "from": "shipping#src/main.ts:reportDelay",
+      "to": "producer:shipping#src/main.ts:27:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 27
     },
     {
       "from": "shipping#src/main.ts:requestShipment",
@@ -949,5 +1575,18 @@
       }
     }
   },
-  "unresolved": []
+  "unresolved": [
+    {
+      "file": "src/main.ts",
+      "line": 44,
+      "reason": "queue-binding-unread",
+      "level": "info",
+      "sites": 2,
+      "message": "DispatchWorker.onUpdate consumes the queue dispatch.updates, which src/main.ts:43 binds on the exchange settings.lostExchange, which is not read: its key is joined as a name, and as a pattern only as a guess",
+      "hint": "Write the binding's exchange and key as literals or consts, so what the binding routes to the queue is read by the exchange's type.",
+      "symbol": "DispatchWorker.onUpdate",
+      "adapter": "nestjs-rabbitmq",
+      "service": "dispatch"
+    }
+  ]
 }

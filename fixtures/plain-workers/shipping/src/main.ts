@@ -22,6 +22,21 @@ export const requestShipment = (channel: Channel, order: OrderPlaced): void => {
   channel.sendToQueue('shipment.requested', encode(request), { persistent: true });
 };
 
+/** Published on the topic exchange `shipments`: heard through dispatch's `shipment.*.delayed` binding. */
+export const reportDelay = (channel: Channel, order: OrderPlaced): void => {
+  channel.publish('shipments', 'shipment.eu.delayed', encode({ orderId: order.orderId }));
+};
+
+/** Published on the direct exchange `carriers`: heard through dispatch's binding of this exact key. */
+export const assignCarrier = (channel: Channel, order: OrderPlaced): void => {
+  channel.publish('carriers', 'carrier.assigned', encode({ orderId: order.orderId, carrier: 'post' }));
+};
+
+/** Published on the fanout exchange `broadcasts` with no key: every binding of it hears it. */
+export const broadcastShipment = (channel: Channel, order: OrderPlaced): void => {
+  channel.publish('broadcasts', '', encode({ orderId: order.orderId }));
+};
+
 /** A second consumer group on the same topic as billing, which turns an order into a shipment. */
 export class ShippingWorker {
   private readonly consumer: Consumer = kafka.consumer({ groupId: 'shipping' });

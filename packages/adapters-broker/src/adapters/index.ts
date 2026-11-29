@@ -211,7 +211,8 @@ const rabbitmq: BrokerSpec = {
   // `channel.consume(queue, onMessage)`: a queue read by its name, the handler
   // its second argument (P415). A queue's name is a name, never a key pattern.
   subscriberPatterns: [
-    { method: 'consume', channelArg: 0, handlerArg: 1, byName: true, receiverPackages: AMQP_CLIENTS, kind: 'message' },
+    // The queue is also fed by the bindings read beside it (P417).
+    { method: 'consume', channelArg: 0, handlerArg: 1, byName: true, bindsQueue: true, receiverPackages: AMQP_CLIENTS, kind: 'message' },
   ],
   consumerDecorators: ['EventPattern', 'MessagePattern', 'RabbitSubscribe'],
   consumerPatterns: [
@@ -249,7 +250,11 @@ const rabbitmq: BrokerSpec = {
           defaultType: { option: 'defaultExchangeType', otherwise: 'topic' },
         },
       ],
-      calls: [{ method: 'assertExchange', nameArg: 0, typeArg: 1, receiverPackages: ['amqplib', 'amqp-connection-manager'] }],
+      calls: [{ method: 'assertExchange', nameArg: 0, typeArg: 1, receiverPackages: AMQP_CLIENTS }],
+      // `channel.bindQueue(queue, exchange, key)` on a plain channel, and the
+      // name of the queue `assertQueue` answers - the broker's own where it is '' (P417).
+      bindings: [{ method: 'bindQueue', queueArg: 0, exchangeArg: 1, keyArg: 2, receiverPackages: AMQP_CLIENTS }],
+      queues: [{ method: 'assertQueue', nameArg: 0, answers: 'queue', receiverPackages: AMQP_CLIENTS }],
       // With `wildcards` on, the server binds each handler's pattern as a key
       // of its exchange (the queue's name where none is written), `topic`
       // unless `exchangeType` says otherwise; its own dispatch lets `#` stand

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:54:31.667Z",
+  "builtAt": "2026-11-29T09:37:29.908Z",
   "configHash": "7fe5f9d4e233",
   "services": [
     {
@@ -26,11 +26,11 @@
       "repo": "./dispatch",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 9,
-      "edges": 6,
+      "nodes": 20,
+      "edges": 17,
       "types": 1,
-      "unresolved": 0,
-      "durationMs": 0,
+      "unresolved": 1,
+      "durationMs": 697,
       "packages": {
         "name": "dispatch",
         "runtime": [
@@ -81,8 +81,8 @@
       "repo": "./shipping",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 10,
-      "edges": 7,
+      "nodes": 19,
+      "edges": 13,
       "types": 2,
       "unresolved": 0,
       "durationMs": 0,
@@ -113,10 +113,14 @@
     "byReason": {}
   },
   "channels": {
-    "total": 3,
-    "linked": 3,
+    "total": 10,
+    "linked": 8,
+    "byPattern": 4,
     "noConsumers": [],
-    "noProducers": []
+    "noProducers": [
+      "channel:dispatch.updates",
+      "channel:shipment.lost"
+    ]
   },
   "routes": {
     "total": 0,
@@ -130,13 +134,13 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 34,
-    "edges": 24,
+    "nodes": 53,
+    "edges": 43,
     "types": 6,
-    "missed": 0,
-    "sites": 0,
+    "missed": 1,
+    "sites": 2,
     "notes": 0,
     "findings": 0,
-    "unresolved": 0
+    "unresolved": 1
   }
 }

@@ -1266,7 +1266,9 @@ prove, and the path is given so you can run it.
   consumer group, an `amqplib` queue consumer, a NATS or MQTT subscriber, a
   BullMQ worker - is its own type, `worker`, read for its publishes and its
   subscriptions, which are its ways in; `sendToQueue` and `consume` on a plain
-  `amqplib` channel are joined by the queue's name (`fixtures/plain-workers`). A RabbitMQ
+  `amqplib` channel are joined by the queue's name, and a consumer of a queue
+  to what each `bindQueue(queue, exchange, key)` routes to it
+  (`fixtures/plain-workers`). A RabbitMQ
   binding's key is read by its exchange's type: a pattern scoped to the
   exchange on a topic exchange, every publish to it on a fanout one, a name on
   a direct one (`fixtures/rabbit-topics`). A queue a service

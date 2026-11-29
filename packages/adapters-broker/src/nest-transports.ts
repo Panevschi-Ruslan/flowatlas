@@ -99,7 +99,7 @@ export interface NestTransports {
 }
 
 /** Past the parentheses, casts and assertions around a value. */
-const bare = (node: TsNode): TsNode => {
+export const bare = (node: TsNode): TsNode => {
   let at = node;
   while (
     Node.isParenthesizedExpression(at) ||
@@ -114,7 +114,7 @@ const bare = (node: TsNode): TsNode => {
 };
 
 /** The declaration a name stands for, through an import. */
-const declarationOfName = (name: TsNode): TsNode | undefined => {
+export const declarationOfName = (name: TsNode): TsNode | undefined => {
   const symbol = name.getSymbol();
   const target = symbol?.isAlias() === true ? symbol.getAliasedSymbol() : symbol;
   return target?.getValueDeclaration() ?? target?.getDeclarations()[0];

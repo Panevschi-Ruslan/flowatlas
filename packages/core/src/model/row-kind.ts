@@ -358,6 +358,8 @@ const GAPS: readonly string[] = [
   'nest-transport-unread',
   // A binding on an exchange that routes by the message's headers, joined by its key as written (P411)
   'exchange-by-headers',
+  // A queue's binding to an exchange whose queue, exchange or key is not read (P417)
+  'queue-binding-unread',
   // A stream of server-sent events whose relayed channel, or whose handler on
   // the screen, is not read (P359)
   'stream-relay-unread',

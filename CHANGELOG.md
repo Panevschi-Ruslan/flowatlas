@@ -21,6 +21,18 @@ only one of them moved.
   subscriber. On a plain `amqplib` channel, `sendToQueue(queue, content)` is
   read as a publish to the queue and `consume(queue, onMessage)` as its
   consumer, joined by the queue's name (`fixtures/plain-workers`).
+- **A consumer of an `amqplib` queue is joined to what the queue's bindings
+  route to it (P417).** `bindQueue(queue, exchange, key)` beside
+  `consume(queue, onMessage)` was not read, so a consumer whose queue is bound
+  to an exchange was never joined to the exchange's publishes. Each binding is
+  now read by the exchange's type (P411's `assertExchange`): on a topic
+  exchange a pattern scoped to it, on a direct one the key, on a fanout one
+  every publish (`via: fanout`), each edge carrying `meta.binding`; the
+  queue's own name stays a channel for `sendToQueue`. A queue is matched to
+  its bindings by its name - through constants and the name `assertQueue`
+  answers - wherever the binding is written, and a queue the broker names
+  (`assertQueue('')`) by the variable holding it. A binding whose exchange,
+  key or queue is not read says so in a `queue-binding-unread` row (`info`).
 - **A channel name chosen from a table of names is read as the set it is
   (P416).** `this.keyFor(task.type)` returning `keys[type] || 'order.unknown'`
   over an object literal of names was `channel-const-unresolved`; it is now a

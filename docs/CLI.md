@@ -7653,6 +7653,24 @@ own; without `wildcards` it is a name. A publish with an empty key names the
 exchange itself: `publish('audit', '', …)` is the channel `audit`.
 `fixtures/rabbit-topics` shows each case.
 
+On a plain `amqplib` or `amqp-connection-manager` channel the binding is a call
+of its own (P417): `channel.bindQueue(queue, exchange, key)` routes to the
+queue what the exchange receives under the key, and `channel.consume(queue,
+onMessage)` reads the queue. The consumer is joined to the queue's name (what
+`sendToQueue` sends to) and to each binding of its queue, read by the
+exchange's type as in the table above - a pattern on a topic exchange, the key
+on a direct one, every publish on a fanout one - each edge carrying
+`meta.binding` (the queue, the exchange, the key); the consumer's `meta.exchange`
+names the exchange, or `meta.exchanges` each one. A queue is matched to its
+bindings by its name, through constants and the name `assertQueue('jobs')`
+answers (`q.queue`, `{ queue }`), wherever in the repository the binding is
+written; a queue the broker names (`assertQueue('')`), or one held in a
+variable, by that variable, so in the same function or class. A binding whose
+exchange is not read keeps its key as a name (a pattern only as a guess); one
+whose key is not read is joined to nothing; one whose queue is not read and is
+held in no variable a consumer reads is joined to no consumer. Each is a
+`queue-binding-unread` row (`info`). `fixtures/plain-workers` shows each case.
+
 ### Where the channel name is written
 
 `channelArg` says "argument 0", and most buses are written that way. Two common

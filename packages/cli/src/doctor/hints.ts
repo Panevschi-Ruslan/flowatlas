@@ -516,6 +516,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     "The framework's client or handler shapes are the same on every transport, and the transport this one is registered with is not read, or it is on several; it is read under the framework's TCP transport, the one it takes where none is written (R185). Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant.",
   'exchange-by-headers': () =>
     "The handler is bound on an exchange that routes by the message's headers, so which messages reach it is decided by the headers a publish sets and the binding's arguments, not by the key. It is joined by the key as written; check the headers where the join matters.",
+  'queue-binding-unread': () =>
+    "A queue is bound to an exchange, and the queue, the exchange or the key of the binding is not read (P417). Where the exchange is not read, the key is joined as a name, and as a pattern only as a guess; where the key is not read, the binding is joined to nothing; where the queue is not read, and is not held in the same variable a consumer of it reads, the binding is joined to no consumer. Write each as a literal or a const, and declare a queue the broker names in the function or class that consumes it.",
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'message-type-unread': () =>

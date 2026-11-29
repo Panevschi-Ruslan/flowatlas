@@ -103,6 +103,7 @@ import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } fro
 import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
 import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
+import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
 
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
@@ -690,6 +691,118 @@ export const extractBrokers = (ctx: PassContext): void => {
     const read = readExchangeTypes(repoSourceFiles(ctx), routing, transports?.servers ?? [], spec.subscriptionSpelling?.handlersOption);
     exchangeTypes.set(routing, read);
     return read;
+  };
+
+  /** The bindings of queues to exchanges each description that reads them finds in this repository, read once (P417). */
+  const queueBindings = new Map<ExchangeRouting, QueueBinding[]>();
+  const queueBindingsOf = (routing: ExchangeRouting): QueueBinding[] => {
+    const known = queueBindings.get(routing);
+    if (known !== undefined) return known;
+    const read = readQueueBindings(repoSourceFiles(ctx), routing);
+    queueBindings.set(routing, read);
+    return read;
+  };
+  /** The bindings joined to a consumer of their queue; the rest whose queue is not read are said at the end (P417). */
+  const joinedBindings = new Set<CallExpression>();
+
+  /** Where a binding is written, for a row. */
+  const bindingPlace = (binding: QueueBinding): string => `${ctx.fileOf(binding.call)}:${lineColOf(binding.call).line}`;
+
+  /**
+   * What a consumer of a queue takes through the queue's bindings (P417):
+   * each binding read by its exchange's type, as a decorator's binding is - a
+   * pattern scoped to a topic exchange, a name on a direct one, every publish
+   * to a fanout one. A binding whose exchange is not read keeps its key as a
+   * name, a pattern only as a guess; one whose key is not read is joined to
+   * nothing. Each says so in a row.
+   */
+  const boundSubscribed = (
+    spec: BrokerSpec,
+    routing: ExchangeRouting,
+    queue: QueueRead | undefined,
+    queueText: string,
+    at: { file: string; line: number; symbol: string },
+  ): { subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string }>; exchanges: string[] } => {
+    const subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string }> = [];
+    const exchanges = new Set<string>();
+    const said = queueSaid(queue, queueText);
+    const unread = (binding: QueueBinding, what: string): void =>
+      ctx.report({
+        file: at.file,
+        line: at.line,
+        reason: 'queue-binding-unread',
+        level: 'info',
+        message: `${at.symbol} consumes the queue ${said}, which ${bindingPlace(binding)} binds ${what}`,
+        hint: "Write the binding's exchange and key as literals or consts, so what the binding routes to the queue is read by the exchange's type.",
+        symbol: at.symbol,
+        adapter: spec.name,
+      });
+    for (const binding of bindingsOf(queueBindingsOf(routing), queue)) {
+      joinedBindings.add(binding.call);
+      if (binding.exchange === undefined) {
+        unread(
+          binding,
+          binding.key === undefined
+            ? `on the exchange ${binding.exchangeText} by the key ${binding.keyText}, neither of which is read: it is joined to nothing`
+            : `on the exchange ${binding.exchangeText}, which is not read: its key is joined as a name, and as a pattern only as a guess`,
+        );
+        if (binding.key === undefined) continue;
+        const guessed = bindingUnread(`the exchange the queue ${said} is bound on (${binding.exchangeText}) is not read`);
+        for (const each of subscribedNames(spec, [keyAddress(binding.key, undefined) ?? []].flat(), undefined, guessed)) subscribed.push({ subscribed: each, key: binding.key });
+        continue;
+      }
+      const read = bindingOn(binding.exchange, exchangeTypesOf(spec, routing), routing);
+      if (read.route !== 'every' && binding.key === undefined) {
+        unread(binding, `on the exchange ${binding.exchange} by the key ${binding.keyText}, which is not read: it is joined to nothing`);
+        continue;
+      }
+      exchanges.add(binding.exchange);
+      if (read.route === 'headers') {
+        ctx.report({
+          file: at.file,
+          line: at.line,
+          reason: 'exchange-by-headers',
+          level: 'info',
+          message: `${at.symbol} consumes the queue ${said}, bound on the exchange ${binding.exchange}, which routes by the message's headers: it is joined by its key as written.`,
+          hint: "Which messages reach the handler is decided by the headers a publish sets and the binding's arguments, not by the key; check them where the join matters.",
+          symbol: at.symbol,
+        });
+      }
+      const names = read.route === 'every' || binding.key === undefined ? [] : [keyAddress(binding.key, binding.exchange) ?? []].flat();
+      for (const each of subscribedNames(spec, names, undefined, read)) {
+        subscribed.push({ subscribed: each, exchange: binding.exchange, ...(binding.key === undefined || read.route === 'every' ? {} : { key: binding.key }) });
+      }
+    }
+    return { subscribed, exchanges: [...exchanges].sort() };
+  };
+
+  /**
+   * The bindings no consumer was joined to whose queue is not read (P417): a
+   * name held in a variable no consumer in the same function or class reads.
+   * A binding of a queue read by its name and consumed nowhere here needs no
+   * row: its consumer may be in another service.
+   */
+  const reportLoneBindings = (): void => {
+    for (const spec of specs) {
+      const routing = spec.subscriptionSpelling?.exchange;
+      if (routing?.bindings !== undefined) queueBindingsOf(routing);
+    }
+    for (const bindings of queueBindings.values()) {
+      for (const binding of bindings) {
+        if (joinedBindings.has(binding.call) || (binding.queue !== undefined && 'name' in binding.queue)) continue;
+        const file = ctx.fileOf(binding.call);
+        const symbol = binding.call.getText().slice(0, 60);
+        ctx.report({
+          file,
+          line: lineColOf(binding.call).line,
+          reason: 'queue-binding-unread',
+          level: 'info',
+          message: `A binding of the queue ${queueSaid(binding.queue, binding.queueText)} to the exchange ${binding.exchange ?? binding.exchangeText} is joined to no consumer: the queue's name is not read, and no consumer in the same function or class reads the same variable`,
+          hint: "Name the queue with a literal or a const, or bind it in the function or class that consumes it, so the binding's consumer is known.",
+          symbol,
+        });
+      }
+    }
   };
 
   /**
@@ -1901,8 +2014,14 @@ export const extractBrokers = (ctx: PassContext): void => {
           // be followed goes (P121), as a described publish's does.
           described.add(describedCallKey(file, line, call));
           const shaping = endpointShapingAt(spec, owner, callee.getExpression());
-          const names = isResolved(resolution) && !isUnreadable(shaping)
-            ? shapeChannelNames(resolution.names, shaping)
+          // A queue fed by the bindings read beside it (P417): its name, the
+          // one a declaration answers where it is not read in place, or the
+          // variable holding it, which a binding in the same scope names too.
+          const queueRouting = pattern.bindsQueue === true && pattern.channelArg >= 0 ? spec.subscriptionSpelling?.exchange : undefined;
+          const queue = queueRouting === undefined ? undefined : queueOf(args[pattern.channelArg], queueRouting);
+          const readNames = isResolved(resolution) ? resolution.names : queue !== undefined && 'name' in queue ? [queue.name] : undefined;
+          const names = readNames !== undefined && !isUnreadable(shaping)
+            ? shapeChannelNames(readNames, shaping)
             : [];
           // The transport's own signals — a socket saying it connected — are
           // registered with the same call as an application event. Listening
@@ -1985,10 +2104,20 @@ export const extractBrokers = (ctx: PassContext): void => {
           const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, handlerMethod.getName())}`;
 
           ctx.ensureMethodNode(handlerMethod);
+          // What the queue's bindings route to it (P417), beside its own name.
+          const bound =
+            queueRouting === undefined
+              ? undefined
+              : boundSubscribed(spec, queueRouting, queue, args[pattern.channelArg]?.getText().slice(0, 60) ?? '', {
+                  file,
+                  line,
+                  symbol: `${className}.${handlerMethod.getName()}`,
+                });
+          const boundNames = (bound?.subscribed ?? []).map((each) => each.subscribed.name);
           // Drawn before the consumer, because the consumer records which entry
           // it answers and a `null` there is exactly what this used to say.
           const entryId = entryOfHandler(
-            [...names, ...byRegex.map((each) => each.name)],
+            [...names, ...byRegex.map((each) => each.name), ...(names.length === 0 ? [...new Set(boundNames)] : [])],
             pattern.kind,
             handlerMethod,
             handlerId,
@@ -2014,6 +2143,12 @@ export const extractBrokers = (ctx: PassContext): void => {
               entryId,
               ...(jobName === undefined ? {} : { jobName }),
               ...(group === undefined ? {} : { group }),
+              // The exchanges its queue is bound on (P417): one, as a decorator's binding names it, or each.
+              ...(bound === undefined || bound.exchanges.length === 0
+                ? {}
+                : bound.exchanges.length === 1
+                  ? { exchange: bound.exchanges[0] }
+                  : { exchanges: bound.exchanges }),
               ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
             },
           });
@@ -2033,28 +2168,45 @@ export const extractBrokers = (ctx: PassContext): void => {
           });
 
           reportUnreadRegexes(topics?.unread ?? [], file, line, `${className}.${method.getName()}`, spec.name);
+          const boundTo = bound?.subscribed ?? [];
           if (names.length === 0 && byRegex.length === 0) {
             const symbol = `${className}.${method.getName()}`;
             // Every element a regular expression not read: its row says so, and there is no name to refuse.
             if (topics?.onlyRegexes === true) continue;
-            if (isUnreadable(shaping)) reportEndpoint(shaping, spec, file, line, { named: symbol });
-            else reportChannel(resolution, file, line, { named: symbol });
-            continue;
+            // A queue the broker names is fed by its bindings alone: nothing
+            // sends to it by a name the code could write, so its name is no gap (P417).
+            const brokerNamed = queue !== undefined && 'holder' in queue && queue.chosenByBroker === true && boundTo.length > 0;
+            if (!brokerNamed) {
+              if (isUnreadable(shaping)) reportEndpoint(shaping, spec, file, line, { named: symbol });
+              else reportChannel(resolution, file, line, { named: symbol });
+            }
+            if (boundTo.length === 0) continue;
           }
           // Recorded against the handler, which is the method a `@Consumes`
           // would be written on — not against the method that registered the
           // subscription, which is usually `onModuleInit` and annotates nothing.
           const via = isResolved(resolution) ? resolution.via : undefined;
           reportUnreadPattern(subscribed, writtenName, file, line, `${className}.${method.getName()}`, spec.name);
-          for (const { name, pattern: subscribedBy } of [...subscribed, ...byRegex]) {
+          const queueName = queue !== undefined && 'name' in queue ? queue.name : undefined;
+          const drawnOn: Array<Subscribed & { binding?: { queue?: string; exchange?: string; key?: string } }> = [
+            ...(names.length === 0 ? [] : subscribed),
+            ...byRegex,
+            // Each binding of the queue, said on its edge (P417).
+            ...boundTo.map(({ subscribed: each, exchange, key }) => ({
+              ...each,
+              binding: { ...(queueName === undefined ? {} : { queue: queueName }), ...(exchange === undefined ? {} : { exchange }), ...(key === undefined ? {} : { key }) },
+            })),
+          ];
+          for (const { name, pattern: subscribedBy, binding } of drawnOn) {
             // A listener the in-process bus never registers is drawn on no channel (P408 D1).
-            const drawn = listenerDrawn(spec, name, via, file, line, `${className}.${handlerMethod.getName()}`);
+            const drawn = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, `${className}.${handlerMethod.getName()}`);
             if (drawn === undefined) continue;
-            const channel = channelNodeOf(name, spec, file, line, via);
+            const channel = channelNodeOf(name, spec, file, line, binding === undefined ? via : undefined);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
-            const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
-            const meta = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
+            const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META) : undefined;
+            const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
+            const meta = binding === undefined ? own : { ...own, binding };
             ctx.builder.addEdge({
               from: channel.id,
               to: consumerId,
@@ -2629,6 +2781,8 @@ export const extractBrokers = (ctx: PassContext): void => {
   // Workers made by a construction, after every body, so a channel keeps the
   // place it was first seen at (P271).
   readConstructions();
+  // A binding of a queue not read that no consumer read takes (P417).
+  reportLoneBindings();
 
   withdrawDescribedCalls(ctx.builder, described);
 

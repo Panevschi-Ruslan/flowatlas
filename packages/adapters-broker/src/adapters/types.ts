@@ -119,6 +119,13 @@ export interface SubscriberPattern {
    * beside the pattern verb whose argument is a glob (P409).
    */
   byName?: true;
+  /**
+   * The channel argument is a queue, which the bindings of the transport's
+   * exchange routing feed (P417): `channel.consume(queue, onMessage)` takes
+   * what is sent to the queue by its name and what each
+   * `bindQueue(queue, exchange, key)` routes to it from an exchange.
+   */
+  bindsQueue?: true;
   /** Method that registers a handler separately, e.g. an event listener. */
   listenerMethod?: string;
   /**
@@ -314,6 +321,34 @@ export interface ExchangeRouting {
    * turns them on.
    */
   readonly server?: ExchangeServer;
+  /**
+   * Calls that bind a queue to an exchange by a key (P417):
+   * `channel.bindQueue(queue, exchange, key)`. A subscription that reads a
+   * queue (`bindsQueue`) takes what each binding of its queue routes.
+   */
+  readonly bindings?: readonly QueueBindingCall[];
+  /**
+   * Calls that declare a queue and answer its name (P417):
+   * `const { queue } = await channel.assertQueue('jobs')`; an empty name asks
+   * the broker to choose one.
+   */
+  readonly queues?: readonly QueueDeclarationCall[];
+}
+
+export interface QueueBindingCall {
+  readonly method: string;
+  readonly queueArg: number;
+  readonly exchangeArg: number;
+  readonly keyArg: number;
+  readonly receiverPackages: readonly string[];
+}
+
+export interface QueueDeclarationCall {
+  readonly method: string;
+  readonly nameArg: number;
+  /** The property of the answer holding the queue's name. */
+  readonly answers: string;
+  readonly receiverPackages: readonly string[];
 }
 
 /**
