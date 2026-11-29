@@ -302,6 +302,8 @@ const GAPS: readonly string[] = [
   'middleware-matcher-unread',
   'bootstrap-not-found',
   'application-root-unread',
+  // Ways in of shared code kept because which application registers them was not read (R190)
+  'shared-ways-in-unplaced',
   // What a route fails with (the failures pass, P87)
   'fails-filter-unread',
   'fails-interceptor-unread',

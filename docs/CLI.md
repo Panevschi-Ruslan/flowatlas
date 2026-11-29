@@ -2268,6 +2268,31 @@ with a tsconfig that does not extend the root's - a deployment's own folder in a
 repository whose root manifest is for its tooling - is still no package at all
 (`fixtures/workspace-one-manifest`).
 
+**Where a shared library's ways in are drawn (R190).** A library shared that
+way is read into every application that imports it, and its functions and calls
+belong to each of them, so call chains and impact cross into it from every side.
+The ways in it declares do not: a consumer or a controller in `libs/` runs where
+an application registers it, not wherever the file is compiled. For a NestJS
+service, every application its own files create (`NestFactory.create`,
+`createMicroservice`, `createApplicationContext`) is followed from its root
+module through `imports`, and what each module lists under `providers` and
+`controllers` is registered there. A configured module, `CatalogModule.register({
+role: 'warehouse' })`, is read through the method that configures it with its
+parameters bound to what the call hands it: a condition they decide takes its
+branch, one nothing decides takes both, a list a branch pushes onto counts,
+whatever branch it is in, and a class that a registered one extends is
+registered with it. A way in written outside the service's directory, on a class
+the container makes (a decorated method, not a static one), is drawn only in the
+services whose applications register its class; elsewhere its `entry` and
+`consumer` nodes are left out with the edges at either end, and so is every row
+about them, while the handler and the calls into it stay. Where a root module or
+a part of a tree could not be read, the ways in nothing was seen to register are
+kept, as before, and one `shared-ways-in-unplaced` row per service counts them
+and names the first place not read. A way in that is no handler of such a class
+(a function, a file a router serves by its path), code in the service's own
+directory, and a service that creates no NestJS application in its own files
+are drawn as before (`fixtures/workspace-shared-library`).
+
 **An edge to a node never written (R180).** A reader that draws an edge to a node
 it did not write has a defect, and the graph leaves the edge out rather than
 writing half of it. It used to refuse the whole service for it - `extract-failed`
@@ -4712,7 +4737,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 | The project's own extraction patterns | `pattern-file-unread`, `pattern-not-expressible` (a rule refused, the part named), `pattern-ambiguous` (two rules on one call, neither read), `pattern-shadowed` (info: a written description reads the call), `pattern-unmatched` (info: a rule nothing matches) |
 | Types | `type-unresolved`, `type-generic-uninstantiated`, `type-depth-exceeded`, `di-type-unresolved`, `decorator-arg-dynamic`, `type-missing`, `type-kind-unsupported` |
 | Injection and calls | `di-token-unknown`, `di-token-ambiguous`, `inject-token-unresolved`, `call-dynamic-receiver`, `call-module-ref`, `call-through-token`, `global-wrapper-dynamic` |
-| NestJS applications | `bootstrap-not-found`, `application-root-unread`, `module-controllers-unread`, `module-providers-unread`, `module-import-dynamic`, `module-import-not-installed`, `middleware-route-dynamic`, `fails-filter-unread`, `fails-interceptor-unread` |
+| NestJS applications | `bootstrap-not-found`, `application-root-unread`, `shared-ways-in-unplaced`, `module-controllers-unread`, `module-providers-unread`, `module-import-dynamic`, `module-import-not-installed`, `middleware-route-dynamic`, `fails-filter-unread`, `fails-interceptor-unread` |
 | Routes and their addresses | `route-path-dynamic`, `route-mount-unread`, `route-registry-unread`, `route-file-not-served`, `route-claimed-twice`, `route-module-not-found`, `route-verb-unread`, `route-handler-unread`, `route-handler-anonymous`, `server-action-unread`, `middleware-matcher-unread`, `mcp-name-dynamic` (P270), `route-shadowed-by-earlier` (finding: a route a parameter route registered before it in the same router always answers first), `route-order-unread` (info: two routes of a router trying routes in order whose order was not read, P385), `ambiguous-handler` (two controllers declare one method and path), `fs-route-handler-not-read` (a file route whose default export is not a handler written in place), `framework-feature-off` (code for a feature the framework builds only behind a flag the configuration leaves off) |
 | A described framework that matched nothing | `entry-http-description-inactive`, `entry-http-types-unmatched`, `entry-http-routes-unmatched`, `entry-http-routes-unplaced`, `entry-procedures-description-inactive` |
 | Procedures | `procedure-router-unread`, `procedure-key-dynamic`, `procedure-branch-unread`, `procedure-trees-unmatched`, `procedure-members-unmatched`, `procedure-path-dynamic`, `procedure-not-found`, `procedure-ambiguous`, `procedure-call-mismatch`, `procedure-link-dynamic`, `procedure-link-socket` (info), `procedure-link-unserved`, `procedure-prefix-unread`, `procedure-contract-unread`, `procedure-unmounted` (info, P270) |

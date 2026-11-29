@@ -1,0 +1,20 @@
+{
+  "services": [
+    {
+      "name": "reports",
+      "repo": "./apps/reports",
+      "type": "nestjs"
+    },
+    {
+      "name": "storefront",
+      "repo": "./apps/storefront",
+      "type": "nestjs"
+    },
+    {
+      "name": "warehouse",
+      "repo": "./apps/warehouse",
+      "type": "nestjs"
+    }
+  ],
+  "output": ".flowatlas"
+}

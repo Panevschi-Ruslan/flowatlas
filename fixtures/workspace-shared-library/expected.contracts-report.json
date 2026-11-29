@@ -1,0 +1,45 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-29T10:04:18.841Z",
+  "edges": [],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:storefront#src/basket.controller.ts:19:7",
+        "to": "consumer:reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+        "type": "emits"
+      },
+      "edgeKey": "producer:storefront#src/basket.controller.ts:19:7|emits|consumer:reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:store-workspace#StockLow on producer:storefront#src/basket.controller.ts:19:7|emits|consumer:reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:storefront#src/basket.controller.ts:19:7",
+        "to": "consumer:warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+        "type": "emits"
+      },
+      "edgeKey": "producer:storefront#src/basket.controller.ts:19:7|emits|consumer:warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:store-workspace#StockLow on producer:storefront#src/basket.controller.ts:19:7|emits|consumer:warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    }
+  ],
+  "summary": {
+    "edges": 0,
+    "shared": 0,
+    "identical": 0,
+    "hash_differs": 0,
+    "unchecked": 2,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

@@ -1,0 +1,1341 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T10:04:18.324Z",
+  "services": [
+    {
+      "name": "reports",
+      "repo": "./apps/reports",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "storefront",
+      "repo": "./apps/storefront",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "warehouse",
+      "repo": "./apps/warehouse",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:stock.low",
+      "type": "channel",
+      "label": "stock.low",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "nestjs-tcp"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "config_key:reports#REPORTS_MODE",
+      "type": "config_key",
+      "label": "REPORTS_MODE",
+      "repo": "reports",
+      "file": "src/main.ts",
+      "line": 9,
+      "meta": {
+        "key": "REPORTS_MODE",
+        "source": "process.env",
+        "fallback": true
+      }
+    },
+    {
+      "id": "consumer:reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "consumer",
+      "label": "RestockConsumer.onLow",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-tcp",
+        "decorator": "EventPattern",
+        "entryId": "entry:reports:event:stock.low"
+      }
+    },
+    {
+      "id": "consumer:warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "consumer",
+      "label": "RestockConsumer.onLow",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-tcp",
+        "decorator": "EventPattern",
+        "entryId": "entry:warehouse:event:stock.low"
+      }
+    },
+    {
+      "id": "entry:reports:event:stock.low",
+      "type": "entry",
+      "label": "event stock.low",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.low",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:reports:http:GET:/reports/levels",
+      "type": "entry",
+      "label": "GET /reports/levels",
+      "repo": "reports",
+      "file": "src/reports.module.ts",
+      "line": 8,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/reports/levels",
+        "rawPath": "/reports/levels",
+        "controller": "ReportsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:GET:/stock/:param",
+      "type": "entry",
+      "label": "GET /stock/:param",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stock/:param",
+        "rawPath": "/stock/:sku",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:storefront:http:GET:/stock/:param",
+      "type": "entry",
+      "label": "GET /stock/:param",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stock/:param",
+        "rawPath": "/stock/:sku",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:storefront:http:POST:/basket",
+      "type": "entry",
+      "label": "POST /basket",
+      "repo": "storefront",
+      "file": "src/basket.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/basket",
+        "rawPath": "/basket",
+        "controller": "BasketController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:warehouse:event:stock.low",
+      "type": "entry",
+      "label": "event stock.low",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.low",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "producer:storefront#src/basket.controller.ts:19:7",
+      "type": "producer",
+      "label": "event stock.low",
+      "repo": "storefront",
+      "file": "src/basket.controller.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-tcp",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:reports",
+      "type": "repo",
+      "label": "reports",
+      "repo": "reports",
+      "meta": {
+        "stats": {
+          "files": 7,
+          "filesRead": 7,
+          "filesUnreadable": 0,
+          "classes": 7,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3002,
+            "file": "src/main.ts",
+            "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:storefront",
+      "type": "repo",
+      "label": "storefront",
+      "repo": "storefront",
+      "meta": {
+        "stats": {
+          "files": 8,
+          "filesRead": 8,
+          "filesUnreadable": 0,
+          "classes": 7,
+          "skippedExternalCalls": {
+            "@nestjs/microservices": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:warehouse",
+      "type": "repo",
+      "label": "warehouse",
+      "repo": "warehouse",
+      "meta": {
+        "stats": {
+          "files": 7,
+          "filesRead": 7,
+          "filesUnreadable": 0,
+          "classes": 6,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "type": "module",
+      "label": "CatalogHttpModule",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 24,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "StockController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "module",
+      "label": "CatalogModule",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 10,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "provider",
+      "label": "CatalogService",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "method",
+      "label": "CatalogService.find",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "number"
+        }
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "type": "method",
+      "label": "CatalogService.restock",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer",
+      "type": "provider",
+      "label": "RestockConsumer",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 12,
+      "kind": "controller"
+    },
+    {
+      "id": "reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "method",
+      "label": "RestockConsumer.onLow",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:store-workspace#StockLow"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/stock.controller.ts:StockController",
+      "type": "provider",
+      "label": "StockController",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 6,
+      "kind": "controller",
+      "meta": {
+        "module": "CatalogHttpModule"
+      }
+    },
+    {
+      "id": "reports#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "type": "method",
+      "label": "StockController.level",
+      "repo": "reports",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/main.ts:bootstrap",
+      "type": "function",
+      "label": "bootstrap",
+      "repo": "reports",
+      "file": "src/main.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "reports#src/reports.module.ts:ReportsController",
+      "type": "provider",
+      "label": "ReportsController",
+      "repo": "reports",
+      "file": "src/reports.module.ts",
+      "line": 4,
+      "kind": "controller",
+      "meta": {
+        "module": "ReportsModule"
+      }
+    },
+    {
+      "id": "reports#src/reports.module.ts:ReportsController.levels",
+      "type": "method",
+      "label": "ReportsController.levels",
+      "repo": "reports",
+      "file": "src/reports.module.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "number"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/reports.module.ts:ReportsModule",
+      "type": "module",
+      "label": "ReportsModule",
+      "repo": "reports",
+      "file": "src/reports.module.ts",
+      "line": 14,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "ReportsController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "type": "module",
+      "label": "CatalogHttpModule",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 24,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "StockController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "module",
+      "label": "CatalogModule",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 10,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "provider",
+      "label": "CatalogService",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "method",
+      "label": "CatalogService.find",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "number"
+        }
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "type": "method",
+      "label": "CatalogService.restock",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/restock.consumer.ts:RestockConsumer",
+      "type": "provider",
+      "label": "RestockConsumer",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 12,
+      "kind": "controller"
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "method",
+      "label": "RestockConsumer.onLow",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:store-workspace#StockLow"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/stock.controller.ts:StockController",
+      "type": "provider",
+      "label": "StockController",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 6,
+      "kind": "controller",
+      "meta": {
+        "module": "CatalogHttpModule"
+      }
+    },
+    {
+      "id": "storefront#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "type": "method",
+      "label": "StockController.level",
+      "repo": "storefront",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "storefront#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "provider",
+      "label": "ClientProxy",
+      "repo": "storefront",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "storefront#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "module",
+      "label": "ClientsModule",
+      "repo": "storefront",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "storefront#src/basket.controller.ts:BasketController",
+      "type": "provider",
+      "label": "BasketController",
+      "repo": "storefront",
+      "file": "src/basket.controller.ts",
+      "line": 7,
+      "kind": "controller",
+      "meta": {
+        "module": "StorefrontModule"
+      }
+    },
+    {
+      "id": "storefront#src/basket.controller.ts:BasketController.add",
+      "type": "method",
+      "label": "BasketController.add",
+      "repo": "storefront",
+      "file": "src/basket.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 16
+          },
+          {
+            "field": "sku",
+            "line": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "storefront#src/storefront.module.ts:StorefrontModule",
+      "type": "module",
+      "label": "StorefrontModule",
+      "repo": "storefront",
+      "file": "src/storefront.module.ts",
+      "line": 7,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "BasketController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "type": "module",
+      "label": "CatalogHttpModule",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 24,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "StockController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "module",
+      "label": "CatalogModule",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 10,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "provider",
+      "label": "CatalogService",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "method",
+      "label": "CatalogService.find",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "number"
+        }
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "type": "method",
+      "label": "CatalogService.restock",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer",
+      "type": "provider",
+      "label": "RestockConsumer",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 12,
+      "kind": "controller"
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "method",
+      "label": "RestockConsumer.onLow",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:store-workspace#StockLow"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/stock.controller.ts:StockController",
+      "type": "provider",
+      "label": "StockController",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 6,
+      "kind": "controller",
+      "meta": {
+        "module": "CatalogHttpModule"
+      }
+    },
+    {
+      "id": "warehouse#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "type": "method",
+      "label": "StockController.level",
+      "repo": "warehouse",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "warehouse#src/warehouse.module.ts:WarehouseModule",
+      "type": "module",
+      "label": "WarehouseModule",
+      "repo": "warehouse",
+      "file": "src/warehouse.module.ts",
+      "line": 4,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [],
+        "exports": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:stock.low",
+      "to": "consumer:reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16
+    },
+    {
+      "from": "channel:stock.low",
+      "to": "consumer:warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "to": "reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:store-workspace#StockLow"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "to": "warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:store-workspace#StockLow"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:reports:event:stock.low",
+      "to": "reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:store-workspace#StockLow"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:reports:http:GET:/reports/levels",
+      "to": "reports#src/reports.module.ts:ReportsController.levels",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "number",
+      "file": "src/reports.module.ts",
+      "line": 8
+    },
+    {
+      "from": "entry:reports:http:GET:/stock/:param",
+      "to": "reports#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "meta": {
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:storefront:http:GET:/stock/:param",
+      "to": "storefront#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 10,
+      "meta": {
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:storefront:http:POST:/basket",
+      "to": "storefront#src/basket.controller.ts:BasketController.add",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "returns": "number",
+      "file": "src/basket.controller.ts",
+      "line": 14,
+      "meta": {
+        "body": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:warehouse:event:stock.low",
+      "to": "warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:store-workspace#StockLow"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 16
+    },
+    {
+      "from": "producer:storefront#src/basket.controller.ts:19:7",
+      "to": "channel:stock.low",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:store-workspace#StockLow"
+      ],
+      "file": "src/basket.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "reports#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "to": "reports#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 24,
+      "meta": {
+        "moduleKind": "dynamic"
+      }
+    },
+    {
+      "from": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 13
+    },
+    {
+      "from": "reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 14
+    },
+    {
+      "from": "reports#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 18
+    },
+    {
+      "from": "reports#../../libs/catalog/src/stock.controller.ts:StockController",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 8
+    },
+    {
+      "from": "reports#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "reports#src/main.ts:bootstrap",
+      "to": "config_key:reports#REPORTS_MODE",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 9
+    },
+    {
+      "from": "reports#src/reports.module.ts:ReportsController",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/reports.module.ts",
+      "line": 6
+    },
+    {
+      "from": "reports#src/reports.module.ts:ReportsController.levels",
+      "to": "reports#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "src/reports.module.ts",
+      "line": 10
+    },
+    {
+      "from": "reports#src/reports.module.ts:ReportsModule",
+      "to": "reports#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/reports.module.ts",
+      "line": 14,
+      "meta": {
+        "moduleKind": "dynamic"
+      }
+    },
+    {
+      "from": "storefront#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "to": "storefront#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 24,
+      "meta": {
+        "moduleKind": "dynamic"
+      }
+    },
+    {
+      "from": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 13
+    },
+    {
+      "from": "storefront#../../libs/catalog/src/restock.consumer.ts:RestockConsumer",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 14
+    },
+    {
+      "from": "storefront#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 18
+    },
+    {
+      "from": "storefront#../../libs/catalog/src/stock.controller.ts:StockController",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 8
+    },
+    {
+      "from": "storefront#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "storefront#src/basket.controller.ts:BasketController",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/basket.controller.ts",
+      "line": 10
+    },
+    {
+      "from": "storefront#src/basket.controller.ts:BasketController",
+      "to": "storefront#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/basket.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "storefront#src/basket.controller.ts:BasketController.add",
+      "to": "producer:storefront#src/basket.controller.ts:19:7",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/basket.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "storefront#src/basket.controller.ts:BasketController.add",
+      "to": "storefront#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "src/basket.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "storefront#src/storefront.module.ts:StorefrontModule",
+      "to": "storefront#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/storefront.module.ts",
+      "line": 7
+    },
+    {
+      "from": "storefront#src/storefront.module.ts:StorefrontModule",
+      "to": "storefront#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/storefront.module.ts",
+      "line": 7,
+      "meta": {
+        "moduleKind": "dynamic"
+      }
+    },
+    {
+      "from": "storefront#src/storefront.module.ts:StorefrontModule",
+      "to": "storefront#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/storefront.module.ts",
+      "line": 7,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "warehouse#../../libs/catalog/src/catalog.module.ts:CatalogHttpModule",
+      "to": "warehouse#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/catalog.module.ts",
+      "line": 24,
+      "meta": {
+        "moduleKind": "dynamic"
+      }
+    },
+    {
+      "from": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "to": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/catalog.service.ts",
+      "line": 13
+    },
+    {
+      "from": "warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer",
+      "to": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 14
+    },
+    {
+      "from": "warehouse#../../libs/catalog/src/restock.consumer.ts:RestockConsumer.onLow",
+      "to": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService.restock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "../../libs/catalog/src/restock.consumer.ts",
+      "line": 18
+    },
+    {
+      "from": "warehouse#../../libs/catalog/src/stock.controller.ts:StockController",
+      "to": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 8
+    },
+    {
+      "from": "warehouse#../../libs/catalog/src/stock.controller.ts:StockController.level",
+      "to": "warehouse#../../libs/catalog/src/catalog.service.ts:CatalogService.find",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "number",
+      "file": "../../libs/catalog/src/stock.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "warehouse#src/warehouse.module.ts:WarehouseModule",
+      "to": "warehouse#../../libs/catalog/src/catalog.module.ts:CatalogModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/warehouse.module.ts",
+      "line": 4,
+      "meta": {
+        "moduleKind": "dynamic"
+      }
+    }
+  ],
+  "types": {
+    "type:store-workspace#StockLow": {
+      "name": "StockLow",
+      "kind": "external",
+      "declaredIn": "store-workspace",
+      "structuralHash": "35f07f645f6904b9",
+      "meta": {
+        "declKind": "external",
+        "package": "store-workspace"
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/main.ts",
+      "line": 9,
+      "reason": "application-root-unread",
+      "message": "the root module of an application created here could not be read, so its addresses cannot be told apart from another application's in this service: NestFactory.create(roots[process.env.REPORTS_MODE ?? 'full'])",
+      "hint": "Pass the root module class itself. An application nobody can name shares an address space with every other one in the service, and the file that loses a shared address contributes no node.",
+      "symbol": "NestFactory",
+      "adapter": "nestjs-http",
+      "service": "reports"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 9,
+      "reason": "shared-ways-in-unplaced",
+      "message": "2 ways in written in code this service shares with others (outside its own directory) are kept here, though whether an application of this service registers them could not be read: roots[process.env.REPORTS_MODE ?? 'full']",
+      "hint": "Make the module tree readable from each root module: modules imported as classes or as X.forRoot(...), whose lists are written in place, in consts or in what a configuring method returns. A way in of a shared library is drawn only in the services whose application registers it, and where that cannot be read it is drawn in every service that reads the library.",
+      "adapter": "nestjs",
+      "meta": {
+        "kept": 2
+      },
+      "service": "reports"
+    }
+  ]
+}

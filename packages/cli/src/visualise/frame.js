@@ -309,6 +309,7 @@ export const PAGE_WORDS = Object.freeze({
     'api-method-dynamic': 'verb chosen at run time',
     'api-path-dynamic': 'address built at run time',
     'application-root-unread': 'application root not named',
+    'shared-ways-in-unplaced': 'shared ways in not placed',
     'base-url-from-files': 'base address taken from a file',
     'base-url-from-name': 'base address guessed from its name',
     'body-already-serialised': 'body sent already serialised',

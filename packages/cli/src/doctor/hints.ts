@@ -330,6 +330,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'An interceptor around these routes handles their errors in a way this cannot read: a catchError(...) whose callback calls a helper or is a method, a try/catch around next.handle(), a promise .catch(), an installed interceptor. What the routes fail with is listed as assumed. Map an error in catchError(...) with throwError(() => new SomeException()), a throw, a rethrow (throwError(() => err)) or a value (of(...)), branching on instanceof, and the routes behind it say what they really answer.',
   'application-root-unread': () =>
     'Hand the factory call the root module class itself. An address is only an address within one application, so an application nobody can name shares an address space with every other one in this service, and where two of them serve one path the file that loses it contributes no node at all.',
+  'shared-ways-in-unplaced': () =>
+    'A way in written in a library this service shares with others is drawn only in the services whose application registers it, read from each root module through imports, providers and controllers. Here a root module or a part of a module tree could not be read, so the shared ways in nothing was seen to register are kept, as if this service ran them. Write the module lists in place, in consts or in what a configuring method returns, and hand the factory the root module itself.',
 
   // Routes (adapters-entry)
   'route-path-dynamic': () =>

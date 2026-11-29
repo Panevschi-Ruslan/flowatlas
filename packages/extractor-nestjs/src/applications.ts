@@ -75,13 +75,39 @@ export interface ApplicationsRead {
   unread: UnreadApplication[];
 }
 
-const isFactoryCall = (call: CallExpression): boolean => {
+/**
+ * Calls that make a module tree the framework instantiates, which is what
+ * decides which providers and controllers run (R190): the two above, and
+ * `createApplicationContext`, a standalone application that serves no address
+ * - so it is no application for the address spaces above - but still
+ * instantiates every provider its tree registers, and with them their
+ * handlers: a worker consuming a queue is routinely created this way.
+ */
+export const REACH_FACTORIES: ReadonlySet<string> = new Set([...APPLICATION_FACTORIES, 'createApplicationContext']);
+
+const isFactoryCall = (call: CallExpression, names: ReadonlySet<string> = APPLICATION_FACTORIES): boolean => {
   const callee = call.getExpression();
   if (!Node.isPropertyAccessExpression(callee)) return false;
-  if (!APPLICATION_FACTORIES.has(callee.getName())) return false;
+  if (!names.has(callee.getName())) return false;
   // The last identifier of the expression, so both `NestFactory.create` and a
   // namespace import written as `core.NestFactory.create` answer.
   return /(\w+)\s*$/.exec(callee.getExpression().getText())?.[1] === FACTORY;
+};
+
+/** Every call of one of these factory methods in the service's own files, in the order the repository has them. */
+export const factoryCallsIn = (project: Project, rootDir: string, names: ReadonlySet<string>): CallExpression[] => {
+  const found: CallExpression[] = [];
+  for (const sourceFile of repoSourcesOf(project, rootDir, undefined)) {
+    if (!sourceFile.getFullText().includes(FACTORY)) continue;
+    sourceFile.forEachDescendant((node) => {
+      if (Node.isCallExpression(node) && isFactoryCall(node, names)) found.push(node);
+    });
+  }
+  return found.sort((a, b) => {
+    const left = a.getSourceFile().getFilePath();
+    const right = b.getSourceFile().getFilePath();
+    return left === right ? a.getStart() - b.getStart() : left < right ? -1 : 1;
+  });
 };
 
 /**

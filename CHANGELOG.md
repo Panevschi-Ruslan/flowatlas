@@ -162,6 +162,21 @@ only one of them moved.
 
 ### Fixed
 
+- **A way in of a shared library is drawn only where an application
+  registers it (R190).** In a workspace whose applications share `libs/`
+  through tsconfig `paths`, a consumer or controller written in a library was
+  drawn in every application that imports it: one subscription had a handler
+  per application, and every row about it repeated as often. A NestJS
+  service now follows each application its own files create
+  (`NestFactory.create`, `createMicroservice`, `createApplicationContext`)
+  from the root module through `imports`, `providers` and `controllers`,
+  reading a configured module (`X.register({ role: 'warehouse' })`) through
+  its configuring method with the call's arguments bound. A way in on a class
+  of shared code that no application registers is left out, with its edges
+  and rows; its handler and the calls into the library stay. Where a root
+  module or part of a tree is not read, the ways in are kept as before and
+  one `shared-ways-in-unplaced` row per service says how many and where
+  (`fixtures/workspace-shared-library`).
 - **A type declared under a route folder with brackets no longer stops a
   build (R189).** Two types of one name are told apart by the file that
   declares them, and in an App Router project that file sits under folders such

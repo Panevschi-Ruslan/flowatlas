@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T10:04:18.324Z",
+  "configHash": "b73bf78a09e1",
+  "services": [
+    {
+      "name": "reports",
+      "repo": "./apps/reports",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 20,
+      "edges": 15,
+      "types": 1,
+      "unresolved": 2,
+      "durationMs": 923,
+      "packages": {
+        "name": "store-workspace",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "storefront",
+      "repo": "./apps/storefront",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 19,
+      "edges": 16,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 929,
+      "packages": {
+        "name": "store-workspace",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "warehouse",
+      "repo": "./apps/warehouse",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 14,
+      "edges": 10,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 913,
+      "packages": {
+        "name": "store-workspace",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 1,
+    "linked": 1,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 4,
+    "called": 0,
+    "uncalled": [
+      "entry:reports:http:GET:/reports/levels",
+      "entry:reports:http:GET:/stock/:param",
+      "entry:storefront:http:GET:/stock/:param",
+      "entry:storefront:http:POST:/basket"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 1,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 51,
+    "edges": 41,
+    "types": 1,
+    "missed": 2,
+    "sites": 2,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

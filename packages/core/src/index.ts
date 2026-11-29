@@ -600,6 +600,8 @@ export { forgetPackageIndexes, NEVER_A_SOURCE, packageIndexOf, rangeIncludes, se
 export type { PackageIndex, PackageIndexInput, PackageSource, PackageSourceOrigin } from './package-index.js';
 export { otherServiceDirs, withoutOtherServicesWaysIn } from './other-services.js';
 export type { OtherServicesOptions } from './other-services.js';
+export { placeSharedWaysIn, SHARED_WAYS_IN_UNPLACED } from './shared-ways-in.js';
+export type { SharedWayInJudge, SharedWayInPlacement } from './shared-ways-in.js';
 export {
   closeStandIns,
   hashShapeFile,
