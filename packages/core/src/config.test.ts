@@ -441,6 +441,14 @@ describe('loadConfig', () => {
     expect(() => loadConfig(makeRoot())).toThrow(ConfigNotFoundError);
   });
 
+  it('refuses a named configuration that does not exist, never reading one above it in its place (R197)', () => {
+    const root = makeRoot();
+    writeConfig(root, { services: [{ name: 'orders', repo: '.', type: 'backend' }] });
+    const missing = join(root, 'nested', 'flowatlas.other.json');
+    expect(() => loadConfig(missing, { checkRepos: false })).toThrow(/does not exist; no other configuration/);
+    expect(() => loadConfig(join(root, 'flowatlas.typo.json'), { checkRepos: false })).toThrow(ConfigNotFoundError);
+  });
+
   it('reports a file that is not valid JSON', () => {
     const root = makeRoot();
     writeFileSync(join(root, CONFIG_FILENAME), '{ "services": [ }');

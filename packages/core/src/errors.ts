@@ -99,7 +99,20 @@ export class ConfigNotFoundError extends FlowatlasError {
    * configuration above it that lists no service in it is walked past, and
    * the message names each one so a file that was there is never unexplained.
    */
-  constructor(searchedFrom: string, search?: { readonly checkoutTop: string | undefined; readonly passed: readonly string[] }) {
+  constructor(
+    searchedFrom: string,
+    search?: { readonly checkoutTop: string | undefined; readonly passed: readonly string[] },
+    /** The path was named (`--config`) and does not exist: nothing was searched (R197). */
+    named = false,
+  ) {
+    if (named) {
+      super(
+        'config-not-found',
+        `The configuration ${searchedFrom} does not exist; no other configuration was looked for in its place.`,
+        'Check the path given to --config, or run `flowatlas init` to create one there.',
+      );
+      return;
+    }
     const passed = search?.passed ?? [];
     const top = search?.checkoutTop;
     const notUsed = passed.length === 0 || top === undefined

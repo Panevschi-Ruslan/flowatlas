@@ -1894,6 +1894,10 @@ export const loadConfig = (
   options: LoadConfigOptions = {},
 ): LoadedConfig => {
   const start = resolve(from);
+  // A path that is neither a file nor a folder was named and is missing: it is
+  // refused, never taken as a place to search upward from, which would read
+  // another project's configuration in its stead (R197).
+  if (!isFile(start) && !isDirectory(start)) throw new ConfigNotFoundError(start, undefined, true);
   const search = isFile(start) ? undefined : searchConfig(start);
   const configPath = search === undefined ? start : search.path;
   if (configPath === undefined) throw new ConfigNotFoundError(start, search);
