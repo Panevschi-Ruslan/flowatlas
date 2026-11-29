@@ -3,7 +3,7 @@ import { Project, SyntaxKind } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { eventEmitter } from './adapters/event-emitter.js';
 import { resolveChannelName } from './channel-name.js';
-import { listAt, nameOfList, patternOfName, readBusSettings, tokenListener, type BusSettings } from './in-process.js';
+import { busReader, listAt, nameOfList, patternOfName, readBusSettings, sameNode, tokenListener, type BusOwnership, type BusSettings } from './in-process.js';
 
 /**
  * The in-process emitter's settings and patterns (P408), read on in-memory
@@ -175,5 +175,69 @@ describe('a symbol as a name (P408)', () => {
   it('reads no symbol made where it is handed over, or with nothing to tell it apart', () => {
     expect(read("declare function emit(e: unknown): void;\nemit(Symbol('stock.low'));")).toMatchObject({ unresolved: 'channel-dynamic' });
     expect(read('declare function emit(e: unknown): void;\nconst BARE = Symbol();\nemit(BARE);')).not.toMatchObject({ via: 'symbol' });
+  });
+});
+
+describe('which emitter a call goes through (R203)', () => {
+  const projectWith = (text: string) => {
+    const project = new Project({ useInMemoryFileSystem: true, compilerOptions: { strict: false } });
+    project.createSourceFile('/node_modules/@nestjs/event-emitter/index.d.ts', STUB);
+    project.createSourceFile('/node_modules/@nestjs/event-emitter/package.json', '{ "name": "@nestjs/event-emitter", "types": "index.d.ts" }');
+    return project.createSourceFile(`/shop/src/b${(count += 1)}.ts`, `${IMPORT}${text}`);
+  };
+  const fileOf = (node: { getSourceFile(): { getBaseName(): string } }): string => node.getSourceFile().getBaseName();
+
+  /** What the reader says of every `.emit(...)` receiver in one file, by its class and the receiver's text. */
+  const busesIn = (text: string): Record<string, BusOwnership> => {
+    const file = projectWith(text);
+    const reader = busReader(bus, fileOf);
+    const found: Record<string, BusOwnership> = {};
+    for (const access of file.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression)) {
+      if (access.getName() !== 'emit') continue;
+      const receiver = access.getExpression();
+      found[`${access.getFirstAncestorByKind(SyntaxKind.ClassDeclaration)?.getName()}:${receiver.getText()}`] = reader.ofReceiver(receiver);
+    }
+    return found;
+  };
+
+  it("reads the injected emitter as the service's, and one a class makes and keeps as the class's own", () => {
+    const found = busesIn(`
+class Injected { constructor(private readonly events: EventEmitter2) {} send() { this.events.emit('a'); } }
+class Field { private bus = new EventEmitter2({ wildcard: true }); send() { this.bus.emit('a'); this.bus.on('a', () => undefined); } }
+class Assigned { private bus: EventEmitter2; constructor() { this.bus = new EventEmitter2(); } send() { this.bus.emit('a'); } }
+class Hashed { #bus = new EventEmitter2(); send() { this.#bus.emit('a'); } }
+`);
+    expect(found['Injected:this.events']).toEqual({ service: true });
+    expect(found['Field:this.bus']).toMatchObject({ owner: `b${count}.ts:Field`, className: 'Field' });
+    expect(found['Assigned:this.bus']).toMatchObject({ owner: `b${count}.ts:Assigned` });
+    expect(found['Hashed:this.#bus']).toMatchObject({ owner: `b${count}.ts:Hashed` });
+  });
+
+  it("reads an emitter the class hands out, or sets to something else too, as the service's, saying why", () => {
+    const found = busesIn(`
+class Getter { private bus = new EventEmitter2(); get events() { return this.bus; } send() { this.bus.emit('a'); } }
+class Passed { private bus = new EventEmitter2(); send(sink: (b: EventEmitter2) => void) { sink(this.bus); this.bus.emit('a'); } }
+class Mixed { private bus = new EventEmitter2(); constructor(shared?: EventEmitter2) { if (shared) this.bus = shared; } send() { this.bus.emit('a'); } }
+class Reached { bus = new EventEmitter2(); send() { this.bus.emit('a'); } }
+const outside = new Reached();
+outside.bus.on('a', () => undefined);
+`);
+    expect(found['Getter:this.bus']).toMatchObject({ service: true, unread: expect.stringContaining('return this.bus') });
+    expect(found['Passed:this.bus']).toMatchObject({ service: true, unread: expect.stringContaining('hands it out') });
+    expect(found['Mixed:this.bus']).toMatchObject({ service: true, unread: expect.stringContaining('to shared') });
+    expect(found['Reached:this.bus']).toMatchObject({ service: true, unread: expect.stringContaining('outside.bus') });
+  });
+
+  it("reads a class's own settings off its own construction, and leaves them out of the service's", () => {
+    const file = projectWith(`EventEmitterModule.forRoot();
+class Feed { private ticks = new EventEmitter2({ wildcard: true, delimiter: ':' }); send() { this.ticks.emit('a'); } }
+`);
+    const reader = busReader(bus, fileOf);
+    const receiver = file.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression).find((each) => each.getText() === 'this.ticks')!;
+    const own = reader.ofReceiver(receiver);
+    if (!('owner' in own)) throw new Error('read as the service bus');
+    expect(readBusSettings([file], bus, fileOf, (maker) => own.makers.some((each) => sameNode(each, maker)))).toEqual({ wildcard: true, delimiter: ':' });
+    // The service's bus, the class's construction left out: forRoot() alone, not two that disagree.
+    expect(readBusSettings([file], bus, fileOf, (maker) => reader.ownerOfMaker(maker) === undefined)).toEqual({ wildcard: false, delimiter: '.' });
   });
 });

@@ -75,7 +75,7 @@ import {
   type RecordedQueueBinding,
   type UndeclaredBinding,
 } from '@flowatlas/core';
-import { listAt, nameOfList, patternOfName, readBusSettings, tokenListener, type BusSettings } from './in-process.js';
+import { busReader, listAt, nameOfList, patternOfName, readBusSettings, sameNode, tokenListener, type BusOwnership, type BusSettings } from './in-process.js';
 // The context and the body walk, from the package neither extractor owns. This
 // import is the whole of R46's answer at this end: a channel reader is not part
 // of any extractor, so it names none, and the Angular reader that borrows its
@@ -441,6 +441,9 @@ export const brokerSpecsFor = (ctx: PassContext): BrokerSpec[] => {
 /** How many callers a row names before it counts the rest. */
 const CALLERS_NAMED = 3;
 
+/** An emitter one class makes for itself and keeps (R203). */
+type OwnBus = Extract<BusOwnership, { owner: string }>;
+
 /**
  * The descriptions that apply, with each one a read transport claims (P410):
  * a microservice or client registered with `Transport.NATS` is the NATS
@@ -507,6 +510,45 @@ export const extractBrokers = (ctx: PassContext): void => {
 
   /** Method and channel pairs the code itself already states. */
   const alreadyStatic = new Set<string>();
+
+  /** The brokers the configuration describes (`adapters.broker.custom`), by name. */
+  const describedInConfig = new Set(ctx.config.adapters.broker.custom.map((each) => each.name));
+  /** Each described broker whose calls a reader built in for an in-process bus reads already, with how many and the first (R203). */
+  const redundant = new Map<string, { by: string; calls: number; file: string; line: number }>();
+  /**
+   * The descriptions a call or a handler is read by, a broker described in
+   * the configuration left out where the reader built in for an in-process
+   * bus reads it too (R203): read once, by that reader, its channels the
+   * service's own - a description written for the emitter before it was read
+   * built in (P408) would draw them again on channels of no service. Each
+   * one left out is counted, for the row saying the description can go.
+   */
+  const inProcessFirst = <T extends { spec: BrokerSpec }>(chosen: readonly T[], file: string, line: number): readonly T[] => {
+    const builtIn = chosen.find((each) => each.spec.inProcess !== undefined && !describedInConfig.has(each.spec.name));
+    if (builtIn === undefined) return chosen;
+    for (const left of chosen) {
+      if (!describedInConfig.has(left.spec.name)) continue;
+      const known = redundant.get(left.spec.name);
+      if (known === undefined) redundant.set(left.spec.name, { by: builtIn.spec.name, calls: 1, file, line });
+      else known.calls += 1;
+    }
+    return chosen.filter((each) => !describedInConfig.has(each.spec.name));
+  };
+  /** One row for each described broker the in-process reader made redundant here (R203). */
+  const reportRedundant = (): void => {
+    for (const [name, { by, calls, file, line }] of redundant) {
+      ctx.report({
+        file,
+        line,
+        reason: 'description-redundant',
+        level: 'info',
+        message: `the broker ${name} described in adapters.broker.custom matches ${calls} ${calls === 1 ? 'call or handler' : 'calls and handlers'} that ${by}, read built in, reads already (the first here); each is read once, by ${by}`,
+        hint: `Remove ${name} from adapters.broker.custom, or narrow it to the calls nothing else reads: ${by} reads these with no configuration, each service's events its own.`,
+        symbol: name,
+        meta: { description: name, by },
+      });
+    }
+  };
   /** The consumers a handler on several transports is drawn as, one each, by its method (R194), for the annotations on it (R202). */
   const drawnPerTransport = new Map<string, TransportConsumer[]>();
   /**
@@ -1028,16 +1070,16 @@ export const extractBrokers = (ctx: PassContext): void => {
    * name and the service apart, and a symbol's channel says no pattern
    * selects it.
    */
-  const channelNodeOf = (name: string, spec: BrokerSpec, file: string, line: number, via?: ChannelVia): GraphNode => {
+  const channelNodeOf = (name: string, spec: BrokerSpec, file: string, line: number, via?: ChannelVia, ownBus?: OwnBus): GraphNode => {
     const inProcess = spec.inProcess !== undefined;
-    const id = inProcess ? makeInProcessChannelId(name, ctx.repo) : makeChannelId(name);
+    const id = inProcess ? makeInProcessChannelId(name, ctx.repo, ownBus?.owner) : makeChannelId(name);
     const existing = ctx.builder.getNode(id);
     const adapters = new Set([
       ...((existing?.meta?.['adapters'] as string[] | undefined) ?? []),
       spec.name,
     ]);
     const own = {
-      ...(inProcess ? { [IN_PROCESS_CHANNEL_META]: { service: ctx.repo, name } } : {}),
+      ...(inProcess ? { [IN_PROCESS_CHANNEL_META]: { service: ctx.repo, name, ...(ownBus === undefined ? {} : { owner: ownBus.owner }) } } : {}),
       ...(inProcess && via === 'symbol' ? { [TOKEN_NAME_META]: 'a symbol, which the bus compares by identity: one segment to a pattern, equal to no literal' } : {}),
     };
     const node = ctx.builder.addNode({
@@ -1053,14 +1095,61 @@ export const extractBrokers = (ctx: PassContext): void => {
     return node;
   };
 
-  /** The settings of each bus that lives in one process, read once per service (P408). */
-  const busSettings = new Map<BrokerSpec, BusSettings>();
-  const settingsOf = (spec: BrokerSpec): BusSettings | undefined => {
+  /**
+   * Which emitter a call on each in-process bus goes through (R203): the
+   * service's, or one a class makes for itself and keeps.
+   */
+  const busReaders = new Map<BrokerSpec, ReturnType<typeof busReader>>();
+  const busReaderOf = (spec: BrokerSpec): ReturnType<typeof busReader> | undefined => {
     if (spec.inProcess === undefined) return undefined;
-    const known = busSettings.get(spec);
+    const known = busReaders.get(spec);
     if (known !== undefined) return known;
-    const read = readBusSettings(repoSourceFiles(ctx), spec.inProcess, (node) => ctx.fileOf(node));
-    busSettings.set(spec, read);
+    const made = busReader(spec.inProcess, (node) => ctx.fileOf(node));
+    busReaders.set(spec, made);
+    return made;
+  };
+  /** The rows already said of an emitter whose sharing is not read, one each. */
+  const busesSaid = new Set<string>();
+  /**
+   * The class's own emitter a call on this receiver goes through (R203), or
+   * `undefined` for the service's bus; where which one is not read, the
+   * service's, said in a row once.
+   */
+  const ownBusAt = (spec: BrokerSpec, receiver: TsNode, file: string, line: number, symbol: string): OwnBus | undefined => {
+    const found: BusOwnership | undefined = busReaderOf(spec)?.ofReceiver(receiver);
+    if (found === undefined) return undefined;
+    if ('owner' in found) return found;
+    if (found.unread !== undefined && !busesSaid.has(found.unread)) {
+      busesSaid.add(found.unread);
+      ctx.report({
+        file,
+        line,
+        reason: 'bus-instance-unread',
+        message: `${symbol}: ${found.unread}`,
+        hint: "An emitter a class makes and keeps is that class's own, its events joined inside it alone; this one may be shared, so its events are read as the service's bus, joined to every listener of the name in the service. Keep the emitter in the class, or inject the service's.",
+        symbol,
+        adapter: spec.name,
+      });
+    }
+    return undefined;
+  };
+
+  /**
+   * The settings of each bus that lives in one process, read once per service
+   * (P408) - leaving out the emitters classes make for themselves - and once
+   * per class's own emitter, off its own construction (R203).
+   */
+  const busSettings = new Map<string, BusSettings>();
+  const settingsOf = (spec: BrokerSpec, own?: OwnBus): BusSettings | undefined => {
+    if (spec.inProcess === undefined) return undefined;
+    const key = `${spec.name}\u0000${own?.owner ?? ''}`;
+    const known = busSettings.get(key);
+    if (known !== undefined) return known;
+    const reader = busReaderOf(spec);
+    const read = readBusSettings(repoSourceFiles(ctx), spec.inProcess, (node) => ctx.fileOf(node), (maker) =>
+      own === undefined ? reader?.ownerOfMaker(maker) === undefined : own.makers.some((each) => sameNode(each, maker)),
+    );
+    busSettings.set(key, read);
     return read;
   };
 
@@ -1075,10 +1164,11 @@ export const extractBrokers = (ctx: PassContext): void => {
     name: string,
     via: ChannelVia | undefined,
     key: typeof SUBSCRIBED_PATTERN_META | typeof PUBLISHED_PATTERN_META,
+    own?: OwnBus,
   ): Record<string, SubscriptionPattern> | undefined => {
-    const settings = settingsOf(spec);
+    const settings = settingsOf(spec, own);
     if (spec.inProcess === undefined || settings === undefined || via === undefined) return undefined;
-    const pattern = patternOfName(name, via, spec.inProcess, settings, { adapter: spec.name, service: ctx.repo });
+    const pattern = patternOfName(name, via, spec.inProcess, settings, { adapter: spec.name, service: ctx.repo, ...(own === undefined ? {} : { bus: own.owner }) });
     if (pattern === undefined) return undefined;
     if (channel.meta?.[key] === undefined) channel.meta = { ...channel.meta, [key]: pattern };
     return { [key]: pattern };
@@ -1090,9 +1180,9 @@ export const extractBrokers = (ctx: PassContext): void => {
    * the bus's settings; a refusal saying why where neither is sure.
    * `undefined` where the argument is no list, or the bus reads none.
    */
-  const listedName = (spec: BrokerSpec, argument: TsNode | undefined): ChannelResolution | undefined => {
+  const listedName = (spec: BrokerSpec, argument: TsNode | undefined, own?: OwnBus): ChannelResolution | undefined => {
     const bus = spec.inProcess;
-    const settings = settingsOf(spec);
+    const settings = settingsOf(spec, own);
     if (bus?.listName === undefined || settings === undefined || argument === undefined) return undefined;
     const read = listAt(argument);
     if (read === undefined) return undefined;
@@ -1108,8 +1198,8 @@ export const extractBrokers = (ctx: PassContext): void => {
    * not - a row says so - and one whose bus's wildcards are not read is, with
    * the doubt to say on its edge.
    */
-  const listenerDrawn = (spec: BrokerSpec, name: string, via: ChannelVia | undefined, file: string, line: number, symbol: string): { doubt?: string } | undefined => {
-    const settings = settingsOf(spec);
+  const listenerDrawn = (spec: BrokerSpec, name: string, via: ChannelVia | undefined, file: string, line: number, symbol: string, own?: OwnBus): { doubt?: string } | undefined => {
+    const settings = settingsOf(spec, own);
     if (spec.inProcess === undefined || settings === undefined || via !== 'symbol') return {};
     const verdict = tokenListener(spec.inProcess, settings, name);
     if ('never' in verdict) {
@@ -1349,7 +1439,9 @@ export const extractBrokers = (ctx: PassContext): void => {
     // A record read where a queue is named is no queue (R181).
     // A list handed as an in-process event's name is one name (P408 D1).
     const nameArgument = caller === undefined && from === undefined && pattern.channel === undefined ? args[pattern.channelArg] : undefined;
-    const listed = listedName(spec, nameArgument);
+    // The emitter it goes through, where that is a class's own (R203).
+    const own = spec.inProcess === undefined ? undefined : ownBusAt(spec, receiver, file, line, ctx.builder.getNode(methodId)?.label ?? methodId);
+    const listed = listedName(spec, nameArgument, own);
     const elements = (
       listed !== undefined
         ? [{ resolution: listed, written: nameArgument!.getText() }]
@@ -1489,6 +1581,22 @@ export const extractBrokers = (ctx: PassContext): void => {
         : element.payload === undefined
           ? undefined
           : ctx.types.collectType(element.payload.getType(), element.payload);
+    /**
+     * The values after the first a bus in one process hands its listeners
+     * (R203), each one's type, as far as each is read: up to the first spread
+     * or value whose type is not read. Empty for every other publish.
+     */
+    const restPayload = ((): string[] => {
+      if (pattern.payloadRest !== true || pattern.payloadArg === undefined || from !== undefined || caller !== undefined) return [];
+      const read: string[] = [];
+      for (const value of args.slice(pattern.payloadArg + 1)) {
+        if (Node.isSpreadElement(value)) break;
+        const type = ctx.types.collectType(value.getType(), value);
+        if (type === undefined) break;
+        read.push(type);
+      }
+      return read;
+    })();
 
     // The transport has the last word on the name the call wrote: an endpoint
     // the class declares is part of it, and a name the transport keeps for its
@@ -1598,6 +1706,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         adapter: spec.name,
         channelVia,
         method: pattern.method,
+        ...(own === undefined ? {} : { bus: own.owner }),
         ...(chosenFrom.length === 0 ? {} : { [CHOSEN_ON_META]: 'lookup' satisfies ChosenOn }),
         ...(jobName === undefined ? {} : { jobName }),
         ...(jobs.jobNames === undefined ? {} : { jobNames: jobs.jobNames }),
@@ -1684,12 +1793,12 @@ export const extractBrokers = (ctx: PassContext): void => {
     let carriesAny = false;
     for (const [name, element] of reached) {
       const via = isResolved(element.resolution) ? element.resolution.via : undefined;
-      const channel = channelNodeOf(name, spec, file, line, via);
+      const channel = channelNodeOf(name, spec, file, line, via, own);
       alreadyStatic.add(pairKey(methodId, name));
       const payloadType = payloadOf(element);
       carriesAny ||= payloadType !== undefined;
       // A publish sent to a pattern, on a bus that hands it to every listener the pattern selects (P408).
-      const published = patternMeta(channel, spec, name, via, PUBLISHED_PATTERN_META);
+      const published = patternMeta(channel, spec, name, via, PUBLISHED_PATTERN_META, own);
       const choice = isResolved(element.resolution) ? choiceSaid(element.resolution) : undefined;
       const because = [...(pattern.guessed === undefined ? [] : [pattern.guessed]), ...(choice === undefined ? [] : [choice])];
       const edgeMeta = { ...(because.length === 0 ? {} : { because }), ...published };
@@ -1701,7 +1810,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         file,
         line,
         ...(Object.keys(edgeMeta).length === 0 ? {} : { meta: edgeMeta }),
-        ...(payloadType === undefined ? {} : { params: [payloadType] }),
+        ...(payloadType === undefined ? {} : { params: [payloadType, ...restPayload] }),
         ...(replyType === undefined ? {} : { returns: replyType }),
       });
     }
@@ -2238,7 +2347,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
       const at = { file, line: lineColOf(call).line, symbol: `${symbolName} -> ${callee.getText().slice(0, 60)}` };
       for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
-      readBy.set(call, new Set(choice.chosen.map((match) => match.pattern)));
+      readBy.set(call, new Set(inProcessFirst(choice.chosen, at.file, at.line).map((match) => match.pattern)));
       subscriptionsRead.add(call);
     }
 
@@ -2266,7 +2375,9 @@ export const extractBrokers = (ctx: PassContext): void => {
                 )
               : undefined;
           // A list handed as an in-process event's name is one name (P408 D1).
-          const listed = pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg]) : undefined;
+          // The emitter it listens on, where that is a class's own (R203).
+          const ownBus = spec.inProcess === undefined ? undefined : ownBusAt(spec, callee.getExpression(), file, lineColOf(call).line, symbolName);
+          const listed = pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg], ownBus) : undefined;
           // Each name or pattern an argument of its own (R200).
           const rest = pattern.restChannels === true && listed === undefined && topics === undefined ? restChannelsAt(call, pattern.channelArg, context, ctx.config) : undefined;
           const resolution = nameForKind(
@@ -2448,6 +2559,7 @@ export const extractBrokers = (ctx: PassContext): void => {
               adapter: spec.name,
               decorator: spelling,
               entryId,
+              ...(ownBus === undefined ? {} : { bus: ownBus.owner }),
               ...(jobName === undefined ? {} : { jobName }),
               ...(group === undefined ? {} : { group }),
               // The exchanges its queue is bound on (P417): one, as a decorator's binding names it, or each;
@@ -2513,14 +2625,14 @@ export const extractBrokers = (ctx: PassContext): void => {
           ];
           for (const { name, pattern: subscribedBy, binding, undeclared } of drawnOn) {
             // A listener the in-process bus never registers is drawn on no channel (P408 D1).
-            const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, drawn.label);
+            const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, drawn.label, ownBus);
             if (listened === undefined) continue;
-            const channel = channelNodeOf(name, spec, file, line, binding === undefined ? via : undefined);
+            const channel = channelNodeOf(name, spec, file, line, binding === undefined ? via : undefined, ownBus);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
             const writtenAs = writtenKey(subscribedBy);
             if (writtenAs !== undefined && writtenAs !== name) alreadyStatic.add(pairKey(handlerId, writtenAs));
-            const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META) : undefined;
+            const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META, ownBus) : undefined;
             const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
             const meta = binding === undefined ? own : { ...own, binding, ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: undeclared }) };
             ctx.builder.addEdge({
@@ -2569,6 +2681,9 @@ export const extractBrokers = (ctx: PassContext): void => {
       if (handlerId === undefined) continue;
       const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, handlerMethod.getName())}`;
       const { line } = lineColOf(call);
+      // On a class's own emitter, every event of that emitter alone (R203).
+      const callee = call.getExpression();
+      const own = spec.inProcess === undefined || !Node.isPropertyAccessExpression(callee) ? undefined : ownBusAt(spec, callee.getExpression(), file, line, `${className}.${handlerMethod.getName()}`);
       ctx.ensureMethodNode(handlerMethod);
       ctx.builder.addNode({
         id: consumerId,
@@ -2578,7 +2693,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         file,
         line,
         kind: 'event',
-        meta: { kind: 'event', adapter: spec.name, decorator: spelling, entryId: null, [EVERY_CHANNEL_META]: spec.name },
+        meta: { kind: 'event', adapter: spec.name, decorator: spelling, entryId: null, [EVERY_CHANNEL_META]: spec.name, ...(own === undefined ? {} : { bus: own.owner }) },
       });
       const node = ctx.builder.getNode(consumerId);
       if (node !== undefined && node.meta?.[EVERY_CHANNEL_META] === undefined) node.meta = { ...node.meta, [EVERY_CHANNEL_META]: spec.name };
@@ -2856,7 +2971,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
     const at = { file, line: lineColOf(method).line, symbol };
     for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
-    for (const { spec, pattern } of choice.chosen) {
+    for (const { spec, pattern } of inProcessFirst(choice.chosen, file, at.line)) {
       // The group its server or its extras name, where the transport has them.
       const decided = isSharedByTransports(pattern) && transports !== undefined ? decisionFor(method, spec) : undefined;
       const group = decided === undefined ? undefined : groupIn(spec, decided);
@@ -3455,7 +3570,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const matches = producing.slice(first).filter((match, index) => index === 0 || reads(match));
     const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
     for (const row of precedenceRows(choice, { file: scope.file, line, symbol }, choice.chosen[0]?.spec.name)) ctx.report(row);
-    const chosen = choice.chosen[0];
+    const chosen = inProcessFirst(choice.chosen, scope.file, line)[0];
     if (chosen === undefined) return;
     const { spec, pattern } = chosen;
     const evidence = evidenceFor(pattern, expression) as NonNullable<ReturnType<typeof evidenceFor>>;
@@ -3488,6 +3603,8 @@ export const extractBrokers = (ctx: PassContext): void => {
   recordExchangeFacts();
 
   withdrawDescribedCalls(ctx.builder, described);
+  // A described broker the in-process reader made redundant (R203).
+  reportRedundant();
 
   // A data layer something was read through here is not unread (P299).
   if (readThrough.size > 0) {
@@ -3501,12 +3618,17 @@ export const extractBrokers = (ctx: PassContext): void => {
   const inProcessSpecs = specs.filter((spec) => spec.inProcess !== undefined);
   readBrokerMarkers(ctx, specs[0] ?? brokerAdapters[0], alreadyStatic, {
     perTransport: drawnPerTransport,
-    inProcess: (name) => {
-      const id = makeInProcessChannelId(name, ctx.repo);
-      const drawn = ctx.builder.getNode(id);
-      const adapters = (drawn?.meta?.['adapters'] as string[] | undefined) ?? [];
-      const spec = inProcessSpecs.find((each) => adapters.includes(each.name));
-      return drawn === undefined || spec === undefined ? undefined : { channelId: id, adapter: spec.name };
+    inProcess: (name, cls) => {
+      // The class's own emitter first (R203), then the service's bus.
+      const owner = `${ctx.fileOf(cls)}:${cls.getName() ?? 'the class'}`;
+      for (const bus of [owner, undefined]) {
+        const id = makeInProcessChannelId(name, ctx.repo, bus);
+        const drawn = ctx.builder.getNode(id);
+        const adapters = (drawn?.meta?.['adapters'] as string[] | undefined) ?? [];
+        const spec = inProcessSpecs.find((each) => adapters.includes(each.name));
+        if (drawn !== undefined && spec !== undefined) return { channelId: id, adapter: spec.name, ...(bus === undefined ? {} : { meta: { bus } }) };
+      }
+      return undefined;
     },
   });
 };

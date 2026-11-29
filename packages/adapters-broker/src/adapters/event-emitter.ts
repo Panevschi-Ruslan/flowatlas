@@ -56,8 +56,9 @@ export const eventEmitter: BrokerSpec = {
   name: 'event-emitter',
   detect: (pkg) => hasAnyDependency(pkg, PACKAGES),
   producerPatterns: [
-    { method: 'emit', channelArg: 0, payloadArg: 1, kind: 'event', receiverType: EMITTER, receiverPackages: PACKAGES },
-    { method: 'emitAsync', channelArg: 0, payloadArg: 1, kind: 'event', receiverType: EMITTER, receiverPackages: PACKAGES },
+    // `emit(name, ...values)`: every value is handed to the listener, one parameter each (R203).
+    { method: 'emit', channelArg: 0, payloadArg: 1, payloadRest: true, kind: 'event', receiverType: EMITTER, receiverPackages: PACKAGES },
+    { method: 'emitAsync', channelArg: 0, payloadArg: 1, payloadRest: true, kind: 'event', receiverType: EMITTER, receiverPackages: PACKAGES },
   ],
   consumerDecorators: ['OnEvent'],
   consumerPatterns: [

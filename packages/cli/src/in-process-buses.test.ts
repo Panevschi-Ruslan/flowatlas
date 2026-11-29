@@ -1,0 +1,84 @@
+import { resolve } from 'node:path';
+import { EVERY_CHANNEL_META, SUBSCRIBED_PATTERN_META, type ProjectGraph } from '@flowatlas/core';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildProject } from './commands/build.js';
+import { runContracts } from './commands/contracts.js';
+
+/**
+ * `fixtures/in-process-buses` (R203), built: an emitter a class makes and
+ * keeps is that class's own bus, its channels joined inside it alone; one it
+ * hands out is read as the service's, with a row; a publish with several
+ * values is compared with its listener position by position; and a custom
+ * broker describing the emitter reads nothing the built-in reader reads.
+ */
+const CONFIG = resolve(import.meta.dirname, '../../../fixtures/in-process-buses/flowatlas.config.json');
+const PRICE_FEED = 'src/prices/price.feed.ts:PriceFeed';
+const STOCK_FEED = 'src/stock/stock.feed.ts:StockFeed';
+
+let graph: ProjectGraph;
+
+beforeAll(async () => {
+  graph = (await buildProject({ config: CONFIG, builtAt: '2026-01-01T00:00:00.000Z' })).project;
+}, 240_000);
+
+const heard = (channel: string): string[] =>
+  graph.edges
+    .filter((edge) => edge.type === 'consumes' && edge.from === channel)
+    .map((edge) => edge.to.replace(/^consumer:[^:]+:/, ''))
+    .sort();
+const sent = (channel: string): string[] =>
+  graph.edges
+    .filter((edge) => edge.type === 'emits' && edge.to === channel)
+    .map((edge) => graph.edges.find((call) => call.type === 'calls' && call.to === edge.from)?.from.replace(/^[^:]+:/, '') ?? edge.from)
+    .sort();
+const node = (id: string) => graph.nodes.find((each) => each.id === id);
+
+describe("an emitter a class makes and keeps (R203)", () => {
+  it("is that class's own bus: its channels joined inside it alone", () => {
+    expect(sent(`channel:price.changed@catalog#${PRICE_FEED}`)).toEqual(['PriceFeed.change']);
+    expect(heard(`channel:price.changed@catalog#${PRICE_FEED}`)).toEqual(['PriceFeed.anyPrice', 'PriceFeed.audit', 'PriceFeed.trace']);
+    expect(sent(`channel:price.changed@catalog#${STOCK_FEED}`)).toEqual(['StockFeed.restock']);
+    expect(heard(`channel:price.changed@catalog#${STOCK_FEED}`)).toEqual(['StockFeed.recount']);
+    // The service's own price.changed: the injected emitter's, heard by @OnEvent alone.
+    expect(sent('channel:price.changed@catalog')).toEqual(['OrdersService.reprice']);
+    expect(heard('channel:price.changed@catalog')).toEqual(['OrderListeners.repriced']);
+    expect(node(`channel:price.changed@catalog#${PRICE_FEED}`)?.meta?.['inProcessChannel']).toEqual({ service: 'catalog', name: 'price.changed', owner: PRICE_FEED });
+  });
+
+  it('reads its settings off its own construction: patterns on for it, off for the service', () => {
+    expect(node(`channel:price.*@catalog#${PRICE_FEED}`)?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({
+      text: 'price.*',
+      scope: { adapter: 'event-emitter', service: 'catalog', bus: PRICE_FEED },
+    });
+    expect(graph.nodes.find((each) => each.type === 'consumer' && each.id.endsWith('PriceFeed.trace'))?.meta).toMatchObject({ [EVERY_CHANNEL_META]: 'event-emitter', bus: PRICE_FEED });
+  });
+
+  it("reads one the class hands out as the service's, and says why", () => {
+    expect(sent('channel:tick@catalog')).toEqual(['Ticker.tick']);
+    const row = graph.unresolved.find((each) => each.reason === 'bus-instance-unread');
+    expect(row?.message).toContain('Ticker.bus is an emitter the class makes');
+    expect(row?.message).toContain('return this.bus');
+  });
+});
+
+describe('a publish with several values (R203)', () => {
+  it('carries every value, and is compared with the listener position by position', () => {
+    const emit = graph.edges.find((edge) => edge.type === 'emits' && edge.to === 'channel:order.placed@catalog');
+    expect(emit?.params).toEqual(['type:catalog#PlacedOrder', 'string']);
+    const quiet = { out(): void {}, err(): void {}, tty: false };
+    const { report } = runContracts({ config: CONFIG, format: 'json' }, quiet);
+    // The second value is text; `counted` takes it as a number, `placed` as text.
+    const second = report.findings.filter((finding) => finding.edgeKey.endsWith('#2'));
+    expect(second.length).toBeGreaterThan(0);
+    expect(second.every((finding) => finding.edgeKey.includes('OrderListeners.counted'))).toBe(true);
+  });
+});
+
+describe('a custom broker describing the emitter (R203)', () => {
+  it('reads nothing the built-in reader reads, and a row says it can go', () => {
+    expect(graph.nodes.filter((each) => each.type === 'channel' && !each.id.includes('@catalog'))).toEqual([]);
+    const row = graph.unresolved.find((each) => each.reason === 'description-redundant');
+    expect(row?.message).toContain('house-emitter');
+    expect(row?.meta).toMatchObject({ description: 'house-emitter', by: 'event-emitter' });
+  });
+});

@@ -2136,7 +2136,7 @@ reach (R201).
 
 | Written | Read as |
 |---|---|
-| `emit(name, payload)`, `emitAsync(name, payload)` on an `EventEmitter2`, injected, constructed or a class extending it | a publish; the payload is the second argument |
+| `emit(name, ...values)`, `emitAsync(name, ...values)` on an `EventEmitter2`, injected, constructed or a class extending it | a publish; the payload is the values, one parameter of the listener each (R203) |
 | `@OnEvent(name)`, `@OnEvent(name, options)`, `@OnEvent([a, b])` | a handler of the event named; a list is one name (see below); a symbol held in a `const` is the event `Symbol(<description>)` |
 | `on`, `once`, `addListener`, `prependListener` (`name, listener`), `many` (`name, times, listener`) | a handler, the listener followed as for any subscription |
 | `onAny(listener)` | a handler of every event the emitter carries in its service |
@@ -2185,6 +2185,34 @@ library is followed:
 - A `*` inside a name (`emit('order.cr*')`) is a character, and `order.*`
   selects it as any other segment. A part of a name not read is written
   `${…}` (R183), never `*`, so the two are never confused.
+
+Which emitter a call goes through is read (R203). The framework's
+`EventEmitter2`, injected, is the service's one bus, and so is an emitter made
+once and shared - exported, or held by a module. An emitter a class makes for
+itself (`private bus = new EventEmitter2()`, or assigned in its constructor)
+and never hands out is that class's own: its channels are the class's,
+`channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed`, joined
+only to its own listeners - its `onAny` hears its own events alone - and its
+settings are those of its own construction, left out of the service's. Where
+the class hands it out (returns it, passes it on, another class reaches it) or
+sets the field to something else as well, whether it is shared is not read:
+its events are read as the service's, and a `bus-instance-unread` row says
+why.
+
+A publish with several values (`emit('order.placed', order, source)`) hands
+each to the listener as a parameter of its own: the emit edge carries every
+value's type, read up to the first spread or value not read, and the contract
+check compares each with the parameter in its place (`placed(order: Order,
+source: string)`), one comparison per position, keyed `<edge>#2`, `#3`. A
+value the listener takes no parameter for is one it ignores, and a parameter
+no value fills is left to the code; one value is compared as before.
+
+A `broker.custom` entry written for the emitter before it was read built in -
+an `emit`, an `on` on `EventEmitter2`, `consumers: ["OnEvent"]` - matches the
+same calls: each is read once, by `event-emitter`, its channels the service's
+own, never again on channels of no service, and one `description-redundant`
+row (`info`) per service says the description can be removed
+(`fixtures/in-process-buses`).
 
 **Redis subscriptions by pattern (P409).** The pattern verb of either client
 (`psubscribe`, `pSubscribe`, `PSUBSCRIBE`, with its `pmessage` listener)
@@ -4835,7 +4863,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 | Components, layouts and route middleware by name (P255) | `component-unresolved` (info), `layout-unresolved`, `route-middleware-unresolved` |
 | Screens and templates | `route-config-unread`, `route-entries-unread` (info: entries of a list a route is written over that are not read, P320), `route-loader-unread`, `route-link-dynamic`, `route-screen-unread`, `route-target-unresolved`, `handler-not-found`, `handler-not-a-method`, `template-not-found`, `template-not-parsed`, `navigation-unresolved`, `navigation-external` (info), `navigation-locale-prefixed` (info, P291), `template-handler-not-found` (a binding naming a function the component neither declares nor imports) |
 | The data layer | `unknown-db-package`, `db-receiver-name-only`, `db-layer-unread`, `db-handover-unstated`, `db-package-unread`, `db-call-at-module-level`, `dynamic-table-name`, `sql-parse-failed`, `unknown-db-operation`, `dynamic-cache-key`, `query-in-loop` (a query, request or publish run once per item of a loop), `store-shared` (two services write one store) |
-| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a static member, a method of an object no walk names; R191, R198), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
+| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a static member, a method of an object no walk names; R191, R198), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
 | Types of message on a channel | `message-type-unselected` (P358): a type published on a channel whose consumers choose by type, none choosing it |
 | Starting a workflow or a function by its deployed name | `start-from-environment`, `start-name-unread`, `starter-undescribed` |
 | Settings | `dynamic-config-key` |

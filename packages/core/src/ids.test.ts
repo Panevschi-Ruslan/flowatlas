@@ -3,6 +3,7 @@ import { InvalidChannelNameError, InvalidIdError } from './errors.js';
 import {
   channelNameOf,
   entryReferenceOf,
+  inProcessOwnerOf,
   inProcessServiceOf,
   IN_PROCESS_CHANNEL_META,
   makeChannelId,
@@ -154,6 +155,17 @@ describe('id constructors', () => {
     // Any other channel is named by its id, and is in no service.
     expect(channelNameOf({ id: 'channel:a@b', label: 'a@b' })).toBe('a@b');
     expect(inProcessServiceOf({ meta: {} })).toBeUndefined();
+  });
+
+  it("builds a class's own emitter's channel with the class after the service, read off the node (R203)", () => {
+    const id = makeInProcessChannelId('price.changed', 'catalog', 'src/prices/price.feed.ts:PriceFeed');
+    expect(id).toBe('channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed');
+    expect(id).not.toBe(makeInProcessChannelId('price.changed', 'catalog'));
+    const node = { id, label: 'price.changed', meta: { [IN_PROCESS_CHANNEL_META]: { service: 'catalog', name: 'price.changed', owner: 'src/prices/price.feed.ts:PriceFeed' } } };
+    expect(channelNameOf(node)).toBe('price.changed');
+    expect(inProcessServiceOf(node)).toBe('catalog');
+    expect(inProcessOwnerOf(node)).toBe('src/prices/price.feed.ts:PriceFeed');
+    expect(inProcessOwnerOf({ meta: { [IN_PROCESS_CHANNEL_META]: { service: 'catalog', name: 'a' } } })).toBeUndefined();
   });
 
   it('builds a type id', () => {

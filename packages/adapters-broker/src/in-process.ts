@@ -4,7 +4,7 @@ import {
   packageOfSpecifier,
   type SegmentsPattern,
 } from '@flowatlas/core';
-import { Node, VariableDeclarationKind, type Node as TsNode, type SourceFile } from 'ts-morph';
+import { Node, SyntaxKind, VariableDeclarationKind, type ClassDeclaration, type Node as TsNode, type SourceFile } from 'ts-morph';
 import type { InProcessBus, InProcessSettingsSite } from './adapters/types.js';
 import type { ChannelVia } from './channel-name.js';
 
@@ -153,9 +153,19 @@ const settle = <T>(readings: ReadonlyArray<{ option: Option<T>; said: string }>,
   return { unread: `the bus is made more than once with ${key} set differently (${said}), and which one a name goes through is not read` };
 };
 
-/** The settings of the bus in one service, read off every call that makes it. */
-export const readBusSettings = (sources: Iterable<SourceFile>, bus: InProcessBus, fileOf: (node: TsNode) => string): BusSettings => {
-  const makers = [...sources].flatMap((source) => makersIn(source, bus.settingsAt, bus.packages));
+/**
+ * The settings of the bus in one service, read off every call that makes it;
+ * where `pick` is given, off the calls it picks alone - the service's bus
+ * leaving out the emitters classes make for themselves, a class's own bus
+ * its own construction (R203).
+ */
+export const readBusSettings = (
+  sources: Iterable<SourceFile>,
+  bus: InProcessBus,
+  fileOf: (node: TsNode) => string,
+  pick?: (maker: TsNode) => boolean,
+): BusSettings => {
+  const makers = [...sources].flatMap((source) => makersIn(source, bus.settingsAt, bus.packages)).filter((maker) => pick === undefined || pick(maker.at));
   const sites = bus.settingsAt.map((site) => (site.kind === 'static-call' ? `${site.class}.${site.method}(…)` : `new ${site.class}(…)`)).join(' or ');
   const none = `no ${sites} was read in the service, so its settings are not known`;
   const at = (maker: (typeof makers)[number]): string => `${maker.said} at ${placeSaid(maker.at, fileOf)}`;
@@ -195,7 +205,7 @@ export const patternOfName = (
   via: ChannelVia,
   bus: InProcessBus,
   settings: BusSettings,
-  scope: { adapter: string; service: string },
+  scope: { adapter: string; service: string; bus?: string },
 ): SegmentsPattern | undefined => {
   if (settings.wildcard === false || via === 'template' || via === 'symbol') return undefined;
   const delimiter = settings.delimiter ?? bus.defaults.delimiter;
@@ -281,3 +291,143 @@ export const nameOfList = (list: readonly string[], bus: InProcessBus, settings:
   }
   return { name: list.join(delimiter) };
 };
+
+/**
+ * Which emitter a call on an in-process bus goes through (R203).
+ *
+ * The framework's emitter, injected, is the service's one bus, and so is one
+ * made once and shared - exported, or held by a module. An emitter a class
+ * makes for itself - `private bus = new EventEmitter2()`, or assigned in its
+ * constructor - and never hands out is that class's own: an emit on it reaches
+ * listeners on it alone, each instance its own, so its channels are the
+ * class's (`owner`, `file:Class`) and join only inside it. Where the class
+ * hands it out - returns it, passes it on, lets another class reach it - or
+ * sets the field to something else as well, which emitter a call goes
+ * through is not read: the service's bus, as before, and why (`unread`).
+ */
+export type BusOwnership =
+  | { readonly service: true; readonly unread?: string }
+  | {
+      readonly owner: string;
+      /** The class whose own it is, as the code names it. */
+      readonly className: string;
+      /** The constructions that make it, whose options are its settings. */
+      readonly makers: readonly TsNode[];
+    };
+
+const SERVICE: BusOwnership = { service: true };
+
+/** How many classes up a field is looked for, the class a call is written in first. */
+const MOST_BASES = 8;
+
+/** Whether a class is the one named, or extends it. */
+const isOrExtends = (cls: ClassDeclaration | undefined, owner: ClassDeclaration): boolean => {
+  let at = cls;
+  for (let depth = 0; at !== undefined && depth < MOST_BASES; depth += 1) {
+    if (at === owner) return true;
+    at = at.getBaseClass();
+  }
+  return false;
+};
+
+/** The class a node is written in, a class expression's included. */
+const classOf = (node: TsNode): ClassDeclaration | undefined => node.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
+
+/** `this.<name>`, the field of the class a node is written in. */
+const thisField = (node: TsNode): string | undefined => {
+  const at = bare(node);
+  return Node.isPropertyAccessExpression(at) && Node.isThisExpression(at.getExpression()) ? at.getName() : undefined;
+};
+
+/** Reads which emitter calls on an in-process bus go through, each field read once. */
+export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) => {
+  const known = new Map<TsNode, BusOwnership>();
+
+  const isMaker = (node: TsNode): boolean => {
+    const at = bare(node);
+    return Node.isNewExpression(at) && bus.settingsAt.some((site) => site.kind === 'construct' && isBusClass(at.getExpression(), site.class, bus.packages));
+  };
+
+  /** What a field of a class holds, by every value the class writes to it. */
+  const ofField = (written: ClassDeclaration, name: string): BusOwnership => {
+    let owner: ClassDeclaration | undefined = written;
+    let declaration: TsNode | undefined;
+    for (let depth = 0; owner !== undefined && depth < MOST_BASES; depth += 1) {
+      declaration =
+        owner.getProperty(name) ??
+        owner.getConstructors().flatMap((each) => each.getParameters()).find((parameter) => parameter.isParameterProperty() && parameter.getName() === name);
+      if (declaration !== undefined) break;
+      owner = owner.getBaseClass();
+    }
+    // Handed in - the framework injects it - or not declared where it is read.
+    if (owner === undefined || declaration === undefined || !Node.isPropertyDeclaration(declaration) || declaration.isStatic()) return SERVICE;
+    const cached = known.get(declaration);
+    if (cached !== undefined) return cached;
+    const found = readField(owner, declaration);
+    known.set(declaration, found);
+    return found;
+  };
+
+  const readField = (owner: ClassDeclaration, declaration: TsNode & { getName(): string; getInitializer(): TsNode | undefined; findReferencesAsNodes(): TsNode[] }): BusOwnership => {
+    const name = declaration.getName();
+    const className = owner.getName() ?? 'the class';
+    const writes: TsNode[] = [];
+    const initializer = declaration.getInitializer();
+    if (initializer !== undefined) writes.push(initializer);
+    owner.forEachDescendant((node) => {
+      if (Node.isBinaryExpression(node) && node.getOperatorToken().getKind() === SyntaxKind.EqualsToken && thisField(node.getLeft()) === name && classOf(node) === owner) writes.push(node.getRight());
+    });
+    const made = writes.filter(isMaker);
+    if (made.length === 0) return SERVICE;
+    const at = (node: TsNode): string => placeSaid(node, fileOf);
+    if (made.length !== writes.length) {
+      const other = writes.find((each) => !isMaker(each)) as TsNode;
+      return {
+        service: true,
+        unread: `${className}.${name} is set to an emitter the class makes at ${at(made[0] as TsNode)} and to ${other.getText().slice(0, 60)} at ${at(other)}, so which emitter a call on it goes through is not read`,
+      };
+    }
+    // Handed out: anything but a call on it or a write to it, in the class or one extending it.
+    for (const reference of declaration.findReferencesAsNodes()) {
+      const access = reference.getParent();
+      if (access === undefined || access === declaration) continue;
+      const own = Node.isPropertyAccessExpression(access) && access.getNameNode() === reference && Node.isThisExpression(access.getExpression()) && isOrExtends(classOf(access), owner);
+      const use = access.getParent();
+      const called = use !== undefined && Node.isPropertyAccessExpression(use) && use.getExpression() === access && Node.isCallExpression(use.getParent()) && (use.getParent() as TsNode & { getExpression(): TsNode }).getExpression() === use;
+      const written = use !== undefined && Node.isBinaryExpression(use) && use.getLeft() === access && use.getOperatorToken().getKind() === SyntaxKind.EqualsToken;
+      if (own && (called || written)) continue;
+      return {
+        service: true,
+        unread: `${className}.${name} is an emitter the class makes, and ${(use ?? access).getText().slice(0, 60)} at ${at(reference)} hands it out, so which listeners share it is not read`,
+      };
+    }
+    return { owner: `${fileOf(owner)}:${className}`, className, makers: made.map(bare) };
+  };
+
+  return {
+    /** The emitter a call on this receiver goes through. */
+    ofReceiver: (receiver: TsNode): BusOwnership => {
+      const name = thisField(receiver);
+      const cls = name === undefined ? undefined : classOf(receiver);
+      return name === undefined || cls === undefined ? SERVICE : ofField(cls, name);
+    },
+    /** The class whose own emitter a construction makes, where it is one. */
+    ownerOfMaker: (maker: TsNode): BusOwnership | undefined => {
+      let at: TsNode = maker;
+      let parent = at.getParent();
+      while (parent !== undefined && (Node.isParenthesizedExpression(parent) || Node.isAsExpression(parent) || Node.isSatisfiesExpression(parent) || Node.isNonNullExpression(parent))) {
+        at = parent;
+        parent = at.getParent();
+      }
+      if (parent === undefined) return undefined;
+      const field = Node.isPropertyDeclaration(parent) && parent.getInitializer() === at ? parent.getName() : Node.isBinaryExpression(parent) && parent.getRight() === at ? thisField(parent.getLeft()) : undefined;
+      const cls = field === undefined ? undefined : classOf(parent);
+      if (field === undefined || cls === undefined) return undefined;
+      const found = ofField(cls, field);
+      return 'owner' in found ? found : undefined;
+    },
+  };
+};
+
+/** Whether two nodes are one place in the source. */
+export const sameNode = (a: TsNode, b: TsNode): boolean => a.compilerNode === b.compilerNode;

@@ -328,6 +328,22 @@ only one of them moved.
   test or a tool's `*.config.ts` does, which `build` says too. `init` types a
   `worker` from such a client by the same rule and names the file either
   way (`fixtures/dev-dependency-clients`).
+- **An emitter a class makes for itself is that class's own (R203).** Every
+  `EventEmitter2` in a service was read as the service's one bus, so an emit
+  on one class's private emitter joined a listener on another's. An emitter
+  made in a class field or its constructor and never handed out now has
+  channels of its own (`channel:<name>@<service>#<file>:<Class>`), joined
+  only inside the class, its patterns, `onAny` and settings its own; the
+  injected emitter, or one shared, stays the service's. One handed out, or set
+  to something else as well, is read as before, with a new
+  `bus-instance-unread` row saying why. A publish with several values
+  (`emit(name, order, source)`) carries each value's type, and the contract
+  check compares each with the listener's parameter in its place, keyed
+  `<edge>#2`, `#3`. A `broker.custom` entry describing the emitter, as was the
+  way before P408, read its listeners a second time onto channels of no
+  service; those calls are now read once, by the built-in reader, and a new
+  `description-redundant` row (`info`) says the description can go
+  (`fixtures/in-process-buses`).
 - **An annotation lands where the readers drew what it names (R202).** A
   `@Consumes` on a handler a hybrid application connects to several
   transports (R194) drew a plain consumer beside the one per transport, never

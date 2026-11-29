@@ -45,6 +45,7 @@ export {
   makeChannelId,
   makeInProcessChannelId,
   channelNameOf,
+  inProcessOwnerOf,
   inProcessServiceOf,
   CHOSEN_ON_META,
   IN_PROCESS_CHANNEL_META,

@@ -524,6 +524,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     "A binding is on an exchange its own service declares nowhere, so the exchange's type is taken from the services that declare it (R201): a key is read as a pattern on a topic exchange, a name on a direct one, nothing on a fanout one. The same broker is assumed. Declare the exchange in this service too, with the same type, where the two may run against different brokers.",
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
+  'bus-instance-unread': () =>
+    "An emitter a class makes for itself and keeps is that class's own: its events reach its own listeners alone, so they are joined inside the class. This one is handed out, or set to something else as well, so whether it is shared is not read, and its events are read as the service's bus, joined to every listener of the same name in the service (R203). Keep the emitter inside the class, or inject the service's.",
+  'description-redundant': (row) =>
+    `The broker described in the configuration${typeof row.meta?.['description'] === 'string' ? ` as ${row.meta['description']}` : ''} matches calls a reader built into flowatlas reads already, so they are read once, by that reader, and the description reads nothing of them (R203). Remove it from adapters.broker.custom, or narrow it to the calls nothing else reads.`,
   'subscription-unread': () =>
     "A subscription a broker description matches is written where the reading holds no body - a static member, a method of an object no walk names - so no consumer is drawn for it. Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
   'message-type-unread': () =>

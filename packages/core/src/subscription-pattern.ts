@@ -109,6 +109,12 @@ export interface PatternScope {
   readonly exchange?: string;
   /** The service whose channels it selects, where the bus is in-process. */
   readonly service?: string;
+  /**
+   * The emitter one class makes for itself and keeps (R203), `file:Class`,
+   * where the in-process bus is that and not the service's: the pattern
+   * selects that class's channels alone. Absent for the service's bus.
+   */
+  readonly bus?: string;
 }
 
 interface PatternBase {
@@ -183,7 +189,8 @@ export const patternText = (pattern: SubscriptionPattern): string =>
 export const scopeSaid = (scope: PatternScope): string =>
   `of ${scope.adapter}` +
   (scope.exchange === undefined ? '' : ` on exchange ${scope.exchange}`) +
-  (scope.service === undefined ? '' : ` in service ${scope.service}`);
+  (scope.service === undefined ? '' : ` in service ${scope.service}`) +
+  (scope.bus === undefined ? '' : ` on the emitter of ${scope.bus}`);
 
 /** Whether a value read from a graph is a pattern in this shape. */
 export const isSubscriptionPattern = (value: unknown): value is SubscriptionPattern => {

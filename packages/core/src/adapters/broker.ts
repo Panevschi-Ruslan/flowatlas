@@ -123,6 +123,13 @@ export interface CallPattern {
   /** Index of the argument holding the payload, when there is one. */
   payloadArg?: number;
   /**
+   * Every argument after `payloadArg` is a value the listeners are handed
+   * too, one parameter each (R203): a bus in one process hands its listener
+   * all the values a publish writes, so the payload is the list of them,
+   * compared position by position. Absent, the payload is the one argument.
+   */
+  payloadRest?: boolean;
+  /**
    * Where the payload sits inside that argument, when the argument is a wrapper
    * around it. Empty - the default - is the whole of it.
    *

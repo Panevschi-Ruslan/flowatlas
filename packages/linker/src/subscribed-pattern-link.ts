@@ -112,18 +112,24 @@ export const patternSelection = (channel: GraphNode, end: 'producers' | 'consume
   return ids.filter((id): id is string => typeof id === 'string');
 };
 
-/** The ends that place a channel in a scope: the transport, exchange and service of each producer and consumer at it. */
+/**
+ * The ends that place a channel in a scope: the transport, exchange and
+ * service of each producer and consumer at it, and the emitter one class
+ * keeps where the end is on that and not on its service's bus (R203).
+ */
 interface Carrier {
   readonly adapter: string;
   readonly exchange?: string;
   readonly service: string;
+  readonly bus?: string;
 }
 
 const carrierOf = (node: GraphNode | undefined): Carrier | undefined => {
   const adapter = node?.meta?.['adapter'];
   if (node === undefined || typeof adapter !== 'string' || (node.type !== 'producer' && node.type !== 'consumer')) return undefined;
   const exchange = node.meta?.['exchange'];
-  return { adapter, service: node.repo, ...(typeof exchange === 'string' ? { exchange } : {}) };
+  const bus = node.meta?.['bus'];
+  return { adapter, service: node.repo, ...(typeof exchange === 'string' ? { exchange } : {}), ...(typeof bus === 'string' ? { bus } : {}) };
 };
 
 /**
@@ -147,7 +153,8 @@ const inScope = (carriers: readonly Carrier[], scope: PatternScope): boolean =>
     (carrier) =>
       carrier.adapter === scope.adapter &&
       (scope.exchange === undefined || carrier.exchange === scope.exchange) &&
-      (scope.service === undefined || carrier.service === scope.service),
+      // In a service, a class's own emitter is a bus of its own: the service's selects none of its channels (R203).
+      (scope.service === undefined || (carrier.service === scope.service && carrier.bus === scope.bus)),
   );
 
 const at = (written: Written): Pick<GraphEdge, 'file' | 'line'> => {
@@ -470,6 +477,7 @@ const sameBus = (listener: SubscriptionPattern, sent: SubscriptionPattern): bool
   listener.many === sent.many &&
   listener.scope.adapter === sent.scope.adapter &&
   listener.scope.service === sent.scope.service &&
+  listener.scope.bus === sent.scope.bus &&
   listener.scope.exchange === sent.scope.exchange;
 
 const placeOf = (edge: GraphEdge): { file?: string; line?: number } => ({

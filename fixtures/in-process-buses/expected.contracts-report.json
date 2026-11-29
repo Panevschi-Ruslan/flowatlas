@@ -1,0 +1,262 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-29T16:25:43.534Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+        "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/orders/orders.service.ts:16:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PlacedOrder",
+        "symbol": "catalog#src/orders/orders.service.ts:OrdersService.place"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PlacedOrder",
+        "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.counted"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+        "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/orders/orders.service.ts:16:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted#2",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "catalog",
+        "typeId": "string",
+        "symbol": "catalog#src/orders/orders.service.ts:OrdersService.place"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.counted"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+            "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+            "type": "emits"
+          },
+          "edgeKey": "producer:catalog#src/orders/orders.service.ts:16:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted#2",
+          "direction": "payload",
+          "sender": {
+            "service": "catalog",
+            "typeId": "string",
+            "symbol": "catalog#src/orders/orders.service.ts:OrdersService.place"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "number",
+            "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.counted"
+          },
+          "typeId": "number",
+          "field": "",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender catalog sends `string` where receiver catalog expects `number`; value 2 of the publish, parameter 2 of the handler",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+        "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/orders/orders.service.ts:16:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PlacedOrder",
+        "symbol": "catalog#src/orders/orders.service.ts:OrdersService.place"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PlacedOrder",
+        "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.placed"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+        "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/orders/orders.service.ts:16:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed#2",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "string",
+        "symbol": "catalog#src/orders/orders.service.ts:OrdersService.place"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "string",
+        "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.placed"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/orders/orders.service.ts:21:5",
+        "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/orders/orders.service.ts:21:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "{sku:string;amount:number}",
+        "symbol": "catalog#src/orders/orders.service.ts:OrdersService.reprice"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "{sku:string;amount:number}",
+        "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.repriced"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/prices/price.feed.ts:25:5",
+        "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/prices/price.feed.ts:25:5|emits|consumer:catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "catalog",
+        "typeId": "{sku:string;amount:number}",
+        "symbol": "catalog#src/prices/price.feed.ts:PriceFeed.change"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceChange",
+        "symbol": "catalog#src/prices/price.feed.ts:PriceFeed.anyPrice"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+        "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/orders/orders.service.ts:16:5|emits|consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted#2",
+      "direction": "payload",
+      "sender": {
+        "service": "catalog",
+        "typeId": "string",
+        "symbol": "catalog#src/orders/orders.service.ts:OrdersService.place"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/orders/order.listeners.ts:OrderListeners.counted"
+      },
+      "typeId": "number",
+      "field": "",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender catalog sends `string` where receiver catalog expects `number`; value 2 of the publish, parameter 2 of the handler",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:catalog#src/tickers/ticker.ts:14:5",
+        "to": "channel:tick@catalog",
+        "type": "emits"
+      },
+      "edgeKey": "channel:tick@catalog|emits|producer:catalog#src/tickers/ticker.ts:14:5",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:tick@catalog is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/prices/price.feed.ts:25:5",
+        "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.audit",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/prices/price.feed.ts:25:5|emits|consumer:catalog#src/prices/price.feed.ts:PriceFeed.audit",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.audit declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/prices/price.feed.ts:25:5",
+        "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.trace",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/prices/price.feed.ts:25:5|emits|consumer:catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.trace declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/stock/stock.feed.ts:18:5",
+        "to": "consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/stock/stock.feed.ts:18:5|emits|consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "catalog#src/stock/stock.feed.ts:StockFeed.recount has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 6,
+    "shared": 0,
+    "identical": 4,
+    "hash_differs": 2,
+    "unchecked": 4,
+    "errors": 1,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}
