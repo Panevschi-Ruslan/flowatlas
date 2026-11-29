@@ -330,7 +330,9 @@ place. Adding a sixth later is one more `link`.
 > when the configuration lives inside one of the repositories. Pass `--dir .`
 > when it lives above them, or at the root of one monorepo: a directory holding
 > `.git` or declaring a workspace is read as the one repository it is, its
-> applications proposed. When `init` finds nothing it says where it looked and
+> applications proposed. With no `--dir` at such a root whose parent holds no
+> other repository, `init` reads the root itself, and its first line says which
+> folder it chose and the `--dir` for the other. When `init` finds nothing it says where it looked and
 > writes nothing; `build` of a configuration with no services says so and exits
 > non-zero, and inside a checkout it never takes another project's
 > configuration from a folder above it.

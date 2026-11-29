@@ -179,6 +179,15 @@ only one of them moved.
   member below it is said too, with the `include` that reads each once: the
   build does not leave a nested service's directory out of the service
   around it.
+- **`init` with no `--dir` at a monorepo's root reads the monorepo (R196).**
+  It looked at the folders under the parent, as for a configuration kept in
+  one of several sibling repositories, so the quickstart run at a monorepo's
+  root without `--dir .` proposed the parent's other projects, or nothing.
+  When the configuration's folder is a repository or workspace root and no
+  other folder beside it looks like a repository, that folder is now read, as
+  `--dir .` reads it; one sibling that looks like a repository keeps the
+  parent. The first line says which folder it chose and the `--dir` for the
+  other.
 - **`init` no longer offers a workspace's libraries as services (R188).** With
   the workspace's dependencies to go by, a library of guards that declares
   the framework as a peer looked exactly like the application using it, so

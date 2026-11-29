@@ -493,6 +493,66 @@ describe('init at the root of one repository', () => {
 });
 
 /**
+ * `init` with no `--dir` (R196): the quickstart at a monorepo's root without
+ * `--dir .` read the root's parent, which held other projects or nothing.
+ */
+describe('init with no --dir', () => {
+  const monorepoIn = (parent: string): string => {
+    const root = join(parent, 'shop');
+    makeRepo(parent, 'shop', { name: 'shop', private: true });
+    writeFileSync(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
+    makeRepo(root, 'apps/web', { name: '@shop/web', dependencies: { react: '18.0.0' } });
+    makeRepo(root, 'apps/api', { name: '@shop/api', dependencies: { '@nestjs/core': '10.0.0' } });
+    return root;
+  };
+
+  it('reads the workspace root it stands in when nothing beside it is a repository', async () => {
+    const parent = makeRoot();
+    const root = monorepoIn(parent);
+    mkdirSync(join(parent, 'notes'));
+    const messages: string[] = [];
+    const result = await runInit({ out: join(root, CONFIG_FILENAME), yes: true, mcp: false, print: (m) => messages.push(m) });
+    expect(result.config.services.map((s) => [s.name, s.repo])).toEqual([
+      ['api', './apps/api'],
+      ['web', './apps/web'],
+    ]);
+    const real = realpathSync(root);
+    expect(messages[0]).toBe(
+      `No --dir given: reading ${real} itself, a repository or workspace root with no other repository beside it; pass --dir ${realpathSync(parent)} to look at the folders under it instead.`,
+    );
+  });
+
+  it('keeps to the folders beside it when it is one of several sibling repositories', async () => {
+    const parent = makeRoot();
+    const root = monorepoIn(parent);
+    makeRepo(parent, 'payments', { name: 'payments', dependencies: { express: '4.0.0' } });
+    const messages: string[] = [];
+    const result = await runInit({ out: join(root, CONFIG_FILENAME), yes: true, mcp: false, print: (m) => messages.push(m) });
+    expect(result.config.services.map((s) => [s.name, s.repo])).toEqual([['payments', '../payments']]);
+    expect(messages[0]).toBe(
+      `No --dir given: looking at the folders under ${realpathSync(parent)}, which holds 1 other repository beside this one; pass --dir ${realpathSync(root)} to read it alone.`,
+    );
+  });
+
+  it('looks at the folders beside a configuration kept in a folder that is no repository, as before', async () => {
+    const { root, out } = makeWorkspace();
+    makeRepo(root, 'orders', { name: 'orders', dependencies: { express: '4.0.0' } });
+    const messages: string[] = [];
+    const result = await runInit({ out, yes: true, mcp: false, print: (m) => messages.push(m) });
+    expect(result.config.services.map((s) => s.repo)).toEqual(['../orders']);
+    expect(messages[0]).toBe(`No --dir given: looking at the folders under ${realpathSync(root)}, beside this one.`);
+  });
+
+  it('says nothing of the choice when --dir is given', async () => {
+    const parent = makeRoot();
+    const root = monorepoIn(parent);
+    const messages: string[] = [];
+    await runInit({ dir: root, out: join(root, CONFIG_FILENAME), yes: true, mcp: false, print: (m) => messages.push(m) });
+    expect(messages.join('\n')).not.toContain('No --dir given');
+  });
+});
+
+/**
  * Many repositories nothing reads are counted and grouped, not listed (R170):
  * a hundred names after "Could not tell the type of:" is a wall nobody reads.
  */

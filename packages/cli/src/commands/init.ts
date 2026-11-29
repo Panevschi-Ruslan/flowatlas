@@ -461,6 +461,58 @@ const REPOSITORY_ROOT_MARKERS = ['.git', 'pnpm-workspace.yaml', 'nx.json', 'turb
 export const isRepositoryRoot = (dir: string): boolean =>
   REPOSITORY_ROOT_MARKERS.some((marker) => existsSync(join(dir, marker))) || workspaceGlobs(dir).length > 0;
 
+/** Whether a folder shows any sign of being a repository of its own: what `init` would look at in it (R196). */
+const looksLikeRepository = (dir: string): boolean =>
+  existsSync(join(dir, 'package.json')) || isRepositoryRoot(dir) || declaresDeployment(dir) || isPlainBrowserCode(dir);
+
+/** Where `init` with no `--dir` looks, and the line that says so (R196). */
+export interface DefaultScan {
+  readonly dir: string;
+  readonly line: string;
+}
+
+/**
+ * Where `init` with no `--dir` looks (R196).
+ *
+ * The folder above the configuration, as it always has: the configuration kept
+ * inside one of several sibling repositories, the way `init` is documented,
+ * reads them all. But the quickstart run at the root of a monorepo without
+ * `--dir .` read the root's parent, which holds other projects or nothing, and
+ * never the monorepo itself. So the configuration's own folder is read, as
+ * `--dir .` reads it (R182), when it is a repository or workspace root and no
+ * other folder beside it looks like a repository - a manifest, a checkout, a
+ * workspace, a deployment, pages with their scripts. Precision first: one
+ * sibling that looks like a repository is the documented layout, and keeps
+ * today's behaviour. The line printed names the choice and the `--dir` that
+ * makes the other one.
+ */
+export const defaultScanDir = (configDir: string): DefaultScan => {
+  const parent = trueDir(resolve(configDir, '..'));
+  const beside = (): string[] => {
+    try {
+      return foldersIn(parent).filter((folder) => join(parent, folder) !== configDir && looksLikeRepository(join(parent, folder)));
+    } catch {
+      return [];
+    }
+  };
+  if (parent === configDir || !isRepositoryRoot(configDir)) {
+    return { dir: parent, line: `No --dir given: looking at the folders under ${parent}, beside this one.` };
+  }
+  const siblings = beside();
+  if (siblings.length === 0) {
+    return {
+      dir: configDir,
+      line: `No --dir given: reading ${configDir} itself, a repository or workspace root with no other repository beside it; pass --dir ${parent} to look at the folders under it instead.`,
+    };
+  }
+  return {
+    dir: parent,
+    line:
+      `No --dir given: looking at the folders under ${parent}, which holds ${siblings.length} other repositor${siblings.length === 1 ? 'y' : 'ies'} beside this one; ` +
+      `pass --dir ${configDir} to read it alone.`,
+  };
+};
+
 /** What one scan proposed, and how it looked (R182). */
 export interface Scan {
   readonly candidates: Candidate[];
@@ -542,7 +594,11 @@ export interface InitOptions {
   hook?: boolean;
   /** With `hook`, in the committed settings. */
   shared?: boolean;
-  /** Directory to scan for repositories. Defaults to the parent of the output. */
+  /**
+   * Directory to scan for repositories. Defaults to the parent of the output, or
+   * the output's own folder when that is a repository or workspace root with no
+   * other repository beside it (R196, `defaultScanDir`).
+   */
   dir?: string;
   /** Where to write the configuration. Defaults to `./flowatlas.config.json`. */
   out?: string;
@@ -616,7 +672,8 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
   const asked = resolve(options.out ?? join(process.cwd(), CONFIG_FILENAME));
   const configDir = trueDir(resolve(asked, '..'));
   const configPath = join(configDir, basename(asked));
-  const scanDir = trueDir(resolve(options.dir ?? join(configDir, '..')));
+  const chosen = options.dir === undefined ? defaultScanDir(configDir) : undefined;
+  const scanDir = chosen?.dir ?? trueDir(resolve(options.dir ?? configDir));
 
   if (existsSync(configPath) && options.force !== true) {
     throw new FlowatlasError(
@@ -625,6 +682,9 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
       'Pass --force to overwrite it.',
     );
   }
+
+  // Which folder it read with no --dir, before anything that may fail (R196).
+  if (chosen !== undefined) print(chosen.line);
 
   const { candidates, asRepository, notes } = scanDirectory(scanDir, configDir);
   if (candidates.length === 0 && options.force !== true) throw foundNothing(scanDir, isRepositoryRoot(scanDir));
@@ -715,7 +775,7 @@ export const registerInit = (program: Command): void => {
   program
     .command('init')
     .description('create flowatlas.config.json by looking for repositories next to this one')
-    .option('--dir <path>', 'the folder holding the repositories, or one repository or workspace root (default: parent of the output)')
+    .option('--dir <path>', 'the folder holding the repositories, or one repository or workspace root (default: parent of the output, or the output’s folder when it is a repository or workspace root alone in its parent)')
     .option('--out <file>', `where to write the configuration (default: ./${CONFIG_FILENAME})`)
     .option('-y, --yes', 'accept every suggestion without asking')
     .option('--force', 'overwrite an existing configuration; write an empty one when nothing was found')

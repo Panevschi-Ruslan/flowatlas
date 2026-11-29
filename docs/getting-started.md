@@ -81,6 +81,10 @@ flowatlas init --dir .    # look under this directory instead
 > `turbo.json`, `lerna.json`) - is read as that one repository instead, so
 > `flowatlas init --dir .` at the root of a monorepo proposes its applications.
 > When nothing is found, `init` says where it looked and writes nothing.
+> With no `--dir` at the root of a monorepo whose parent holds no other
+> repository, `init` reads that root, as `--dir .` would; when the parent
+> does hold others, it looks at them, as before. Its first line says which
+> it chose and the `--dir` for the other.
 
 Over a copy of `fixtures/multi-repo`, with its configuration deleted, it
 proposes this:

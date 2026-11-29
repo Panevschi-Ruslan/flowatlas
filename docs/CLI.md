@@ -195,6 +195,22 @@ nothing that is read (a checkout with no manifest at its top), the folders
 directly under it are looked into instead. A plain folder holding repositories
 is looked into as before.
 
+**With no `--dir` (R196).** `init` looks at the folders under the parent of the
+configuration's folder, which is what a configuration kept inside one of
+several sibling repositories wants. When the configuration's folder is itself a
+repository or workspace root (the signals above) and no other folder beside it
+looks like a repository - a `package.json`, a checkout, a workspace, a
+deployment description, pages with their scripts - that folder is read instead,
+as `--dir .` reads it: the quickstart run at a monorepo's root without `--dir`
+proposes its applications, not whatever else the parent holds. One sibling that
+looks like a repository keeps the parent. The first line says which it chose,
+and the `--dir` that makes the other choice:
+
+```
+No --dir given: reading /work/shop itself, a repository or workspace root with no other repository beside it; pass --dir /work to look at the folders under it instead.
+No --dir given: looking at the folders under /work, which holds 3 other repositories beside this one; pass --dir /work/shop to read it alone.
+```
+
 **Finding nothing writes nothing.** When no repository is found, `init` says
 where it looked - the directory as one repository, and how many folders
 directly under it - names any folder one level further down that holds
@@ -267,7 +283,7 @@ inside it and a described library are passed by, so nothing is proposed twice
 
 | Flag | Default | Does |
 |---|---|---|
-| `--dir <path>` | the parent of the output | the folder holding the repositories, or one repository or workspace root |
+| `--dir <path>` | the parent of the output, or the output's folder when it is a repository or workspace root with no repository beside it | the folder holding the repositories, or one repository or workspace root |
 | `--out <file>` | `./flowatlas.config.json` | where to write the configuration |
 | `-y, --yes` | off | accept every suggestion without asking. Required when the terminal is not interactive |
 | `--force` | off | overwrite an existing configuration; write an empty one when nothing was found |
