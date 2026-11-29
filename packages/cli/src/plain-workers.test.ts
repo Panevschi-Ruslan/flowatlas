@@ -52,7 +52,9 @@ describe('subscriptions with no class around them (R191)', () => {
   });
 
   it('reads amqplib consume in an exported function: a function declaration by name, a callback that does more as a function of its own', () => {
-    expect(consumed('dispatch')).toEqual([
+    // The queue-binding consumers (P417) are that ticket's; this one reads the subscriptions with no class around them.
+    const own = consumed('dispatch').filter(([, consumer]) => !/DispatchWorker\.on(Update|Broadcast)$/.test(consumer ?? ''));
+    expect(own).toEqual([
       ['channel:return.cancelled', 'consumer:dispatch#src/returns.ts:startReturns.consume@22', 'dispatch#src/returns.ts:startReturns.consume@22'],
       ['channel:return.requested', 'consumer:dispatch#src/returns.ts:onReturn', 'dispatch#src/returns.ts:onReturn'],
       ['channel:shipment.requested', 'consumer:dispatch#src/main.ts:DispatchWorker.onRequested', 'dispatch#src/main.ts:DispatchWorker.onRequested'],
@@ -66,8 +68,8 @@ describe('subscriptions with no class around them (R191)', () => {
       ['channel:shipment.delayed', 'consumer:notifier#src/alerts.ts:onDelayed', 'notifier#src/alerts.ts:onDelayed'],
       ['channel:shipment.delivered', 'consumer:notifier#src/main.ts:NotifierWorker.onDelivered', 'notifier#src/main.ts:NotifierWorker.onDelivered'],
       ['channel:shipment.dispatched', 'consumer:notifier#src/main.ts:NotifierWorker.onDispatched', 'notifier#src/main.ts:NotifierWorker.onDispatched'],
-      ['channel:shipment.lost', 'consumer:notifier#src/alerts.ts:callback@34', 'notifier#src/alerts.ts:callback@34'],
       ['channel:shipment.returned', 'consumer:notifier#src/alerts.ts:alerts.ts:top', 'notifier#src/alerts.ts:alerts.ts:top'],
+      ['channel:shipment.stranded', 'consumer:notifier#src/alerts.ts:callback@34', 'notifier#src/alerts.ts:callback@34'],
     ]);
     const lost = graph('notifier').nodes.find((node) => node.id === 'consumer:notifier#src/alerts.ts:callback@34');
     expect(lost?.meta).toMatchObject({ adapter: 'nats', group: 'notifiers', decorator: 'subscribe' });
@@ -84,7 +86,7 @@ describe('subscriptions with no class around them (R191)', () => {
 
   it('joins every function-style consumer to a publish in another service', () => {
     const publishes = published();
-    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'shipment.delayed', 'shipment.delivered', 'shipment.lost', 'shipment.returned']) {
+    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'shipment.delayed', 'shipment.delivered', 'shipment.stranded', 'shipment.returned']) {
       expect(publishes.has(`channel:${channel}`)).toBe(true);
       expect(SERVICES.some((service) => graph(service).edges.some((edge) => edge.type === 'consumes' && edge.from === `channel:${channel}`))).toBe(true);
     }
