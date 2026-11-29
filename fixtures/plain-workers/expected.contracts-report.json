@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-29T16:06:33.418Z",
+  "generatedAt": "2026-11-29T16:25:04.299Z",
   "edges": [
     {
       "edge": {
@@ -98,50 +98,6 @@
       },
       "findings": [],
       "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:orders#src/main.ts:38:9",
-        "to": "consumer:billing#src/chargebacks.ts:onOpened",
-        "type": "emits"
-      },
-      "edgeKey": "producer:orders#src/main.ts:38:9|emits|consumer:billing#src/chargebacks.ts:onOpened",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "orders",
-        "typeId": "type:orders#OrderPlaced",
-        "symbol": "orders#src/main.ts:openChargeback"
-      },
-      "receiver": {
-        "service": "billing",
-        "typeId": "type:billing#OrderPlaced",
-        "symbol": "billing#src/chargebacks.ts:onOpened"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:orders#src/main.ts:42:9",
-        "to": "consumer:billing#src/charge.ts:charge",
-        "type": "emits"
-      },
-      "edgeKey": "producer:orders#src/main.ts:42:9|emits|consumer:billing#src/charge.ts:charge",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "orders",
-        "typeId": "type:orders#OrderPlaced",
-        "symbol": "orders#src/main.ts:closeChargeback"
-      },
-      "receiver": {
-        "service": "billing",
-        "typeId": "type:billing#OrderPlaced",
-        "symbol": "billing#src/charge.ts:charge"
-      },
-      "findings": [],
-      "rulesApplied": []
     }
   ],
   "findings": [
@@ -200,18 +156,6 @@
       "reason": "channel-without-producer",
       "message": "channel:shipment.lost is handled and nothing publishes to it",
       "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
-    },
-    {
-      "edge": {
-        "from": "producer:dispatch#src/notices.ts:32:3",
-        "to": "channel:shipment.paged",
-        "type": "emits"
-      },
-      "edgeKey": "channel:shipment.paged|emits|producer:dispatch#src/notices.ts:32:3",
-      "direction": "payload",
-      "reason": "channel-without-consumer",
-      "message": "channel:shipment.paged is published to and nothing handles it",
-      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
     },
     {
       "edge": {
@@ -275,6 +219,18 @@
     },
     {
       "edge": {
+        "from": "producer:dispatch#src/notices.ts:32:3",
+        "to": "consumer:notifier#src/alerts.ts:onDelayed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/notices.ts:32:3|emits|consumer:notifier#src/alerts.ts:onDelayed",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/notices.ts:announcePage has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
         "from": "producer:orders#src/main.ts:28:9",
         "to": "consumer:billing#src/refunds.ts:handleRefund",
         "type": "emits"
@@ -295,30 +251,6 @@
       "direction": "payload",
       "reason": "type-kind-unsupported",
       "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:33:9|emits|consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21 came from a package and was not read",
-      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
-    },
-    {
-      "edge": {
-        "from": "producer:orders#src/main.ts:38:9",
-        "to": "consumer:billing#src/chargebacks.ts:route",
-        "type": "emits"
-      },
-      "edgeKey": "producer:orders#src/main.ts:38:9|emits|consumer:billing#src/chargebacks.ts:route",
-      "direction": "payload",
-      "reason": "type-kind-unsupported",
-      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:38:9|emits|consumer:billing#src/chargebacks.ts:route came from a package and was not read",
-      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
-    },
-    {
-      "edge": {
-        "from": "producer:orders#src/main.ts:42:9",
-        "to": "consumer:billing#src/chargebacks.ts:route",
-        "type": "emits"
-      },
-      "edgeKey": "producer:orders#src/main.ts:42:9|emits|consumer:billing#src/chargebacks.ts:route",
-      "direction": "payload",
-      "reason": "type-kind-unsupported",
-      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:42:9|emits|consumer:billing#src/chargebacks.ts:route came from a package and was not read",
       "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
     },
     {
@@ -392,26 +324,14 @@
       "reason": "body-already-serialised",
       "message": "shipping#src/returns.ts:cancelReturn has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
       "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
-    },
-    {
-      "edge": {
-        "from": "producer:shipping#src/returns.ts:22:3",
-        "to": "consumer:dispatch#src/returns.ts:onAudit",
-        "type": "emits"
-      },
-      "edgeKey": "producer:shipping#src/returns.ts:22:3|emits|consumer:dispatch#src/returns.ts:onAudit",
-      "direction": "payload",
-      "reason": "body-already-serialised",
-      "message": "shipping#src/returns.ts:auditReturn has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
-      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
     }
   ],
   "summary": {
-    "edges": 5,
+    "edges": 3,
     "shared": 0,
-    "identical": 3,
+    "identical": 1,
     "hash_differs": 2,
-    "unchecked": 19,
+    "unchecked": 16,
     "errors": 0,
     "warnings": 0,
     "infos": 1,

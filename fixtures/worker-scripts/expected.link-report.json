@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T16:25:11.466Z",
+  "configHash": "51952bbc9f9a",
+  "services": [
+    {
+      "name": "alerts",
+      "repo": "./alerts",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 39,
+      "edges": 30,
+      "types": 3,
+      "unresolved": 1,
+      "durationMs": 778,
+      "packages": {
+        "name": "alerts",
+        "runtime": [
+          "kafkajs",
+          "nats"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "inventory",
+      "repo": "./inventory",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 18,
+      "edges": 15,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 780,
+      "packages": {
+        "name": "inventory",
+        "runtime": [
+          "kafkajs",
+          "nats"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 9,
+    "linked": 9,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 3,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 50,
+    "edges": 45,
+    "types": 3,
+    "missed": 2,
+    "sites": 2,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

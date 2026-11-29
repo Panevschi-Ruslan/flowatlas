@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-23T14:49:26.668Z",
+  "generatedAt": "2026-11-29T16:25:07.204Z",
   "edges": [
     {
       "edge": {
@@ -53,6 +53,28 @@
           "ignoredBy": null
         }
       ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:planner#src/boards/boards.service.ts:16:11",
+        "to": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+        "type": "emits"
+      },
+      "edgeKey": "producer:planner#src/boards/boards.service.ts:16:11|emits|consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "planner",
+        "typeId": "string",
+        "symbol": "planner#src/boards/boards.service.ts:BoardsService.raiseAlert"
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "string",
+        "symbol": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut"
+      },
+      "findings": [],
       "rulesApplied": []
     }
   ],
@@ -415,9 +437,9 @@
     }
   ],
   "summary": {
-    "edges": 1,
+    "edges": 2,
     "shared": 0,
-    "identical": 0,
+    "identical": 1,
     "hash_differs": 1,
     "unchecked": 27,
     "errors": 1,

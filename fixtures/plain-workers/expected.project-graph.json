@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T15:41:16.515Z",
+  "builtAt": "2026-11-29T16:25:03.744Z",
   "services": [
     {
       "name": "orders",
@@ -470,7 +470,7 @@
           "nats"
         ],
         "producers": 1,
-        "consumers": 0
+        "consumers": 1
       }
     },
     {
@@ -609,8 +609,7 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
-        "entryId": "entry:dispatch:event:shipment.requested",
-        "queue": "shipment.requested"
+        "entryId": "entry:dispatch:event:shipment.requested"
       }
     },
     {
@@ -629,8 +628,7 @@
         "exchanges": [
           "carriers",
           "shipments"
-        ],
-        "queue": "dispatch.updates"
+        ]
       }
     },
     {
@@ -645,8 +643,7 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
-        "entryId": "entry:dispatch:event:return.requested",
-        "queue": "return.requested"
+        "entryId": "entry:dispatch:event:return.requested"
       }
     },
     {
@@ -661,8 +658,7 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
-        "entryId": "entry:dispatch:event:return.cancelled",
-        "queue": "return.cancelled"
+        "entryId": "entry:dispatch:event:return.cancelled"
       }
     },
     {
@@ -1201,6 +1197,19 @@
       "kind": "event",
       "meta": {
         "pattern": "shipment.dispatched",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:notifier:event:shipment.paged",
+      "type": "entry",
+      "label": "event shipment.paged",
+      "repo": "notifier",
+      "file": "src/alerts.ts",
+      "line": 46,
+      "kind": "event",
+      "meta": {
+        "pattern": "shipment.paged",
         "adapter": "nats"
       }
     },
@@ -1773,71 +1782,6 @@
         "bootstrap": "src/main.ts",
         "adapters": {
           "entry": []
-        },
-        "exchangeFacts": {
-          "exchanges": [
-            {
-              "adapter": "nestjs-rabbitmq",
-              "exchange": "broadcasts",
-              "type": "fanout",
-              "route": "every"
-            },
-            {
-              "adapter": "nestjs-rabbitmq",
-              "exchange": "carriers",
-              "type": "direct",
-              "route": "exact"
-            },
-            {
-              "adapter": "nestjs-rabbitmq",
-              "exchange": "shipments",
-              "type": "topic",
-              "route": "pattern"
-            }
-          ],
-          "bindings": [
-            {
-              "adapter": "nestjs-rabbitmq",
-              "queue": "dispatch.updates",
-              "exchange": "shipments",
-              "exchangeText": "'shipments'",
-              "key": "shipment.*.delayed",
-              "keyText": "'shipment.*.delayed'",
-              "file": "src/main.ts",
-              "line": 40
-            },
-            {
-              "adapter": "nestjs-rabbitmq",
-              "queue": "dispatch.updates",
-              "exchange": "carriers",
-              "exchangeText": "'carriers'",
-              "key": "carrier.assigned",
-              "keyText": "CARRIER_KEY",
-              "file": "src/main.ts",
-              "line": 41
-            },
-            {
-              "adapter": "nestjs-rabbitmq",
-              "queue": "dispatch.updates",
-              "exchange": null,
-              "exchangeText": "settings.lostExchange",
-              "key": "shipment.lost",
-              "keyText": "'shipment.lost'",
-              "file": "src/main.ts",
-              "line": 43
-            }
-          ],
-          "spellings": [
-            {
-              "adapter": "nestjs-rabbitmq",
-              "channelKind": "exchange",
-              "delimiter": ".",
-              "one": "*",
-              "many": "#",
-              "manyAt": "anywhere",
-              "manyMayBeEmpty": true
-            }
-          ]
         }
       }
     },
@@ -2309,6 +2253,14 @@
       }
     },
     {
+      "from": "channel:shipment.paged",
+      "to": "consumer:notifier#src/alerts.ts:onDelayed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts.ts",
+      "line": 46
+    },
+    {
       "from": "channel:shipment.requested",
       "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
       "type": "consumes",
@@ -2724,6 +2676,18 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 14
+    },
+    {
+      "from": "entry:notifier:event:shipment.paged",
+      "to": "notifier#src/alerts.ts:onDelayed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/alerts.ts",
+      "line": 46
     },
     {
       "from": "entry:notifier:event:shipment.returned",
@@ -3347,15 +3311,6 @@
       "reason": "consumer-handler-unresolved",
       "hint": "The handler is no function this reads, so the chain stops at the top of the module that registered it.",
       "symbol": "alerts.ts:top",
-      "service": "notifier"
-    },
-    {
-      "file": "src/alerts.ts",
-      "line": 46,
-      "reason": "subscription-unread",
-      "message": "`connection.subscribe` subscribes in a constructor, which this reading does not hold, so no consumer is drawn for it.",
-      "hint": "Subscribe in a method or a function, or annotate the method that handles it with @Consumes('<channel>').",
-      "symbol": "connection.subscribe",
       "service": "notifier"
     }
   ]

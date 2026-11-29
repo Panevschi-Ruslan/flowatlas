@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:41:07.340Z",
+  "builtAt": "2026-11-29T16:25:06.667Z",
   "services": [
     {
       "name": "planner",
@@ -415,7 +415,7 @@
           "redis-pubsub"
         ],
         "producers": 1,
-        "consumers": 2
+        "consumers": 3
       }
     },
     {
@@ -993,6 +993,21 @@
       }
     },
     {
+      "id": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "consumer",
+      "label": "AlertsRelay.fanOut",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:gateway:event:alerts:global"
+      }
+    },
+    {
       "id": "digest-worker#src/digest-feed.ts:DigestFeed",
       "type": "provider",
       "label": "DigestFeed",
@@ -1178,6 +1193,19 @@
         "relays": [
           "channel:team:${…}:feed"
         ]
+      }
+    },
+    {
+      "id": "entry:gateway:event:alerts:global",
+      "type": "entry",
+      "label": "event alerts:global",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "alerts:global",
+        "adapter": "redis-pubsub"
       }
     },
     {
@@ -1610,6 +1638,41 @@
             "field": "name",
             "in": "gateway#src/objects/presence-hub.ts:PresenceHub.announce",
             "line": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "gateway#src/objects/alerts-relay.ts:AlertsRelay",
+      "type": "provider",
+      "label": "AlertsRelay",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 12,
+      "kind": "injectable"
+    },
+    {
+      "id": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "method",
+      "label": "AlertsRelay.fanOut",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 31,
+            "why": "handed to frame"
           }
         ]
       }
@@ -2381,6 +2444,14 @@
       "line": 20
     },
     {
+      "from": "channel:alerts:global",
+      "to": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20
+    },
+    {
       "from": "channel:board:${…}:activity",
       "to": "consumer:board-web#src/screens/BoardScreen.tsx:handleActivity",
       "type": "consumes",
@@ -2623,6 +2694,18 @@
       "line": 21
     },
     {
+      "from": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "to": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20
+    },
+    {
       "from": "digest-worker#src/digest-feed.ts:DigestFeed.fetch",
       "to": "cache_op:digest-worker#src/digest-feed.ts:12:11",
       "type": "caches",
@@ -2691,6 +2774,18 @@
       "confidence": "static",
       "file": "src/worker.ts",
       "line": 21
+    },
+    {
+      "from": "entry:gateway:event:alerts:global",
+      "to": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20
     },
     {
       "from": "entry:gateway:http:GET:/alerts/stream",

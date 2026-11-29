@@ -1,0 +1,1300 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T16:25:11.466Z",
+  "services": [
+    {
+      "name": "inventory",
+      "repo": "./inventory",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "alerts",
+      "repo": "./alerts",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "alerts#src/ledger.ts:Ledger.constructor",
+      "type": "function",
+      "label": "Ledger.constructor",
+      "repo": "alerts",
+      "file": "src/ledger.ts",
+      "line": 11
+    },
+    {
+      "id": "alerts#src/ledger.ts:Ledger.total",
+      "type": "function",
+      "label": "Ledger.total",
+      "repo": "alerts",
+      "file": "src/ledger.ts",
+      "line": 15
+    },
+    {
+      "id": "alerts#src/main.ts:callback@28",
+      "type": "function",
+      "label": "callback@28",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "err",
+              "type": "type:nats#NatsError"
+            },
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "alerts#src/main.ts:callback@29",
+      "type": "function",
+      "label": "callback@29",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 29,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "err",
+              "type": "type:nats#NatsError"
+            },
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "alerts#src/main.ts:onLedger",
+      "type": "function",
+      "label": "onLedger",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 32
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/main.ts:onLow",
+      "type": "function",
+      "label": "onLow",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 7
+          },
+          {
+            "field": "message.value",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/watchers.ts:ShelfFeed",
+      "type": "provider",
+      "label": "ShelfFeed",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 38,
+      "kind": "injectable"
+    },
+    {
+      "id": "alerts#src/watchers.ts:ShelfFeed.onMoved",
+      "type": "method",
+      "label": "ShelfFeed.onMoved",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 45,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 46
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/watchers.ts:StockWatcher",
+      "type": "provider",
+      "label": "StockWatcher",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 15,
+      "kind": "injectable"
+    },
+    {
+      "id": "alerts#src/watchers.ts:StockWatcher.constructor",
+      "type": "function",
+      "label": "StockWatcher.constructor",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 18
+    },
+    {
+      "id": "alerts#src/watchers.ts:StockWatcher.onCounted",
+      "type": "method",
+      "label": "StockWatcher.onCounted",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/watchers.ts:StockWatcher.onFlagged",
+      "type": "method",
+      "label": "StockWatcher.onFlagged",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "channel:ledger.opened",
+      "type": "channel",
+      "label": "ledger.opened",
+      "repo": "alerts",
+      "file": "src/ledger.ts",
+      "line": 12,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:ledger.totalled",
+      "type": "channel",
+      "label": "ledger.totalled",
+      "repo": "alerts",
+      "file": "src/ledger.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.audited",
+      "type": "channel",
+      "label": "stock.audited",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 20,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.counted",
+      "type": "channel",
+      "label": "stock.counted",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 19,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.flagged",
+      "type": "channel",
+      "label": "stock.flagged",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.low",
+      "type": "channel",
+      "label": "stock.low",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 13,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.moved",
+      "type": "channel",
+      "label": "stock.moved",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 21,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.received",
+      "type": "channel",
+      "label": "stock.received",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 25,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.restocked",
+      "type": "channel",
+      "label": "stock.restocked",
+      "repo": "inventory",
+      "file": "src/restock.ts",
+      "line": 8,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:alerts#src/main.ts:onLedger",
+      "type": "consumer",
+      "label": "onLedger",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 28,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:ledger.opened"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/main.ts:onLow",
+      "type": "consumer",
+      "label": "onLow",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 14,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.low"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/watchers.ts:ShelfFeed.onMoved",
+      "type": "consumer",
+      "label": "ShelfFeed.onMoved",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 42,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.moved"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/watchers.ts:StockWatcher.constructor",
+      "type": "consumer",
+      "label": "StockWatcher.constructor",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.audited",
+        "subscriptions": [
+          {
+            "line": 21,
+            "column": 17,
+            "through": "nc.subscribe"
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer:alerts#src/watchers.ts:StockWatcher.onCounted",
+      "type": "consumer",
+      "label": "StockWatcher.onCounted",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 19,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.counted"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/watchers.ts:StockWatcher.onFlagged",
+      "type": "consumer",
+      "label": "StockWatcher.onFlagged",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.flagged"
+      }
+    },
+    {
+      "id": "entry:alerts:event:ledger.opened",
+      "type": "entry",
+      "label": "event ledger.opened",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 28,
+      "kind": "event",
+      "meta": {
+        "pattern": "ledger.opened",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:ledger.totalled",
+      "type": "entry",
+      "label": "event ledger.totalled",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 29,
+      "kind": "event",
+      "meta": {
+        "pattern": "ledger.totalled",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.audited",
+      "type": "entry",
+      "label": "event stock.audited",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.audited",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.counted",
+      "type": "entry",
+      "label": "event stock.counted",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.counted",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.flagged",
+      "type": "entry",
+      "label": "event stock.flagged",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.flagged",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.low",
+      "type": "entry",
+      "label": "event stock.low",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.low",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.moved",
+      "type": "entry",
+      "label": "event stock.moved",
+      "repo": "alerts",
+      "file": "src/watchers.ts",
+      "line": 42,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.moved",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.received",
+      "type": "entry",
+      "label": "event stock.received",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.received",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.restocked",
+      "type": "entry",
+      "label": "event stock.restocked",
+      "repo": "alerts",
+      "file": "src/main.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.restocked",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "inventory#src/main.ts:main.ts:top",
+      "type": "function",
+      "label": "main.ts:top",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 13
+    },
+    {
+      "id": "inventory#src/restock.ts:(module)@6",
+      "type": "function",
+      "label": "(module)@6",
+      "repo": "inventory",
+      "file": "src/restock.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "producer:alerts#src/ledger.ts:12:5",
+      "type": "producer",
+      "label": "message ledger.opened",
+      "repo": "alerts",
+      "file": "src/ledger.ts",
+      "line": 12,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:alerts#src/ledger.ts:16:5",
+      "type": "producer",
+      "label": "message ledger.totalled",
+      "repo": "alerts",
+      "file": "src/ledger.ts",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:13:7",
+      "type": "producer",
+      "label": "message stock.low",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 13,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "const",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:19:1",
+      "type": "producer",
+      "label": "message stock.counted",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 19,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "const",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:20:1",
+      "type": "producer",
+      "label": "message stock.audited",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:21:1",
+      "type": "producer",
+      "label": "message stock.moved",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 21,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:22:1",
+      "type": "producer",
+      "label": "message stock.flagged",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:25:7",
+      "type": "producer",
+      "label": "message stock.received",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 25,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send",
+        "through": [
+          "announce"
+        ]
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:29:7",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 29,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:inventory#src/restock.ts:8:9",
+      "type": "producer",
+      "label": "message stock.restocked",
+      "repo": "inventory",
+      "file": "src/restock.ts",
+      "line": 8,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "repo:alerts",
+      "type": "repo",
+      "label": "alerts",
+      "repo": "alerts",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:inventory",
+      "type": "repo",
+      "label": "inventory",
+      "repo": "inventory",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "alerts#src/ledger.ts:Ledger.constructor",
+      "to": "producer:alerts#src/ledger.ts:12:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/ledger.ts",
+      "line": 12
+    },
+    {
+      "from": "alerts#src/ledger.ts:Ledger.total",
+      "to": "producer:alerts#src/ledger.ts:16:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/ledger.ts",
+      "line": 16
+    },
+    {
+      "from": "alerts#src/main.ts:callback@28",
+      "to": "alerts#src/main.ts:onLedger",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 28
+    },
+    {
+      "from": "alerts#src/main.ts:callback@29",
+      "to": "alerts#src/main.ts:onLedger",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 29
+    },
+    {
+      "from": "channel:ledger.opened",
+      "to": "consumer:alerts#src/main.ts:onLedger",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 28
+    },
+    {
+      "from": "channel:ledger.totalled",
+      "to": "consumer:alerts#src/main.ts:onLedger",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 29
+    },
+    {
+      "from": "channel:stock.audited",
+      "to": "consumer:alerts#src/watchers.ts:StockWatcher.constructor",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/watchers.ts",
+      "line": 20
+    },
+    {
+      "from": "channel:stock.counted",
+      "to": "consumer:alerts#src/watchers.ts:StockWatcher.onCounted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/watchers.ts",
+      "line": 19
+    },
+    {
+      "from": "channel:stock.flagged",
+      "to": "consumer:alerts#src/watchers.ts:StockWatcher.onFlagged",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/watchers.ts",
+      "line": 16
+    },
+    {
+      "from": "channel:stock.low",
+      "to": "consumer:alerts#src/main.ts:onLow",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:stock.moved",
+      "to": "consumer:alerts#src/watchers.ts:ShelfFeed.onMoved",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/watchers.ts",
+      "line": 42
+    },
+    {
+      "from": "channel:stock.received",
+      "to": "consumer:alerts#src/main.ts:onLow",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 16
+    },
+    {
+      "from": "channel:stock.restocked",
+      "to": "consumer:alerts#src/main.ts:onLow",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 15
+    },
+    {
+      "from": "consumer:alerts#src/main.ts:onLedger",
+      "to": "alerts#src/main.ts:onLedger",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 28
+    },
+    {
+      "from": "consumer:alerts#src/main.ts:onLow",
+      "to": "alerts#src/main.ts:onLow",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:alerts#src/watchers.ts:ShelfFeed.onMoved",
+      "to": "alerts#src/watchers.ts:ShelfFeed.onMoved",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/watchers.ts",
+      "line": 42
+    },
+    {
+      "from": "consumer:alerts#src/watchers.ts:StockWatcher.constructor",
+      "to": "alerts#src/watchers.ts:StockWatcher.constructor",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/watchers.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:alerts#src/watchers.ts:StockWatcher.onCounted",
+      "to": "alerts#src/watchers.ts:StockWatcher.onCounted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/watchers.ts",
+      "line": 19
+    },
+    {
+      "from": "consumer:alerts#src/watchers.ts:StockWatcher.onFlagged",
+      "to": "alerts#src/watchers.ts:StockWatcher.onFlagged",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/watchers.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:alerts:event:ledger.opened",
+      "to": "alerts#src/main.ts:onLedger",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 28
+    },
+    {
+      "from": "entry:alerts:event:ledger.totalled",
+      "to": "alerts#src/main.ts:onLedger",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 29
+    },
+    {
+      "from": "entry:alerts:event:stock.audited",
+      "to": "alerts#src/watchers.ts:StockWatcher.constructor",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/watchers.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:alerts:event:stock.counted",
+      "to": "alerts#src/watchers.ts:StockWatcher.onCounted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/watchers.ts",
+      "line": 19
+    },
+    {
+      "from": "entry:alerts:event:stock.flagged",
+      "to": "alerts#src/watchers.ts:StockWatcher.onFlagged",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/watchers.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:alerts:event:stock.low",
+      "to": "alerts#src/main.ts:onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:alerts:event:stock.moved",
+      "to": "alerts#src/watchers.ts:ShelfFeed.onMoved",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/watchers.ts",
+      "line": 42
+    },
+    {
+      "from": "entry:alerts:event:stock.received",
+      "to": "alerts#src/main.ts:onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:alerts:event:stock.restocked",
+      "to": "alerts#src/main.ts:onLow",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 15
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:13:7",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 13
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:19:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 19
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:20:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 20
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:21:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 21
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:22:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:25:7",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 25
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:29:7",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/main.ts",
+      "line": 29
+    },
+    {
+      "from": "inventory#src/restock.ts:(module)@6",
+      "to": "producer:inventory#src/restock.ts:8:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/restock.ts",
+      "line": 8
+    },
+    {
+      "from": "producer:alerts#src/ledger.ts:12:5",
+      "to": "channel:ledger.opened",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/ledger.ts",
+      "line": 12
+    },
+    {
+      "from": "producer:alerts#src/ledger.ts:16:5",
+      "to": "channel:ledger.totalled",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/ledger.ts",
+      "line": 16
+    },
+    {
+      "from": "producer:inventory#src/main.ts:13:7",
+      "to": "channel:stock.low",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "file": "src/main.ts",
+      "line": 13
+    },
+    {
+      "from": "producer:inventory#src/main.ts:19:1",
+      "to": "channel:stock.counted",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 19
+    },
+    {
+      "from": "producer:inventory#src/main.ts:20:1",
+      "to": "channel:stock.audited",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 20
+    },
+    {
+      "from": "producer:inventory#src/main.ts:21:1",
+      "to": "channel:stock.moved",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 21
+    },
+    {
+      "from": "producer:inventory#src/main.ts:22:1",
+      "to": "channel:stock.flagged",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "producer:inventory#src/main.ts:25:7",
+      "to": "channel:stock.received",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "'A-1'"
+      ],
+      "file": "src/main.ts",
+      "line": 25
+    },
+    {
+      "from": "producer:inventory#src/restock.ts:8:9",
+      "to": "channel:stock.restocked",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "'A-1'"
+      ],
+      "file": "src/restock.ts",
+      "line": 8
+    }
+  ],
+  "types": {
+    "type:kafkajs#EachMessagePayload": {
+      "name": "EachMessagePayload",
+      "kind": "external",
+      "declaredIn": "kafkajs",
+      "structuralHash": "74d628294fdccf87",
+      "meta": {
+        "declKind": "external",
+        "package": "kafkajs"
+      }
+    },
+    "type:nats#Msg": {
+      "name": "Msg",
+      "kind": "external",
+      "declaredIn": "nats",
+      "structuralHash": "7295e5ea88170dd0",
+      "meta": {
+        "declKind": "external",
+        "package": "nats"
+      }
+    },
+    "type:nats#NatsError": {
+      "name": "NatsError",
+      "kind": "external",
+      "declaredIn": "nats",
+      "structuralHash": "5f8768eef5ba4c77",
+      "meta": {
+        "declKind": "external",
+        "package": "nats"
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/watchers.ts",
+      "line": 20,
+      "reason": "consumer-handler-unresolved",
+      "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
+      "symbol": "StockWatcher.constructor",
+      "service": "alerts"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 29,
+      "reason": "channel-dynamic",
+      "message": "main.ts:top -> planned[0]",
+      "hint": "The channel name cannot be read here. Annotate main.ts:top with the channel it uses.",
+      "symbol": "producer:inventory#src/main.ts:29:7",
+      "service": "inventory"
+    }
+  ]
+}

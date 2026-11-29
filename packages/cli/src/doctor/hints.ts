@@ -525,7 +525,7 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'subscription-unread': () =>
-    "A subscription a broker description matches is written where the reading holds no body - a constructor, an accessor, a class field's value, a method of an object no walk names - so no consumer is drawn for it. Subscribe in a method or a function, or annotate the method that handles it with @Consumes('<channel>').",
+    "A subscription a broker description matches is written where the reading holds no body - a static member, a method of an object no walk names - so no consumer is drawn for it. Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
   'message-type-unread': () =>
     'The type of this message is not written where it is sent, or the choice a consumer makes on it is not one the code states. Write the type as a literal, a constant or an enum member at the send, and choose on it with a switch, an if or a record written out.',
   'topic-choice-unread': () =>

@@ -74,7 +74,8 @@ Each is a `producer` (`meta.adapter: "durable-object"`, `meta.method`,
 `meta.objectClass`) that `emits` to `channel:durable-object:PresenceHub`
 (`meta.heldBy`, `meta.binding`); neither route is a stream. `AlertsRelay` holds
 streams too, but nothing writes to it through its stub and a subscription feeds
-it, so it is no hub.
+it, so it is no hub. That subscription, made in its constructor, is read as one
+in a method (R198): `AlertsRelay.fanOut` is a consumer of `alerts:global`.
 
 ## The plain worker — `digest-worker/src/worker.ts`
 

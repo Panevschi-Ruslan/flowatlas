@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:06:32.390Z",
+  "builtAt": "2026-11-29T16:25:03.744Z",
   "configHash": "7fe5f9d4e233",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./billing",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 29,
-      "edges": 27,
+      "nodes": 19,
+      "edges": 13,
       "types": 4,
       "unresolved": 0,
-      "durationMs": 1730,
+      "durationMs": 1088,
       "packages": {
         "name": "billing",
         "runtime": [
@@ -27,11 +27,11 @@
       "repo": "./dispatch",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 48,
-      "edges": 37,
+      "nodes": 44,
+      "edges": 34,
       "types": 4,
       "unresolved": 1,
-      "durationMs": 1807,
+      "durationMs": 1104,
       "packages": {
         "name": "dispatch",
         "runtime": [
@@ -46,11 +46,11 @@
       "repo": "./notifier",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 25,
-      "edges": 18,
+      "nodes": 27,
+      "edges": 20,
       "types": 3,
-      "unresolved": 2,
-      "durationMs": 1724,
+      "unresolved": 1,
+      "durationMs": 1021,
       "packages": {
         "name": "notifier",
         "runtime": [
@@ -64,11 +64,11 @@
       "repo": "./orders",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 19,
-      "edges": 14,
+      "nodes": 13,
+      "edges": 10,
       "types": 2,
       "unresolved": 0,
-      "durationMs": 1734,
+      "durationMs": 1033,
       "packages": {
         "name": "orders",
         "runtime": [
@@ -83,11 +83,11 @@
       "repo": "./shipping",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 28,
-      "edges": 19,
+      "nodes": 25,
+      "edges": 17,
       "types": 3,
       "unresolved": 0,
-      "durationMs": 1717,
+      "durationMs": 1089,
       "packages": {
         "name": "shipping",
         "runtime": [
@@ -115,12 +115,10 @@
     "byReason": {}
   },
   "channels": {
-    "total": 23,
-    "linked": 20,
+    "total": 20,
+    "linked": 18,
     "byPattern": 4,
-    "noConsumers": [
-      "channel:shipment.paged"
-    ],
+    "noConsumers": [],
     "noProducers": [
       "channel:dispatch.updates",
       "channel:shipment.lost"
@@ -138,13 +136,13 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 132,
-    "edges": 117,
+    "nodes": 113,
+    "edges": 96,
     "types": 15,
-    "missed": 3,
-    "sites": 4,
+    "missed": 2,
+    "sites": 3,
     "notes": 0,
     "findings": 0,
-    "unresolved": 3
+    "unresolved": 2
   }
 }

@@ -26,6 +26,7 @@ import {
   forwardNoWorse,
   getDecorator,
   isEntryKind,
+  isServiceSource,
   makeChannelId,
   narrowUnionByLiteral,
   makeEntryId,
@@ -80,7 +81,21 @@ import { listAt, nameOfList, patternOfName, readBusSettings, tokenListener, type
 // of any extractor, so it names none, and the Angular reader that borrows its
 // name resolution no longer inherits the Nest one through it.
 import { repoSourceFiles, scopesOf, type Holder, type PassContext, type Scope } from '@flowatlas/extract-scopes';
-import type { ArrowFunction, CallExpression, ClassDeclaration, FunctionExpression, MethodDeclaration, NewExpression, Node as TsNode, ParameterDeclaration } from 'ts-morph';
+import type {
+  ArrowFunction,
+  CallExpression,
+  ClassDeclaration,
+  ConstructorDeclaration,
+  FunctionExpression,
+  GetAccessorDeclaration,
+  MethodDeclaration,
+  NewExpression,
+  Node as TsNode,
+  ParameterDeclaration,
+  PropertyDeclaration,
+  SetAccessorDeclaration,
+  SourceFile,
+} from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { brokerAdapters, createCustomBrokerAdapter, isSharedByTransports, type BrokerSpec, type ConsumerPattern, type SubscriberPattern } from './adapters/index.js';
 import type { ExchangeRouting } from './adapters/types.js';
@@ -1337,7 +1352,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       const forwarded = forwardedOut(call, pattern, spec, elements, context);
       if (forwarded !== undefined) {
         for (const reading of forwarded.readings) {
-          const scope = holderAt(reading.site);
+          const scope = holderOrTop(reading.site);
           if (scope === undefined) continue;
           emitProducer(call, pattern, spec, scope, scope.owner, evidence, undefined, { ...reading, writtenIn: owner });
         }
@@ -1363,7 +1378,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       const forwarding = forwardNoWorse<{ holder: Holder; elements: readonly AddressedElement[] }>(forwarded, {
         here,
         at: (hop) => {
-          const owned = holderAt(hop.site);
+          const owned = holderOrTop(hop.site);
           if (owned === undefined) return undefined;
           const bound = new Map<TsNode, TsNode>([[selector, hop.argument]]);
           return {
@@ -3126,56 +3141,252 @@ export const extractBrokers = (ctx: PassContext): void => {
     Node.isClassExpression(node);
 
   /**
-   * Subscriptions written in a module's own statements (R191): `nc.subscribe(subject, { callback })`
-   * or `await consumer.subscribe(...)` at the top of a worker, held by no
-   * function. A handler is followed as anywhere else; one that cannot be named
-   * is the module's top itself, `<file>:top`, as a plain script's top is
-   * (P334). Then every subscription a description matches that no reading
-   * took up - in a constructor, an accessor, a class field's value, a method
-   * of an object no walk names - is a row, never silence.
+   * The calls a module's own statements make (R191, R198): those outside every
+   * function and class, which no body the walk above names holds, in the
+   * order they are written. Asked once per file.
+   */
+  const topCalls = new Map<SourceFile, CallExpression[]>();
+  const topCallsOf = (source: SourceFile): CallExpression[] => {
+    const known = topCalls.get(source);
+    if (known !== undefined) return known;
+    const top: CallExpression[] = [];
+    const visit = (node: TsNode): void => {
+      if (holdsOwnBody(node)) return;
+      if (Node.isCallExpression(node)) top.push(node);
+      node.forEachChild(visit);
+    };
+    for (const statement of source.getStatements()) visit(statement);
+    topCalls.set(source, top);
+    return top;
+  };
+
+  /** Whether a description reads a call as a publish or a start. */
+  const isPublish = (call: CallExpression): boolean => producing.some(({ pattern }) => evidenceFor(pattern, call) !== undefined);
+
+  /**
+   * The top of a module as the body its own statements are (R198), the way a
+   * plain script's top is a function of its own (P334): `<file>:top`, starting
+   * where the first publish or subscription written there is, else where the
+   * call that asks is. One per file, so what the top sends and what it
+   * subscribes to hang off one node.
+   */
+  const tops = new Map<SourceFile, Scope & { fn: NamedFunction }>();
+  const topOf = (source: SourceFile, asking: TsNode): Scope & { fn: NamedFunction } => {
+    const known = tops.get(source);
+    if (known !== undefined) return known;
+    const first = topCallsOf(source).find((call) => isPublish(call) || isSubscription(call)) ?? asking;
+    const fn: NamedFunction = { name: `${source.getBaseName()}:top`, declaration: source, body: source, line: lineColOf(first).line };
+    const scope = {
+      id: ctx.functionIdOf(fn),
+      file: ctx.fileOf(source),
+      body: source,
+      fn,
+      ensure: () => {
+        ctx.ensureFunctionNode(fn);
+      },
+    };
+    tops.set(source, scope);
+    return scope;
+  };
+
+  /**
+   * The body a call is written in, or the top of its module where it is one
+   * of the module's own statements (R198): a helper's publish its caller
+   * decides at a module's top is drawn there, as at a caller in a function.
+   */
+  const holderOrTop = (site: TsNode): Scope | undefined => {
+    const held = holderAt(site);
+    if (held !== undefined) return held;
+    const source = site.getSourceFile();
+    if (site.getFirstAncestor(holdsOwnBody) !== undefined || !isServiceSource(source.getFilePath(), ctx.repoDir)) return undefined;
+    return topOf(source, site);
+  };
+
+  /** A member of a class whose code runs when the class is made, or when a property of it is read or written. */
+  type MadeIn = ConstructorDeclaration | GetAccessorDeclaration | SetAccessorDeclaration | PropertyDeclaration;
+
+  /**
+   * The member of a class a call runs in, where no walk reads that member
+   * (R198): its constructor, a get or set accessor, or the value a field is
+   * set to when the class is made. A callback written there belongs to it, as
+   * one in a method belongs to the method. `undefined` for anything else: a
+   * static member (run when the class is declared), a field holding a function
+   * (a method, run where it is called), a class written as an expression or
+   * inside a function.
+   */
+  const madeIn = (call: TsNode): { owner: ClassDeclaration; member: MadeIn } | undefined => {
+    for (let at = call.getParent(); at !== undefined; at = at.getParent()) {
+      if (Node.isConstructorDeclaration(at) || Node.isGetAccessorDeclaration(at) || Node.isSetAccessorDeclaration(at) || Node.isPropertyDeclaration(at)) {
+        const owner = at.getParent();
+        if (!Node.isClassDeclaration(owner) || owner.getFirstAncestor(holdsOwnBody) !== undefined || !runsWhenMade(at)) return undefined;
+        return { owner, member: at };
+      }
+      if (
+        Node.isFunctionDeclaration(at) ||
+        Node.isMethodDeclaration(at) ||
+        Node.isClassDeclaration(at) ||
+        Node.isClassExpression(at) ||
+        Node.isClassStaticBlockDeclaration(at) ||
+        Node.isSourceFile(at)
+      ) {
+        return undefined;
+      }
+    }
+    return undefined;
+  };
+
+  /** Whether a member of a class runs when the class is made or a property of it is used: not static, and a field set to a value rather than a function. */
+  const runsWhenMade = (member: MadeIn): boolean => {
+    if (Node.isConstructorDeclaration(member)) return member.getBody() !== undefined;
+    if (member.isStatic()) return false;
+    if (!Node.isPropertyDeclaration(member)) return member.getBody() !== undefined;
+    const value = member.getInitializer();
+    return value !== undefined && !Node.isArrowFunction(value) && !Node.isFunctionExpression(value);
+  };
+
+  /** The members of a module's classes that run when the class is made, in the order they are written (R198). */
+  const membersMadeIn = (source: SourceFile): Array<{ owner: ClassDeclaration; member: MadeIn }> =>
+    source.getClasses().flatMap((owner) =>
+      owner
+        .getMembers()
+        .filter(
+          (member): member is MadeIn =>
+            (Node.isConstructorDeclaration(member) || Node.isGetAccessorDeclaration(member) || Node.isSetAccessorDeclaration(member) || Node.isPropertyDeclaration(member)) &&
+            runsWhenMade(member),
+        )
+        .map((member) => ({ owner, member })),
+    );
+
+  /**
+   * Where a member that runs when the class is made subscribes, as the
+   * reading of a method's subscriptions takes it (R198). The constructor is a
+   * function of its own, `<Class>.constructor`; an accessor too, `<Class>.<name>`
+   * for a getter and `<Class>.<name>=` for a setter, as a plain script's are
+   * named (P311); a field's value is the field, `<Class>.<field>`, a member of
+   * the class as a field holding a function is. Each stands for a handler it
+   * hands over that cannot be followed.
+   */
+  const madeInReceiving = (owner: ClassDeclaration, member: MadeIn): Receiving | undefined => {
+    const className = ctx.classes.get(owner)?.name ?? owner.getName() ?? '?';
+    const body = Node.isPropertyDeclaration(member) ? member.getInitializer() : member.getBody();
+    if (body === undefined) return undefined;
+    const calls: CallExpression[] = [];
+    forEachCall(body, (call) => calls.push(call as unknown as CallExpression));
+    const file = ctx.fileOf(member);
+    if (Node.isPropertyDeclaration(member)) {
+      return { calls, file, owner, holder: { kind: 'method', method: member }, name: `${className}.${member.getName()}`, top: false };
+    }
+    const name = Node.isConstructorDeclaration(member)
+      ? `${className}.constructor`
+      : Node.isSetAccessorDeclaration(member)
+        ? `${className}.${member.getName()}=`
+        : `${className}.${member.getName()}`;
+    const fn: NamedFunction = { name, declaration: member, body, line: lineColOf(member).line };
+    return { calls, file, owner, holder: { kind: 'function', fn }, name, top: false };
+  };
+
+  /** The same member as a body what it sends is read in (R198), drawn off it as off a method. */
+  const madeInScope = (owner: ClassDeclaration, member: MadeIn): Scope | undefined => {
+    const site = madeInReceiving(owner, member);
+    const body = Node.isPropertyDeclaration(member) ? member.getInitializer() : member.getBody();
+    if (site === undefined || body === undefined) return undefined;
+    const { holder } = site;
+    if (holder.kind === 'method') {
+      const id = ctx.methodIdOf(holder.method);
+      return id === undefined
+        ? undefined
+        : {
+            id,
+            file: site.file,
+            body,
+            owner,
+            method: holder.method,
+            ensure: () => {
+              ctx.ensureMethodNode(holder.method);
+            },
+          };
+    }
+    const { fn } = holder;
+    return {
+      id: ctx.functionIdOf(fn),
+      file: site.file,
+      body,
+      owner,
+      fn,
+      ensure: () => {
+        ctx.ensureFunctionNode(fn);
+      },
+    };
+  };
+
+  /**
+   * Publishes and subscriptions written in a module's own statements (R191,
+   * R198): `await producer.send(...)`, `nc.publish(subject, data)` or
+   * `nc.subscribe(subject, { callback })` at the top of a worker, held by no
+   * function. They hang off the module's top, `<file>:top`, as a plain
+   * script's top is (P334): a publish is a producer of that top, read as any
+   * other; a subscription's handler is followed as anywhere else, and one that
+   * cannot be named is the top itself. Then a subscription made when a class
+   * is made - in its constructor, an accessor or a field's value - is read as
+   * one in a method is (R198), and every subscription a description matches
+   * that no reading took up - a static member, a method of an object no walk
+   * names - is a row, never silence.
    */
   const readModuleTops = (): void => {
-    if (subscribing.length === 0) return;
     const methods = new Set(subscribing.flatMap(({ pattern }) => (typeof pattern.method === 'string' ? [pattern.method] : [...pattern.method])));
     for (const source of repoSourceFiles(ctx)) {
-      const top: CallExpression[] = [];
-      const candidates: CallExpression[] = [];
-      for (const statement of source.getStatements()) {
-        if (holdsOwnBody(statement)) {
-          statement.forEachDescendant((node) => {
-            if (!Node.isCallExpression(node)) return;
-            const callee = node.getExpression();
-            if (Node.isPropertyAccessExpression(callee) && methods.has(callee.getName())) candidates.push(node);
+      const top = topCallsOf(source);
+      if (producing.length > 0) {
+        for (const call of top) if (isPublish(call)) readPublishAt(call, topOf(source, call));
+        // What a class sends when it is made, or where a property of it is read or written (R198).
+        for (const { owner, member } of membersMadeIn(source)) {
+          const publishes: CallExpression[] = [];
+          const body = Node.isPropertyDeclaration(member) ? member.getInitializer() : member.getBody();
+          if (body === undefined) continue;
+          forEachCall(body, (call) => {
+            if (isPublish(call as unknown as CallExpression)) publishes.push(call as unknown as CallExpression);
           });
-          continue;
+          const scope = publishes.length === 0 ? undefined : madeInScope(owner, member);
+          if (scope !== undefined) for (const call of publishes) readPublishAt(call, scope);
         }
-        const visit = (node: TsNode, inBody: boolean): void => {
-          if (Node.isCallExpression(node)) {
-            if (!inBody) top.push(node);
-            const callee = node.getExpression();
-            if (Node.isPropertyAccessExpression(callee) && methods.has(callee.getName())) candidates.push(node);
-          }
-          const within = inBody || holdsOwnBody(node);
-          node.forEachChild((child) => visit(child, within));
-        };
-        visit(statement, false);
       }
-      const subscribed = top.filter((call) => candidates.includes(call) && isSubscription(call));
-      const [first] = subscribed;
+      if (subscribing.length === 0) continue;
+      const named = (call: CallExpression): boolean => {
+        const callee = call.getExpression();
+        return Node.isPropertyAccessExpression(callee) && methods.has(callee.getName());
+      };
+      const [first] = top.filter((call) => named(call) && isSubscription(call));
       if (first !== undefined) {
-        const fn: NamedFunction = { name: `${source.getBaseName()}:top`, declaration: source, body: source, line: lineColOf(first).line };
-        emitSubscribers({ calls: top, file: ctx.fileOf(source), holder: { kind: 'function', fn }, name: fn.name, top: true });
+        const { file, fn } = topOf(source, first);
+        emitSubscribers({ calls: top, file, holder: { kind: 'function', fn }, name: fn.name, top: true });
       }
-      for (const call of candidates) {
-        if (subscriptionsRead.has(call) || !isSubscription(call)) continue;
-        const where = call.getFirstAncestor(holdsOwnBody);
-        const place = where === undefined ? 'the module' : Node.isConstructorDeclaration(where) ? 'a constructor' : Node.isGetAccessorDeclaration(where) || Node.isSetAccessorDeclaration(where) ? 'an accessor' : 'a body no walk names';
+      const candidates: CallExpression[] = [];
+      source.forEachDescendant((node) => {
+        if (Node.isCallExpression(node) && named(node) && !top.includes(node)) candidates.push(node);
+      });
+      const unread = candidates.filter((call) => !subscriptionsRead.has(call) && isSubscription(call));
+      // Each member that runs when its class is made, read once for every subscription in it.
+      const members = new Map<MadeIn, ClassDeclaration>();
+      for (const call of unread) {
+        const found = madeIn(call);
+        if (found !== undefined) members.set(found.member, found.owner);
+      }
+      for (const [member, owner] of members) {
+        const site = madeInReceiving(owner, member);
+        if (site !== undefined) emitSubscribers(site);
+      }
+      for (const call of unread) {
+        if (subscriptionsRead.has(call)) continue;
+        const isStatic = (node: TsNode): boolean =>
+          Node.isClassStaticBlockDeclaration(node) ||
+          ((Node.isPropertyDeclaration(node) || Node.isGetAccessorDeclaration(node) || Node.isSetAccessorDeclaration(node)) && node.isStatic());
+        const place = call.getFirstAncestor(isStatic) !== undefined ? 'a static member' : 'a body no walk names';
         ctx.report({
           file: ctx.fileOf(source),
           line: lineColOf(call).line,
           reason: 'subscription-unread',
           message: `\`${call.getExpression().getText().slice(0, 60)}\` subscribes in ${place}, which this reading does not hold, so no consumer is drawn for it.`,
-          hint: "Subscribe in a method or a function, or annotate the method that handles it with @Consumes('<channel>').",
+          hint: "Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
           symbol: call.getExpression().getText().slice(0, 60),
         });
       }
@@ -3202,43 +3413,49 @@ export const extractBrokers = (ctx: PassContext): void => {
   /** Every description of a publish or a start, in the order they are tried. */
   const producing = specs.flatMap((spec) => spec.producerPatterns.map((pattern) => ({ spec, pattern })));
 
+  /**
+   * Reads one call of a body as a publish or a start, where a description
+   * reads it so: a method, a function, or the top of a module (R198).
+   */
+  const readPublishAt = (expression: CallExpression, scope: Scope): void => {
+    // The first description that matches is read, as it always was; a
+    // compiled pattern only where nothing written matches, and only where
+    // it is the one pattern that does (P121). Every match is asked for only
+    // once one is found, so a call nothing describes costs what it did.
+    const line = lineColOf(expression).line;
+    const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${expression.getExpression().getText().slice(0, 60)}`;
+    // A shape every transport of the framework shares is read by the
+    // description of the transport the client is registered with (P410).
+    const owner = (): readonly BrokerSpec[] => ownerAtCall(expression, scope.owner, scope.file, symbol);
+    const reads = ({ spec, pattern }: { spec: BrokerSpec; pattern: CallPattern }): boolean =>
+      evidenceFor(pattern, expression) !== undefined && transportAllows(spec, pattern, owner);
+    const first = producing.findIndex(reads);
+    if (first < 0) {
+      starts.notice(expression, scope);
+      return;
+    }
+    const matches = producing.slice(first).filter((match, index) => index === 0 || reads(match));
+    const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
+    for (const row of precedenceRows(choice, { file: scope.file, line, symbol }, choice.chosen[0]?.spec.name)) ctx.report(row);
+    const chosen = choice.chosen[0];
+    if (chosen === undefined) return;
+    const { spec, pattern } = chosen;
+    const evidence = evidenceFor(pattern, expression) as NonNullable<ReturnType<typeof evidenceFor>>;
+    described.add(describedCallKey(scope.file, line, expression));
+    // A start is read through the same pattern and address, and names an
+    // entry rather than a channel.
+    if (isStartPattern(pattern)) starts.read(expression, pattern, spec, scope, contextOf(receiverOf(expression), scope.owner), evidence);
+    else emitProducer(expression, pattern, spec, scope, scope.owner, evidence);
+  };
+
   for (const scope of scopes) {
-    forEachCall(scope.body, (call) => {
-      const expression = call as unknown as CallExpression;
-      // The first description that matches is read, as it always was; a
-      // compiled pattern only where nothing written matches, and only where
-      // it is the one pattern that does (P121). Every match is asked for only
-      // once one is found, so a call nothing describes costs what it did.
-      const line = lineColOf(expression).line;
-      const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${expression.getExpression().getText().slice(0, 60)}`;
-      // A shape every transport of the framework shares is read by the
-      // description of the transport the client is registered with (P410).
-      const owner = (): readonly BrokerSpec[] => ownerAtCall(expression, scope.owner, scope.file, symbol);
-      const reads = ({ spec, pattern }: { spec: BrokerSpec; pattern: CallPattern }): boolean =>
-        evidenceFor(pattern, expression) !== undefined && transportAllows(spec, pattern, owner);
-      const first = producing.findIndex(reads);
-      if (first < 0) {
-        starts.notice(expression, scope);
-        return;
-      }
-      const matches = producing.slice(first).filter((match, index) => index === 0 || reads(match));
-      const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
-      for (const row of precedenceRows(choice, { file: scope.file, line, symbol }, choice.chosen[0]?.spec.name)) ctx.report(row);
-      const chosen = choice.chosen[0];
-      if (chosen === undefined) return;
-      const { spec, pattern } = chosen;
-      const evidence = evidenceFor(pattern, expression) as NonNullable<ReturnType<typeof evidenceFor>>;
-      described.add(describedCallKey(scope.file, line, expression));
-      // A start is read through the same pattern and address, and names an
-      // entry rather than a channel.
-      if (isStartPattern(pattern)) starts.read(expression, pattern, spec, scope, contextOf(receiverOf(expression), scope.owner), evidence);
-      else emitProducer(expression, pattern, spec, scope, scope.owner, evidence);
-    }, scope.leaveOut);
+    forEachCall(scope.body, (call) => readPublishAt(call as unknown as CallExpression, scope), scope.leaveOut);
 
     readReceiving(scope);
   }
 
-  // Subscriptions at a module's top, and a row on every one still not read (R191).
+  // Publishes and subscriptions at a module's top, subscriptions made when a
+  // class is made, and a row on every one still not read (R191, R198).
   readModuleTops();
 
   // A call whose receiver has no type is a place static reading cannot see,

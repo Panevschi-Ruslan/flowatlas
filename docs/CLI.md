@@ -377,9 +377,18 @@ it hands over - a function by name, the one function a callback only hands the
 message on to, or a callback that does more as a function of its own, named for
 the function it is written in and the call (`startReturns.consume@22`); a
 handler nothing names is the function that subscribes, or the module's top
-(`main.ts:top`), with a `consumer-handler-unresolved` row. One written where no
-body is read - a constructor, an accessor, a class field's value - is a
-`subscription-unread` row, never silence. A broker
+(`main.ts:top`), with a `consumer-handler-unresolved` row. One made when a class
+is made is read as one in a method (R198): in its constructor (the constructor,
+`<Class>.constructor`, stands for a handler that cannot be followed), in a get
+or set accessor (`<Class>.<name>`, `<Class>.<name>=`), or in a field's value
+(the field, `<Class>.<field>`); a publish written there is read too, a producer
+of that member. One written where no body is read still - a
+static member, a method of an object no walk names - is a `subscription-unread`
+row, never silence. A publish written in a module's own statements - `await
+producer.send(...)` or `nc.publish(...)` at the top of a script - is a producer
+of the module's top, `<file>:top`, read and joined as any other publish (R198),
+and so is a publish a helper makes whose channel the module's top hands it
+(P267). A broker
 client is asked about last, after the browser frameworks too, so a page holding an
 MQTT client stays `react`; a Redis client alone is not a worker, because it is a
 cache as often as a subscriber - give such a service a server type by hand and its
@@ -4826,7 +4835,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 | Components, layouts and route middleware by name (P255) | `component-unresolved` (info), `layout-unresolved`, `route-middleware-unresolved` |
 | Screens and templates | `route-config-unread`, `route-entries-unread` (info: entries of a list a route is written over that are not read, P320), `route-loader-unread`, `route-link-dynamic`, `route-screen-unread`, `route-target-unresolved`, `handler-not-found`, `handler-not-a-method`, `template-not-found`, `template-not-parsed`, `navigation-unresolved`, `navigation-external` (info), `navigation-locale-prefixed` (info, P291), `template-handler-not-found` (a binding naming a function the component neither declares nor imports) |
 | The data layer | `unknown-db-package`, `db-receiver-name-only`, `db-layer-unread`, `db-handover-unstated`, `db-package-unread`, `db-call-at-module-level`, `dynamic-table-name`, `sql-parse-failed`, `unknown-db-operation`, `dynamic-cache-key`, `query-in-loop` (a query, request or publish run once per item of a loop), `store-shared` (two services write one store) |
-| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a constructor, an accessor, a class field's value; R191), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
+| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a static member, a method of an object no walk names; R191, R198), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
 | Types of message on a channel | `message-type-unselected` (P358): a type published on a channel whose consumers choose by type, none choosing it |
 | Starting a workflow or a function by its deployed name | `start-from-environment`, `start-name-unread`, `starter-undescribed` |
 | Settings | `dynamic-config-key` |

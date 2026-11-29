@@ -9,7 +9,7 @@ import { createRegistry, EXTRA_PASSES } from './build/extractor.js';
  * build runs: a subscription in a plain function, a `const` arrow or at the
  * module's top is read like one in a method, the consumer named for the
  * handler it hands over; one that cannot be named is the function or the top
- * that subscribes; one written where no body is read is a row.
+ * that subscribes; one in a constructor is read as one in a method (R198).
  */
 const FIXTURE = resolve(import.meta.dirname, '../../../fixtures/plain-workers');
 
@@ -65,7 +65,7 @@ describe('subscriptions with no class around them (R191)', () => {
   });
 
   it("reads NATS at the module's top: a delegating callback is what it calls, one that does more is itself, one not named is the top", () => {
-    expect(consumed('notifier')).toEqual([
+    expect(consumed('notifier').filter(([channel]) => channel !== 'channel:shipment.paged')).toEqual([
       ['channel:shipment.delayed', 'consumer:notifier#src/alerts.ts:onDelayed', 'notifier#src/alerts.ts:onDelayed'],
       ['channel:shipment.delivered', 'consumer:notifier#src/main.ts:NotifierWorker.onDelivered', 'notifier#src/main.ts:NotifierWorker.onDelivered'],
       ['channel:shipment.dispatched', 'consumer:notifier#src/main.ts:NotifierWorker.onDispatched', 'notifier#src/main.ts:NotifierWorker.onDispatched'],
@@ -78,11 +78,11 @@ describe('subscriptions with no class around them (R191)', () => {
     expect([unnamed?.file, unnamed?.line, unnamed?.symbol]).toEqual(['src/alerts.ts', 41, 'alerts.ts:top']);
   });
 
-  it('says a subscription in a constructor in a row rather than dropping it', () => {
-    const rows = graph('notifier').unresolved.filter((row) => row.reason === 'subscription-unread');
-    expect(rows.map((row) => [row.file, row.line, row.symbol])).toEqual([['src/alerts.ts', 46, 'connection.subscribe']]);
-    expect(rows[0]?.message).toContain('a constructor');
-    expect(graph('notifier').edges.some((edge) => edge.type === 'consumes' && edge.from === 'channel:shipment.paged')).toBe(false);
+  it('reads a subscription in a constructor as one in a method, the consumer the function its callback hands the message on to (R198)', () => {
+    expect(graph('notifier').unresolved.filter((row) => row.reason === 'subscription-unread')).toEqual([]);
+    expect(consumed('notifier').filter(([channel]) => channel === 'channel:shipment.paged')).toEqual([
+      ['channel:shipment.paged', 'consumer:notifier#src/alerts.ts:onDelayed', 'notifier#src/alerts.ts:onDelayed'],
+    ]);
   });
 
   it('pairs a subscribe with the run of another function on the same consumer, and reads the choice its handler makes with no class around it (R200)', () => {
@@ -106,7 +106,7 @@ describe('subscriptions with no class around them (R191)', () => {
 
   it('joins every function-style consumer to a publish in another service', () => {
     const publishes = published();
-    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'return.*.audit', 'chargeback.opened', 'chargeback.closed', 'shipment.delayed', 'shipment.delivered', 'shipment.stranded', 'shipment.returned']) {
+    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'return.*.audit', 'chargeback.opened', 'chargeback.closed', 'shipment.delayed', 'shipment.delivered', 'shipment.stranded', 'shipment.returned', 'shipment.paged']) {
       expect(publishes.has(`channel:${channel}`)).toBe(true);
       expect(SERVICES.some((service) => graph(service).edges.some((edge) => edge.type === 'consumes' && edge.from === `channel:${channel}`))).toBe(true);
     }

@@ -40,7 +40,7 @@ nc.subscribe('shipment.stranded', {
 // A handler chosen at run time: nothing to name, so the module's top stands for it.
 nc.subscribe('shipment.returned', { callback: handlerFor('returned') });
 
-/** A subscription in a constructor, a body the reading does not hold: said in a row, never dropped silently. */
+/** A subscription in a constructor, read as one in a method (R198): the consumer is the function the callback hands the message on to. */
 export class Pager {
   constructor(connection: NatsConnection) {
     connection.subscribe('shipment.paged', { callback: (err, msg) => onDelayed(msg) });

@@ -1,0 +1,29 @@
+import { Kafka } from 'kafkajs';
+import { connect, StringCodec } from 'nats';
+import { announce } from './announce.js';
+import { STOCK_LOW, SUBJECTS } from './topics.js';
+
+// A worker written as a script: what it sends, it sends from the module's own
+// statements, with no function around them (R198).
+const kafka = new Kafka({ clientId: 'inventory', brokers: ['localhost:9092'] });
+const producer = kafka.producer();
+await producer.connect();
+
+// The topic a const imported from another file.
+await producer.send({ topic: STOCK_LOW, messages: [{ value: JSON.stringify({ sku: 'A-1' }) }] });
+
+const nc = await connect({ servers: 'localhost:4222' });
+const codec = StringCodec();
+
+// A subject read through a member of an imported const object, and some written in place.
+nc.publish(SUBJECTS.counted, codec.encode('A-1'));
+nc.publish('stock.audited', codec.encode('A-1'));
+nc.publish('stock.moved', codec.encode('A-1'));
+nc.publish('stock.flagged', codec.encode('A-1'));
+
+// A helper's topic decided here, at the top: the publish is drawn here.
+await announce('stock.received', 'A-1');
+
+// A topic parsed out of text at run time: not read, so a row says so.
+const planned: string[] = JSON.parse('["stock.extra"]');
+await producer.send({ topic: planned[0], messages: [{ value: null }] });

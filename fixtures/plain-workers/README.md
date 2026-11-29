@@ -46,9 +46,9 @@ method, the consumer named for the handler:
   one that does more is the callback itself, `callback@34`, as the walk over
   the module names it; a handler looked up at run time names nothing, so the
   module's top, `alerts.ts:top`, stands for it, with a
-  `consumer-handler-unresolved` row; and a subscription in a constructor,
-  which no body the reading holds, is a `subscription-unread` row, never
-  dropped silently;
+  `consumer-handler-unresolved` row; and a subscription in a constructor is
+  read as one in a method (R198): its callback only calls `onDelayed`, so the
+  consumer is `onDelayed`;
 - in a class, `NotifierWorker.listenForDeliveries`, a field holding a
   function, subscribes to `shipment.delivered` (announced by `dispatch`) and
   hands over the field `onDelivered` by reference: read as a method's
@@ -102,7 +102,7 @@ Type-checked, never executed:
 | `shipment.stranded` (NATS subject) | `dispatch` `announceLoss` | `notifier` `callback@34`, queue group `notifiers` |
 | `shipment.returned` (NATS subject) | `dispatch` `announceReturn` | `notifier` `alerts.ts:top` |
 | `shipment.delivered` (NATS subject) | `dispatch` `announceDelivery` | `notifier` `NotifierWorker.onDelivered` |
-| `shipment.paged` (NATS subject) | `dispatch` `announcePage` | none: the constructor's subscription is a row |
+| `shipment.paged` (NATS subject) | `dispatch` `announcePage` | `notifier` `onDelayed`, subscribed in `Pager`'s constructor (R198) |
 
 Each edge from a binding carries `meta.binding` (the queue where its name is
 read, the exchange, the key). Two `queue-binding-unread` rows: the binding on

@@ -27,6 +27,23 @@ only one of them moved.
   carries `meta.exchange: null`, and a publish to a pattern scoped to an
   exchange counts it as a listener it may reach, as R195 counts publishes
   (`fixtures/rabbit-services`).
+- **A publish at a module's top, and a subscription made when a class is made,
+  are read (R198).** R191 read a subscription at a module's top; a publish there
+  - `await producer.send(...)`, `channel.publish(...)`, `nc.publish(...)` in a
+  worker written as a script - was still dropped, silently, so the channel
+  looked as if nothing sent on it. It is now a producer of the module's top,
+  `<file>:top` (one node per file, beside the subscriptions there), its name
+  followed through `const`s and imports as anywhere; one not read is the usual
+  `channel-dynamic` row. A helper's publish whose channel the module's top
+  decides (P267) is drawn at that call, where it was lost before. A
+  subscription in a class's constructor, a get or set accessor or a field's
+  value - a `subscription-unread` row since R191 - is read as one in a method:
+  the consumer is the handler it hands over, else the constructor
+  (`<Class>.constructor`), the accessor (`<Class>.<name>`, `<Class>.<name>=`)
+  or the field; a publish written there, silent before, is a producer of that
+  member. The row stays for a static member and a method of an object
+  no walk names (`fixtures/worker-scripts`; in `fixtures/plain-workers` the
+  constructor's subscription of `shipment.paged` is now a consumer).
 - **A custom broker can say it subscribes by a pattern (R193).** Since R183 a
   `*` in a subscription is a character on a bus with no pattern syntax, which
   left a project's own bus that really subscribes by `tenant:*:events` meeting
