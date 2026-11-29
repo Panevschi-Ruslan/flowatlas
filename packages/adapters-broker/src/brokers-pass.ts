@@ -90,7 +90,7 @@ import {
 } from './call-site.js';
 import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten, type AddressedElement } from './address.js';
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
-import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type HandlerTarget } from './constructed.js';
+import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type Bound, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
 import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia, type ResolvedChannel } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
@@ -1979,17 +1979,50 @@ export const extractBrokers = (ctx: PassContext): void => {
     }
   };
 
-  const emitSubscribers = (
-    method: MethodDeclaration,
-    owner: ClassDeclaration,
-    file: string,
-    className: string,
-  ): void => {
-    const body = method.getBody();
-    if (body === undefined) return;
+  /** Where subscriptions are read (R191), and what stands for a handler that cannot be followed. */
+  interface Receiving {
+    readonly calls: readonly CallExpression[];
+    readonly file: string;
+    /** The class the calls are written in, absent outside every class. */
+    readonly owner?: ClassDeclaration;
+    /** The method or function that subscribes, or the top of the module. */
+    readonly holder: HandlerTarget;
+    /** The holder as rows name it: `Class.method`, `run`, `main.ts:top`. */
+    readonly name: string;
+    /** The calls are a module's own statements, outside every function. */
+    readonly top: boolean;
+  }
 
-    const calls: CallExpression[] = [];
-    forEachCall(body, (call) => calls.push(call as unknown as CallExpression));
+  // A worker made by a construction is read on its own, below (P271).
+  const subscribing = specs.flatMap((spec) =>
+    (spec.subscriberPatterns ?? []).filter((pattern) => pattern.constructs === undefined).map((pattern) => ({ spec, pattern })),
+  );
+  /**
+   * How a subscription's receiver is the one a pattern names. A library's
+   * pattern asks the checker alone, as it always has; a description the
+   * project wrote - which names a type and no package - is also matched on
+   * what the source states the receiver is, the way a described publish is,
+   * so a bus from a package nobody installed is read at both ends (P121).
+   * So is a library's pattern whose receiver is the channel itself - a
+   * queue's `process` - as the publish on the same receiver is (P271).
+   */
+  const subscribedOn = (receiver: TsNode, pattern: SubscriberPattern): ReceiverEvidence | undefined =>
+    pattern.receiverPackages === undefined || pattern.channel !== undefined
+      ? receiverEvidence(receiver, pattern)
+      : receiverIsFrom(receiver, pattern)
+        ? 'checked'
+        : undefined;
+  /** Every subscription a description matched and the reading below took up, for the row on the rest (R191). */
+  const subscriptionsRead = new Set<CallExpression>();
+
+  /**
+   * Subscriptions made by calls (P121, R191): in a method of an indexed
+   * class, as always; in a function of the repository's own in any spelling;
+   * or in the statements at a module's top, which no function holds.
+   */
+  const emitSubscribers = (site: Receiving): void => {
+    const { calls, file, owner, holder, name: symbolName } = site;
+    const className = owner === undefined ? undefined : (ctx.classes.get(owner)?.name ?? owner.getName() ?? '?');
 
     // Which descriptions each call is read by, settled before any is drawn
     // (P121): every written one that matches, as before; a pattern only where
@@ -1999,25 +2032,6 @@ export const extractBrokers = (ctx: PassContext): void => {
     const readBy = new Map<CallExpression, ReadonlySet<SubscriberPattern>>();
     /** Subscriptions whose receiver is known only from what the source states it is. */
     const stated = new Set<CallExpression>();
-    // A worker made by a construction is read on its own, below (P271).
-    const subscribing = specs.flatMap((spec) =>
-      (spec.subscriberPatterns ?? []).filter((pattern) => pattern.constructs === undefined).map((pattern) => ({ spec, pattern })),
-    );
-    /**
-     * How a subscription's receiver is the one a pattern names. A library's
-     * pattern asks the checker alone, as it always has; a description the
-     * project wrote - which names a type and no package - is also matched on
-     * what the source states the receiver is, the way a described publish is,
-     * so a bus from a package nobody installed is read at both ends (P121).
-     * So is a library's pattern whose receiver is the channel itself - a
-     * queue's `process` - as the publish on the same receiver is (P271).
-     */
-    const subscribedOn = (receiver: TsNode, pattern: SubscriberPattern): ReceiverEvidence | undefined =>
-      pattern.receiverPackages === undefined || pattern.channel !== undefined
-        ? receiverEvidence(receiver, pattern)
-        : receiverIsFrom(receiver, pattern)
-          ? 'checked'
-          : undefined;
     for (const call of calls) {
       const callee = call.getExpression();
       if (!Node.isPropertyAccessExpression(callee)) continue;
@@ -2031,9 +2045,10 @@ export const extractBrokers = (ctx: PassContext): void => {
       if (matches.some(({ pattern }) => evidence.get(pattern) === 'stated')) stated.add(call);
       if (matches.length === 0) continue;
       const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
-      const at = { file, line: lineColOf(call).line, symbol: `${className}.${method.getName()} -> ${callee.getText().slice(0, 60)}` };
+      const at = { file, line: lineColOf(call).line, symbol: `${symbolName} -> ${callee.getText().slice(0, 60)}` };
       for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
       readBy.set(call, new Set(choice.chosen.map((match) => match.pattern)));
+      subscriptionsRead.add(call);
     }
 
     for (const spec of specs) {
@@ -2128,6 +2143,11 @@ export const extractBrokers = (ctx: PassContext): void => {
               break;
             }
           }
+          // A helper of the module's own that subscribes to whatever channel
+          // and handler its callers hand in (R191): what it subscribes to is
+          // decided at each caller, where the stream reading follows it (P359),
+          // and it is no consumer of its own.
+          if (owner === undefined && !isResolved(resolution) && handler !== undefined && isParameter(handler)) continue;
           // Handed over by a later call on the same receiver, in its options (P412).
           let runnerProperty: string | undefined;
           if (handler === undefined && pattern.runner !== undefined) {
@@ -2138,28 +2158,42 @@ export const extractBrokers = (ctx: PassContext): void => {
 
           // A handler handed every topic of the subscription that chooses on
           // the topic itself: the method that subscribes stands for it, and
-          // each branch is drawn on the topics it chooses (P412).
-          const inPlace = runnerProperty === undefined || handler === undefined ? undefined : choosingFunction(handler);
-          const inPlaceChoice = inPlace === undefined ? undefined : readTopicChoice(inPlace, owner);
-          const target = handler === undefined || inPlaceChoice !== undefined ? undefined : targetOfHandler(handler, owner);
-          const handlerMethod = target ?? method;
-          const targetFunction = runnerProperty === undefined || target === undefined ? undefined : functionLikeOf(target);
-          const choice = inPlaceChoice ?? (targetFunction === undefined ? undefined : readTopicChoice(targetFunction, owner));
-          if (handler !== undefined && target === undefined && inPlaceChoice === undefined) {
+          // each branch is drawn on the topics it chooses (P412). A branch
+          // runs a method of the class, so only a class's handler is read so.
+          const inPlace = owner === undefined || runnerProperty === undefined || handler === undefined ? undefined : choosingFunction(handler);
+          const inPlaceChoice = inPlace === undefined || owner === undefined ? undefined : readTopicChoice(inPlace, owner);
+          const followed = handler === undefined || inPlaceChoice !== undefined ? undefined : followHandler(handler, site);
+          const target = followed ?? holder;
+          const targetFunction = runnerProperty === undefined || followed?.kind !== 'method' ? undefined : functionLikeOf(followed.method);
+          const choice =
+            inPlaceChoice ?? (targetFunction === undefined || owner === undefined ? undefined : readTopicChoice(targetFunction as TopicHandlerFunction, owner));
+          if (handler !== undefined && followed === undefined && inPlaceChoice === undefined) {
             ctx.report({
               file,
               line,
               reason: 'consumer-handler-unresolved',
-              hint: 'The listener does more than delegate, so the chain stops at the method that registered it.',
-              symbol: `${className}.${method.getName()}`,
+              hint:
+                owner !== undefined
+                  ? 'The listener does more than delegate, so the chain stops at the method that registered it.'
+                  : site.top
+                    ? 'The handler is no function this reads, so the chain stops at the top of the module that registered it.'
+                    : 'The handler is no function this reads, so the chain stops at the function that registered it.',
+              symbol: symbolName,
             });
           }
 
-          const handlerId = ctx.methodIdOf(handlerMethod);
-          if (handlerId === undefined) continue;
-          const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, handlerMethod.getName())}`;
+          const drawn = drawnHandler(target);
+          if (drawn === undefined) continue;
+          const handlerId = drawn.id;
+          const handlerMethod = drawn.node;
+          // A method's consumer is named for the class that subscribes, as it
+          // always was; a function's for the function itself (R191).
+          const consumerId =
+            target.kind === 'method' && className !== undefined
+              ? `consumer:${makeSymbolId(ctx.repo, file, className, target.method.getName())}`
+              : `consumer:${handlerId}`;
 
-          ctx.ensureMethodNode(handlerMethod);
+          drawn.ensure();
           // What the queue's bindings route to it (P417), beside its own name.
           const bound =
             queueRouting === undefined
@@ -2167,7 +2201,7 @@ export const extractBrokers = (ctx: PassContext): void => {
               : boundSubscribed(spec, queueRouting, queue, args[pattern.channelArg]?.getText().slice(0, 60) ?? '', {
                   file,
                   line,
-                  symbol: `${className}.${handlerMethod.getName()}`,
+                  symbol: symbolName,
                 });
           const boundNames = (bound?.subscribed ?? []).map((each) => each.subscribed.name);
           // Drawn before the consumer, because the consumer records which entry
@@ -2185,7 +2219,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           ctx.builder.addNode({
             id: consumerId,
             type: 'consumer',
-            label: `${className}.${handlerMethod.getName()}`,
+            label: drawn.label,
             repo: ctx.repo,
             file,
             line,
@@ -2211,7 +2245,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // A handler written in place that does more than delegate (P369):
           // the method that registered it stands for it in the graph, and the
           // function itself is read for the types it chooses, where it is written.
-          if (handler !== undefined && target === undefined && isWrittenFunction(handler)) {
+          if (handler !== undefined && followed === undefined && isWrittenFunction(handler)) {
             recordSubscriptionAt(consumerId, handler, `${callee.getExpression().getText().slice(0, 40)}.${spelling}`);
           }
           ctx.builder.addEdge({
@@ -2223,10 +2257,10 @@ export const extractBrokers = (ctx: PassContext): void => {
             line,
           });
 
-          reportUnreadRegexes(topics?.unread ?? [], file, line, `${className}.${method.getName()}`, spec.name);
+          reportUnreadRegexes(topics?.unread ?? [], file, line, symbolName, spec.name);
           const boundTo = bound?.subscribed ?? [];
           if (names.length === 0 && byRegex.length === 0) {
-            const symbol = `${className}.${method.getName()}`;
+            const symbol = symbolName;
             // Every element a regular expression not read: its row says so, and there is no name to refuse.
             if (topics?.onlyRegexes === true) continue;
             // A queue the broker names is fed by its bindings alone: nothing
@@ -2242,7 +2276,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // would be written on — not against the method that registered the
           // subscription, which is usually `onModuleInit` and annotates nothing.
           const via = isResolved(resolution) ? resolution.via : undefined;
-          reportUnreadPattern(subscribed, writtenName, file, line, `${className}.${method.getName()}`, spec.name);
+          reportUnreadPattern(subscribed, writtenName, file, line, symbolName, spec.name);
           const queueName = queue !== undefined && 'name' in queue ? queue.name : undefined;
           const drawnOn: Array<Subscribed & { binding?: { queue?: string; exchange?: string; key?: string } }> = [
             ...(names.length === 0 ? [] : subscribed),
@@ -2255,8 +2289,8 @@ export const extractBrokers = (ctx: PassContext): void => {
           ];
           for (const { name, pattern: subscribedBy, binding } of drawnOn) {
             // A listener the in-process bus never registers is drawn on no channel (P408 D1).
-            const drawn = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, `${className}.${handlerMethod.getName()}`);
-            if (drawn === undefined) continue;
+            const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, drawn.label);
+            if (listened === undefined) continue;
             const channel = channelNodeOf(name, spec, file, line, binding === undefined ? via : undefined);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
@@ -2269,10 +2303,10 @@ export const extractBrokers = (ctx: PassContext): void => {
               type: 'consumes',
               // A receiver known only from what the source states is what the
               // author meant rather than what a compiler checked.
-              confidence: stated.has(call) || drawn.doubt !== undefined ? 'heuristic' : 'static',
+              confidence: stated.has(call) || listened.doubt !== undefined ? 'heuristic' : 'static',
               file,
               line,
-              ...(meta === undefined && drawn.doubt === undefined ? {} : { meta: { ...meta, ...(drawn.doubt === undefined ? {} : { because: [drawn.doubt] }) } }),
+              ...(meta === undefined && listened.doubt === undefined ? {} : { meta: { ...meta, ...(listened.doubt === undefined ? {} : { because: [listened.doubt] }) } }),
             });
           }
           if (choice !== undefined) {
@@ -2284,14 +2318,18 @@ export const extractBrokers = (ctx: PassContext): void => {
               through: runnerProperty ?? spelling,
               stated: stated.has(call),
               file,
-              symbol: `${className}.${handlerMethod.getName()}`,
+              symbol: drawn.label,
             });
           }
         }
       }
     }
 
-    // A subscription to every channel of a bus at once (P369).
+    // A subscription to every channel of a bus at once (P369), in a class:
+    // it is told by what it hands over, a method of the class or a function
+    // that delegates to one.
+    if (owner === undefined || className === undefined || holder.kind !== 'method') return;
+    const method = holder.method;
     for (const call of calls) {
       if (readBy.has(call)) continue;
       const wide = busWideSubscription(call, owner);
@@ -2439,12 +2477,103 @@ export const extractBrokers = (ctx: PassContext): void => {
   };
 
   /**
+   * The calls a body holds itself (R191): not those written in a function
+   * inside it that is a body of its own - a handler a route registers, an
+   * object's member - which that body reads, so a subscription is read once.
+   */
+  const ownCalls = (scope: Scope): CallExpression[] => {
+    const calls: CallExpression[] = [];
+    forEachCall(
+      scope.body,
+      (call) => {
+        if (holderAt(call) === scope) calls.push(call as unknown as CallExpression);
+      },
+      scope.leaveOut,
+    );
+    return calls;
+  };
+
+  /** Whether a value is a parameter of the function it is written in, as named there. */
+  const isParameter = (value: TsNode): boolean => {
+    const at = bareOf(value);
+    return Node.isIdentifier(at) && at.getSymbol()?.getDeclarations().some((each) => Node.isParameterDeclaration(each)) === true;
+  };
+
+  /** Nothing bound: a handler is read where the subscription is written, not along its callers. */
+  const NOTHING_BOUND: Bound = new Map();
+
+  /**
+   * The function a subscription's handler runs, where it can be named
+   * (R191): a method of the class that only delegates (`(m) => this.on(m)`),
+   * one handed over by reference (`this.on`, `this.on.bind(this)`), a function
+   * of the module's own (`onMessage`), one a handler written in place only
+   * hands the message on to, and a function written in the body around the
+   * subscription under a name. Outside a class, a handler written in place
+   * that does more is a function of its own, named for the body it is written
+   * in and the call it is handed to; in a class the method that registered it
+   * stands for it, as it always has. `undefined` where nothing is named.
+   */
+  const followHandler = (handler: TsNode, site: Receiving, depth = 0): HandlerTarget | undefined => {
+    const { owner } = site;
+    if (depth > 2) return undefined;
+    if (owner !== undefined) {
+      const method = targetOfHandler(handler, owner);
+      if (method !== undefined) return { kind: 'method', method };
+    }
+    const named = functionBehind(handler, owner, NOTHING_BOUND);
+    if (named !== undefined) return named;
+    const written = bareOf(handler);
+    if (Node.isIdentifier(written)) {
+      // A name given to a function written in the body around it.
+      const declaration = written.getSymbol()?.getDeclarations()[0];
+      const value = declaration !== undefined && Node.isVariableDeclaration(declaration) ? declaration.getInitializer() : undefined;
+      return value !== undefined && (Node.isArrowFunction(bareOf(value)) || Node.isFunctionExpression(bareOf(value))) ? followHandler(value, site, depth + 1) : undefined;
+    }
+    // A function written in place, or a method of the options object it is handed in (`{ eachMessage(payload) { … } }`).
+    const writtenInPlace = Node.isArrowFunction(written) || Node.isFunctionExpression(written) || (Node.isMethodDeclaration(written) && Node.isObjectLiteralExpression(written.getParent()));
+    if (!writtenInPlace) return undefined;
+    const delegated = delegatedFunction(written, owner);
+    if (delegated !== undefined) return delegated;
+    if (owner !== undefined) return undefined;
+    // Written at a module's top, it is the function the walk over the module named already.
+    const placed = Node.isMethodDeclaration(written) ? undefined : bodies.get(written.getBody());
+    if (placed?.fn !== undefined) return { kind: 'function', fn: placed.fn };
+    return { kind: 'function', fn: inlineProcessor(written, site.holder.kind === 'function' && !site.top ? site.holder.fn.name : undefined) };
+  };
+
+  /**
+   * The function of the module's own a handler written in place hands the
+   * message on to, where that is all it does (R191): one statement, a call
+   * of the function, awaited or not - `({ message }) => charge(parse(message))`.
+   * A handler that does anything beside it is a step of its own.
+   */
+  const delegatedFunction = (written: ArrowFunction | FunctionExpression | MethodDeclaration, owner: ClassDeclaration | undefined): HandlerTarget | undefined => {
+    const body = written.getBody();
+    if (body === undefined) return undefined;
+    let only: TsNode | undefined = body;
+    if (Node.isBlock(body)) {
+      const statements = body.getStatements();
+      const [statement] = statements;
+      only = statements.length === 1 && (Node.isExpressionStatement(statement) || Node.isReturnStatement(statement)) ? statement.getExpression() : undefined;
+    }
+    while (only !== undefined && (Node.isAwaitExpression(only) || Node.isVoidExpression(only) || Node.isParenthesizedExpression(only) || Node.isAsExpression(only))) {
+      only = only.getExpression();
+    }
+    if (only === undefined || !Node.isCallExpression(only)) return undefined;
+    const callee = bareOf(only.getExpression());
+    if (!Node.isIdentifier(callee)) return undefined;
+    const target = functionBehind(callee, owner, NOTHING_BOUND);
+    return target?.kind === 'function' ? target : undefined;
+  };
+
+  /**
    * Receiving, for a body that is a method of an indexed class.
    *
-   * Both ways a handler is registered — a decorator on the method, and a
-   * subscribe call that hands over one of the class's own methods — need the
-   * class the method belongs to, so this half stays class-shaped and is asked
-   * only of the scopes that have one. It is read in the same pass as the
+   * A handler registered by a decorator needs the class the method belongs
+   * to, so that half stays class-shaped and is asked only of the methods. A
+   * subscription made by a call is read in every body (R191): a method, a
+   * class's field holding a function, a function of the module in any
+   * spelling, as a publish is. It is read in the same pass as the
    * publish rather than in a walk of its own so that the two keep arriving in
    * the order they are written in: a channel node records the first place it
    * was seen, and splitting the walks moved that from the handler to the
@@ -2452,9 +2581,15 @@ export const extractBrokers = (ctx: PassContext): void => {
    */
   const readReceiving = (scope: Scope): void => {
     const { owner, method } = scope;
+    const holder: HandlerTarget | undefined =
+      owner !== undefined && method !== undefined ? { kind: 'method', method } : scope.fn === undefined ? undefined : { kind: 'function', fn: scope.fn };
+    if (holder !== undefined) {
+      const name = holder.kind === 'method' ? `${ctx.classes.get(owner as ClassDeclaration)?.name ?? owner?.getName() ?? '?'}.${holder.method.getName()}` : holder.fn.name;
+      emitSubscribers({ calls: ownCalls(scope), file: scope.file, ...(owner === undefined ? {} : { owner }), holder, name, top: false });
+    }
     // A handler is registered by a decorator, and a decorator on a property
-    // registers nothing in any of these frameworks: what it publishes is read
-    // above, and there is no subscription here to find.
+    // registers nothing in any of these frameworks: there is no handler here
+    // to find.
     if (owner === undefined || method === undefined || !Node.isMethodDeclaration(method)) return;
     // There is deliberately no test here that the graph already holds this
     // method. Receiving was the last reader that asked, and it asked for the
@@ -2469,8 +2604,6 @@ export const extractBrokers = (ctx: PassContext): void => {
     // reader's job is to say what the source says (R60).
     const className = ctx.classes.get(owner)?.name ?? owner.getName() ?? '?';
     const file = scope.file;
-
-    emitSubscribers(method, owner, file, className);
 
     /** Whether a description marks this handler, its required values written on the decorator. */
     const marks = (pattern: ConsumerPattern): boolean => {
@@ -2566,7 +2699,9 @@ export const extractBrokers = (ctx: PassContext): void => {
    * written in a constructor (P304), which `placeOf`, written for calls, does
    * not name.
    */
-  const processorPlace = (written: ArrowFunction | FunctionExpression): string => {
+  const processorPlace = (written: ArrowFunction | FunctionExpression | MethodDeclaration): string => {
+    // A method of an options object is named by itself: `eachMessage` (R191).
+    if (Node.isMethodDeclaration(written)) return written.getName();
     const parent = written.getParent();
     if (!Node.isNewExpression(parent)) return placeOf(written);
     const constructed = parent.getExpression();
@@ -2574,7 +2709,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const place = placeOf(written);
     return place === '(module)' ? name : `${place}.${name}`;
   };
-  const inlineProcessor = (written: ArrowFunction | FunctionExpression): NamedFunction => {
+  const inlineProcessor = (written: ArrowFunction | FunctionExpression | MethodDeclaration, within?: string): NamedFunction => {
     const known = inlineProcessors.get(written);
     if (known !== undefined) return known;
     const owner = written.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
@@ -2584,7 +2719,8 @@ export const extractBrokers = (ctx: PassContext): void => {
     const memberName = member === undefined ? undefined : Node.isConstructorDeclaration(member) ? 'constructor' : (member as MethodDeclaration).getName();
     // Outside a class, the name it is kept under, which `placeOf` says; one
     // handed to a construction in a function under that function (P304).
-    const writtenIn = owner === undefined && Node.isNewExpression(written.getParent()) ? holderAt(written)?.fn?.name : undefined;
+    // A handler a subscription in a function hands over, under that function (R191).
+    const writtenIn = owner === undefined && (within !== undefined || Node.isNewExpression(written.getParent())) ? (within ?? holderAt(written)?.fn?.name) : undefined;
     const where =
       owner !== undefined && memberName !== undefined
         ? `${ctx.classes.get(owner)?.name ?? owner.getName() ?? '?'}.${memberName}`
@@ -2775,6 +2911,84 @@ export const extractBrokers = (ctx: PassContext): void => {
     }
   };
 
+  /** Whether a call is a subscription some description reads: its method, its conditions and its receiver. */
+  const isSubscription = (call: CallExpression): boolean => {
+    const callee = call.getExpression();
+    if (!Node.isPropertyAccessExpression(callee)) return false;
+    return subscribing.some(
+      ({ pattern }) => methodMatches(callee.getName(), pattern.method) && conditionsHold(call, pattern.where) && subscribedOn(callee.getExpression(), pattern) !== undefined,
+    );
+  };
+
+  /** Whether a node is a body of its own a module's top does not hold: a function or a class. */
+  const holdsOwnBody = (node: TsNode): boolean =>
+    Node.isFunctionDeclaration(node) ||
+    Node.isFunctionExpression(node) ||
+    Node.isArrowFunction(node) ||
+    Node.isMethodDeclaration(node) ||
+    Node.isConstructorDeclaration(node) ||
+    Node.isGetAccessorDeclaration(node) ||
+    Node.isSetAccessorDeclaration(node) ||
+    Node.isClassDeclaration(node) ||
+    Node.isClassExpression(node);
+
+  /**
+   * Subscriptions written in a module's own statements (R191): `nc.subscribe(subject, { callback })`
+   * or `await consumer.subscribe(...)` at the top of a worker, held by no
+   * function. A handler is followed as anywhere else; one that cannot be named
+   * is the module's top itself, `<file>:top`, as a plain script's top is
+   * (P334). Then every subscription a description matches that no reading
+   * took up - in a constructor, an accessor, a class field's value, a method
+   * of an object no walk names - is a row, never silence.
+   */
+  const readModuleTops = (): void => {
+    if (subscribing.length === 0) return;
+    const methods = new Set(subscribing.flatMap(({ pattern }) => (typeof pattern.method === 'string' ? [pattern.method] : [...pattern.method])));
+    for (const source of repoSourceFiles(ctx)) {
+      const top: CallExpression[] = [];
+      const candidates: CallExpression[] = [];
+      for (const statement of source.getStatements()) {
+        if (holdsOwnBody(statement)) {
+          statement.forEachDescendant((node) => {
+            if (!Node.isCallExpression(node)) return;
+            const callee = node.getExpression();
+            if (Node.isPropertyAccessExpression(callee) && methods.has(callee.getName())) candidates.push(node);
+          });
+          continue;
+        }
+        const visit = (node: TsNode, inBody: boolean): void => {
+          if (Node.isCallExpression(node)) {
+            if (!inBody) top.push(node);
+            const callee = node.getExpression();
+            if (Node.isPropertyAccessExpression(callee) && methods.has(callee.getName())) candidates.push(node);
+          }
+          const within = inBody || holdsOwnBody(node);
+          node.forEachChild((child) => visit(child, within));
+        };
+        visit(statement, false);
+      }
+      const subscribed = top.filter((call) => candidates.includes(call) && isSubscription(call));
+      const [first] = subscribed;
+      if (first !== undefined) {
+        const fn: NamedFunction = { name: `${source.getBaseName()}:top`, declaration: source, body: source, line: lineColOf(first).line };
+        emitSubscribers({ calls: top, file: ctx.fileOf(source), holder: { kind: 'function', fn }, name: fn.name, top: true });
+      }
+      for (const call of candidates) {
+        if (subscriptionsRead.has(call) || !isSubscription(call)) continue;
+        const where = call.getFirstAncestor(holdsOwnBody);
+        const place = where === undefined ? 'the module' : Node.isConstructorDeclaration(where) ? 'a constructor' : Node.isGetAccessorDeclaration(where) || Node.isSetAccessorDeclaration(where) ? 'an accessor' : 'a body no walk names';
+        ctx.report({
+          file: ctx.fileOf(source),
+          line: lineColOf(call).line,
+          reason: 'subscription-unread',
+          message: `\`${call.getExpression().getText().slice(0, 60)}\` subscribes in ${place}, which this reading does not hold, so no consumer is drawn for it.`,
+          hint: "Subscribe in a method or a function, or annotate the method that handles it with @Consumes('<channel>').",
+          symbol: call.getExpression().getText().slice(0, 60),
+        });
+      }
+    }
+  };
+
   /** Every construction a description says starts a worker, wherever it is written. */
   const constructing = specs.flatMap((spec) =>
     (spec.subscriberPatterns ?? []).filter((pattern) => pattern.constructs !== undefined).map((pattern) => ({ spec, pattern })),
@@ -2830,6 +3044,9 @@ export const extractBrokers = (ctx: PassContext): void => {
 
     readReceiving(scope);
   }
+
+  // Subscriptions at a module's top, and a row on every one still not read (R191).
+  readModuleTops();
 
   // A call whose receiver has no type is a place static reading cannot see,
   // until a description says what it is: then it is read, as a publish or a

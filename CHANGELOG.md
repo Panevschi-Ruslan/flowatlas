@@ -8,6 +8,28 @@ only one of them moved.
 
 ### Added
 
+- **A subscription made with no class around it is read (R191).** The broker
+  reading's receiving half was class-shaped: a worker written as module-level
+  functions - `const run = async () => { await consumer.subscribe(...);
+  await consumer.run({ eachMessage: handle }) }`, `channel.consume(queue,
+  onMessage)` in an exported function, `nc.subscribe(subject, { callback })`
+  at the module's top - had its publishes read and its subscriptions dropped,
+  silently. A subscription in a function, a `const` arrow or a module's own
+  statements is now read like one in a method, for every description that
+  subscribes by a call (kafkajs, NATS, amqplib, MQTT, a described bus): the
+  consumer is the handler, `consumer:<repo>#<file>:<function>` - a function
+  named, the one a callback only hands the message on to, or a callback that
+  does more as a function of its own (`startReturns.consume@22`). A handler
+  nothing names is the function that subscribes, or the module's top
+  (`main.ts:top`), with a `consumer-handler-unresolved` row. A method handed
+  over by reference (`this.onMessage`, `.bind(this)`) or a function of the
+  module's own is now followed in a class too, and a class's field holding a
+  function is read as its methods are. A subscription a description matches
+  that is written where no body is read - a constructor, an accessor, a
+  class field's value - is a new `subscription-unread` row, withdrawn where
+  the stream reading follows it (P361). A helper that subscribes to whatever
+  channel and handler its callers hand in is read at those callers, as
+  before (`fixtures/plain-workers`).
 - **A worker on a broker's client alone is read (P415).** A service whose
   manifest declares `kafkajs`, `amqplib`, `amqp-connection-manager`, `nats`,
   `@nats-io/transport-node`, `mqtt` or `bullmq` and no framework was written

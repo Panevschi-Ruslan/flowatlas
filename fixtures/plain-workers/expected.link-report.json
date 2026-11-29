@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T09:37:29.908Z",
+  "builtAt": "2026-11-29T10:38:55.734Z",
   "configHash": "7fe5f9d4e233",
   "services": [
     {
@@ -8,14 +8,15 @@
       "repo": "./billing",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 7,
-      "edges": 4,
-      "types": 1,
+      "nodes": 19,
+      "edges": 13,
+      "types": 4,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 830,
       "packages": {
         "name": "billing",
         "runtime": [
+          "bullmq",
           "kafkajs"
         ],
         "dev": []
@@ -26,11 +27,11 @@
       "repo": "./dispatch",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 20,
-      "edges": 17,
-      "types": 1,
+      "nodes": 44,
+      "edges": 34,
+      "types": 4,
       "unresolved": 1,
-      "durationMs": 697,
+      "durationMs": 832,
       "packages": {
         "name": "dispatch",
         "runtime": [
@@ -45,11 +46,11 @@
       "repo": "./notifier",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 7,
-      "edges": 4,
-      "types": 1,
-      "unresolved": 0,
-      "durationMs": 0,
+      "nodes": 25,
+      "edges": 18,
+      "types": 3,
+      "unresolved": 2,
+      "durationMs": 821,
       "packages": {
         "name": "notifier",
         "runtime": [
@@ -63,14 +64,15 @@
       "repo": "./orders",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 5,
-      "edges": 3,
-      "types": 1,
+      "nodes": 13,
+      "edges": 10,
+      "types": 2,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 813,
       "packages": {
         "name": "orders",
         "runtime": [
+          "bullmq",
           "kafkajs"
         ],
         "dev": []
@@ -81,11 +83,11 @@
       "repo": "./shipping",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 19,
-      "edges": 13,
-      "types": 2,
+      "nodes": 25,
+      "edges": 17,
+      "types": 3,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 852,
       "packages": {
         "name": "shipping",
         "runtime": [
@@ -113,10 +115,12 @@
     "byReason": {}
   },
   "channels": {
-    "total": 10,
-    "linked": 8,
+    "total": 20,
+    "linked": 17,
     "byPattern": 4,
-    "noConsumers": [],
+    "noConsumers": [
+      "channel:shipment.paged"
+    ],
     "noProducers": [
       "channel:dispatch.updates",
       "channel:shipment.lost"
@@ -129,18 +133,18 @@
     "duplicated": []
   },
   "types": {
-    "total": 6,
+    "total": 15,
     "sharedPackage": 0
   },
   "unresolved": [],
   "totals": {
-    "nodes": 53,
-    "edges": 43,
-    "types": 6,
-    "missed": 1,
-    "sites": 2,
+    "nodes": 112,
+    "edges": 94,
+    "types": 15,
+    "missed": 3,
+    "sites": 4,
     "notes": 0,
     "findings": 0,
-    "unresolved": 1
+    "unresolved": 3
   }
 }

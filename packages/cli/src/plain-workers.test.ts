@@ -1,0 +1,92 @@
+import { resolve } from 'node:path';
+import type { RepoGraph } from '@flowatlas/core';
+import { extractRepo } from '@flowatlas/extractor-nestjs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createRegistry, EXTRA_PASSES } from './build/extractor.js';
+
+/**
+ * `fixtures/plain-workers` (P415, R191), each service read with every pass the
+ * build runs: a subscription in a plain function, a `const` arrow or at the
+ * module's top is read like one in a method, the consumer named for the
+ * handler it hands over; one that cannot be named is the function or the top
+ * that subscribes; one written where no body is read is a row.
+ */
+const FIXTURE = resolve(import.meta.dirname, '../../../fixtures/plain-workers');
+
+const read = (service: string): Promise<RepoGraph> =>
+  extractRepo({ rootDir: resolve(FIXTURE, service), repo: service, registry: createRegistry(), extraPasses: EXTRA_PASSES, noTypes: true });
+
+const graphs = new Map<string, RepoGraph>();
+const SERVICES = ['orders', 'billing', 'shipping', 'dispatch', 'notifier'];
+
+beforeAll(async () => {
+  const results = await Promise.all(SERVICES.map((service) => read(service)));
+  SERVICES.forEach((service, index) => graphs.set(service, results[index] as RepoGraph));
+}, 120_000);
+
+const graph = (service: string): RepoGraph => graphs.get(service) as RepoGraph;
+
+/** Each channel a service consumes, with the consumer and what that consumer handles. */
+const consumed = (service: string): Array<[string, string, string]> => {
+  const g = graph(service);
+  return g.edges
+    .filter((edge) => edge.type === 'consumes')
+    .map((edge): [string, string, string] => [
+      edge.from,
+      edge.to,
+      g.edges.find((each) => each.type === 'handles' && each.from === edge.to)?.to ?? '',
+    ])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+};
+
+const published = (): Set<string> =>
+  new Set(SERVICES.flatMap((service) => graph(service).edges.filter((edge) => edge.type === 'emits').map((edge) => edge.to)));
+
+describe('subscriptions with no class around them (R191)', () => {
+  it('reads a kafkajs consumer written as module-level functions, its runner handed a const arrow or a method of its options, and a bullmq worker made at the top', () => {
+    expect(consumed('billing').filter(([channel]) => channel !== 'channel:order.placed')).toEqual([
+      ['channel:order.disputed', 'consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21', 'billing#src/disputes.ts:listenForDisputes.eachMessage@21'],
+      ['channel:order.refunded', 'consumer:billing#src/refunds.ts:handleRefund', 'billing#src/refunds.ts:handleRefund'],
+      ['channel:receipts', 'consumer:billing#src/receipts.ts:sendReceipt@src/receipts.ts:15', 'billing#src/receipts.ts:sendReceipt'],
+    ]);
+  });
+
+  it('reads amqplib consume in an exported function: a function declaration by name, a callback that does more as a function of its own', () => {
+    expect(consumed('dispatch')).toEqual([
+      ['channel:return.cancelled', 'consumer:dispatch#src/returns.ts:startReturns.consume@22', 'dispatch#src/returns.ts:startReturns.consume@22'],
+      ['channel:return.requested', 'consumer:dispatch#src/returns.ts:onReturn', 'dispatch#src/returns.ts:onReturn'],
+      ['channel:shipment.requested', 'consumer:dispatch#src/main.ts:DispatchWorker.onRequested', 'dispatch#src/main.ts:DispatchWorker.onRequested'],
+    ]);
+    // Nothing of the callback is lost for the function around it standing for it.
+    expect(graph('dispatch').unresolved.filter((row) => row.reason === 'consumer-handler-unresolved')).toEqual([]);
+  });
+
+  it("reads NATS at the module's top: a delegating callback is what it calls, one that does more is itself, one not named is the top", () => {
+    expect(consumed('notifier')).toEqual([
+      ['channel:shipment.delayed', 'consumer:notifier#src/alerts.ts:onDelayed', 'notifier#src/alerts.ts:onDelayed'],
+      ['channel:shipment.delivered', 'consumer:notifier#src/main.ts:NotifierWorker.onDelivered', 'notifier#src/main.ts:NotifierWorker.onDelivered'],
+      ['channel:shipment.dispatched', 'consumer:notifier#src/main.ts:NotifierWorker.onDispatched', 'notifier#src/main.ts:NotifierWorker.onDispatched'],
+      ['channel:shipment.lost', 'consumer:notifier#src/alerts.ts:callback@34', 'notifier#src/alerts.ts:callback@34'],
+      ['channel:shipment.returned', 'consumer:notifier#src/alerts.ts:alerts.ts:top', 'notifier#src/alerts.ts:alerts.ts:top'],
+    ]);
+    const lost = graph('notifier').nodes.find((node) => node.id === 'consumer:notifier#src/alerts.ts:callback@34');
+    expect(lost?.meta).toMatchObject({ adapter: 'nats', group: 'notifiers', decorator: 'subscribe' });
+    const unnamed = graph('notifier').unresolved.find((row) => row.reason === 'consumer-handler-unresolved');
+    expect([unnamed?.file, unnamed?.line, unnamed?.symbol]).toEqual(['src/alerts.ts', 41, 'alerts.ts:top']);
+  });
+
+  it('says a subscription in a constructor in a row rather than dropping it', () => {
+    const rows = graph('notifier').unresolved.filter((row) => row.reason === 'subscription-unread');
+    expect(rows.map((row) => [row.file, row.line, row.symbol])).toEqual([['src/alerts.ts', 46, 'connection.subscribe']]);
+    expect(rows[0]?.message).toContain('a constructor');
+    expect(graph('notifier').edges.some((edge) => edge.type === 'consumes' && edge.from === 'channel:shipment.paged')).toBe(false);
+  });
+
+  it('joins every function-style consumer to a publish in another service', () => {
+    const publishes = published();
+    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'shipment.delayed', 'shipment.delivered', 'shipment.lost', 'shipment.returned']) {
+      expect(publishes.has(`channel:${channel}`)).toBe(true);
+      expect(SERVICES.some((service) => graph(service).edges.some((edge) => edge.type === 'consumes' && edge.from === `channel:${channel}`))).toBe(true);
+    }
+  });
+});

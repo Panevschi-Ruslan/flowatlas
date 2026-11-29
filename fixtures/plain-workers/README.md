@@ -24,6 +24,36 @@ and one configuration, so `flowatlas build` joins them:
 - `notifier` is a NATS subscriber of `shipment.dispatched`, in a queue group,
   with a callback.
 
+Subscriptions written with no class around them (R191), read like one in a
+method, the consumer named for the handler:
+
+- `orders` also publishes `order.refunded` and `order.disputed`, and adds a job to the `receipts`
+  queue (`bullmq`);
+- `billing/src/refunds.ts` is a `kafkajs` consumer written as module-level
+  functions: `run` subscribes and hands `consumer.run` the `const` arrow
+  `handleRefund` by name; `billing/src/disputes.ts` hands its runner a method
+  of the options object that does more than hand the message on, drawn as
+  `listenForDisputes.eachMessage@21`; `billing/src/receipts.ts` makes a `bullmq` worker at
+  the module's top with the function `sendReceipt`;
+- `shipping/src/returns.ts` sends `return.requested` and `return.cancelled`;
+  `dispatch/src/returns.ts` consumes them in the exported function
+  `startReturns`: one queue by the function declaration `onReturn`, the other
+  by a callback written in place that does more than hand the message on,
+  drawn as a function of its own, `startReturns.consume@22`;
+- `dispatch/src/notices.ts` announces four more subjects on NATS, and
+  `notifier/src/alerts.ts` subscribes at the module's top (an ES module, with
+  a top-level `await`): a callback that only calls `onDelayed` is `onDelayed`;
+  one that does more is the callback itself, `callback@34`, as the walk over
+  the module names it; a handler looked up at run time names nothing, so the
+  module's top, `alerts.ts:top`, stands for it, with a
+  `consumer-handler-unresolved` row; and a subscription in a constructor,
+  which no body the reading holds, is a `subscription-unread` row, never
+  dropped silently;
+- in a class, `NotifierWorker.listenForDeliveries`, a field holding a
+  function, subscribes to `shipment.delivered` (announced by `dispatch`) and
+  hands over the field `onDelivered` by reference: read as a method's
+  subscription, the consumer `NotifierWorker.onDelivered`.
+
 Type-checked, never executed:
 
 ```
@@ -34,8 +64,8 @@ Type-checked, never executed:
 ./node_modules/.bin/tsc -p fixtures/plain-workers/notifier/tsconfig.json --noEmit
 ```
 
-`node_modules/kafkajs`, `node_modules/amqplib` and `node_modules/nats` in each
-service are hand-written stubs (committed).
+`node_modules/kafkajs`, `node_modules/amqplib`, `node_modules/nats` and
+`node_modules/bullmq` in each service are hand-written stubs (committed).
 
 ## What it must produce
 
@@ -49,6 +79,16 @@ service are hand-written stubs (committed).
 | `broadcasts` (exchange `broadcasts`, no key) | `shipping` `broadcastShipment` | `dispatch` `onBroadcast`, `via: fanout` |
 | `dispatch.updates` (queue) | nothing | `dispatch` `onUpdate`, by the queue's name |
 | `shipment.lost` | nothing | `dispatch` `onUpdate`, the key as a name: the exchange is not read |
+| `order.refunded` (Kafka topic) | `orders` `refundOrder` | `billing` `handleRefund` |
+| `order.disputed` (Kafka topic) | `orders` `disputeOrder` | `billing` `listenForDisputes.eachMessage@21` |
+| `receipts` (queue) | `orders` `placeOrder` | `billing` `sendReceipt` |
+| `return.requested` (queue) | `shipping` `requestReturn` | `dispatch` `onReturn` |
+| `return.cancelled` (queue) | `shipping` `cancelReturn` | `dispatch` `startReturns.consume@22` |
+| `shipment.delayed` (NATS subject) | `dispatch` `announceDelay` | `notifier` `onDelayed` |
+| `shipment.stranded` (NATS subject) | `dispatch` `announceLoss` | `notifier` `callback@34`, queue group `notifiers` |
+| `shipment.returned` (NATS subject) | `dispatch` `announceReturn` | `notifier` `alerts.ts:top` |
+| `shipment.delivered` (NATS subject) | `dispatch` `announceDelivery` | `notifier` `NotifierWorker.onDelivered` |
+| `shipment.paged` (NATS subject) | `dispatch` `announcePage` | none: the constructor's subscription is a row |
 
 Each edge from a binding carries `meta.binding` (the queue where its name is
 read, the exchange, the key). Two `queue-binding-unread` rows: the binding on

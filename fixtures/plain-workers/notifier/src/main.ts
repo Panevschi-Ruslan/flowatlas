@@ -1,4 +1,4 @@
-import { connect, JSONCodec, type Msg } from 'nats';
+import { connect, JSONCodec, type Msg, type NatsConnection, type NatsError } from 'nats';
 
 /** What `shipment.dispatched` carries, as the notifier reads it. */
 interface ShipmentDispatched {
@@ -15,11 +15,21 @@ export class NotifierWorker {
       queue: 'notifiers',
       callback: (err, msg) => this.onDispatched(msg),
     });
+    this.listenForDeliveries(nc);
   }
 
   onDispatched(msg: Msg): void {
     void codec.decode(msg.data).orderId;
   }
+
+  /** A field holding a function subscribes as a method does, and hands over another field by reference. */
+  listenForDeliveries = (nc: NatsConnection): void => {
+    nc.subscribe('shipment.delivered', { callback: this.onDelivered });
+  };
+
+  onDelivered = (err: NatsError | null, msg: Msg): void => {
+    void msg.subject;
+  };
 }
 
 void new NotifierWorker().start();

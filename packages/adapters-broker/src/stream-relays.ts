@@ -657,6 +657,9 @@ export const extractStreamRelays = (ctx: PassContext): void => {
           const evidence = subscribedOn(callee.getExpression(), pattern);
           if (evidence === undefined) continue;
           const line = lineOf(call);
+          // Read here, behind a stream - an object's constructor, say - so the
+          // broker reading's row saying no body holds it goes (R191).
+          ctx.builder.withdrawUnresolved((row) => row.reason === 'subscription-unread' && row.file === scope.file && row.line === line);
           // Through an object's branch not read, as much as a receiver stated rather than checked.
           const confidence: Confidence = evidence === 'stated' || reached.weak ? 'heuristic' : 'static';
           const resolution = nameForKind(
