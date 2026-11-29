@@ -18,8 +18,14 @@
  * - the handler itself, a function, stays, and so do the calls into and out of
  *   it: only the ways in are placed, so call chains and impact still cross into
  *   the library;
- * - where the reader could not tell, the way in stays as it was, and one row
- *   per service says how many were kept that way and why.
+ * - a `producer` written in shared code is placed the same way, as the
+ *   publishing half of the same question: a publisher in a class only another
+ *   application registers sends nothing from this one, and drawn here it had
+ *   no listener here, so every in-process channel it fed read as having no
+ *   handler. It goes with its edges, and a channel only it fed; the function
+ *   making it stays, and so do the calls into that function;
+ * - where the reader could not tell, the way in or the publish stays as it
+ *   was, and one row per service says how many were kept that way and why.
  *
  * Nothing is asked of a node outside the code the judge calls shared: it
  * answers `undefined` for those, and they are untouched.
@@ -28,8 +34,13 @@ import type { RepoGraph, Unresolved } from './model/graph.js';
 import type { GraphEdge } from './model/edges.js';
 import type { GraphNode } from './model/nodes.js';
 
-/** Whether a way in written at this place runs in the service: `undefined` for a place the reader does not judge. */
-export type SharedWayInJudge = (file: string, line: number) => 'run' | 'not-run' | 'unread' | undefined;
+/**
+ * Whether code written at this place runs in the service: `undefined` for a
+ * place the reader does not judge. `handler` asks of a way in, written where
+ * its handler is; `body` asks of what a function's body does, a publish,
+ * written inside that function.
+ */
+export type SharedWayInJudge = (file: string, line: number, role: 'handler' | 'body') => 'run' | 'not-run' | 'unread' | undefined;
 
 /** What a reader says of the shared code one service reads. */
 export interface SharedWayInPlacement {
@@ -43,6 +54,9 @@ export const SHARED_WAYS_IN_UNPLACED = 'shared-ways-in-unplaced';
 
 const WAY_IN_TYPES: ReadonlySet<string> = new Set(['entry', 'consumer']);
 
+/** The node a publish is drawn as. */
+const PUBLISHER_TYPE = 'producer';
+
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
@@ -53,11 +67,11 @@ export const placeSharedWaysIn = (graph: RepoGraph, placement: SharedWayInPlacem
   if (placement === undefined) return graph;
   const { judge } = placement;
   const verdicts = new Map<string, ReturnType<SharedWayInJudge>>();
-  const verdictOf = (node: GraphNode | undefined): ReturnType<SharedWayInJudge> => {
+  const verdictOf = (node: GraphNode | undefined, role: 'handler' | 'body' = 'handler'): ReturnType<SharedWayInJudge> => {
     if (node === undefined || node.file === undefined || node.line === undefined) return undefined;
     const cached = verdicts.get(node.id);
     if (cached !== undefined || verdicts.has(node.id)) return cached;
-    const verdict = judge(node.file, node.line);
+    const verdict = judge(node.file, node.line, role);
     verdicts.set(node.id, verdict);
     return verdict;
   };
@@ -77,6 +91,12 @@ export const placeSharedWaysIn = (graph: RepoGraph, placement: SharedWayInPlacem
   const unplacedAt = new Set<string>();
   const placeOf = (node: GraphNode | undefined): string => `${node?.file ?? ''}:${node?.line ?? 0}`;
   for (const node of graph.nodes) {
+    if (node.type === PUBLISHER_TYPE) {
+      const verdict = verdictOf(node, 'body');
+      if (verdict === 'not-run') dropped.add(node.id);
+      else if (verdict === 'unread') unplacedAt.add(placeOf(node));
+      continue;
+    }
     if (!WAY_IN_TYPES.has(node.type)) continue;
     const edges = node.type === 'entry' ? (handled.get(node.id) ?? []) : [];
     if (edges.length === 0) {
@@ -108,8 +128,8 @@ export const placeSharedWaysIn = (graph: RepoGraph, placement: SharedWayInPlacem
       file: at?.file ?? '.',
       line: at?.line ?? 0,
       reason: SHARED_WAYS_IN_UNPLACED,
-      message: `${unplaced} way${unplaced === 1 ? '' : 's'} in written in code this service shares with others (outside its own directory) ${unplaced === 1 ? 'is' : 'are'} kept here, though whether an application of this service registers ${unplaced === 1 ? 'it' : 'them'} could not be read${at === undefined ? '' : `: ${at.text}`}`,
-      hint: 'Make the module tree readable from each root module: modules imported as classes or as X.forRoot(...), whose lists are written in place, in consts or in what a configuring method returns. A way in of a shared library is drawn only in the services whose application registers it, and where that cannot be read it is drawn in every service that reads the library.',
+      message: `${unplaced} way${unplaced === 1 ? '' : 's'} in or publish${unplaced === 1 ? '' : 'es'} written in code this service shares with others (outside its own directory) ${unplaced === 1 ? 'is' : 'are'} kept here, though whether an application of this service registers the class${unplaced === 1 ? '' : 'es'} ${unplaced === 1 ? 'it is' : 'they are'} written in could not be read${at === undefined ? '' : `: ${at.text}`}`,
+      hint: 'Make the module tree readable from each root module: modules imported as classes or as X.forRoot(...), whose lists are written in place, in consts or in what a configuring method returns. A way in or a publish of a shared library is drawn only in the services whose application registers its class, and where that cannot be read it is drawn in every service that reads the library.',
       ...(adapter === undefined ? {} : { adapter }),
       meta: { kept: unplaced },
     };
@@ -117,7 +137,7 @@ export const placeSharedWaysIn = (graph: RepoGraph, placement: SharedWayInPlacem
     unresolved.sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.reason, b.reason));
   }
   const edges = graph.edges.filter((edge) => !droppedEdges.has(edge) && !dropped.has(edge.from) && !dropped.has(edge.to));
-  // A channel only a dropped way in took from is no channel of this service's.
+  // A channel only a dropped way in took from, or a dropped publish fed, is no channel of this service's.
   const touched = new Set<string>();
   for (const edge of graph.edges) if (dropped.has(edge.from) || dropped.has(edge.to)) touched.add(dropped.has(edge.from) ? edge.to : edge.from);
   const stillTouched = new Set(edges.flatMap((edge) => [edge.from, edge.to]));

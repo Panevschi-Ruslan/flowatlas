@@ -2294,10 +2294,18 @@ registered with it. A way in written outside the service's directory, on a class
 the container makes (a decorated method, not a static one), is drawn only in the
 services whose applications register its class; elsewhere its `entry` and
 `consumer` nodes are left out with the edges at either end, and so is every row
-about them, while the handler and the calls into it stay. Where a root module or
+about them, while the handler and the calls into it stay. A publish written in
+the library is the other half and is placed the same way: inside a non-static
+member of a class the container makes (one the framework's decorator hands to
+it, `@Injectable`, `@Controller`, ..., or one some module of the project lists),
+its `producer` node, its edges and a
+channel only it fed are drawn only where that class is registered, so a
+publisher only the worker runs does not leave an in-process channel in every
+other application with no handler; the function making it, and the calls into
+that function, stay. Where a root module or
 a part of a tree could not be read, or the service's files or the shared files
 it reads load a module lazily (`LazyModuleLoader`, whose `load(...)` brings in a
-tree no reading sees), the ways in nothing was seen to register are
+tree no reading sees), the ways in and publishes nothing was seen to register are
 kept, as before, and one `shared-ways-in-unplaced` row per service counts them
 and names the first place not read. A way in that is no handler of such a class
 (a function, a file a router serves by its path), code in the service's own

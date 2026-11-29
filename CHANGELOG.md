@@ -249,9 +249,12 @@ only one of them moved.
   reading a configured module (`X.register({ role: 'warehouse' })`) through
   its configuring method with the call's arguments bound. A way in on a class
   of shared code that no application registers is left out, with its edges
-  and rows; its handler and the calls into the library stay. Where a root
+  and rows; its handler and the calls into the library stay. A publish in a
+  method of such a class is placed the same way, so a publisher only the
+  worker registers no longer leaves an in-process channel with no handler in
+  every other application. Where a root
   module or part of a tree is not read, or the service loads a module lazily
-  (`LazyModuleLoader`), the ways in are kept as before and
+  (`LazyModuleLoader`), the ways in and publishes are kept as before and
   one `shared-ways-in-unplaced` row per service says how many and where
   (`fixtures/workspace-shared-library`).
 - **A type declared under a route folder with brackets no longer stops a

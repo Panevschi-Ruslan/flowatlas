@@ -86,8 +86,8 @@ describe('which ways in of shared code an application runs (R190)', () => {
   it('runs a handler where a configuring call registers it, and not where the same call leaves it out', () => {
     const warehouse = placementIn('warehouse', { ...library, ...appImporting('warehouse', `CatalogModule.register({ role: 'warehouse' })`) });
     const storefront = placementIn('storefront', { ...library, ...appImporting('storefront', `CatalogModule.register({ role: 'storefront' })`) });
-    expect(warehouse?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
-    expect(storefront?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('not-run');
+    expect(warehouse?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
+    expect(storefront?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('not-run');
     expect(storefront?.unreadAt()).toBeUndefined();
   });
 
@@ -96,7 +96,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
       ...library,
       ...appImporting('any', `CatalogModule.register({ role: process.env.ROLE as 'warehouse' })`),
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
   });
 
   it('reads a root a standalone application context is created from, through what its configuring method returns in any branch', () => {
@@ -123,7 +123,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
         }
       `,
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
   });
 
   it('follows what is pushed onto a list a configuring method returns', () => {
@@ -143,7 +143,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
       `,
       ...appImporting('jobs', 'JobsModule.forRoot()', `import { JobsModule } from '../../libs/catalog/jobs.module';`),
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
   });
 
   it('follows a list of providers a file exports as its default', () => {
@@ -161,7 +161,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
       `,
       ...appImporting('jobs', 'JobsModule', `import { JobsModule } from '../../libs/catalog/jobs.module';`),
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
   });
 
   it('reads the modules an installed module is configured to import', () => {
@@ -179,7 +179,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
         `import { TokensModule } from '@nestjs/jwt';\nimport { JobsModule } from '../../libs/catalog/jobs.module';`,
       ),
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
     expect(placement?.unreadAt()).toBeUndefined();
   });
 
@@ -200,7 +200,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
         export class AppModule {}
       `,
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
   });
 
   it('keeps what nothing was seen to register where a root module is not read, and says where', () => {
@@ -212,7 +212,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
         async function bootstrap() { await NestFactory.create(roots[process.env.MODE]); }
       `,
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('unread');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('unread');
     expect(placement?.unreadAt()).toMatchObject({ file: 'main.ts', line: 4 });
   });
 
@@ -231,8 +231,8 @@ describe('which ways in of shared code an application runs (R190)', () => {
       ...appImporting('jobs', `CatalogModule.register({ role: 'warehouse' }), modules[process.env.EXTRA]`, 'const modules = {};'),
     };
     const placement = placementIn('jobs', files);
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('run');
-    expect(placement?.judge('../../libs/catalog/other.consumer.ts', 6)).toBe('unread');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('run');
+    expect(placement?.judge('../../libs/catalog/other.consumer.ts', 6, 'handler')).toBe('unread');
     expect(placement?.unreadAt()?.text).toContain('modules[process.env.EXTRA]');
   });
 
@@ -254,7 +254,7 @@ describe('which ways in of shared code an application runs (R190)', () => {
       `,
     };
     const placement = placementIn('storefront', files);
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('unread');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('unread');
     expect(placement?.unreadAt()).toMatchObject({ file: 'plugins.ts', line: 9 });
     expect(placement?.unreadAt()?.text).toContain('this.loader.load(');
   });
@@ -268,16 +268,80 @@ describe('which ways in of shared code an application runs (R190)', () => {
         export const openPlugins = (loader: LazyModuleLoader, open: (loader: LazyModuleLoader) => void) => open(loader);
       `,
     });
-    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('unread');
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE, 'handler')).toBe('unread');
     expect(placement?.unreadAt()).toMatchObject({ file: '../../libs/catalog/plugins.ts', line: 3, text: 'LazyModuleLoader' });
+  });
+
+  it('judges a publish by the class whose instance makes it, where the container makes that class', () => {
+    const NOTIFIER = `
+import { Injectable } from '@nestjs/common';
+import { Entity } from 'typeorm';
+
+@Injectable()
+export class RestockNotifier {
+  notify(emitter: { emit(name: string): void }): void {
+    emitter.emit('stock.restocked');
+  }
+
+  static announce(emitter: { emit(name: string): void }): void {
+    emitter.emit('stock.announced');
+  }
+}
+
+@Entity()
+export class StockRow {
+  save(emitter: { emit(name: string): void }): void {
+    emitter.emit('stock.saved');
+  }
+}
+
+export class AuditTrail {
+  record(emitter: { emit(name: string): void }): void {
+    emitter.emit('stock.audited');
+  }
+}
+`;
+    const files = (role: string) => ({
+      ...library,
+      'libs/catalog/restock.notifier.ts': NOTIFIER,
+      'libs/catalog/notify.module.ts': `
+        import { DynamicModule, Module } from '@nestjs/common';
+        import { RestockNotifier } from './restock.notifier';
+        @Module({})
+        export class NotifyModule {
+          static register(options: { role: string }): DynamicModule {
+            return { module: NotifyModule, providers: options.role === 'warehouse' ? [RestockNotifier] : [] };
+          }
+        }
+      `,
+      'libs/catalog/audit.module.ts': `
+        import { Module } from '@nestjs/common';
+        import { AuditTrail } from './restock.notifier';
+        @Module({ providers: [AuditTrail] })
+        export class AuditModule {}
+      `,
+      ...appImporting(role, `NotifyModule.register({ role: '${role}' })`, `import { NotifyModule } from '../../libs/catalog/notify.module';`),
+    });
+    const file = '../../libs/catalog/restock.notifier.ts';
+    const warehouse = placementIn('warehouse', files('warehouse'));
+    const storefront = placementIn('storefront', files('storefront'));
+    expect(warehouse?.judge(file, lineIn(NOTIFIER, "emit('stock.restocked')"), 'body')).toBe('run');
+    expect(storefront?.judge(file, lineIn(NOTIFIER, "emit('stock.restocked')"), 'body')).toBe('not-run');
+    // A static member runs with no instance, and an entity is made with `new`: neither is judged.
+    expect(storefront?.judge(file, lineIn(NOTIFIER, "emit('stock.announced')"), 'body')).toBeUndefined();
+    expect(storefront?.judge(file, lineIn(NOTIFIER, "emit('stock.saved')"), 'body')).toBeUndefined();
+    // A class with no decorator of its own that a module lists is made by the container all the same.
+    expect(storefront?.judge(file, lineIn(NOTIFIER, "emit('stock.audited')"), 'body')).toBe('not-run');
+    // Asked as a handler, an undecorated method is no way in.
+    expect(storefront?.judge(file, lineIn(NOTIFIER, "emit('stock.restocked')"), 'handler')).toBeUndefined();
   });
 
   it('judges nothing that is not a handler of a class the container makes', () => {
     const placement = placementIn('storefront', { ...library, ...appImporting('storefront', `CatalogModule.register({ role: 'storefront' })`) });
-    expect(placement?.judge(CONSUMER_FILE, lineIn(CONSUMER, 'static helper'))).toBeUndefined();
-    expect(placement?.judge(CONSUMER_FILE, lineIn(CONSUMER, 'run(): void'))).toBeUndefined();
+    expect(placement?.judge(CONSUMER_FILE, lineIn(CONSUMER, 'static helper'), 'handler')).toBeUndefined();
+    expect(placement?.judge(CONSUMER_FILE, lineIn(CONSUMER, 'run(): void'), 'handler')).toBeUndefined();
     // The service's own code is never judged.
-    expect(placement?.judge('app.module.ts', 3)).toBeUndefined();
+    expect(placement?.judge('app.module.ts', 3, 'handler')).toBeUndefined();
   });
 
   it('asks nothing of a service that creates no application in its own files', () => {

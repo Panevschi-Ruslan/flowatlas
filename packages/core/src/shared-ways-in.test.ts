@@ -89,6 +89,40 @@ describe('placing the ways in of shared code (R190)', () => {
     expect(placed.unresolved[0]?.message).toContain('roots[mode]');
   });
 
+  it('places a publish by its body: dropped with its edges and a channel only it fed, the function making it kept', () => {
+    const maker = `storefront#${LIB}/restock.notifier.ts:RestockNotifier.notify`;
+    const graph = graphOf(
+      [
+        node(maker, 'method', `${LIB}/restock.notifier.ts`, 20),
+        node('producer:storefront#notify', 'producer', `${LIB}/restock.notifier.ts`, 21),
+        node('channel:stock.restocked@storefront', 'channel', `${LIB}/restock.notifier.ts`, 21),
+        node('producer:storefront#kept', 'producer', `${LIB}/restock.notifier.ts`, 30),
+        node('channel:stock.kept@storefront', 'channel', `${LIB}/restock.notifier.ts`, 30),
+      ],
+      [
+        edge(maker, 'producer:storefront#notify', 'calls'),
+        edge('producer:storefront#notify', 'channel:stock.restocked@storefront', 'emits'),
+        edge(maker, 'producer:storefront#kept', 'calls'),
+        edge('producer:storefront#kept', 'channel:stock.kept@storefront', 'emits'),
+      ],
+    );
+    graph.unresolved.push({ file: `${LIB}/restock.notifier.ts`, line: 21, reason: 'channel-const-unresolved', symbol: 'producer:storefront#notify' });
+    const roles: string[] = [];
+    const placement: SharedWayInPlacement = {
+      judge: (_file, line, role) => {
+        roles.push(role);
+        return line === 21 ? 'not-run' : line === 30 ? 'unread' : undefined;
+      },
+      unreadAt: () => ({ file: 'src/main.ts', line: 1, text: 'loader.load(...)' }),
+    };
+    const placed = placeSharedWaysIn(graph, placement);
+    expect(placed.nodes.map((each) => each.id)).toEqual([maker, 'producer:storefront#kept', 'channel:stock.kept@storefront']);
+    expect(placed.edges).toHaveLength(2);
+    expect(roles).toEqual(['body', 'body']);
+    expect(placed.unresolved.map((row) => row.reason)).toEqual([SHARED_WAYS_IN_UNPLACED]);
+    expect(placed.unresolved[0]?.message).toMatch(/^1 way in or publish written/);
+  });
+
   it('drops the rows about a way in it drops', () => {
     const graph = consumerGraph();
     graph.unresolved.push({ file: `${LIB}/restock.consumer.ts`, line: 7, reason: 'channel-dynamic', symbol: 'consumer:storefront#restock' });

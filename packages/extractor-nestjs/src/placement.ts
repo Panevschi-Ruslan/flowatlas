@@ -1,6 +1,6 @@
 import type { CallExpression, ClassDeclaration, Project, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
-import { calledFunction, getDecorator, isWithinDir, normalizeFilePath, startLineOf, whyNoClass, type SharedWayInJudge, type SharedWayInPlacement } from '@flowatlas/core';
+import { calledFunction, decoratorModule, decoratorName, getDecorator, isWithinDir, normalizeFilePath, startLineOf, whyNoClass, type SharedWayInJudge, type SharedWayInPlacement } from '@flowatlas/core';
 import { factoryCallsIn, REACH_FACTORIES } from './applications.js';
 import { NEST_COMMON } from './index-classes.js';
 import { resolveClassExpression } from './util/resolve-class.js';
@@ -36,6 +36,11 @@ import { resolveClassExpression } from './util/resolve-class.js';
  * says once per service why. A way in that is not on a class the container
  * makes - a function, a static method, a file a router serves by its path - is
  * not judged at all: no import graph proves a file-system route is not served.
+ * A publish is the other half of the same question and is judged the same
+ * way, by the class whose instance makes it: a non-static member of a class
+ * the framework's own decorator hands to the container (`@Injectable`,
+ * `@Controller`...) or some module of the project lists, so that a publisher only the worker registers is not
+ * drawn in an application whose listener for it was rightly left out.
  * And none of this is asked of a service that creates no Nest application in
  * its own files, nor of code inside the service's own directory.
  */
@@ -673,6 +678,59 @@ const containerClassAt = (file: SourceFile, line: number): ClassDeclaration | un
   return found.getDecorators().length > 0 ? found : undefined;
 };
 
+/**
+ * Class decorators that hand a class to the container: the framework's own
+ * (`@Injectable`, `@Controller`, `@Resolver`, a processor or a gateway of one
+ * of its packages). Another class decorator says nothing of who makes the
+ * instance - an ORM's `@Entity` is made with `new` and by the ORM.
+ */
+const CONTAINER_DECORATORS = new Set(['Injectable', 'Controller', 'Resolver', 'Processor', 'WebSocketGateway', 'Catch']);
+
+const isContainerMade = (declaration: ClassDeclaration): boolean =>
+  declaration.getDecorators().some((decorator) => {
+    const from = decoratorModule(decorator);
+    return from !== undefined && from.startsWith('@nestjs/') && CONTAINER_DECORATORS.has(decoratorName(decorator));
+  });
+
+/**
+ * Every class some module of the project lists, in any branch of any tree,
+ * whether or not an application of this service reaches that module: a class
+ * a module lists is one the container makes, decorated or not (a provider with
+ * no `@Injectable` of its own is made all the same).
+ */
+const listedByAnyModule = (project: Project): ReadonlySet<ClassDeclaration> => {
+  const modules: Node[] = [];
+  for (const sourceFile of project.getSourceFiles()) {
+    if (sourceFile.isInNodeModules() || sourceFile.isDeclarationFile()) continue;
+    if (!sourceFile.getFullText().includes('@Module')) continue;
+    for (const declaration of sourceFile.getClasses()) {
+      const name = declaration.getNameNode();
+      if (name !== undefined && getDecorator(declaration, 'Module', NEST_COMMON) !== undefined) modules.push(name);
+    }
+  }
+  return readModuleReach(modules).registered;
+};
+
+/**
+ * The class a publish at this line is made in, where the container makes that
+ * class and an instance of it runs the code; `undefined` otherwise: a function,
+ * a static member, a class nothing says the container makes.
+ */
+const containerClassRunning = (file: SourceFile, line: number, listed: () => ReadonlySet<ClassDeclaration>): ClassDeclaration | undefined => {
+  let found: ClassDeclaration | undefined;
+  for (const declaration of file.getDescendantsOfKind(SyntaxKind.ClassDeclaration)) {
+    if (declaration.getStartLineNumber() > line || declaration.getEndLineNumber() < line) continue;
+    if (found === undefined || declaration.getStart() > found.getStart()) found = declaration;
+  }
+  if (found === undefined || !(isContainerMade(found) || listed().has(found))) return undefined;
+  for (const member of found.getMembers()) {
+    if (member.getStartLineNumber() > line || member.getEndLineNumber() < line) continue;
+    if ('isStatic' in member && (member as unknown as { isStatic(): boolean }).isStatic()) return undefined;
+    return found;
+  }
+  return undefined;
+};
+
 /** The framework's service that loads a module into a running application. */
 const LAZY_LOADER = 'LazyModuleLoader';
 
@@ -746,12 +804,14 @@ export const readSharedPlacement = (options: { project: Project; rootDir: string
 
   let reach: ModuleReach | undefined;
   const reachOf = (): ModuleReach => (reach ??= readModuleReach(roots));
+  let listed: ReadonlySet<ClassDeclaration> | undefined;
+  const listedOf = (): ReadonlySet<ClassDeclaration> => (listed ??= listedByAnyModule(project));
   let lazy: Node[] | undefined;
   const lazyOf = (): Node[] => (lazy ??= lazyLoadsIn(project, rootDir));
-  const judge: SharedWayInJudge = (file, line) => {
+  const judge: SharedWayInJudge = (file, line, role) => {
     const sourceFile = shared.get(file);
     if (sourceFile === undefined) return undefined;
-    const owner = containerClassAt(sourceFile, line);
+    const owner = role === 'body' ? containerClassRunning(sourceFile, line, listedOf) : containerClassAt(sourceFile, line);
     if (owner === undefined) return undefined;
     const { registered, unread } = reachOf();
     if (registered.has(owner)) return 'run';

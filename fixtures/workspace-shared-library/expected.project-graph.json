@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T10:04:18.324Z",
+  "builtAt": "2026-11-29T11:34:27.849Z",
   "services": [
     {
       "name": "reports",
@@ -1329,8 +1329,8 @@
       "file": "src/main.ts",
       "line": 9,
       "reason": "shared-ways-in-unplaced",
-      "message": "2 ways in written in code this service shares with others (outside its own directory) are kept here, though whether an application of this service registers them could not be read: roots[process.env.REPORTS_MODE ?? 'full']",
-      "hint": "Make the module tree readable from each root module: modules imported as classes or as X.forRoot(...), whose lists are written in place, in consts or in what a configuring method returns. A way in of a shared library is drawn only in the services whose application registers it, and where that cannot be read it is drawn in every service that reads the library.",
+      "message": "2 ways in or publishes written in code this service shares with others (outside its own directory) are kept here, though whether an application of this service registers the classes they are written in could not be read: roots[process.env.REPORTS_MODE ?? 'full']",
+      "hint": "Make the module tree readable from each root module: modules imported as classes or as X.forRoot(...), whose lists are written in place, in consts or in what a configuring method returns. A way in or a publish of a shared library is drawn only in the services whose application registers its class, and where that cannot be read it is drawn in every service that reads the library.",
       "adapter": "nestjs",
       "meta": {
         "kept": 2
