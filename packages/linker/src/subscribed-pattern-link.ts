@@ -77,11 +77,20 @@ interface Written {
   readonly line?: number;
 }
 
-const patternOn = (edge: GraphEdge, channel: GraphNode | undefined, key: string): SubscriptionPattern | undefined => {
+/**
+ * The pattern an edge onto (from) a channel subscribes (publishes) by: its
+ * own, else the one its channel was drawn for - only for an end of the
+ * pattern's own transport. A channel is named without its transport, so a
+ * handler drawn on two transports (R194) may write `orders.*` as a pattern on
+ * one and as a name on the other; the end that wrote a name keeps it.
+ */
+const patternOn = (edge: GraphEdge, channel: GraphNode | undefined, key: string, end: GraphNode | undefined): SubscriptionPattern | undefined => {
   const own = edge.meta?.[key];
   if (isSubscriptionPattern(own)) return own;
   const drawn = channel?.meta?.[key];
-  return isSubscriptionPattern(drawn) ? drawn : undefined;
+  if (!isSubscriptionPattern(drawn)) return undefined;
+  const adapter = end?.meta?.['adapter'];
+  return typeof adapter === 'string' && adapter !== drawn.scope.adapter ? undefined : drawn;
 };
 
 /** Whether a channel was drawn for a pattern, by what its reader marked: never by the characters of its name. */
@@ -213,7 +222,7 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
       const channel = nodes.get(edge.from);
       const end = nodes.get(edge.to);
       if (channel?.type !== 'channel' || end === undefined) continue;
-      const pattern = patternOn(edge, channel, SUBSCRIBED_PATTERN_META);
+      const pattern = patternOn(edge, channel, SUBSCRIBED_PATTERN_META, end);
       if (pattern !== undefined) subscribed.push({ end, channel, pattern, ...placeOf(edge) });
       else {
         carry(channel.id, end);
@@ -223,7 +232,7 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
       const channel = nodes.get(edge.to);
       const end = nodes.get(edge.from);
       if (channel?.type !== 'channel' || end === undefined) continue;
-      const pattern = patternOn(edge, channel, PUBLISHED_PATTERN_META);
+      const pattern = patternOn(edge, channel, PUBLISHED_PATTERN_META, end);
       if (pattern !== undefined) published.push({ end, channel, pattern, ...placeOf(edge) });
       else {
         carry(channel.id, end);

@@ -33,6 +33,18 @@ only one of them moved.
   answers - wherever the binding is written, and a queue the broker names
   (`assertQueue('')`) by the variable holding it. A binding whose exchange,
   key or queue is not read says so in a `queue-binding-unread` row (`info`).
+- **A NestJS handler on a hybrid application with several transports is
+  drawn on each (R194).** A handler of an application connecting, say, NATS
+  and MQTT listens on both, and was read under TCP with a
+  `nest-transport-unread` row ("is on several transports"), so a publisher on
+  either was joined only where the names happened to be spelled alike. Where
+  every transport is read it is now one consumer per transport, its id the
+  handler's with `@<adapter>` after it, each with its own server's options and
+  its pattern in its own transport's spelling; a transport not read is named
+  in the row and the read ones are still drawn. A client stays on the one
+  transport it is registered with. A channel drawn for one transport's
+  pattern no longer lends that pattern to another transport's end that wrote
+  the same text as a name.
 - **A channel name chosen from a table of names is read as the set it is
   (P416).** `this.keyFor(task.type)` returning `keys[type] || 'order.unknown'`
   over an object literal of names was `channel-const-unresolved`; it is now a

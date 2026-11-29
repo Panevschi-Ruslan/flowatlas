@@ -84,7 +84,30 @@ export interface TransportDecision {
   readonly options: readonly ObjectLiteralExpression[];
   /** What is written for each server's options that are not read (P409), so a setting missing from `options` may be in them. */
   readonly unreadOptions: readonly string[];
+  /**
+   * For a handler on the servers the repository starts: the handler's own
+   * extras and each server apart, so a description drawing it on one of
+   * several transports reads the options of that transport's server alone (R194).
+   */
+  readonly perServer?: { readonly extras: readonly ObjectLiteralExpression[]; readonly servers: readonly TransportReading[] };
 }
+
+/**
+ * A handler's decision narrowed to some of its transports (R194): the
+ * options of their servers alone, the handler's extras first. The decision
+ * itself where it holds no servers apart.
+ */
+export const narrowedTo = (decision: TransportDecision, names: readonly string[]): TransportDecision => {
+  const apart = decision.perServer;
+  if (apart === undefined) return decision;
+  const servers = apart.servers.filter((server) => server.transport !== undefined && names.includes(server.transport));
+  return {
+    ...decision,
+    transports: decision.transports.filter((name) => names.includes(name)),
+    options: [...apart.extras, ...servers.flatMap((server) => (server.options === undefined ? [] : [server.options]))],
+    unreadOptions: servers.flatMap((server) => (server.optionsUnread === undefined ? [] : [server.optionsUnread])),
+  };
+};
 
 /** Every transport statement of one repository. */
 export interface NestTransports {
@@ -446,5 +469,5 @@ export const handlerTransport = (
   if (transports.servers.length === 0) return { ...NOTHING_READ, why: 'no microservice the repository starts is read', options: extras };
   // The extras come first: a handler's own option wins over its server's.
   const read = decided(transports.servers, 'the microservices the repository starts');
-  return { ...read, options: [...extras, ...read.options] };
+  return { ...read, options: [...extras, ...read.options], perServer: { extras, servers: transports.servers } };
 };

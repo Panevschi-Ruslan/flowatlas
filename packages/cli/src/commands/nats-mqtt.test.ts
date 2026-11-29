@@ -180,9 +180,10 @@ describe('a transport not read, or several (P410)', () => {
     expect(rows[0]?.message).toContain('it is read under nestjs-tcp');
   });
 
-  it('reads a handler on two transports under TCP, naming both', () => {
-    expect(byLabel(hybrid, 'consumer', 'ShippingController.onOrder')?.meta?.['adapter']).toBe('nestjs-tcp');
-    const row = hybrid.unresolved.find((each) => each.reason === 'nest-transport-unread' && each.symbol === 'ShippingController.onOrder');
-    expect(row?.message).toContain('several transports (NATS, TCP)');
+  it('draws a handler on two transports, both read, on each, with nothing to say (R194)', () => {
+    const drawn = hybrid.nodes.filter((each) => each.type === 'consumer' && each.label === 'ShippingController.onOrder');
+    expect(drawn.map((each) => each.meta?.['adapter']).sort()).toEqual(['nats', 'nestjs-tcp']);
+    expect(drawn.every((each) => each.id.endsWith(`@${String(each.meta?.['adapter'])}`))).toBe(true);
+    expect(hybrid.unresolved.find((each) => each.reason === 'nest-transport-unread' && each.symbol === 'ShippingController.onOrder')).toBeUndefined();
   });
 });

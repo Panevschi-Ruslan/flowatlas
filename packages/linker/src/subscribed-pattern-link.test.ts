@@ -545,3 +545,21 @@ describe('joinSubscribedPatterns on a bus that lives in one process (P408)', () 
     expect(joined).toEqual([`channel:order.cr*@shop -> ${onAny.id} static`, `channel:order.x\${…}@shop -> ${onAny.id} heuristic maybe`]);
   });
 });
+
+describe("a channel's pattern is its own transport's (R194)", () => {
+  it('never lends a pattern drawn on a channel to an end of another transport that wrote the same text as a name', () => {
+    const scope: PatternScope = { adapter: 'subjects' };
+    const anyOrder = dotted('orders.*', scope);
+    const created = channel('orders.created');
+    const pattern = channel('orders.*', { [SUBSCRIBED_PATTERN_META]: anyOrder });
+    const publish = producer('orders', 'shop', 'subjects');
+    const onSubjects = consumer('onOrderSubjects', 'shop', 'subjects');
+    const onTopics = consumer('onOrderTopics', 'shop', 'topics');
+    const { consumes: joined } = run(
+      [created, pattern, publish, onSubjects, onTopics],
+      // The second transport's edge carries no pattern: it is a name there.
+      [emits(publish, created), consumes(pattern, onSubjects), consumes(pattern, onTopics)],
+    );
+    expect(joined).toEqual([`channel:orders.created -> ${onSubjects.id} static`]);
+  });
+});

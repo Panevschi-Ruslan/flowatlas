@@ -7601,8 +7601,17 @@ handler whose microservice is made in another repository, a client injected by
 a token registered nowhere read - it is read under `nestjs-tcp`, the
 framework's default, saying so in a `nest-transport-unread` row (`info`) only
 where a reading of another transport is in play. Where a microservice's or a
-client's transport is written and not read, or a handler is on several
-transports, it is read under `nestjs-tcp` too and always says so in that row.
+client's transport is written and not read, it is read under `nestjs-tcp` too
+and always says so in that row. A handler of a hybrid application that
+connects several transports listens on each, so it is drawn on each (R194):
+one consumer per transport, its id the handler's with `@<adapter>` after it
+(`…ShippingController.onOrder@nats`), each with its own adapter, its own
+server's options (a NATS queue group is not the MQTT server's) and its pattern
+in its own transport's spelling - `orders/+/created` is an MQTT filter and a
+NATS subject of its own. A transport of them that is not read is named in the
+row, and the handler is drawn on the read ones. A client is registered with one
+transport, and where that is not one transport read it is still read under
+`nestjs-tcp`, saying so.
 `fixtures/nest-tcp`, `fixtures/nest-nats`, `fixtures/nest-mqtt` and
 `fixtures/redis-patterns` show each case.
 

@@ -98,7 +98,7 @@ import { pairKey, readBrokerMarkers } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
-import { clientTransport, handlerTransport, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
+import { clientTransport, handlerTransport, narrowedTo, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
 import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
 import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
@@ -497,69 +497,122 @@ export const extractBrokers = (ctx: PassContext): void => {
   /** A description that reads the shared shapes only on its own transport is in play, so a fallback is worth a row. */
   const onlyOwn = specs.some((spec) => spec.registeredTransport?.otherwise === false);
 
-  /** The description a decision gives the shared shapes to, or none where they stay with `otherwise`; a row where that is worth saying. */
-  const ownerOf = (decision: TransportDecision, at: { file: string; line: number; symbol: string }, subject: string): BrokerSpec | undefined => {
+  /** The descriptions reading the shared shapes where no description claims a transport read. */
+  const otherwiseSpecs = specs.filter((spec) => spec.registeredTransport?.otherwise === true);
+
+  /**
+   * The descriptions a handler on several transports, every one of them
+   * read, is drawn by (R194): each transport's own, a transport no
+   * description claims the default's. The handler listens on every server
+   * the application connects, so a publish on any of them reaches it.
+   */
+  const drawnOnEach = (decision: TransportDecision): BrokerSpec[] => {
+    const found = new Map<string, BrokerSpec>();
+    for (const transport of decision.transports) {
+      for (const spec of claimedBy.has(transport) ? [claimedBy.get(transport) as BrokerSpec] : otherwiseSpecs) found.set(spec.name, spec);
+    }
+    return [...found.values()];
+  };
+
+  /**
+   * The descriptions a decision gives the shared shapes to, or none where they
+   * stay with `otherwise`; a row where that is worth saying. A handler
+   * (`several`) on several transports read is drawn on each (R194), and where
+   * some are not read, on the read ones, the row naming the rest; a client is
+   * registered with one transport, and several is a guess the row says.
+   */
+  const ownersOf = (
+    decision: TransportDecision,
+    at: { file: string; line: number; symbol: string },
+    subject: string,
+    several: boolean,
+  ): BrokerSpec[] => {
     const owners = new Set(decision.transports.map((transport) => claimedBy.get(transport)?.name ?? ''));
     const [only] = owners;
     const unread = decision.unread.length > 0;
-    if (owners.size === 1 && only !== undefined && only !== '' && !unread) return claimedBy.get(decision.transports[0] as string);
+    if (owners.size === 1 && only !== undefined && only !== '' && !unread) return [claimedBy.get(decision.transports[0] as string) as BrokerSpec];
     const claimed = [...owners].some((owner) => owner !== '');
     // Read whole, and claimed by none: a transport no description owns yet,
     // read under the default's description with nothing to say.
-    if (!claimed && !unread && decision.transports.length > 0) return undefined;
+    if (!claimed && !unread && decision.transports.length > 0) return [];
     // Nothing read at all is the framework's default, said only where a
     // description reading its own transport alone is in play; a transport
     // written and not read is always said (R185): the default is a guess there.
-    if (!onlyOwn && !claimed && !unread) return undefined;
+    if (!onlyOwn && !claimed && !unread) return [];
+    // A handler on several transports, every one read: drawn on each, nothing to say (R194).
+    if (several && !unread && owners.size > 1) return drawnOnEach(decision);
+    // Some read and some not: drawn on the read ones, the rest said (R194).
+    const partly = several && unread && claimed;
     const said =
       owners.size > 1 || (unread && decision.transports.length > 0)
         ? `is on several transports (${[...decision.transports, ...decision.unread.map((text) => `${text}, not read`)].join(', ')})`
         : unread
           ? `is on the transport ${decision.unread.join(' or ')}, which is not read (${decision.why})`
           : `is on no transport this reads (${decision.why})`;
+    const drawn = partly ? drawnOnEach(decision) : [];
     ctx.report({
       file: at.file,
       line: at.line,
       reason: 'nest-transport-unread',
       level: 'info',
-      message: `${subject} ${said}; it is read under ${otherwise.join(' and ')}, the transport the framework takes where none is written.`,
+      message: partly
+        ? `${subject} ${said}; it is drawn on ${decision.transports.join(' and ')}, and nothing is drawn for the transport not read.`
+        : `${subject} ${said}; it is read under ${otherwise.join(' and ')}, the transport the framework takes where none is written.`,
       hint: 'Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant, so its messages are drawn on the transport that carries them.',
       symbol: at.symbol,
     });
-    return undefined;
+    return drawn;
   };
 
-  /** Whether a description reads a shape here, given the description the transport there gives the shared shapes to. */
-  const transportAllows = (spec: BrokerSpec, pattern: object, owner: () => BrokerSpec | undefined): boolean => {
+  /** Whether a description reads a shape here, given the descriptions the transport there gives the shared shapes to. */
+  const transportAllows = (spec: BrokerSpec, pattern: object, owners: () => readonly BrokerSpec[]): boolean => {
     if (transports === undefined || !isSharedByTransports(pattern)) return true;
-    const claimed = owner();
-    return claimed === undefined ? spec.registeredTransport?.otherwise === true : claimed.name === spec.name;
+    const claimed = owners();
+    return claimed.length === 0 ? spec.registeredTransport?.otherwise === true : claimed.some((each) => each.name === spec.name);
   };
 
-  /** Each publishing call's owner, decided once. */
-  const callOwners = new Map<CallExpression, BrokerSpec | undefined>();
-  const ownerAtCall = (call: CallExpression, owner: ClassDeclaration | undefined, file: string, symbol: string): BrokerSpec | undefined => {
-    if (callOwners.has(call)) return callOwners.get(call);
+  /** Each publishing call's owner, decided once: a client is on one transport. */
+  const callOwners = new Map<CallExpression, readonly BrokerSpec[]>();
+  const ownerAtCall = (call: CallExpression, owner: ClassDeclaration | undefined, file: string, symbol: string): readonly BrokerSpec[] => {
+    const known = callOwners.get(call);
+    if (known !== undefined) return known;
     const receiver = receiverOf(call);
     const provider = owner !== undefined && Node.isPropertyAccessExpression(receiver) ? ctx.di.lookup(owner, receiver.getName())?.parameter : undefined;
     const decision = clientTransport(transports as NestTransports, receiver, owner, provider);
-    const found = ownerOf(decision, { file, line: lineColOf(call).line, symbol }, `The client ${receiver.getText().slice(0, 40)}`);
+    const found = ownersOf(decision, { file, line: lineColOf(call).line, symbol }, `The client ${receiver.getText().slice(0, 40)}`, false);
     callOwners.set(call, found);
     return found;
   };
 
-  /** Each decorated handler's owner and what its decorator and server say, decided once. */
-  const handlerOwners = new Map<MethodDeclaration, { owner: BrokerSpec | undefined; decision: TransportDecision }>();
-  const ownerAtHandler = (method: MethodDeclaration, decorator: string, file: string, symbol: string): { owner: BrokerSpec | undefined; decision: TransportDecision } => {
+  /** Each decorated handler's owners - one per transport it is drawn on (R194) - and what its decorator and servers say, decided once. */
+  const handlerOwners = new Map<MethodDeclaration, { owners: readonly BrokerSpec[]; decision: TransportDecision }>();
+  const ownerAtHandler = (method: MethodDeclaration, decorator: string, file: string, symbol: string): { owners: readonly BrokerSpec[]; decision: TransportDecision } => {
     const known = handlerOwners.get(method);
     if (known !== undefined) return known;
     const entry = ctx.entries.find((each) => each.handlerMethod === method);
     const entryTransport = entry === undefined ? undefined : ctx.builder.getNode(entry.node.id)?.meta?.['transport'];
     const decision = handlerTransport(transports as NestTransports, method, decorator, entryTransport);
-    const found = { owner: ownerOf(decision, { file, line: lineColOf(method).line, symbol }, `The handler ${symbol}`), decision };
+    const found = { owners: ownersOf(decision, { file, line: lineColOf(method).line, symbol }, `The handler ${symbol}`, true), decision };
     handlerOwners.set(method, found);
     return found;
   };
+
+  /**
+   * What a handler's decision says to one description drawing it: where it is
+   * drawn on several transports, the options of the servers of that
+   * description's own transports alone (R194) - a queue group of the NATS
+   * server is not the RMQ server's queue.
+   */
+  const decisionFor = (method: MethodDeclaration, spec: BrokerSpec): TransportDecision | undefined => {
+    const found = handlerOwners.get(method);
+    if (found === undefined) return undefined;
+    if (found.owners.length < 2) return found.decision;
+    const names = found.decision.transports.filter((transport) => (claimedBy.get(transport) ?? otherwiseSpecs.find((each) => each.name === spec.name))?.name === spec.name);
+    return narrowedTo(found.decision, names);
+  };
+
+  /** Whether a handler is drawn on several transports, each consumer then its transport's own (R194). */
+  const onSeveral = (method: MethodDeclaration): boolean => (handlerOwners.get(method)?.owners.length ?? 0) > 1;
 
   /** The group a description's option names in the options read beside a handler: its extras first, then its server's. */
   const groupIn = (spec: BrokerSpec, decision: TransportDecision): string | undefined => {
@@ -820,7 +873,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       return bindingOn(exchange, exchangeTypesOf(spec, routing), routing);
     }
     if (isSharedByTransports(pattern) && at !== undefined && routing.server !== undefined) {
-      return serverBinding(at, handlerOwners.get(method)?.decision.options ?? [], routing.server, routing);
+      return serverBinding(at, decisionFor(method, spec)?.options ?? [], routing.server, routing);
     }
     return bindingUnread('the exchange the binding is on is not read');
   };
@@ -1641,7 +1694,10 @@ export const extractBrokers = (ctx: PassContext): void => {
     // A handler for one of the transport's own signals handles nothing the
     // application named, so there is no consumer of anything to record.
     if (isResolved(resolution) && !isUnreadable(shaping) && names.length === 0 && !every) return;
-    const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, method.getName())}`;
+    // A handler drawn on several transports is one consumer on each, its
+    // transport's name after its own (R194): one id would merge them into
+    // one node, the first transport's adapter and group standing for all.
+    const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, method.getName())}${isSharedByTransports(pattern) && onSeveral(method) ? `@${spec.name}` : ''}`;
 
     // The framework's own transports already produced an entry for this
     // handler; pointing at it keeps the two views of the same handler joined.
@@ -2431,7 +2487,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const symbol = `${className}.${method.getName()}`;
     // A decorator every transport of the framework shares is read by the
     // description of the transport the handler's server is on (P410).
-    const handlerOwner = (pattern: ConsumerPattern): BrokerSpec | undefined => ownerAtHandler(method, pattern.decorator, file, symbol).owner;
+    const handlerOwner = (pattern: ConsumerPattern): readonly BrokerSpec[] => ownerAtHandler(method, pattern.decorator, file, symbol).owners;
     const matches = specs.flatMap((spec) =>
       spec.consumerPatterns.filter((pattern) => marks(pattern) && transportAllows(spec, pattern, () => handlerOwner(pattern))).map((pattern) => ({ spec, pattern })),
     );
@@ -2443,7 +2499,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
     for (const { spec, pattern } of choice.chosen) {
       // The group its server or its extras name, where the transport has them.
-      const decided = isSharedByTransports(pattern) && transports !== undefined ? handlerOwners.get(method)?.decision : undefined;
+      const decided = isSharedByTransports(pattern) && transports !== undefined ? decisionFor(method, spec) : undefined;
       const group = decided === undefined ? undefined : groupIn(spec, decided);
       emitConsumer(method, owner, pattern, spec, file, className, group, isSharedByTransports(pattern) ? handlerPatterns(spec, decided) : undefined);
     }
@@ -2750,7 +2806,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${expression.getExpression().getText().slice(0, 60)}`;
       // A shape every transport of the framework shares is read by the
       // description of the transport the client is registered with (P410).
-      const owner = (): BrokerSpec | undefined => ownerAtCall(expression, scope.owner, scope.file, symbol);
+      const owner = (): readonly BrokerSpec[] => ownerAtCall(expression, scope.owner, scope.file, symbol);
       const reads = ({ spec, pattern }: { spec: BrokerSpec; pattern: CallPattern }): boolean =>
         evidenceFor(pattern, expression) !== undefined && transportAllows(spec, pattern, owner);
       const first = producing.findIndex(reads);
