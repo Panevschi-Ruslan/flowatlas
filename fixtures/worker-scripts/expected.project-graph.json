@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:11.466Z",
+  "builtAt": "2026-11-29T16:25:59.370Z",
   "services": [
     {
       "name": "inventory",
@@ -128,6 +128,140 @@
           {
             "field": "message.value",
             "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/reservations.ts:onRecounted",
+      "type": "function",
+      "label": "onRecounted",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 10
+          },
+          {
+            "field": "message.offset",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/reservations.ts:onReserved",
+      "type": "function",
+      "label": "onReserved",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/reservations.ts:startReservations.on@23",
+      "type": "function",
+      "label": "startReservations.on@23",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "err",
+              "type": "unknown"
+            },
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "alerts#src/returns.ts:onRegional",
+      "type": "function",
+      "label": "onRegional",
+      "repo": "alerts",
+      "file": "src/returns.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/returns.ts:watchReturns.listen@12",
+      "type": "function",
+      "label": "watchReturns.listen@12",
+      "repo": "alerts",
+      "file": "src/returns.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data.length",
+            "in": "alerts#src/returns.ts:watchReturns",
+            "line": 13
+          },
+          {
+            "field": "subject",
+            "in": "alerts#src/returns.ts:watchReturns",
+            "line": 14
           }
         ]
       }
@@ -362,6 +496,38 @@
       }
     },
     {
+      "id": "channel:stock.recounted",
+      "type": "channel",
+      "label": "stock.recounted",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 35,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.reserved",
+      "type": "channel",
+      "label": "stock.reserved",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 32,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:stock.restocked",
       "type": "channel",
       "label": "stock.restocked",
@@ -372,6 +538,38 @@
         "channelKind": "topic",
         "adapters": [
           "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.returned",
+      "type": "channel",
+      "label": "stock.returned",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 34,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.shelved",
+      "type": "channel",
+      "label": "stock.shelved",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 33,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
         ],
         "producers": 1,
         "consumers": 1
@@ -405,6 +603,81 @@
         "adapter": "nestjs-kafka",
         "decorator": "subscribe",
         "entryId": "entry:alerts:event:stock.low"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/reservations.ts:onRecounted",
+      "type": "consumer",
+      "label": "onRecounted",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.recounted"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/reservations.ts:onReserved",
+      "type": "consumer",
+      "label": "onReserved",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.reserved"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/reservations.ts:startReservations.on@23",
+      "type": "consumer",
+      "label": "startReservations.on@23",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 23,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.shelved"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/returns.ts:onRegional",
+      "type": "consumer",
+      "label": "onRegional",
+      "repo": "alerts",
+      "file": "src/returns.ts",
+      "line": 19,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": null
+      }
+    },
+    {
+      "id": "consumer:alerts#src/returns.ts:watchReturns.listen@12",
+      "type": "consumer",
+      "label": "watchReturns.listen@12",
+      "repo": "alerts",
+      "file": "src/returns.ts",
+      "line": 12,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.returned"
       }
     },
     {
@@ -579,6 +852,32 @@
       }
     },
     {
+      "id": "entry:alerts:event:stock.recounted",
+      "type": "entry",
+      "label": "event stock.recounted",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.recounted",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.reserved",
+      "type": "entry",
+      "label": "event stock.reserved",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.reserved",
+        "adapter": "nats"
+      }
+    },
+    {
       "id": "entry:alerts:event:stock.restocked",
       "type": "entry",
       "label": "event stock.restocked",
@@ -589,6 +888,32 @@
       "meta": {
         "pattern": "stock.restocked",
         "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.returned",
+      "type": "entry",
+      "label": "event stock.returned",
+      "repo": "alerts",
+      "file": "src/returns.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.returned",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.shelved",
+      "type": "entry",
+      "label": "event stock.shelved",
+      "repo": "alerts",
+      "file": "src/reservations.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.shelved",
+        "adapter": "nats"
       }
     },
     {
@@ -752,6 +1077,66 @@
       }
     },
     {
+      "id": "producer:inventory#src/main.ts:32:1",
+      "type": "producer",
+      "label": "message stock.reserved",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 32,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:33:1",
+      "type": "producer",
+      "label": "message stock.shelved",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 33,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:34:1",
+      "type": "producer",
+      "label": "message stock.returned",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 34,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:35:7",
+      "type": "producer",
+      "label": "message stock.recounted",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 35,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
       "id": "producer:inventory#src/restock.ts:8:9",
       "type": "producer",
       "label": "message stock.restocked",
@@ -773,11 +1158,13 @@
       "repo": "alerts",
       "meta": {
         "stats": {
-          "files": 3,
-          "filesRead": 3,
+          "files": 6,
+          "filesRead": 6,
           "filesUnreadable": 0,
-          "classes": 3,
-          "skippedExternalCalls": {}
+          "classes": 4,
+          "skippedExternalCalls": {
+            "nats": 1
+          }
         },
         "bootstrap": "src/main.ts",
         "adapters": {
@@ -911,12 +1298,44 @@
       "line": 16
     },
     {
+      "from": "channel:stock.recounted",
+      "to": "consumer:alerts#src/reservations.ts:onRecounted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/reservations.ts",
+      "line": 20
+    },
+    {
+      "from": "channel:stock.reserved",
+      "to": "consumer:alerts#src/reservations.ts:onReserved",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/reservations.ts",
+      "line": 16
+    },
+    {
       "from": "channel:stock.restocked",
       "to": "consumer:alerts#src/main.ts:onLow",
       "type": "consumes",
       "confidence": "static",
       "file": "src/main.ts",
       "line": 15
+    },
+    {
+      "from": "channel:stock.returned",
+      "to": "consumer:alerts#src/returns.ts:watchReturns.listen@12",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.ts",
+      "line": 12
+    },
+    {
+      "from": "channel:stock.shelved",
+      "to": "consumer:alerts#src/reservations.ts:startReservations.on@23",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/reservations.ts",
+      "line": 23
     },
     {
       "from": "consumer:alerts#src/main.ts:onLedger",
@@ -933,6 +1352,46 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 14
+    },
+    {
+      "from": "consumer:alerts#src/reservations.ts:onRecounted",
+      "to": "alerts#src/reservations.ts:onRecounted",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/reservations.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:alerts#src/reservations.ts:onReserved",
+      "to": "alerts#src/reservations.ts:onReserved",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/reservations.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:alerts#src/reservations.ts:startReservations.on@23",
+      "to": "alerts#src/reservations.ts:startReservations.on@23",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/reservations.ts",
+      "line": 23
+    },
+    {
+      "from": "consumer:alerts#src/returns.ts:onRegional",
+      "to": "alerts#src/returns.ts:onRegional",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/returns.ts",
+      "line": 19
+    },
+    {
+      "from": "consumer:alerts#src/returns.ts:watchReturns.listen@12",
+      "to": "alerts#src/returns.ts:watchReturns.listen@12",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/returns.ts",
+      "line": 12
     },
     {
       "from": "consumer:alerts#src/watchers.ts:ShelfFeed.onMoved",
@@ -1071,6 +1530,30 @@
       "line": 16
     },
     {
+      "from": "entry:alerts:event:stock.recounted",
+      "to": "alerts#src/reservations.ts:onRecounted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/reservations.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:alerts:event:stock.reserved",
+      "to": "alerts#src/reservations.ts:onReserved",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/reservations.ts",
+      "line": 16
+    },
+    {
       "from": "entry:alerts:event:stock.restocked",
       "to": "alerts#src/main.ts:onLow",
       "type": "handles",
@@ -1081,6 +1564,31 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 15
+    },
+    {
+      "from": "entry:alerts:event:stock.returned",
+      "to": "alerts#src/returns.ts:watchReturns.listen@12",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/returns.ts",
+      "line": 12
+    },
+    {
+      "from": "entry:alerts:event:stock.shelved",
+      "to": "alerts#src/reservations.ts:startReservations.on@23",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown",
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/reservations.ts",
+      "line": 23
     },
     {
       "from": "inventory#src/main.ts:main.ts:top",
@@ -1137,6 +1645,38 @@
       "confidence": "heuristic",
       "file": "src/main.ts",
       "line": 29
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:32:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 32
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:33:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 33
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:34:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:35:7",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 35
     },
     {
       "from": "inventory#src/restock.ts:(module)@6",
@@ -1235,6 +1775,50 @@
       "line": 25
     },
     {
+      "from": "producer:inventory#src/main.ts:32:1",
+      "to": "channel:stock.reserved",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 32
+    },
+    {
+      "from": "producer:inventory#src/main.ts:33:1",
+      "to": "channel:stock.shelved",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 33
+    },
+    {
+      "from": "producer:inventory#src/main.ts:34:1",
+      "to": "channel:stock.returned",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 34
+    },
+    {
+      "from": "producer:inventory#src/main.ts:35:7",
+      "to": "channel:stock.recounted",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "'A-1'"
+      ],
+      "file": "src/main.ts",
+      "line": 35
+    },
+    {
       "from": "producer:inventory#src/restock.ts:8:9",
       "to": "channel:stock.restocked",
       "type": "emits",
@@ -1279,6 +1863,23 @@
     }
   },
   "unresolved": [
+    {
+      "file": "src/returns.ts",
+      "line": 19,
+      "reason": "channel-dynamic",
+      "hint": "planned is not written out where 0 would be read. Annotate watchReturns with the channel it uses.",
+      "symbol": "watchReturns -> planned",
+      "service": "alerts"
+    },
+    {
+      "file": "src/returns.ts",
+      "line": 23,
+      "reason": "channel-dynamic",
+      "message": "`listen` subscribes to the channel its callers hand in, and it is handed on here as a value, so what a call through it subscribes to is not read.",
+      "hint": "Call the helper by its name where the channel is decided, or subscribe there.",
+      "symbol": "listen",
+      "service": "alerts"
+    },
     {
       "file": "src/watchers.ts",
       "line": 20,

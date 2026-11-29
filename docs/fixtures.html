@@ -66,13 +66,13 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>370 fixtures</span>
-    <span>1020 snapshot files</span>
+    <span>374 fixtures</span>
+    <span>1032 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
   <section data-area>
-    <h2>Channels and messages <span class="count" data-total="24">24</span></h2>
+    <h2>Channels and messages <span class="count" data-total="25">25</span></h2>
     <ul>
       <li class="fixture" data-search="aws-sdk-not-installed channels and messages a library catalogue that publishes through the aws sdk in a clone nobody has installed, which is how a serverless repository is usually first read: there is no `node_modules`, so every client is `any` to the checker and none of them can say which package declared it.">
         <div class="head">
@@ -1793,7 +1793,7 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
     </ul>
   </section>
   <section data-area>
-    <h2>Everything else <span class="count" data-total="165">165</span></h2>
+    <h2>Everything else <span class="count" data-total="167">167</span></h2>
     <ul>
       <li class="fixture" data-search="alias-reads-keyed-fields-dotted-workspaces everything else fields read through what stands for their class and written by a key, a domain a terraform workspace with a dot in its name maps, and a bus grant under a statement id the files do not read.">
         <div class="head">
@@ -2114,6 +2114,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A shop's order workers: four Lambda functions each reading an SQS queue, and two state machines, deployed with Terraform.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.mcp.compact</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="dev-dependency-clients everything else a broker client declared only in `devdependencies` (r205): `ingest` is a `kafkajs` consumer bundled into one file, so its manifest keeps `kafkajs` beside `esbuild` and `typescript`, and `src/main.ts` imports it.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/dev-dependency-clients">dev-dependency-clients</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A broker client declared only in <code>devDependencies</code> (R205): <code>ingest</code> is a <code>kafkajs</code> consumer bundled into one file, so its manifest keeps <code>kafkajs</code> beside <code>esbuild</code> and <code>typescript</code>, and <code>src/main.ts</code> imports it.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="dev-proxy-joins everything else front ends that call their own server with no host, and servers that forward a prefix of their paths to another service (p257): vite's `server.proxy`, an angular dev server's proxy configuration, nitro's `devproxy` and a nuxt route rule's `proxy`, next's `rewrites()`, and create react app's `&quot;proxy&quot;`.">
         <div class="head">
@@ -2554,6 +2562,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A plain-script page whose client globals a linter plugin declares in configurations written before spreads of other modules, and an Express service whose tsconfig extends a configuration installed inside it and names code above the directory the run reads.</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nested-service-folders everything else a service whose folder holds two other services (r205): `server` is an express application (`main.ts`, `get /health`) with no `src` and no tsconfig, so its whole folder is its code, and `server/apps/orders` and `server/apps/billing` are express applications of their own, each configured as a service.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nested-service-folders">nested-service-folders</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A service whose folder holds two other services (R205): <code>server</code> is an Express application (<code>main.ts</code>, <code>GET /health</code>) with no <code>src</code> and no tsconfig, so its whole folder is its code, and <code>server/apps/orders</code> and <code>server/apps/billing</code> are Express applications of their own, each configured as a service.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="nuxt-components everything else a nuxt 4 application whose templates, pages and modules name what they use (p255): child components by the path of their file, a layout and route middleware by name, a module's components, middleware and server directory, and a module's route turned on and off by the options the configuration hands it.">
         <div class="head">
@@ -3099,12 +3115,12 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>A Vue single-page application and the NestJS service it calls, in two repositories (P233).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
-      <li class="fixture" data-search="worker-scripts everything else workers written as scripts, and classes that subscribe when they are made (r198).">
+      <li class="fixture" data-search="worker-scripts everything else workers written as scripts, classes that subscribe when they are made (r198), and helpers that subscribe to what their callers hand in (r199).">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/worker-scripts">worker-scripts</a>
           <span class="kind">2 services</span>
         </div>
-        <p>Workers written as scripts, and classes that subscribe when they are made (R198).</p>
+        <p>Workers written as scripts, classes that subscribe when they are made (R198), and helpers that subscribe to what their callers hand in (R199).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="wrapped-spread-providers-tops everything else a react front end whose components are wrapped in calls and handed their client through spreads, clients of its own whose base is written on the instance, a nestjs service whose readers the injector makes from providers built by spreads, a call and an alias, and a plain-script page whose top only makes instances, its globals declared by a linter plugin that builds its configurations.">

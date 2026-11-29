@@ -388,7 +388,16 @@ row, never silence. A publish written in a module's own statements - `await
 producer.send(...)` or `nc.publish(...)` at the top of a script - is a producer
 of the module's top, `<file>:top`, read and joined as any other publish (R198),
 and so is a publish a helper makes whose channel the module's top hands it
-(P267). A broker
+(P267). A subscription made in a helper whose channel or handler is a parameter -
+`function listen(subject, handler) { nc.subscribe(subject, { callback: (err, msg)
+=> handler(msg) }) }`, a class's `on(subject, handler)` - is read at each call of
+the helper, as a publish helper's is (R199): the channel that call hands in, read
+there, and the handler it hands in, followed as above in the body the call is
+written in, one consumer per call and channel, drawn where the call is. A call
+whose channel is not read is a `channel-dynamic` row naming that call; a helper
+nothing calls is read where it is written, with its rows; a helper handed on as a
+value (kept in a record, handed to another function) is a `channel-dynamic` row
+there, since a call through it is not followed. A broker
 client is asked about last, after the browser frameworks too, so a page holding an
 MQTT client stays `react`; a Redis client alone is not a worker, because it is a
 cache as often as a subscriber - give such a service a server type by hand and its

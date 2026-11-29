@@ -27,3 +27,9 @@ await announce('stock.received', 'A-1');
 // A topic parsed out of text at run time: not read, so a row says so.
 const planned: string[] = JSON.parse('["stock.extra"]');
 await producer.send({ topic: planned[0], messages: [{ value: null }] });
+
+// What the alerts worker subscribes to through helpers of its own (R199).
+nc.publish('stock.reserved', codec.encode('A-1'));
+nc.publish('stock.shelved', codec.encode('A-1'));
+nc.publish('stock.returned', codec.encode('A-1'));
+await producer.send({ topic: 'stock.recounted', messages: [{ value: 'A-1' }] });

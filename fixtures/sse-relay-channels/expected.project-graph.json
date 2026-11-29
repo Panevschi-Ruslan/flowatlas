@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:41:30.971Z",
+  "builtAt": "2026-11-29T16:25:57.588Z",
   "services": [
     {
       "name": "shipping",
@@ -153,15 +153,15 @@
       "type": "channel",
       "label": "warehouse:${…}:parcels",
       "repo": "shipping",
-      "file": "src/parcels/parcels.service.ts",
-      "line": 23,
+      "file": "src/live/live.controller.ts",
+      "line": 31,
       "meta": {
         "channelKind": "channel",
         "adapters": [
           "redis-pubsub"
         ],
         "producers": 1,
-        "consumers": 2
+        "consumers": 3
       }
     },
     {
@@ -177,7 +177,7 @@
           "redis-pubsub"
         ],
         "producers": 2,
-        "consumers": 5
+        "consumers": 6
       }
     },
     {
@@ -274,6 +274,21 @@
         "adapter": "redis-pubsub",
         "relay": "entry:edge:http:GET:/live/:param",
         "entryId": null
+      }
+    },
+    {
+      "id": "consumer:edge#src/worker.ts:GET /live/:workspaceId@15.listen@17",
+      "type": "consumer",
+      "label": "GET /live/:workspaceId@15.listen@17",
+      "repo": "edge",
+      "file": "src/worker.ts",
+      "line": 17,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:edge:event:workspace:${…}:events"
       }
     },
     {
@@ -440,7 +455,7 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "decorator": "subscribe",
-        "entryId": null,
+        "entryId": "entry:shipping:event:warehouse:${…}:parcels",
         "subscriptions": [
           {
             "line": 17,
@@ -500,6 +515,32 @@
       }
     },
     {
+      "id": "edge#src/worker.ts:GET /live/:workspaceId@15.listen@17",
+      "type": "function",
+      "label": "GET /live/:workspaceId@15.listen@17",
+      "repo": "edge",
+      "file": "src/worker.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 18,
+            "why": "put inside another value"
+          }
+        ]
+      }
+    },
+    {
       "id": "edge#src/worker.ts:GET /rooms/:roomId/stream@25",
       "type": "function",
       "label": "GET /rooms/:roomId/stream@25",
@@ -523,6 +564,19 @@
             "why": "handed to c.env.ROOMS.get(id).fetch"
           }
         ]
+      }
+    },
+    {
+      "id": "entry:edge:event:workspace:${…}:events",
+      "type": "entry",
+      "label": "event workspace:${…}:events",
+      "repo": "edge",
+      "file": "src/worker.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "pattern": "workspace:${…}:events",
+        "adapter": "redis-pubsub"
       }
     },
     {
@@ -577,6 +631,19 @@
             "line": 27
           }
         ]
+      }
+    },
+    {
+      "id": "entry:shipping:event:warehouse:${…}:parcels",
+      "type": "entry",
+      "label": "event warehouse:${…}:parcels",
+      "repo": "shipping",
+      "file": "src/live/relay.service.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "pattern": "warehouse:${…}:parcels",
+        "adapter": "redis-pubsub"
       }
     },
     {
@@ -1493,12 +1560,28 @@
       "line": 17
     },
     {
+      "from": "channel:warehouse:${…}:parcels",
+      "to": "consumer:shipping#src/live/relay.service.ts:RelayService.frames",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/live/live.controller.ts",
+      "line": 31
+    },
+    {
       "from": "channel:workspace:${…}:events",
       "to": "consumer:edge#src/worker.ts:GET /live/:workspaceId@15",
       "type": "consumes",
       "confidence": "static",
       "file": "src/bus.ts",
       "line": 11
+    },
+    {
+      "from": "channel:workspace:${…}:events",
+      "to": "consumer:edge#src/worker.ts:GET /live/:workspaceId@15.listen@17",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/worker.ts",
+      "line": 17
     },
     {
       "from": "channel:workspace:${…}:events",
@@ -1566,6 +1649,14 @@
       "confidence": "static",
       "file": "src/worker.ts",
       "line": 15
+    },
+    {
+      "from": "consumer:edge#src/worker.ts:GET /live/:workspaceId@15.listen@17",
+      "to": "edge#src/worker.ts:GET /live/:workspaceId@15.listen@17",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/worker.ts",
+      "line": 17
     },
     {
       "from": "consumer:portal#src/live/ticker.ts:onRoomMessage",
@@ -1687,6 +1778,18 @@
       "line": 26
     },
     {
+      "from": "entry:edge:event:workspace:${…}:events",
+      "to": "edge#src/worker.ts:GET /live/:workspaceId@15.listen@17",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/worker.ts",
+      "line": 17
+    },
+    {
       "from": "entry:edge:http:GET:/live/:param",
       "to": "edge#src/worker.ts:GET /live/:workspaceId@15",
       "type": "handles",
@@ -1709,6 +1812,18 @@
         "requestRead": true,
         "params": "{roomId:string}"
       }
+    },
+    {
+      "from": "entry:shipping:event:warehouse:${…}:parcels",
+      "to": "shipping#src/live/relay.service.ts:RelayService.frames",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "MessageEvent<any>",
+      "file": "src/live/relay.service.ts",
+      "line": 17
     },
     {
       "from": "entry:shipping:event:workspace:${…}:events",
@@ -2346,14 +2461,6 @@
     {
       "file": "src/live/relay.service.ts",
       "line": 17,
-      "reason": "channel-dynamic",
-      "hint": "The channel name cannot be read here. Annotate RelayService.frames with the channel it uses.",
-      "symbol": "RelayService.frames -> channel",
-      "service": "shipping"
-    },
-    {
-      "file": "src/live/relay.service.ts",
-      "line": 17,
       "reason": "consumer-handler-unresolved",
       "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
       "symbol": "RelayService.frames",
@@ -2379,7 +2486,7 @@
       "file": "src/parcels/parcels.service.ts",
       "line": 19,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects COURIER_ASSIGNED on workspace:${…}:events: 1 consumer chooses other types; 1 consumer takes every type and hands it on; 2 places may still choose it: src/live/useWorkspaceEvents.ts:16 (its handler is not code this reads), and 1 more",
+      "message": "no code that runs selects COURIER_ASSIGNED on workspace:${…}:events: 1 consumer chooses other types; 2 consumers take every type and hand it on; 2 places may still choose it: src/live/useWorkspaceEvents.ts:16 (its handler is not code this reads), and 1 more",
       "symbol": "producer:shipping#src/parcels/parcels.service.ts:19:11",
       "service": "shipping",
       "meta": {

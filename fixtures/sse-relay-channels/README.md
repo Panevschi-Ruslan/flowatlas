@@ -58,9 +58,13 @@ with `meta.relay` naming the route; where a listener written in the handler was
 already drawn as that node (`LiveController.events`), it keeps what it was and
 gains `meta.relay`.
 
-The subscription through `RelayService.frames` is also read where it is
-written, where its channel is a parameter: that site keeps its
-`channel-dynamic` row, since another caller could hand it anything.
+The subscriptions made through the helpers are also read at the calls that
+hand them their channels (R199): `RelayService.frames`, whose callback it holds
+itself, is a consumer of `warehouse:${…}:parcels`, the channel `packing` hands
+it, drawn at that call, and its `channel-dynamic` row is gone; the edge
+worker's callback handed to `listen` at the route, which does more than hand
+the message on, is a function of its own, `GET /live/:workspaceId@15.listen@17`,
+a consumer of `workspace:${…}:events` beside the route's relay.
 
 ## The screens — `portal/src/`
 

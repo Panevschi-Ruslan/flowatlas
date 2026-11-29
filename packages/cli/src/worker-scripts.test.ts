@@ -56,7 +56,11 @@ describe("publishes at a module's top (R198)", () => {
       ['channel:stock.low', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.moved', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.received', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.recounted', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.reserved', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.restocked', 'inventory#src/restock.ts:(module)@6'],
+      ['channel:stock.returned', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.shelved', 'inventory#src/main.ts:main.ts:top'],
     ]);
     const top = graph('inventory').nodes.find((node) => node.id === 'inventory#src/main.ts:main.ts:top');
     expect([top?.type, top?.label, top?.line]).toEqual(['function', 'main.ts:top', 13]);
@@ -100,5 +104,36 @@ describe('subscriptions made when a class is made (R198)', () => {
   it('joins every channel the inventory script sends on to a consumer', () => {
     const consumes = new Set(consumed('alerts').map(([channel]) => channel));
     for (const [channel] of emitted('inventory')) expect(consumes.has(channel)).toBe(true);
+  });
+});
+
+describe('subscription helpers read at their callers (R199)', () => {
+  it('reads a helper that subscribes to what it is handed at each call: the subject and the handler that call hands over', () => {
+    const helped = consumed('alerts').filter(([channel]) => ['channel:stock.reserved', 'channel:stock.recounted', 'channel:stock.shelved', 'channel:stock.returned'].includes(channel));
+    expect(helped).toEqual([
+      ['channel:stock.recounted', 'consumer:alerts#src/reservations.ts:onRecounted', 'alerts#src/reservations.ts:onRecounted'],
+      ['channel:stock.reserved', 'consumer:alerts#src/reservations.ts:onReserved', 'alerts#src/reservations.ts:onReserved'],
+      ['channel:stock.returned', 'consumer:alerts#src/returns.ts:watchReturns.listen@12', 'alerts#src/returns.ts:watchReturns.listen@12'],
+      ['channel:stock.shelved', 'consumer:alerts#src/reservations.ts:startReservations.on@23', 'alerts#src/reservations.ts:startReservations.on@23'],
+    ]);
+    // Each drawn where the caller hands the helper its channel.
+    const at = graph('alerts').edges.find((edge) => edge.type === 'consumes' && edge.from === 'channel:stock.reserved');
+    expect([at?.file, at?.line]).toEqual(['src/reservations.ts', 16]);
+  });
+
+  it('draws nothing in the helper itself, where every subscription it makes is decided by a caller', () => {
+    const consumers = graph('alerts').nodes.filter((node) => node.type === 'consumer' && node.file === 'src/listen.ts');
+    expect(consumers).toEqual([]);
+  });
+
+  it('says a call whose subject is not read, and the helper handed on as a value, in rows', () => {
+    const rows = graph('alerts').unresolved.filter((row) => row.reason === 'channel-dynamic');
+    expect(rows.map((row) => [row.file, row.line, row.symbol])).toEqual([
+      ['src/returns.ts', 19, 'watchReturns -> planned'],
+      ['src/returns.ts', 23, 'listen'],
+    ]);
+    expect(rows[1]?.message).toContain('handed on here as a value');
+    // The call whose subject is not read still has its handler drawn, on no channel.
+    expect(graph('alerts').nodes.some((node) => node.id === 'consumer:alerts#src/returns.ts:onRegional')).toBe(true);
   });
 });

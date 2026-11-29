@@ -76,6 +76,10 @@ Each is a `producer` (`meta.adapter: "durable-object"`, `meta.method`,
 streams too, but nothing writes to it through its stub and a subscription feeds
 it, so it is no hub. That subscription, made in its constructor, is read as one
 in a method (R198): `AlertsRelay.fanOut` is a consumer of `alerts:global`.
+`BoardFeed.fetch` hands the worker's helper `listen` its channel and a callback
+that does more than hand the message on: read at that call (R199), the method
+stands for the callback, a consumer of `board:${…}:activity` beside the route's
+relay, with a `consumer-handler-unresolved` row.
 
 ## The plain worker — `digest-worker/src/worker.ts`
 

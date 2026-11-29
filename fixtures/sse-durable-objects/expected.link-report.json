@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:06.667Z",
+  "builtAt": "2026-11-29T16:25:55.210Z",
   "configHash": "6a8221edd12d",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 23,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 1251,
+      "durationMs": 885,
       "packages": {
         "name": "board-web",
         "runtime": [
@@ -30,7 +30,7 @@
       "edges": 16,
       "types": 2,
       "unresolved": 5,
-      "durationMs": 1633,
+      "durationMs": 1246,
       "packages": {
         "name": "digest-worker",
         "runtime": [
@@ -46,11 +46,11 @@
       "repo": "./gateway",
       "type": "express",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 43,
-      "edges": 34,
+      "nodes": 45,
+      "edges": 37,
       "types": 9,
-      "unresolved": 3,
-      "durationMs": 1628,
+      "unresolved": 4,
+      "durationMs": 1365,
       "packages": {
         "name": "gateway",
         "runtime": [
@@ -71,7 +71,7 @@
       "edges": 19,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1757,
+      "durationMs": 1410,
       "packages": {
         "name": "planner",
         "runtime": [
@@ -144,13 +144,13 @@
     }
   ],
   "totals": {
-    "nodes": 117,
-    "edges": 110,
+    "nodes": 119,
+    "edges": 113,
     "types": 11,
-    "missed": 10,
-    "sites": 10,
+    "missed": 11,
+    "sites": 11,
     "notes": 0,
     "findings": 0,
-    "unresolved": 10
+    "unresolved": 11
   }
 }

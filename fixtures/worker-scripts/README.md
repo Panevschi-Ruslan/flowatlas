@@ -1,8 +1,9 @@
 # worker-scripts fixture
 
-Workers written as scripts, and classes that subscribe when they are made
-(R198). Two services on a broker's client alone (`kafkajs` and `nats`), typed
-`worker`, and one configuration, so `flowatlas build` joins them:
+Workers written as scripts, classes that subscribe when they are made (R198),
+and helpers that subscribe to what their callers hand in (R199). Two services
+on a broker's client alone (`kafkajs` and `nats`), typed `worker`, and one
+configuration, so `flowatlas build` joins them:
 
 - `inventory/src/main.ts` is an ES module that sends from its own statements,
   with a top-level `await` and no function around them: a `kafkajs` publish
@@ -30,6 +31,25 @@ Workers written as scripts, and classes that subscribe when they are made
   (`StockWatcher.onFlagged`); and `ShelfFeed`'s getter `moves` subscribes,
   read as a method's (`ShelfFeed.onMoved`). No `subscription-unread` row.
 
+Subscription helpers read at their callers (R199):
+
+- `alerts/src/listen.ts` holds three helpers that subscribe to whatever they
+  are handed: `listen(subject, handler)` on NATS, its callback only handing
+  the message on to `handler`; `consume(consumer, topic, eachMessage)` on a
+  `kafkajs` consumer group, the handler handed to its runner; and the class
+  method `Bus.on(subject, handler)`, handing `handler` over as the callback.
+  None is a consumer of its own;
+- `alerts/src/reservations.ts` calls each with a subject and a handler of its
+  own: `listen('stock.reserved', onReserved)` (consumer `onReserved`),
+  `consume(consumer, 'stock.recounted', onRecounted)` (`onRecounted`), and
+  `bus.on('stock.shelved', ...)` with a callback that does more
+  (`startReservations.on@23`);
+- `alerts/src/returns.ts` calls `listen` with a const subject and a callback
+  that does more (`watchReturns.listen@12`), and with a subject parsed out of
+  text at run time: a `channel-dynamic` row naming that call, its handler
+  `onRegional` drawn on no channel; and keeps `listen` in a record, a value no
+  call is followed through: a `channel-dynamic` row there.
+
 Type-checked, never executed:
 
 ```
@@ -53,5 +73,9 @@ hand-written stubs `fixtures/plain-workers` uses (committed).
 | `stock.audited` (NATS subject) | `inventory` `main.ts:top` | `alerts` `StockWatcher.constructor` |
 | `stock.flagged` (NATS subject) | `inventory` `main.ts:top` | `alerts` `StockWatcher.onFlagged` |
 | `stock.moved` (NATS subject) | `inventory` `main.ts:top` | `alerts` `ShelfFeed.onMoved` |
+| `stock.reserved` (NATS subject) | `inventory` `main.ts:top` | `alerts` `onReserved`, through `listen` |
+| `stock.recounted` (Kafka topic) | `inventory` `main.ts:top` | `alerts` `onRecounted`, through `consume` |
+| `stock.shelved` (NATS subject) | `inventory` `main.ts:top` | `alerts` `startReservations.on@23`, through `Bus.on` |
+| `stock.returned` (NATS subject) | `inventory` `main.ts:top` | `alerts` `watchReturns.listen@12`, through `listen` |
 
 Every service is typed `worker` and read; none is skipped as `unknown`.

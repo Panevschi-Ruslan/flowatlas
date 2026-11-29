@@ -8,6 +8,26 @@ only one of them moved.
 
 ### Added
 
+- **A subscription helper is read at its callers (R199).** `function
+  listen(subject, handler) { nc.subscribe(subject, { callback: (err, msg) =>
+  handler(msg) }) }` called as `listen('stock.reserved', onReserved)` from
+  several places drew no consumer (only P359's case behind a stream route was
+  read). Now a subscription whose channel or handler is a parameter of the
+  function or method around it is read at each call that decides them, the
+  way P267 reads a publish helper, with the same bounds: the channel that call
+  hands in, and the handler it hands in, followed in the body the call is
+  written in (a function, the one a callback only hands the message on to, a
+  callback that does more as a function of its own, `watchReturns.listen@12`).
+  One consumer per call and channel, its edge where the call is; a handler the
+  helper holds itself stays the helper's. A call whose channel is not read is
+  a `channel-dynamic` row naming that call; a helper nothing calls is read
+  where it is written, with its rows, where R191 left it silent; a helper
+  handed on as a value is a `channel-dynamic` row at that place
+  (`fixtures/worker-scripts`; in `fixtures/sse-relay-channels`
+  `RelayService.frames` now consumes the channel its route hands it, and the
+  edge worker's callback handed to `listen` is a consumer of its own beside the
+  route's relay; in `fixtures/sse-durable-objects` `BoardFeed.fetch`, which
+  hands `listen` its channel, is a consumer of it beside the route's relay).
 - **A broker's bindings and exchange types are joined across services
   (R201).** P411 and P417 read an exchange's type and a queue's bindings
   inside one repository, so a worker consuming a queue that a setup service

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:06.667Z",
+  "builtAt": "2026-11-29T16:25:55.210Z",
   "services": [
     {
       "name": "planner",
@@ -462,7 +462,7 @@
           "redis-pubsub"
         ],
         "producers": 1,
-        "consumers": 2
+        "consumers": 3
       }
     },
     {
@@ -1008,6 +1008,28 @@
       }
     },
     {
+      "id": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "consumer",
+      "label": "BoardFeed.fetch",
+      "repo": "gateway",
+      "file": "src/objects/board-feed.ts",
+      "line": 21,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:gateway:event:board:${…}:activity",
+        "subscriptions": [
+          {
+            "line": 21,
+            "column": 49,
+            "through": "client.subscribe"
+          }
+        ]
+      }
+    },
+    {
       "id": "digest-worker#src/digest-feed.ts:DigestFeed",
       "type": "provider",
       "label": "DigestFeed",
@@ -1205,6 +1227,19 @@
       "kind": "event",
       "meta": {
         "pattern": "alerts:global",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:gateway:event:board:${…}:activity",
+      "type": "entry",
+      "label": "event board:${…}:activity",
+      "repo": "gateway",
+      "file": "src/objects/board-feed.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "pattern": "board:${…}:activity",
         "adapter": "redis-pubsub"
       }
     },
@@ -1702,7 +1737,13 @@
             }
           ],
           "returns": "Response"
-        }
+        },
+        "fieldsRead": [
+          {
+            "field": "url",
+            "line": 16
+          }
+        ]
       }
     },
     {
@@ -2473,6 +2514,14 @@
       "line": 8
     },
     {
+      "from": "channel:board:${…}:activity",
+      "to": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/objects/board-feed.ts",
+      "line": 21
+    },
+    {
       "from": "channel:board:${…}:activity#CARD_ADDED",
       "to": "consumer:board-web#src/screens/BoardScreen.tsx:handleActivity",
       "type": "consumes",
@@ -2706,6 +2755,18 @@
       "line": 20
     },
     {
+      "from": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "to": "gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "Request"
+      ],
+      "returns": "Response",
+      "file": "src/objects/board-feed.ts",
+      "line": 21
+    },
+    {
       "from": "digest-worker#src/digest-feed.ts:DigestFeed.fetch",
       "to": "cache_op:digest-worker#src/digest-feed.ts:12:11",
       "type": "caches",
@@ -2786,6 +2847,18 @@
       "returns": "void",
       "file": "src/objects/alerts-relay.ts",
       "line": 20
+    },
+    {
+      "from": "entry:gateway:event:board:${…}:activity",
+      "to": "gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "Request"
+      ],
+      "returns": "Response",
+      "file": "src/objects/board-feed.ts",
+      "line": 21
     },
     {
       "from": "entry:gateway:http:GET:/alerts/stream",
@@ -3734,6 +3807,14 @@
       "message": "A browser holds this route open as a stream of server-sent events, and the route hands its request to a per-scope object whose class is not read: wrangler.jsonc binds LEDGER to the class LedgerFeed of the worker ledger-worker, whose code is read with that worker.",
       "hint": "Annotate the handler with @Consumes('<channel>') for what LedgerFeed relays.",
       "symbol": "GET /ledger/stream"
+    },
+    {
+      "file": "src/objects/board-feed.ts",
+      "line": 21,
+      "reason": "consumer-handler-unresolved",
+      "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
+      "symbol": "BoardFeed.fetch",
+      "service": "gateway"
     }
   ]
 }

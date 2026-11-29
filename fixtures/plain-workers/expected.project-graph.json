@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:03.744Z",
+  "builtAt": "2026-11-29T16:50:06.371Z",
   "services": [
     {
       "name": "orders",
@@ -34,6 +34,89 @@
     }
   ],
   "nodes": [
+    {
+      "id": "billing#src/charge.ts:charge",
+      "type": "function",
+      "label": "charge",
+      "repo": "billing",
+      "file": "src/charge.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:billing#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "total",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/chargebacks.ts:onOpened",
+      "type": "function",
+      "label": "onOpened",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:billing#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/chargebacks.ts:route",
+      "type": "function",
+      "label": "route",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ topic, message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 18
+          },
+          {
+            "field": "topic",
+            "line": 18
+          },
+          {
+            "field": "message.value",
+            "line": 19
+          }
+        ]
+      }
+    },
     {
       "id": "billing#src/disputes.ts:listenForDisputes.eachMessage@21",
       "type": "function",
@@ -234,6 +317,38 @@
       }
     },
     {
+      "id": "channel:chargeback.closed",
+      "type": "channel",
+      "label": "chargeback.closed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 42,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:chargeback.opened",
+      "type": "channel",
+      "label": "chargeback.opened",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 38,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
       "id": "channel:dispatch.updates",
       "type": "channel",
       "label": "dispatch.updates",
@@ -308,6 +423,22 @@
         "channelKind": "queue",
         "adapters": [
           "bullmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:return.*.audit",
+      "type": "channel",
+      "label": "return.*.audit",
+      "repo": "shipping",
+      "file": "src/returns.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
         ],
         "producers": 1,
         "consumers": 1
@@ -522,6 +653,53 @@
       }
     },
     {
+      "id": "consumer:billing#src/charge.ts:charge",
+      "type": "consumer",
+      "label": "charge",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 21,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "eachMessage",
+        "entryId": "entry:billing:event:chargeback.closed",
+        "chosenOn": "topic"
+      }
+    },
+    {
+      "id": "consumer:billing#src/chargebacks.ts:onOpened",
+      "type": "consumer",
+      "label": "onOpened",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "eachMessage",
+        "entryId": "entry:billing:event:chargeback.opened",
+        "chosenOn": "topic"
+      }
+    },
+    {
+      "id": "consumer:billing#src/chargebacks.ts:route",
+      "type": "consumer",
+      "label": "route",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:chargeback.opened"
+      }
+    },
+    {
       "id": "consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21",
       "type": "consumer",
       "label": "listenForDisputes.eachMessage@21",
@@ -609,7 +787,8 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
-        "entryId": "entry:dispatch:event:shipment.requested"
+        "entryId": "entry:dispatch:event:shipment.requested",
+        "queue": "shipment.requested"
       }
     },
     {
@@ -628,7 +807,24 @@
         "exchanges": [
           "carriers",
           "shipments"
-        ]
+        ],
+        "queue": "dispatch.updates"
+      }
+    },
+    {
+      "id": "consumer:dispatch#src/returns.ts:onAudit",
+      "type": "consumer",
+      "label": "onAudit",
+      "repo": "dispatch",
+      "file": "src/returns.ts",
+      "line": 29,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:dispatch:event:return.*.audit",
+        "queue": "return.*.audit"
       }
     },
     {
@@ -643,7 +839,8 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
-        "entryId": "entry:dispatch:event:return.requested"
+        "entryId": "entry:dispatch:event:return.requested",
+        "queue": "return.requested"
       }
     },
     {
@@ -658,7 +855,8 @@
         "kind": "message",
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
-        "entryId": "entry:dispatch:event:return.cancelled"
+        "entryId": "entry:dispatch:event:return.cancelled",
+        "queue": "return.cancelled"
       }
     },
     {
@@ -986,6 +1184,32 @@
       }
     },
     {
+      "id": "dispatch#src/returns.ts:onAudit",
+      "type": "function",
+      "label": "onAudit",
+      "repo": "dispatch",
+      "file": "src/returns.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "content",
+            "in": "dispatch#src/returns.ts:decode",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
       "id": "dispatch#src/returns.ts:onReturn",
       "type": "function",
       "label": "onReturn",
@@ -1042,6 +1266,32 @@
             "why": "handed to channel.ack"
           }
         ]
+      }
+    },
+    {
+      "id": "entry:billing:event:chargeback.closed",
+      "type": "entry",
+      "label": "event chargeback.closed",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "pattern": "chargeback.closed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:billing:event:chargeback.opened",
+      "type": "entry",
+      "label": "event chargeback.opened",
+      "repo": "billing",
+      "file": "src/chargebacks.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "pattern": "chargeback.opened",
+        "adapter": "nestjs-kafka"
       }
     },
     {
@@ -1119,6 +1369,19 @@
       "kind": "event",
       "meta": {
         "pattern": "dispatch.updates",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:dispatch:event:return.*.audit",
+      "type": "entry",
+      "label": "event return.*.audit",
+      "repo": "dispatch",
+      "file": "src/returns.ts",
+      "line": 29,
+      "kind": "event",
+      "meta": {
+        "pattern": "return.*.audit",
         "adapter": "nestjs-rabbitmq"
       }
     },
@@ -1424,6 +1687,25 @@
       }
     },
     {
+      "id": "orders#src/main.ts:closeChargeback",
+      "type": "function",
+      "label": "closeChargeback",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 41,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "orders#src/main.ts:disputeOrder",
       "type": "function",
       "label": "disputeOrder",
@@ -1452,10 +1734,29 @@
       "label": "main",
       "repo": "orders",
       "file": "src/main.ts",
-      "line": 36,
+      "line": 45,
       "meta": {
         "signature": {
           "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/main.ts:openChargeback",
+      "type": "function",
+      "label": "openChargeback",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 37,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
           "returns": "void"
         }
       }
@@ -1650,6 +1951,36 @@
       }
     },
     {
+      "id": "producer:orders#src/main.ts:38:9",
+      "type": "producer",
+      "label": "message chargeback.opened",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 38,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/main.ts:42:9",
+      "type": "producer",
+      "label": "message chargeback.closed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 42,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
       "id": "producer:shipping#src/main.ts:22:3",
       "type": "producer",
       "label": "message shipment.requested",
@@ -1743,14 +2074,29 @@
       }
     },
     {
+      "id": "producer:shipping#src/returns.ts:22:3",
+      "type": "producer",
+      "label": "message return.*.audit",
+      "repo": "shipping",
+      "file": "src/returns.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "sendToQueue"
+      }
+    },
+    {
       "id": "repo:billing",
       "type": "repo",
       "label": "billing",
       "repo": "billing",
       "meta": {
         "stats": {
-          "files": 5,
-          "filesRead": 5,
+          "files": 6,
+          "filesRead": 6,
           "filesUnreadable": 0,
           "classes": 1,
           "skippedExternalCalls": {
@@ -1782,6 +2128,71 @@
         "bootstrap": "src/main.ts",
         "adapters": {
           "entry": []
+        },
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "broadcasts",
+              "type": "fanout",
+              "route": "every"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "carriers",
+              "type": "direct",
+              "route": "exact"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "shipments",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "bindings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "dispatch.updates",
+              "exchange": "shipments",
+              "exchangeText": "'shipments'",
+              "key": "shipment.*.delayed",
+              "keyText": "'shipment.*.delayed'",
+              "file": "src/main.ts",
+              "line": 40
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "dispatch.updates",
+              "exchange": "carriers",
+              "exchangeText": "'carriers'",
+              "key": "carrier.assigned",
+              "keyText": "CARRIER_KEY",
+              "file": "src/main.ts",
+              "line": 41
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "dispatch.updates",
+              "exchange": null,
+              "exchangeText": "settings.lostExchange",
+              "key": "shipment.lost",
+              "keyText": "'shipment.lost'",
+              "file": "src/main.ts",
+              "line": 43
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
         }
       }
     },
@@ -1989,6 +2400,29 @@
       }
     },
     {
+      "id": "shipping#src/returns.ts:auditReturn",
+      "type": "function",
+      "label": "auditReturn",
+      "repo": "shipping",
+      "file": "src/returns.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            },
+            {
+              "name": "request",
+              "type": "type:shipping#ReturnRequest"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "shipping#src/returns.ts:cancelReturn",
       "type": "function",
       "label": "cancelReturn",
@@ -2036,6 +2470,42 @@
     }
   ],
   "edges": [
+    {
+      "from": "billing#src/chargebacks.ts:route",
+      "to": "billing#src/charge.ts:charge",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/chargebacks.ts",
+      "line": 21
+    },
+    {
+      "from": "billing#src/chargebacks.ts:route",
+      "to": "billing#src/chargebacks.ts:onOpened",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/chargebacks.ts",
+      "line": 20
+    },
+    {
+      "from": "billing#src/main.ts:BillingWorker.onPlaced",
+      "to": "billing#src/charge.ts:charge",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 20
+    },
     {
       "from": "billing#src/main.ts:BillingWorker.start",
       "to": "billing#src/main.ts:BillingWorker.onPlaced",
@@ -2107,6 +2577,38 @@
       }
     },
     {
+      "from": "channel:chargeback.closed",
+      "to": "consumer:billing#src/charge.ts:charge",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 21
+    },
+    {
+      "from": "channel:chargeback.closed",
+      "to": "consumer:billing#src/chargebacks.ts:route",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 27
+    },
+    {
+      "from": "channel:chargeback.opened",
+      "to": "consumer:billing#src/chargebacks.ts:onOpened",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 20
+    },
+    {
+      "from": "channel:chargeback.opened",
+      "to": "consumer:billing#src/chargebacks.ts:route",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 27
+    },
+    {
       "from": "channel:dispatch.updates",
       "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
       "type": "consumes",
@@ -2153,6 +2655,14 @@
       "confidence": "static",
       "file": "src/receipts.ts",
       "line": 15
+    },
+    {
+      "from": "channel:return.*.audit",
+      "to": "consumer:dispatch#src/returns.ts:onAudit",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.ts",
+      "line": 29
     },
     {
       "from": "channel:return.cancelled",
@@ -2285,6 +2795,30 @@
       "line": 32
     },
     {
+      "from": "consumer:billing#src/charge.ts:charge",
+      "to": "billing#src/charge.ts:charge",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 21
+    },
+    {
+      "from": "consumer:billing#src/chargebacks.ts:onOpened",
+      "to": "billing#src/chargebacks.ts:onOpened",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:billing#src/chargebacks.ts:route",
+      "to": "billing#src/chargebacks.ts:route",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/chargebacks.ts",
+      "line": 27
+    },
+    {
       "from": "consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21",
       "to": "billing#src/disputes.ts:listenForDisputes.eachMessage@21",
       "type": "handles",
@@ -2355,6 +2889,14 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 44
+    },
+    {
+      "from": "consumer:dispatch#src/returns.ts:onAudit",
+      "to": "dispatch#src/returns.ts:onAudit",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/returns.ts",
+      "line": 29
     },
     {
       "from": "consumer:dispatch#src/returns.ts:onReturn",
@@ -2530,6 +3072,54 @@
       "line": 24
     },
     {
+      "from": "entry:billing:event:chargeback.closed",
+      "to": "billing#src/charge.ts:charge",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/chargebacks.ts",
+      "line": 21
+    },
+    {
+      "from": "entry:billing:event:chargeback.closed",
+      "to": "billing#src/chargebacks.ts:route",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/chargebacks.ts",
+      "line": 27
+    },
+    {
+      "from": "entry:billing:event:chargeback.opened",
+      "to": "billing#src/chargebacks.ts:onOpened",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/chargebacks.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:billing:event:chargeback.opened",
+      "to": "billing#src/chargebacks.ts:route",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/chargebacks.ts",
+      "line": 27
+    },
+    {
       "from": "entry:billing:event:order.disputed",
       "to": "billing#src/disputes.ts:listenForDisputes.eachMessage@21",
       "type": "handles",
@@ -2603,6 +3193,18 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 44
+    },
+    {
+      "from": "entry:dispatch:event:return.*.audit",
+      "to": "dispatch#src/returns.ts:onAudit",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/returns.ts",
+      "line": 29
     },
     {
       "from": "entry:dispatch:event:return.cancelled",
@@ -2759,6 +3361,14 @@
       "line": 16
     },
     {
+      "from": "orders#src/main.ts:closeChargeback",
+      "to": "producer:orders#src/main.ts:42:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 42
+    },
+    {
       "from": "orders#src/main.ts:disputeOrder",
       "to": "producer:orders#src/main.ts:33:9",
       "type": "calls",
@@ -2776,7 +3386,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 38
+      "line": 47
     },
     {
       "from": "orders#src/main.ts:main",
@@ -2788,7 +3398,15 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 39
+      "line": 48
+    },
+    {
+      "from": "orders#src/main.ts:openChargeback",
+      "to": "producer:orders#src/main.ts:38:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 38
     },
     {
       "from": "orders#src/main.ts:placeOrder",
@@ -2925,6 +3543,28 @@
       "line": 33
     },
     {
+      "from": "producer:orders#src/main.ts:38:9",
+      "to": "channel:chargeback.opened",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 38
+    },
+    {
+      "from": "producer:orders#src/main.ts:42:9",
+      "to": "channel:chargeback.closed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 42
+    },
+    {
       "from": "producer:shipping#src/main.ts:22:3",
       "to": "channel:shipment.requested",
       "type": "emits",
@@ -2991,6 +3631,17 @@
       "line": 17
     },
     {
+      "from": "producer:shipping#src/returns.ts:22:3",
+      "to": "channel:return.*.audit",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/returns.ts",
+      "line": 22
+    },
+    {
       "from": "shipping#src/main.ts:ShippingWorker.onPlaced",
       "to": "shipping#src/main.ts:requestShipment",
       "type": "calls",
@@ -3045,6 +3696,14 @@
       "type": "calls",
       "confidence": "static",
       "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "shipping#src/returns.ts:auditReturn",
+      "to": "producer:shipping#src/returns.ts:22:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/returns.ts",
       "line": 22
     },
     {

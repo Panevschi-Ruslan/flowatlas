@@ -2353,19 +2353,29 @@ export const extractBrokers = (ctx: PassContext): void => {
 
     for (const spec of specs) {
       for (const pattern of spec.subscriberPatterns ?? []) {
-        for (const call of calls) {
+        // A subscription read at a caller of the helper it is written in
+        // (R199) is read again, after the rest, with what that caller hands in.
+        const readings: Array<{ readonly call: CallExpression; readonly along?: Along }> = calls.map((call) => ({ call }));
+        for (const { call, along } of readings) {
           if (readBy.get(call)?.has(pattern) !== true) continue;
           const callee = call.getExpression();
           if (!Node.isPropertyAccessExpression(callee)) continue;
           const spelling = callee.getName();
+          // Read at a caller (R199), the handler is followed in the body it is
+          // handed in and the consumer drawn there; the channel is drawn where
+          // the caller hands it in. Else both are the subscription's own.
+          const place = along?.handed === true ? along.from : site;
+          const { file, owner, name: symbolName } = place;
+          const className = owner === undefined ? undefined : (ctx.classes.get(owner)?.name ?? owner.getName() ?? '?');
 
           const args = call.getArguments();
-          const context = contextOf(callee.getExpression(), owner);
+          // The channel's receiver is the subscription's, wherever it is drawn.
+          const context = contextOf(callee.getExpression(), site.owner);
           // A transport that subscribes by regular expressions reads each
           // element itself: a regular expression is a pattern, a string a
           // name (P412).
           const topics =
-            spec.subscriptionSpelling?.pattern.kind === 'regex'
+            along === undefined && spec.subscriptionSpelling?.pattern.kind === 'regex'
               ? readWrittenTopics(
                   call,
                   pattern.channel ?? (pattern.channelArg < 0 ? [] : [{ kind: 'argument', index: pattern.channelArg }]),
@@ -2375,25 +2385,32 @@ export const extractBrokers = (ctx: PassContext): void => {
                 )
               : undefined;
           // A list handed as an in-process event's name is one name (P408 D1).
-          // The emitter it listens on, where that is a class's own (R203).
-          const ownBus = spec.inProcess === undefined ? undefined : ownBusAt(spec, callee.getExpression(), file, lineColOf(call).line, symbolName);
-          const listed = pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg], ownBus) : undefined;
+          // The emitter it listens on, where that is a class's own (R203): the
+          // receiver is the subscription's, wherever it is drawn.
+          const ownBus = spec.inProcess === undefined ? undefined : ownBusAt(spec, callee.getExpression(), site.file, lineColOf(call).line, site.name);
+          const listed =
+            along === undefined && pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg], ownBus) : undefined;
           // Each name or pattern an argument of its own (R200).
-          const rest = pattern.restChannels === true && listed === undefined && topics === undefined ? restChannelsAt(call, pattern.channelArg, context, ctx.config) : undefined;
+          const rest =
+            along === undefined && pattern.restChannels === true && listed === undefined && topics === undefined
+              ? restChannelsAt(call, pattern.channelArg, context, ctx.config)
+              : undefined;
           const resolution = nameForKind(
-            listed ?? topics?.resolution ?? rest?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
+            along?.resolution ?? listed ?? topics?.resolution ?? rest?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
             spec.channelKind,
           );
-          const { line } = lineColOf(call);
+          const line = place === site ? lineColOf(call).line : (along?.at.line ?? lineColOf(call).line);
+          /** Where the channel is drawn: the call that hands the helper its channel, read at a caller (R199). */
+          const edgeAt = along?.at ?? { file, line };
           for (const each of rest?.unread ?? []) reportChannel(each, file, line, { named: symbolName });
           // Read as a subscription, so the row saying its receiver could not
           // be followed goes (P121), as a described publish's does.
-          described.add(describedCallKey(file, line, call));
-          const shaping = endpointShapingAt(spec, owner, callee.getExpression());
+          if (along === undefined) described.add(describedCallKey(file, line, call));
+          const shaping = endpointShapingAt(spec, site.owner, callee.getExpression());
           // A queue fed by the bindings read beside it (P417): its name, the
           // one a declaration answers where it is not read in place, or the
           // variable holding it, which a binding in the same scope names too.
-          const queueRouting = pattern.bindsQueue === true && pattern.channelArg >= 0 ? spec.subscriptionSpelling?.exchange : undefined;
+          const queueRouting = along === undefined && pattern.bindsQueue === true && pattern.channelArg >= 0 ? spec.subscriptionSpelling?.exchange : undefined;
           const queue = queueRouting === undefined ? undefined : queueOf(args[pattern.channelArg], queueRouting);
           const readNames = isResolved(resolution) ? resolution.names : queue !== undefined && 'name' in queue ? [queue.name] : undefined;
           const names = readNames !== undefined && !isUnreadable(shaping)
@@ -2409,11 +2426,11 @@ export const extractBrokers = (ctx: PassContext): void => {
           // separately on the same receiver.
           // Counted from the end where negative: the handler is last where the
           // arguments before it are optional (P271).
-          let handler = rest !== undefined ? rest.handler : pattern.handlerArg === undefined ? undefined : args.at(pattern.handlerArg);
+          let handler = along !== undefined ? along.handler : rest !== undefined ? rest.handler : pattern.handlerArg === undefined ? undefined : args.at(pattern.handlerArg);
           // A handler and a group named in an options object (P410).
           const optionsArg = pattern.options === undefined ? undefined : args[pattern.options.arg];
           const options = optionsArg !== undefined && Node.isObjectLiteralExpression(optionsArg) ? optionsArg : undefined;
-          if (handler === undefined && options !== undefined && pattern.options?.handler !== undefined) {
+          if (along === undefined && handler === undefined && options !== undefined && pattern.options?.handler !== undefined) {
             const property = options.getProperty(pattern.options.handler);
             handler =
               property === undefined
@@ -2426,7 +2443,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           }
           const optionGroup = options === undefined || pattern.options?.group === undefined ? undefined : optionString(options, pattern.options.group);
           // A verb that takes a name reads it as one on a transport of patterns (P409).
-          const writtenName = pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined;
+          const writtenName = along === undefined && pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined;
           // A name is a name on any transport, a queue's on exchanges too
           // (R200): never read as a key a binding would route by.
           const subscribed =
@@ -2436,7 +2453,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           const named = pattern.nameArg === undefined || args.length < 2 ? undefined : args[pattern.nameArg];
           const jobRead = named === undefined ? undefined : evaluateExpression(named);
           const jobName = jobRead?.resolved === true && typeof jobRead.value === 'string' ? jobRead.value : undefined;
-          if (handler === undefined && pattern.listenerMethod !== undefined) {
+          if (along === undefined && handler === undefined && pattern.listenerMethod !== undefined) {
             const receiverText = callee.getExpression().getText();
             for (const other of calls) {
               const otherCallee = other.getExpression();
@@ -2451,18 +2468,14 @@ export const extractBrokers = (ctx: PassContext): void => {
               break;
             }
           }
-          // A helper of the module's own that subscribes to whatever channel
-          // and handler its callers hand in (R191): what it subscribes to is
-          // decided at each caller, where the stream reading follows it (P359),
-          // and it is no consumer of its own.
-          if (owner === undefined && !isResolved(resolution) && handler !== undefined && isParameter(handler)) continue;
           // Handed over by a later call on the same receiver, in its options
           // (P412): in this body, or wherever the receiver is the same one -
           // another method of the class, another function of the module
-          // (R200). The handler is then read where that call is written.
-          let runnerProperty: string | undefined;
-          let handlerSite: Receiving = site;
-          if (handler === undefined && pattern.runner !== undefined) {
+          // (R200). The handler is then read where that call is written. Read
+          // at a caller (R199), the handler and where it is read come with it.
+          let runnerProperty = along?.runnerProperty;
+          let handlerSite: Receiving = along?.from ?? site;
+          if (along === undefined && handler === undefined && pattern.runner !== undefined) {
             const reading = runnerOf(call, calls, pattern.runner);
             if (reading !== undefined && 'found' in reading) {
               handler = reading.found.handler;
@@ -2470,6 +2483,16 @@ export const extractBrokers = (ctx: PassContext): void => {
               if (!calls.includes(reading.found.call)) handlerSite = receivingAt(reading.found.call, site);
             } else {
               reportRunner(reading, call, pattern.runner.method, file, line, symbolName);
+            }
+          }
+          // A channel or a handler the function around it is handed (R199):
+          // read at each call that decides it, as a publish's is (P267), and
+          // here only where nothing calls the function or the walk stopped short.
+          if (along === undefined) {
+            const callers = alongCallers(call, pattern, context, resolution, handler, runnerProperty, site, handlerSite);
+            if (callers !== undefined) {
+              readings.push(...callers.alongs.map((each) => ({ call, along: each })));
+              if (!callers.here) continue;
             }
           }
           const topicPath = runnerProperty === undefined ? undefined : pattern.runner?.topicAt?.[runnerProperty];
@@ -2602,8 +2625,8 @@ export const extractBrokers = (ctx: PassContext): void => {
             // sends to it by a name the code could write, so its name is no gap (P417).
             const brokerNamed = queue !== undefined && 'holder' in queue && queue.chosenByBroker === true && boundTo.length > 0;
             if (!brokerNamed) {
-              if (isUnreadable(shaping)) reportEndpoint(shaping, spec, file, line, { named: symbol });
-              else reportChannel(resolution, file, line, { named: symbol });
+              if (isUnreadable(shaping)) reportEndpoint(shaping, spec, edgeAt.file, edgeAt.line, { named: symbol });
+              else reportChannel(resolution, edgeAt.file, edgeAt.line, { named: symbol });
             }
             if (boundTo.length === 0) continue;
           }
@@ -2611,7 +2634,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // would be written on — not against the method that registered the
           // subscription, which is usually `onModuleInit` and annotates nothing.
           const via = isResolved(resolution) ? resolution.via : undefined;
-          reportUnreadPattern(subscribed, writtenName, file, line, symbolName, spec.name);
+          reportUnreadPattern(subscribed, writtenName, edgeAt.file, edgeAt.line, symbolName, spec.name);
           const queueName = queue !== undefined && 'name' in queue ? queue.name : undefined;
           const drawnOn: Array<Subscribed & { binding?: { queue?: string; exchange?: string; key?: string }; undeclared?: string }> = [
             ...(names.length === 0 ? [] : subscribed),
@@ -2625,9 +2648,9 @@ export const extractBrokers = (ctx: PassContext): void => {
           ];
           for (const { name, pattern: subscribedBy, binding, undeclared } of drawnOn) {
             // A listener the in-process bus never registers is drawn on no channel (P408 D1).
-            const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, drawn.label, ownBus);
+            const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, edgeAt.file, edgeAt.line, drawn.label, ownBus);
             if (listened === undefined) continue;
-            const channel = channelNodeOf(name, spec, file, line, binding === undefined ? via : undefined, ownBus);
+            const channel = channelNodeOf(name, spec, edgeAt.file, edgeAt.line, binding === undefined ? via : undefined, ownBus);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
             const writtenAs = writtenKey(subscribedBy);
@@ -2640,10 +2663,11 @@ export const extractBrokers = (ctx: PassContext): void => {
               to: consumerId,
               type: 'consumes',
               // A receiver known only from what the source states is what the
-              // author meant rather than what a compiler checked.
-              confidence: stated.has(call) || listened.doubt !== undefined ? 'heuristic' : 'static',
-              file,
-              line,
+              // author meant rather than what a compiler checked; a caller
+              // that may run another implementation, a guess (R158).
+              confidence: stated.has(call) || listened.doubt !== undefined || along?.undecided === true ? 'heuristic' : 'static',
+              file: edgeAt.file,
+              line: edgeAt.line,
               ...(meta === undefined && listened.doubt === undefined ? {} : { meta: { ...meta, ...(listened.doubt === undefined ? {} : { because: [listened.doubt] }) } }),
             });
           }
@@ -2834,12 +2858,6 @@ export const extractBrokers = (ctx: PassContext): void => {
     return calls;
   };
 
-  /** Whether a value is a parameter of the function it is written in, as named there. */
-  const isParameter = (value: TsNode): boolean => {
-    const at = bareOf(value);
-    return Node.isIdentifier(at) && at.getSymbol()?.getDeclarations().some((each) => Node.isParameterDeclaration(each)) === true;
-  };
-
   /** Nothing bound: a handler is read where the subscription is written, not along its callers. */
   const NOTHING_BOUND: Bound = new Map();
 
@@ -2889,6 +2907,14 @@ export const extractBrokers = (ctx: PassContext): void => {
    * A handler that does anything beside it is a step of its own.
    */
   const delegatedFunction = (written: ArrowFunction | FunctionExpression | MethodDeclaration, owner: ClassDeclaration | undefined): HandlerTarget | undefined => {
+    const callee = soleCallee(written);
+    if (callee === undefined || !Node.isIdentifier(callee)) return undefined;
+    const target = functionBehind(callee, owner, NOTHING_BOUND);
+    return target?.kind === 'function' ? target : undefined;
+  };
+
+  /** What a function written in place calls, where one call, awaited or not, is all it does. */
+  const soleCallee = (written: ArrowFunction | FunctionExpression | MethodDeclaration): TsNode | undefined => {
     const body = written.getBody();
     if (body === undefined) return undefined;
     let only: TsNode | undefined = body;
@@ -2900,11 +2926,187 @@ export const extractBrokers = (ctx: PassContext): void => {
     while (only !== undefined && (Node.isAwaitExpression(only) || Node.isVoidExpression(only) || Node.isParenthesizedExpression(only) || Node.isAsExpression(only))) {
       only = only.getExpression();
     }
-    if (only === undefined || !Node.isCallExpression(only)) return undefined;
-    const callee = bareOf(only.getExpression());
-    if (!Node.isIdentifier(callee)) return undefined;
-    const target = functionBehind(callee, owner, NOTHING_BOUND);
-    return target?.kind === 'function' ? target : undefined;
+    return only === undefined || !Node.isCallExpression(only) ? undefined : bareOf(only.getExpression());
+  };
+
+  /** A subscription read at a caller of the helper it is written in (R199), with what that caller hands in. */
+  interface Along {
+    /** The call that hands the helper its values: the consumes edge and the rows about the channel are drawn there. */
+    readonly at: { readonly file: string; readonly line: number };
+    readonly resolution: ChannelResolution;
+    readonly handler: TsNode | undefined;
+    readonly runnerProperty: string | undefined;
+    /** The body the handler is read in: the caller's where the caller hands it in, else where the helper reads it. */
+    readonly from: Receiving;
+    /** The caller hands the handler in, so the consumer is drawn at the caller. */
+    readonly handed: boolean;
+    /** A call on the way may run another implementation instead (R158). */
+    readonly undecided: boolean;
+  }
+
+  /** A body as the reading of its subscriptions takes it, without the calls it holds. */
+  const receivingOf = (scope: Scope, calls: readonly CallExpression[] = []): Receiving | undefined => {
+    const { owner, method, fn } = scope;
+    if (owner !== undefined && method !== undefined) {
+      const className = ctx.classes.get(owner)?.name ?? owner.getName() ?? '?';
+      return { calls, file: scope.file, owner, holder: { kind: 'method', method }, name: `${className}.${method.getName()}`, top: false };
+    }
+    if (fn === undefined) return undefined;
+    return { calls, file: scope.file, ...(owner === undefined ? {} : { owner }), holder: { kind: 'function', fn }, name: fn.name, top: Node.isSourceFile(scope.body) };
+  };
+
+  /**
+   * The parameter a subscription hands its messages to, where the handler is
+   * one (R199): the parameter itself (`callback: handler`, `{ eachMessage }`),
+   * or a callback written in place that only hands the message on to it
+   * (`(err, msg) => handler(msg)`). The name as written there, for the walk
+   * out to the callers to start from.
+   */
+  const handedParameter = (handler: TsNode): TsNode | undefined => {
+    const written = bareOf(handler);
+    const callee = Node.isArrowFunction(written) || Node.isFunctionExpression(written) ? soleCallee(written) : written;
+    if (callee === undefined || !Node.isIdentifier(callee)) return undefined;
+    const parent = callee.getParent();
+    const symbol = parent !== undefined && Node.isShorthandPropertyAssignment(parent) && parent.getNameNode() === callee ? parent.getValueSymbol() : callee.getSymbol();
+    return symbol?.getDeclarations().some((each) => Node.isParameterDeclaration(each)) === true ? callee : undefined;
+  };
+
+  /** Each helper already said to be handed on as a value, so it is said once. */
+  const handedOn = new Set<TsNode>();
+
+  /**
+   * A helper whose channel its callers hand in, handed on somewhere as a value
+   * rather than called (R199) - kept in a record, handed to another function,
+   * bound: a call through that value is not followed, so what it subscribes
+   * to is a row at the first such place, never a guess.
+   */
+  const reportHandedOn = (site: Receiving): void => {
+    const declaration = site.holder.kind === 'method' ? site.holder.method : site.holder.fn.declaration;
+    if (!Node.isFunctionDeclaration(declaration) && !Node.isVariableDeclaration(declaration) && !Node.isMethodDeclaration(declaration) && !Node.isPropertyDeclaration(declaration)) return;
+    if (handedOn.has(declaration)) return;
+    handedOn.add(declaration);
+    const name = declaration.getNameNode();
+    for (const reference of declaration.findReferencesAsNodes()) {
+      if (reference === name) continue;
+      const parent = reference.getParent();
+      if (parent === undefined) continue;
+      const called = Node.isPropertyAccessExpression(parent) && parent.getNameNode() === reference ? parent : reference;
+      const around = called.getParent();
+      if (around !== undefined && Node.isCallExpression(around) && around.getExpression() === called) continue;
+      if (
+        Node.isImportSpecifier(parent) ||
+        Node.isExportSpecifier(parent) ||
+        Node.isImportClause(parent) ||
+        Node.isNamespaceImport(parent) ||
+        Node.isExportAssignment(parent) ||
+        Node.isTypeQuery(parent)
+      ) {
+        continue;
+      }
+      if (reference.getSourceFile().isInNodeModules()) continue;
+      ctx.report({
+        file: ctx.fileOf(reference),
+        line: lineColOf(reference).line,
+        reason: 'channel-dynamic',
+        message: `\`${site.name}\` subscribes to the channel its callers hand in, and it is handed on here as a value, so what a call through it subscribes to is not read.`,
+        hint: 'Call the helper by its name where the channel is decided, or subscribe there.',
+        symbol: site.name,
+      });
+      return;
+    }
+  };
+
+  /**
+   * The callers a subscription's channel or handler is decided at, each read,
+   * where either is a parameter of the function the subscription is written
+   * in (R199): what P267 does for a publish. The values are followed out
+   * through the calls that hand them in, as far and as wide as a publish's
+   * are, and each call that decides them is one reading: the channel it
+   * hands in, read there, and the handler it hands in, followed in the body
+   * that call is written in. A handler the helper holds itself stays the
+   * helper's. `undefined` where nothing waits on a caller; `here` where the
+   * subscription still answers for itself - nothing calls the helper, or the
+   * walk stopped short.
+   */
+  const alongCallers = (
+    call: CallExpression,
+    pattern: SubscriberPattern,
+    context: LocatorContext,
+    resolution: ChannelResolution,
+    handler: TsNode | undefined,
+    runnerProperty: string | undefined,
+    site: Receiving,
+    handlerSite: Receiving,
+  ): { alongs: Along[]; here: boolean } | undefined => {
+    if (site.top) return undefined;
+    const parts = addressOf(pattern);
+    const elements = isResolved(resolution) ? [] : readAddress(call, parts, undefined, context, ctx.config, call.getText().slice(0, 60));
+    // The one part of the address not written as a literal, as a publish's is followed (P267).
+    const open = parts.filter((each) => !('literal' in each));
+    const [part] = open;
+    const addresses =
+      elements.length === 0 || part === undefined || open.length !== 1 || 'literal' in part ? undefined : addressesWaiting(call, part.at, elements, context);
+    const handed = handler === undefined ? undefined : handedParameter(handler);
+    const handlerHeld = handed === undefined ? undefined : heldAtSite(handed, call);
+    const handlerWaits = handlerHeld !== undefined && waits(handlerHeld);
+    if (addresses === undefined && !handlerWaits) return undefined;
+    reportHandedOn(site);
+    const count = addresses?.length ?? 0;
+    const walked = forwardedPublish([...(addresses ?? []), handlerWaits ? handlerHeld : undefined], ctx.di, count + 1, count);
+    const alongs = walked.sites.flatMap((each): Along[] => {
+      const scope = holderOrTop(each.site);
+      const from = scope === undefined ? undefined : receivingOf(scope);
+      const file = ctx.fileOf(each.site);
+      const { line } = lineColOf(each.site);
+      if (from === undefined) {
+        ctx.report({
+          file,
+          line,
+          reason: 'subscription-unread',
+          message: `\`${site.name}\` is called here to subscribe, in a body this reading does not hold, so no consumer is drawn for it.`,
+          hint: "Call the helper in a method, a function, a constructor or the module's top.",
+          symbol: site.name,
+        });
+        return [];
+      }
+      const read =
+        addresses === undefined
+          ? resolution
+          : collapsed(
+              each.values.slice(0, count).flatMap((queue, index): AddressedElement[] => {
+                if (queue === undefined) return elements[index] === undefined ? [] : [elements[index] as AddressedElement];
+                const dynamic = (why: string): AddressedElement => ({
+                  resolution: { unresolved: 'channel-dynamic', text: queue.expression.getText().slice(0, 60), why },
+                });
+                if (queue.kind === 'written') {
+                  const written = (queue.choices ?? [queue.expression]).map((choice) => readWritten(choice, parts, ctx.config));
+                  return queue.partial === undefined ? written : [...written, dynamic(queue.partial)];
+                }
+                return [
+                  dynamic(
+                    queue.kind === 'unread'
+                      ? queue.why
+                      : each.stopped === 'budget'
+                        ? `The channel is handed in from further out than the ${MOST_STEPS} calls the walk out from one subscription reads.`
+                        : `The channel is ${queue.expression.getText().slice(0, 60)}, handed in by nothing a call names: a function no call names by itself, such as a callback, or an instance this cannot follow to where it is made.`,
+                  ),
+                ];
+              }),
+            );
+      const value = handlerWaits ? each.values[count] : undefined;
+      return [
+        {
+          at: { file, line },
+          resolution: read,
+          handler: handlerWaits ? value?.expression : handler,
+          runnerProperty: handlerWaits ? undefined : runnerProperty,
+          from: handlerWaits ? from : handlerSite,
+          handed: handlerWaits,
+          undecided: each.undecided,
+        },
+      ];
+    });
+    return { alongs, here: walked.here };
   };
 
   /**
@@ -2922,12 +3124,8 @@ export const extractBrokers = (ctx: PassContext): void => {
    */
   const readReceiving = (scope: Scope): void => {
     const { owner, method } = scope;
-    const holder: HandlerTarget | undefined =
-      owner !== undefined && method !== undefined ? { kind: 'method', method } : scope.fn === undefined ? undefined : { kind: 'function', fn: scope.fn };
-    if (holder !== undefined) {
-      const name = holder.kind === 'method' ? `${ctx.classes.get(owner as ClassDeclaration)?.name ?? owner?.getName() ?? '?'}.${holder.method.getName()}` : holder.fn.name;
-      emitSubscribers({ calls: ownCalls(scope), file: scope.file, ...(owner === undefined ? {} : { owner }), holder, name, top: false });
-    }
+    const receiving = receivingOf(scope, ownCalls(scope));
+    if (receiving !== undefined) emitSubscribers(receiving);
     // A handler is registered by a decorator, and a decorator on a property
     // registers nothing in any of these frameworks: there is no handler here
     // to find.
