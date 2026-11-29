@@ -236,6 +236,42 @@ describe('which ways in of shared code an application runs (R190)', () => {
     expect(placement?.unreadAt()?.text).toContain('modules[process.env.EXTRA]');
   });
 
+  it('keeps what nothing was seen to register where the service loads a module lazily, and names the load', () => {
+    const files = {
+      ...library,
+      ...appImporting('storefront', `CatalogModule.register({ role: 'storefront' })`),
+      'apps/storefront/plugins.ts': `
+        import { Injectable } from '@nestjs/common';
+        import { LazyModuleLoader } from '@nestjs/core';
+        @Injectable()
+        export class Plugins {
+          constructor(private readonly loader: LazyModuleLoader) {}
+          async open(path: string) {
+            const { PluginModule } = await import(path);
+            return this.loader.load(() => PluginModule);
+          }
+        }
+      `,
+    };
+    const placement = placementIn('storefront', files);
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('unread');
+    expect(placement?.unreadAt()).toMatchObject({ file: 'plugins.ts', line: 9 });
+    expect(placement?.unreadAt()?.text).toContain('this.loader.load(');
+  });
+
+  it('counts a lazy load written in the shared code the service reads, and a loader only handed on', () => {
+    const placement = placementIn('storefront', {
+      ...library,
+      ...appImporting('storefront', `CatalogModule.register({ role: 'storefront' })`),
+      'libs/catalog/plugins.ts': `
+        import { LazyModuleLoader } from '@nestjs/core';
+        export const openPlugins = (loader: LazyModuleLoader, open: (loader: LazyModuleLoader) => void) => open(loader);
+      `,
+    });
+    expect(placement?.judge(CONSUMER_FILE, HANDLER_LINE)).toBe('unread');
+    expect(placement?.unreadAt()).toMatchObject({ file: '../../libs/catalog/plugins.ts', line: 3, text: 'LazyModuleLoader' });
+  });
+
   it('judges nothing that is not a handler of a class the container makes', () => {
     const placement = placementIn('storefront', { ...library, ...appImporting('storefront', `CatalogModule.register({ role: 'storefront' })`) });
     expect(placement?.judge(CONSUMER_FILE, lineIn(CONSUMER, 'static helper'))).toBeUndefined();

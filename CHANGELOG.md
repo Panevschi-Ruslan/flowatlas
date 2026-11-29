@@ -212,7 +212,8 @@ only one of them moved.
   its configuring method with the call's arguments bound. A way in on a class
   of shared code that no application registers is left out, with its edges
   and rows; its handler and the calls into the library stay. Where a root
-  module or part of a tree is not read, the ways in are kept as before and
+  module or part of a tree is not read, or the service loads a module lazily
+  (`LazyModuleLoader`), the ways in are kept as before and
   one `shared-ways-in-unplaced` row per service says how many and where
   (`fixtures/workspace-shared-library`).
 - **A type declared under a route folder with brackets no longer stops a

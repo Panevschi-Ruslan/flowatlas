@@ -31,7 +31,8 @@ import { resolveClassExpression } from './util/resolve-class.js';
  *
  * Only what this reading can prove is acted on. A way in on a class nothing
  * registers is dropped only when every tree was read whole; where a root or a
- * part of a tree could not be read, it stays, as it did before, and the graph
+ * part of a tree could not be read, or the service loads modules lazily
+ * (`LazyModuleLoader`) and so has trees no reading sees, it stays, as it did before, and the graph
  * says once per service why. A way in that is not on a class the container
  * makes - a function, a static method, a file a router serves by its path - is
  * not judged at all: no import graph proves a file-system route is not served.
@@ -672,6 +673,51 @@ const containerClassAt = (file: SourceFile, line: number): ClassDeclaration | un
   return found.getDecorators().length > 0 ? found : undefined;
 };
 
+/** The framework's service that loads a module into a running application. */
+const LAZY_LOADER = 'LazyModuleLoader';
+
+/**
+ * Where the service loads a module lazily: a `load(...)` call in a file of
+ * its own or of the shared code it reads that names `LazyModuleLoader`, or
+ * the first mention of it where no such call is written there (the loader
+ * handed on to a helper).
+ *
+ * A module loaded that way joins the application at run time, from a value
+ * no module tree names, and whatever it registers runs. So a service that does
+ * it has trees this reading cannot see whole, and a way in nothing was seen to
+ * register is kept rather than dropped. Matched by the call's name in a file
+ * that names the loader, without asking what the receiver is: a match too
+ * many only keeps what would have been kept before.
+ */
+const lazyLoadsIn = (project: Project, rootDir: string): Node[] => {
+  const found: Node[] = [];
+  for (const sourceFile of project.getSourceFiles()) {
+    if (sourceFile.isInNodeModules() || sourceFile.isDeclarationFile()) continue;
+    if (!sourceFile.getFullText().includes(LAZY_LOADER)) continue;
+    const path = sourceFile.getFilePath();
+    if (/\.(?:spec|test|e2e-spec)\.tsx?$/.test(path)) continue;
+    const calls: Node[] = [];
+    let mention: Node | undefined;
+    sourceFile.forEachDescendant((node) => {
+      if (Node.isCallExpression(node)) {
+        const callee = node.getExpression();
+        if (Node.isPropertyAccessExpression(callee) && callee.getName() === 'load') calls.push(node);
+      } else if (mention === undefined && Node.isIdentifier(node) && node.getText() === LAZY_LOADER && !node.getFirstAncestorByKind(SyntaxKind.ImportDeclaration)) {
+        mention = node;
+      }
+    });
+    if (calls.length > 0) found.push(...calls);
+    else if (mention !== undefined) found.push(mention);
+  }
+  // Own files first, then by path and position, so the place a row names is stable.
+  const own = (node: Node): number => (isWithinDir(node.getSourceFile().getFilePath(), rootDir) ? 0 : 1);
+  return found.sort((a, b) => {
+    const left = a.getSourceFile().getFilePath();
+    const right = b.getSourceFile().getFilePath();
+    return own(a) - own(b) || (left === right ? a.getStart() - b.getStart() : left < right ? -1 : 1);
+  });
+};
+
 /**
  * How this service places the ways in written outside its own directory, or
  * `undefined` where nothing is asked: no shared code is read, or no Nest
@@ -700,6 +746,8 @@ export const readSharedPlacement = (options: { project: Project; rootDir: string
 
   let reach: ModuleReach | undefined;
   const reachOf = (): ModuleReach => (reach ??= readModuleReach(roots));
+  let lazy: Node[] | undefined;
+  const lazyOf = (): Node[] => (lazy ??= lazyLoadsIn(project, rootDir));
   const judge: SharedWayInJudge = (file, line) => {
     const sourceFile = shared.get(file);
     if (sourceFile === undefined) return undefined;
@@ -707,10 +755,10 @@ export const readSharedPlacement = (options: { project: Project; rootDir: string
     if (owner === undefined) return undefined;
     const { registered, unread } = reachOf();
     if (registered.has(owner)) return 'run';
-    return unread.length === 0 && unreadRoots.length === 0 ? 'not-run' : 'unread';
+    return unread.length === 0 && unreadRoots.length === 0 && lazyOf().length === 0 ? 'not-run' : 'unread';
   };
   const unreadAt = (): { file: string; line: number; text: string } | undefined => {
-    const [first] = [...unreadRoots, ...reachOf().unread];
+    const [first] = [...lazyOf(), ...unreadRoots, ...reachOf().unread];
     if (first === undefined) return undefined;
     return {
       file: normalizeFilePath(first.getSourceFile().getFilePath(), rootDir),

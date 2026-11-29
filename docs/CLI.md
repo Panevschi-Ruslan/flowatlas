@@ -2288,7 +2288,9 @@ the container makes (a decorated method, not a static one), is drawn only in the
 services whose applications register its class; elsewhere its `entry` and
 `consumer` nodes are left out with the edges at either end, and so is every row
 about them, while the handler and the calls into it stay. Where a root module or
-a part of a tree could not be read, the ways in nothing was seen to register are
+a part of a tree could not be read, or the service's files or the shared files
+it reads load a module lazily (`LazyModuleLoader`, whose `load(...)` brings in a
+tree no reading sees), the ways in nothing was seen to register are
 kept, as before, and one `shared-ways-in-unplaced` row per service counts them
 and names the first place not read. A way in that is no handler of such a class
 (a function, a file a router serves by its path), code in the service's own
