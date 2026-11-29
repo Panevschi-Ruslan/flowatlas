@@ -10994,6 +10994,19 @@ where one flow begins.
 character, as everywhere else: `@Consumes('order:*:opened')` names a channel of
 that very name, which a publish built from a template never reaches.
 
+**Where an annotation lands (R202).** Where the readers drew what an
+annotation names, it lands there. A `@Consumes` on a handler drawn on each
+transport its hybrid application connects (R194) is joined on each of those
+consumers, with no plain consumer beside them. A name of an event the service
+emits or listens to in one process (P408) is that bus's channel, the
+service's own (`order.created@shop`), published or heard by an end of the
+bus, so a pattern of the bus selects it; a name nothing in the process uses is
+the channel every service shares by name, as before. A `@Consumes` spelling
+the key of a binding on a topic exchange (P411) - `order.*`, its channel drawn
+`order.* (exchange orders)` - says what the code says: no second consumer is
+drawn, and `doctor` says to remove it. A marker cannot name a transport, so
+one on a handler drawn on several is joined on all of them.
+
 **An argument that names nothing is reported, never dropped.** `doctor` says
 which of the three it was: `marker-unknown-arg` for an argument the resolver
 could not follow, `marker-arg-not-a-name` for one that resolved to something

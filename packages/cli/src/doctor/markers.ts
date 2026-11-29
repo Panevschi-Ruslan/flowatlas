@@ -13,7 +13,10 @@
  * code says — which is exactly the disagreement this command exists to prevent.
  */
 import {
+  FANOUT_VIA,
+  isSubscriptionPattern,
   namesGivenTo,
+  SUBSCRIBED_PATTERN_META,
   takesNames,
   wasRead,
   type GraphNode,
@@ -326,6 +329,18 @@ const producersOf = (
     }));
 
 /**
+ * The names a channel answers to: its label, and the key a subscription by a
+ * pattern wrote where the channel is drawn under another name - a pattern
+ * bound on an exchange (P411); a fan-out reads no key - so a `@Consumes`
+ * spelling the key reads as saying what the code says (R202).
+ */
+const namesOfChannel = (channel: GraphNode): string[] => {
+  const pattern = channel.meta?.[SUBSCRIBED_PATTERN_META];
+  const key = isSubscriptionPattern(pattern) && pattern.kind !== 'regex' && pattern.via !== FANOUT_VIA ? pattern.text : undefined;
+  return key === undefined || key === channel.label ? [channel.label] : [channel.label, key];
+};
+
+/**
  * The consumers that hand this method a message, and every channel each reads.
  *
  * The publishing half of this was fixed first (R42, R44); the receiving half
@@ -351,9 +366,12 @@ const consumersOf = (
       node: consumer,
       channels: db
         .edgesTo(consumer.id, ['consumes'])
+        // An annotation's own edge, drawn onto a consumer the code put there
+        // (R202), is no evidence for the annotation either.
+        .filter((consumes) => consumes.confidence !== 'marker')
         .map((consumes) => db.node(consumes.from))
         .filter(isNode)
-        .map((channel) => channel.label),
+        .flatMap(namesOfChannel),
       viaMarker: consumer.meta?.['decorator'] === 'Consumes',
     }));
 

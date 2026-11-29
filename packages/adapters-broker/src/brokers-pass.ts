@@ -117,7 +117,7 @@ import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInR
 import { payloadParameter, typeAtPath } from './payload.js';
 import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia, type ResolvedChannel } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
-import { pairKey, readBrokerMarkers } from './markers.js';
+import { pairKey, readBrokerMarkers, type TransportConsumer } from './markers.js';
 import { rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
@@ -507,6 +507,16 @@ export const extractBrokers = (ctx: PassContext): void => {
 
   /** Method and channel pairs the code itself already states. */
   const alreadyStatic = new Set<string>();
+  /** The consumers a handler on several transports is drawn as, one each, by its method (R194), for the annotations on it (R202). */
+  const drawnPerTransport = new Map<string, TransportConsumer[]>();
+  /**
+   * The key a subscription by a pattern wrote, where its channel is drawn
+   * under another name - a pattern bound on an exchange of a known type
+   * (P411) - so an annotation spelling the key says what the code already
+   * says (R202). A fan-out wrote no key it reads.
+   */
+  const writtenKey = (pattern: SubscriptionPattern | undefined): string | undefined =>
+    pattern === undefined || pattern.kind === 'regex' || pattern.via === FANOUT_VIA ? undefined : pattern.text;
 
   // -------------------------------------------------------------------------
   // The transport a shared client or handler shape is on (P410). A shape every
@@ -1809,7 +1819,10 @@ export const extractBrokers = (ctx: PassContext): void => {
     // A handler drawn on several transports is one consumer on each, its
     // transport's name after its own (R194): one id would merge them into
     // one node, the first transport's adapter and group standing for all.
-    const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, method.getName())}${isSharedByTransports(pattern) && onSeveral(method) ? `@${spec.name}` : ''}`;
+    const perTransport = isSharedByTransports(pattern) && onSeveral(method);
+    const consumerId = `consumer:${makeSymbolId(ctx.repo, file, className, method.getName())}${perTransport ? `@${spec.name}` : ''}`;
+    // An annotation on the handler lands on each of these (R202).
+    if (perTransport) drawnPerTransport.set(methodId, [...(drawnPerTransport.get(methodId) ?? []).filter((each) => each.id !== consumerId), { id: consumerId, adapter: spec.name }]);
 
     // The framework's own transports already produced an entry for this
     // handler; pointing at it keeps the two views of the same handler joined.
@@ -1910,6 +1923,9 @@ export const extractBrokers = (ctx: PassContext): void => {
       const channel = channelNodeOf(name, spec, file, line, via);
       markPattern(channel, subscribedBy);
       alreadyStatic.add(pairKey(methodId, name));
+      // A pattern drawn under its exchange is still the key the code wrote (R202).
+      const writtenAs = writtenKey(subscribedBy);
+      if (writtenAs !== undefined && writtenAs !== name) alreadyStatic.add(pairKey(methodId, writtenAs));
       // A handler listening by a pattern, on a bus that reads its names as patterns (P408).
       const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
       const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
@@ -2502,6 +2518,8 @@ export const extractBrokers = (ctx: PassContext): void => {
             const channel = channelNodeOf(name, spec, file, line, binding === undefined ? via : undefined);
             markPattern(channel, subscribedBy);
             alreadyStatic.add(pairKey(handlerId, name));
+            const writtenAs = writtenKey(subscribedBy);
+            if (writtenAs !== undefined && writtenAs !== name) alreadyStatic.add(pairKey(handlerId, writtenAs));
             const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META) : undefined;
             const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
             const meta = binding === undefined ? own : { ...own, binding, ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: undeclared }) };
@@ -3478,7 +3496,19 @@ export const extractBrokers = (ctx: PassContext): void => {
     );
   }
 
-  readBrokerMarkers(ctx, specs[0] ?? brokerAdapters[0], alreadyStatic);
+  // An annotation lands where the readers drew what it names (R202): a
+  // handler's consumer on each transport, an in-process bus's own channel.
+  const inProcessSpecs = specs.filter((spec) => spec.inProcess !== undefined);
+  readBrokerMarkers(ctx, specs[0] ?? brokerAdapters[0], alreadyStatic, {
+    perTransport: drawnPerTransport,
+    inProcess: (name) => {
+      const id = makeInProcessChannelId(name, ctx.repo);
+      const drawn = ctx.builder.getNode(id);
+      const adapters = (drawn?.meta?.['adapters'] as string[] | undefined) ?? [];
+      const spec = inProcessSpecs.find((each) => adapters.includes(each.name));
+      return drawn === undefined || spec === undefined ? undefined : { channelId: id, adapter: spec.name };
+    },
+  });
 };
 
 export const brokersPass: ExtractorPass<PassContext> = definePass('brokers', extractBrokers);

@@ -3,6 +3,7 @@ import { join, resolve, sep } from 'node:path';
 import type { GraphEdge, GraphNode, ProjectGraph } from '@flowatlas/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildProject } from './build.js';
+import { runDoctorCommand } from './doctor.js';
 
 /**
  * A NestJS handler on a hybrid application that connects several transports
@@ -48,12 +49,20 @@ const shipping = (name: string, transports: string): string => {
     join(at, 'src', 'shipping', 'regions.controller.ts'),
     `import { Controller } from '@nestjs/common';
 import { EventPattern, Payload } from '@nestjs/microservices';
+import { Consumes } from '@flowatlas/markers';
 
 /** A topic filter of MQTT's: on NATS the same text is a subject of its own. */
 @Controller()
 export class RegionsController {
   @EventPattern('orders/+/created')
   onRegionCreated(@Payload() reading: { orderId: string }): void {
+    void reading.orderId;
+  }
+
+  // A subject the code does not write, annotated (R202).
+  @EventPattern('orders.delayed')
+  @Consumes('orders.overdue')
+  onDelayed(@Payload() reading: { orderId: string }): void {
     void reading.orderId;
   }
 }
@@ -78,6 +87,7 @@ export class AppModule {}
 
 let both: ProjectGraph;
 let partly: ProjectGraph;
+let bothConfig: string;
 
 beforeAll(async () => {
   copy('nest-nats/orders', 'orders');
@@ -89,7 +99,8 @@ beforeAll(async () => {
     writeFileSync(file, JSON.stringify({ services: services.map((each) => ({ name: each, repo: `./${each}`, type: 'nestjs' })), output: `.flowatlas-${name}` }));
     return file;
   };
-  both = (await buildProject({ config: config('both', ['orders', 'sensors', 'shipping']), builtAt: FIXED })).project;
+  bothConfig = config('both', ['orders', 'sensors', 'shipping']);
+  both = (await buildProject({ config: bothConfig, builtAt: FIXED })).project;
   partly = (await buildProject({ config: config('partly', ['orders', 'partly']), builtAt: FIXED })).project;
 }, 240_000);
 
@@ -118,6 +129,19 @@ describe('a handler on a hybrid application with NATS and MQTT (R194)', () => {
     const region = mqtt.find((edge) => edge.to === 'consumer:shipping#src/shipping/regions.controller.ts:RegionsController.onRegionCreated@mqtt');
     expect(region?.meta).toMatchObject({ via: 'pattern', pattern: 'orders/+/created' });
     expect(mqtt.map((edge) => edge.to)).not.toContain('consumer:shipping#src/shipping/regions.controller.ts:RegionsController.onRegionCreated@nats');
+  });
+
+  it('joins an annotation on the handler on each of its consumers, and adds no plain one (R202)', () => {
+    const drawn = consumers(both, 'RegionsController.onDelayed');
+    expect(drawn.map((each) => each.id.split('@').at(-1))).toEqual(['mqtt', 'nats']);
+    const overdue = heard(both, 'channel:orders.overdue').filter((edge) => edge.to.includes('RegionsController.onDelayed'));
+    expect(overdue.map((edge) => [edge.to.split('@').at(-1), edge.confidence]).sort()).toEqual([
+      ['mqtt', 'marker'],
+      ['nats', 'marker'],
+    ]);
+    // Its own edges are no evidence that the code says it: doctor keeps it.
+    const { report } = runDoctorCommand({ config: bothConfig, contracts: false }, { out(): void {}, err(): void {}, tty: false });
+    expect(report.markers.issues.filter((issue) => issue.message.includes('RegionsController.onDelayed'))).toEqual([]);
   });
 
   it('says nothing of a handler whose transports are all read', () => {

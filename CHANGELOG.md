@@ -328,6 +328,19 @@ only one of them moved.
   test or a tool's `*.config.ts` does, which `build` says too. `init` types a
   `worker` from such a client by the same rule and names the file either
   way (`fixtures/dev-dependency-clients`).
+- **An annotation lands where the readers drew what it names (R202).** A
+  `@Consumes` on a handler a hybrid application connects to several
+  transports (R194) drew a plain consumer beside the one per transport, never
+  joined to them; it now joins its channel to each of them, and `doctor` no
+  longer takes the annotation's own edges for the code saying it. An
+  `@Emits` or `@Consumes` naming an event the service emits or listens to in
+  one process (P408) landed on the channel every service shares by name; it
+  lands on the service's own (`order.created@shop`), by an end of the bus a
+  pattern of it selects, and a name nothing in the process uses keeps the
+  shared channel. A `@Consumes` spelling the key of a binding on a topic
+  exchange (P411), whose channel is drawn under the exchange
+  (`order.* (exchange orders)`), drew a second consumer; it is now
+  recognised as what the code says, and `doctor` says to remove it.
 - **A `--config` that does not exist is refused instead of replaced (R197).**
   A path to a missing file was searched upward from like a folder, so a typo
   built whichever configuration a parent folder held, and rewrote that
