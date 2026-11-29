@@ -1832,7 +1832,10 @@ a read exchange that differs still leaves it out. `who_emits` lists it under
 `maybe`, and a `mayBeFedBy` row of `impact` under `exchangeNotRead`. Each
 publish a row lists brings `waysIn`: the ways in that reach it, one walk back
 from it, three named and the rest counted, each `maybe: true` - who may set
-the handler off. An answer with no such publish is unchanged.
+the handler off. An answer with no such publish is unchanged. A publish sent
+to a pattern scoped to an exchange counts the listeners of its transport whose
+exchange was not read (`meta.exchange: null`, R201) the same way: `who_consumes`
+lists them under `maybe`, "on an exchange not read".
 One that cannot be run - a regular expression that does not
 compile, a wildcard standing where its transport forbids it - is one
 `pattern-unreadable` row, and joins nothing. The readers that write patterns

@@ -333,6 +333,21 @@ export type {
   PatternMatch,
 } from './channel-pattern.js';
 export {
+  CONSUMED_QUEUE_META,
+  EXCHANGE_FACTS_META,
+  EXCHANGE_UNDECLARED_META,
+  exchangeFactsOf,
+  undeclaredBindingsOf,
+} from './exchange-bindings.js';
+export type {
+  DeclaredExchange,
+  ExchangeFacts,
+  ExchangeRouteOf,
+  KeySpelling,
+  RecordedQueueBinding,
+  UndeclaredBinding,
+} from './exchange-bindings.js';
+export {
   FANOUT_VIA,
   isMaybeMatch,
   isPatternVia,

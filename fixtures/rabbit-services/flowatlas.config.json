@@ -1,0 +1,8 @@
+{
+  "services": [
+    { "name": "setup", "repo": "./setup", "type": "worker" },
+    { "name": "shop", "repo": "./shop", "type": "worker" },
+    { "name": "billing", "repo": "./billing", "type": "worker" }
+  ],
+  "output": ".flowatlas"
+}

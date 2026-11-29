@@ -518,6 +518,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     "The handler is bound on an exchange that routes by the message's headers, so which messages reach it is decided by the headers a publish sets and the binding's arguments, not by the key. It is joined by the key as written; check the headers where the join matters.",
   'queue-binding-unread': () =>
     "A queue is bound to an exchange, and the queue, the exchange or the key of the binding is not read (P417). Where the exchange is not read, the key is joined as a name, and as a pattern only as a guess; where the key is not read, the binding is joined to nothing; where the queue is not read, and is not held in the same variable a consumer of it reads, the binding is joined to no consumer. Write each as a literal or a const, and declare a queue the broker names in the function or class that consumes it.",
+  'queue-bound-in-another-service': () =>
+    "A consumer of a queue is joined to the queue's bindings read in another service of the project (R201): a binding is the broker's, so one written in a setup or publishing service feeds the queue's consumer wherever it runs. The same broker is assumed, as it is for every channel's name; each edge says the service and the place its binding was read at. Nothing to fix.",
+  'exchange-type-in-another-service': () =>
+    "A binding is on an exchange its own service declares nowhere, so the exchange's type is taken from the services that declare it (R201): a key is read as a pattern on a topic exchange, a name on a direct one, nothing on a fanout one. The same broker is assumed. Declare the exchange in this service too, with the same type, where the two may run against different brokers.",
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'subscription-unread': () =>

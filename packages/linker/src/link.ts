@@ -57,6 +57,7 @@ import {
 import { joinChannelPatterns } from './pattern-link.js';
 import { joinEveryChannel } from './every-channel-link.js';
 import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
+import { joinExchangeBindings } from './exchange-bindings-link.js';
 import { matchTakenPublishes } from './takes-link.js';
 import { joinReferences } from './reference-link.js';
 import { joinStreamRelays } from './stream-relay-link.js';
@@ -1003,6 +1004,8 @@ export const linkGraphs = (
   // A write onto a table's stream is a publish only where the stream is
   // declared, which only the whole project knows (P51).
   found.push(...keepWhereDeclared(nodes, edges, [merged.unresolved, found]));
+  // A queue's bindings and an exchange's type, read in one service, joined in every other (R201).
+  found.push(...joinExchangeBindings(nodes, edges));
   found.push(...joinChannelPatterns(nodes, edges));
   // A subscriber to every channel of a bus, joined to each channel the bus carries (P369).
   found.push(...joinEveryChannel(nodes, edges));

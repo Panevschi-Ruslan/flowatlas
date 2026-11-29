@@ -72,6 +72,10 @@ const NOTES: readonly string[] = [
   'framework-feature-off',
   // A plugin's server its framework's configuration does not enable: Strapi's (P335)
   'plugin-not-enabled',
+  // A consumer of a queue joined to the queue's bindings read in another service,
+  // and a binding read by the type another service declares its exchange with (R201)
+  'queue-bound-in-another-service',
+  'exchange-type-in-another-service',
   // A navigation out of the application, to an address with a host (P265)
   'navigation-external',
   // A navigation joined to a page under the locale segment a middleware puts in front (P291)

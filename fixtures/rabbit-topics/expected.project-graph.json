@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T16:22:58.114Z",
+  "builtAt": "2026-11-29T15:41:21.559Z",
   "services": [
     {
       "name": "orders",
@@ -698,7 +698,13 @@
         "adapter": "nestjs-rabbitmq",
         "decorator": "RabbitSubscribe",
         "entryId": "entry:shipping:event:stock.*",
-        "exchange": "stock"
+        "exchange": "stock",
+        "exchangeUndeclared": [
+          {
+            "exchange": "stock",
+            "key": "stock.*"
+          }
+        ]
       }
     },
     {
@@ -1383,7 +1389,28 @@
             "file": "src/main.ts",
             "line": 7
           }
-        ]
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "orders",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
       }
     },
     {
@@ -1414,7 +1441,52 @@
             "file": "src/main.ts",
             "line": 18
           }
-        ]
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "audit",
+              "type": "fanout",
+              "route": "every"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "legacy",
+              "type": "headers",
+              "route": "headers"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "notices",
+              "type": "topic",
+              "route": "pattern"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "orders",
+              "type": "topic",
+              "route": "pattern"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "payments",
+              "type": "direct",
+              "route": "exact"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
       }
     },
     {
@@ -2412,7 +2484,8 @@
             "exchange": "stock"
           },
           "assumed": "the type of the exchange stock is not read: it is declared nowhere this reads"
-        }
+        },
+        "exchangeUndeclared": "stock"
       }
     },
     {

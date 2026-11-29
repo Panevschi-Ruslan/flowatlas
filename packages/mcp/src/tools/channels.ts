@@ -471,8 +471,8 @@ const mayBeFedOf = (
     return Array.isArray(ids) ? ids.flatMap((id) => (typeof id === 'string' ? (db.node(id) ?? []) : [])).filter((node) => node.type === type) : [];
   };
   const inScope = endsAt(PATTERN_MAY_BE_FED_META);
-  // Publishes of its transport on an exchange not read, after those of its own scope (R195).
-  const scopeUnread = key === 'producers' ? endsAt(PATTERN_MAY_BE_FED_SCOPE_UNREAD_META) : [];
+  // Ends of its transport on an exchange not read, after those of its own scope: publishes (R195), listeners (R201).
+  const scopeUnread = endsAt(PATTERN_MAY_BE_FED_SCOPE_UNREAD_META);
   const nodes = [...inScope, ...scopeUnread];
   if (nodes.length === 0) return undefined;
   const text = patternText(pattern);
@@ -489,7 +489,9 @@ const mayBeFedOf = (
     ...(inScope.length === 0
       ? []
       : [`${inScope.length} ${endsOf(inScope.length)} of the pattern's scope whose name was not read may ${key === 'producers' ? 'feed it' : 'be reached by it'}`]),
-    ...(scopeUnread.length === 0 ? [] : [`${scopeUnread.length} ${endsOf(scopeUnread.length)} of its transport on an exchange not read may feed it`]),
+    ...(scopeUnread.length === 0
+      ? []
+      : [`${scopeUnread.length} ${endsOf(scopeUnread.length)} of its transport on an exchange not read may ${key === 'producers' ? 'feed it' : 'be reached by it'}`]),
   ].join('; ');
   return { nodes, note: said, left: `unread: ${left}: maybe` };
 };

@@ -61,7 +61,9 @@ export const PATTERN_MAY_BE_FED_META = 'patternMayBeFedBy';
  * exchange (R195): the ids of the publishes of its transport whose exchange
  * was not read - a variable, a setting - and whose name, where it is read,
  * the pattern may select. Any of them may be on the pattern's exchange, so it
- * may be fed by them too; said after the ones of its own scope.
+ * may be fed by them too; said after the ones of its own scope. For a
+ * published pattern, the listeners of its transport whose exchange was not
+ * read, which it may reach (R201).
  */
 export const PATTERN_MAY_BE_FED_SCOPE_UNREAD_META = 'patternMayBeFedScopeUnread';
 

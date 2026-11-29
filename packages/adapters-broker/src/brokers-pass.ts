@@ -65,6 +65,14 @@ import {
   TOKEN_NAME_META,
   PUBLISHED_PATTERN_META,
   type SubscriptionPattern,
+  CONSUMED_QUEUE_META,
+  EXCHANGE_FACTS_META,
+  EXCHANGE_UNDECLARED_META,
+  type DeclaredExchange,
+  type ExchangeFacts,
+  type KeySpelling,
+  type RecordedQueueBinding,
+  type UndeclaredBinding,
 } from '@flowatlas/core';
 import { listAt, nameOfList, patternOfName, readBusSettings, tokenListener, type BusSettings } from './in-process.js';
 // The context and the body walk, from the package neither extractor owns. This
@@ -761,6 +769,68 @@ export const extractBrokers = (ctx: PassContext): void => {
   };
   /** The bindings joined to a consumer of their queue; the rest whose queue is not read are said at the end (P417). */
   const joinedBindings = new Set<CallExpression>();
+  /** The descriptions a binding was read as a guess for, on an exchange this repository declares nowhere (R201). */
+  const undeclaredSpecs = new Set<BrokerSpec>();
+
+  /**
+   * What this repository says of its exchanges and queue bindings, kept on its
+   * own node for the linker to read across services (R201): every exchange it
+   * declares with what is read of its type, every binding of a queue read by
+   * its name, and how its transport spells a key's words. Nothing where it
+   * declares and binds nothing and guessed no binding's exchange.
+   */
+  const recordExchangeFacts = (): void => {
+    const exchanges: DeclaredExchange[] = [];
+    const bindings: RecordedQueueBinding[] = [];
+    const spellings: KeySpelling[] = [];
+    for (const spec of specs) {
+      const routing = spec.subscriptionSpelling?.exchange;
+      const syntax = spec.subscriptionSpelling?.pattern;
+      if (routing === undefined) continue;
+      for (const [exchange, declared] of [...exchangeTypesOf(spec, routing)].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+        const route = declared.type === undefined ? undefined : routing.types[declared.type];
+        exchanges.push({
+          adapter: spec.name,
+          exchange,
+          ...(declared.type === undefined ? {} : { type: declared.type }),
+          ...(route === undefined ? {} : { route }),
+          ...(declared.why === undefined ? {} : { why: declared.why }),
+        });
+      }
+      for (const binding of routing.bindings === undefined ? [] : queueBindingsOf(routing)) {
+        if (binding.queue === undefined || !('name' in binding.queue)) continue;
+        bindings.push({
+          adapter: spec.name,
+          queue: binding.queue.name,
+          exchange: binding.exchange ?? null,
+          exchangeText: binding.exchangeText,
+          key: binding.key ?? null,
+          keyText: binding.keyText,
+          file: ctx.fileOf(binding.call),
+          line: lineColOf(binding.call).line,
+        });
+      }
+      if (syntax?.kind === 'segments') {
+        spellings.push({
+          adapter: spec.name,
+          channelKind: spec.channelKind,
+          delimiter: syntax.delimiter,
+          one: syntax.one,
+          ...(syntax.many === undefined ? {} : { many: syntax.many }),
+          manyAt: syntax.manyAt,
+          manyMayBeEmpty: syntax.manyMayBeEmpty,
+          ...(syntax.hiddenFirst === undefined ? {} : { hiddenFirst: syntax.hiddenFirst }),
+        });
+      }
+    }
+    if (exchanges.length === 0 && bindings.length === 0 && undeclaredSpecs.size === 0) return;
+    const facts: ExchangeFacts = {
+      ...(exchanges.length === 0 ? {} : { exchanges }),
+      ...(bindings.length === 0 ? {} : { bindings }),
+      ...(spellings.length === 0 ? {} : { spellings }),
+    };
+    ctx.builder.addNode({ id: `repo:${ctx.repo}`, type: 'repo', label: ctx.repo, repo: ctx.repo, meta: { [EXCHANGE_FACTS_META]: facts } });
+  };
 
   /** Where a binding is written, for a row. */
   const bindingPlace = (binding: QueueBinding): string => `${ctx.fileOf(binding.call)}:${lineColOf(binding.call).line}`;
@@ -779,9 +849,17 @@ export const extractBrokers = (ctx: PassContext): void => {
     queue: QueueRead | undefined,
     queueText: string,
     at: { file: string; line: number; symbol: string },
-  ): { subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string }>; exchanges: string[] } => {
-    const subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string }> = [];
+  ): {
+    subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string; undeclared?: string }>;
+    exchanges: string[];
+    undeclared: UndeclaredBinding[];
+    exchangeUnread: boolean;
+  } => {
+    const subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string; undeclared?: string }> = [];
     const exchanges = new Set<string>();
+    // The bindings on an exchange this repository declares nowhere (R201), and whether one's exchange is not read.
+    const undeclared: UndeclaredBinding[] = [];
+    let exchangeUnread = false;
     const said = queueSaid(queue, queueText);
     const unread = (binding: QueueBinding, what: string): void =>
       ctx.report({
@@ -797,6 +875,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     for (const binding of bindingsOf(queueBindingsOf(routing), queue)) {
       joinedBindings.add(binding.call);
       if (binding.exchange === undefined) {
+        exchangeUnread = true;
         unread(
           binding,
           binding.key === undefined
@@ -826,11 +905,21 @@ export const extractBrokers = (ctx: PassContext): void => {
         });
       }
       const names = read.route === 'every' || binding.key === undefined ? [] : [keyAddress(binding.key, binding.exchange) ?? []].flat();
+      const guessOn = read.route === 'pattern' ? read.undeclared : undefined;
+      if (guessOn !== undefined && binding.key !== undefined) {
+        undeclaredSpecs.add(spec);
+        undeclared.push({ exchange: guessOn, key: binding.key, ...(queue !== undefined && 'name' in queue ? { queue: queue.name } : {}) });
+      }
       for (const each of subscribedNames(spec, names, undefined, read)) {
-        subscribed.push({ subscribed: each, exchange: binding.exchange, ...(binding.key === undefined || read.route === 'every' ? {} : { key: binding.key }) });
+        subscribed.push({
+          subscribed: each,
+          exchange: binding.exchange,
+          ...(binding.key === undefined || read.route === 'every' ? {} : { key: binding.key }),
+          ...(guessOn === undefined ? {} : { undeclared: guessOn }),
+        });
       }
     }
-    return { subscribed, exchanges: [...exchanges].sort() };
+    return { subscribed, exchanges: [...exchanges].sort(), undeclared, exchangeUnread };
   };
 
   /**
@@ -873,7 +962,11 @@ export const extractBrokers = (ctx: PassContext): void => {
       const site = getDecorator(method, pattern.decorator);
       const read = site === undefined ? undefined : channelAt(site, { channel: pattern.exchange, channelArg: -1 }, {}, ctx.config, site.getText().slice(0, 60));
       const [exchange] = read !== undefined && isResolved(read) ? read.names : [];
-      if (read === undefined || !isResolved(read) || read.names.length !== 1 || exchange === undefined) return bindingUnread('the exchange the binding is on is not read, or not written');
+      if (read === undefined || !isResolved(read) || read.names.length !== 1 || exchange === undefined) {
+        // Written and not read, the consumer says `exchange: null` (R201).
+        const written = site !== undefined && read !== undefined && !isResolved(read) && locatedExpressions(site, pattern.exchange).length > 0;
+        return bindingUnread('the exchange the binding is on is not read, or not written', written);
+      }
       return bindingOn(exchange, exchangeTypesOf(spec, routing), routing);
     }
     if (isSharedByTransports(pattern) && at !== undefined && routing.server !== undefined) {
@@ -1730,6 +1823,10 @@ export const extractBrokers = (ctx: PassContext): void => {
     const written = pattern.classDecorator === undefined ? getDecorator(method, pattern.decorator)?.getArguments()[0] : undefined;
     const subscribed = subscribedNames(spec, names, patternsAt, binding);
     const shared = group ?? subscribed.find((each) => each.group !== undefined)?.group;
+    // On an exchange this repository declares nowhere, its keys are read as a
+    // guess, which another service declaring the exchange may settle (R201).
+    const undeclared = binding?.route === 'pattern' && !every ? binding.undeclared : undefined;
+    if (undeclared !== undefined) undeclaredSpecs.add(spec);
 
     ctx.builder.addNode({
       id: consumerId,
@@ -1746,7 +1843,13 @@ export const extractBrokers = (ctx: PassContext): void => {
         entryId,
         ...(jobName === undefined ? {} : { jobName }),
         ...(shared === undefined ? {} : { group: shared }),
-        ...(binding?.exchange === undefined ? {} : { exchange: binding.exchange }),
+        // An exchange written and not read is said as null (R201).
+        ...(binding?.exchange !== undefined
+          ? { exchange: binding.exchange }
+          : binding?.route === 'pattern' && binding.exchangeUnread === true
+            ? { exchange: null }
+            : {}),
+        ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: names.map((key): UndeclaredBinding => ({ exchange: undeclared, key })) }),
         ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
       },
     });
@@ -1794,7 +1897,8 @@ export const extractBrokers = (ctx: PassContext): void => {
       alreadyStatic.add(pairKey(methodId, name));
       // A handler listening by a pattern, on a bus that reads its names as patterns (P408).
       const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
-      const meta = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
+      const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
+      const meta = undeclared === undefined ? own : { ...own, [EXCHANGE_UNDECLARED_META]: undeclared };
       ctx.builder.addEdge({
         from: channel.id,
         to: consumerId,
@@ -2315,12 +2419,18 @@ export const extractBrokers = (ctx: PassContext): void => {
               entryId,
               ...(jobName === undefined ? {} : { jobName }),
               ...(group === undefined ? {} : { group }),
-              // The exchanges its queue is bound on (P417): one, as a decorator's binding names it, or each.
+              // The exchanges its queue is bound on (P417): one, as a decorator's binding names it, or each;
+              // null where no binding's exchange is read and one is written and not read (R201).
               ...(bound === undefined || bound.exchanges.length === 0
-                ? {}
+                ? bound?.exchangeUnread === true
+                  ? { exchange: null }
+                  : {}
                 : bound.exchanges.length === 1
                   ? { exchange: bound.exchanges[0] }
                   : { exchanges: bound.exchanges }),
+              // The queue by its name, which a binding read in another service is matched by (R201).
+              ...(queueRouting !== undefined && queue !== undefined && 'name' in queue ? { [CONSUMED_QUEUE_META]: queue.name } : {}),
+              ...(bound === undefined || bound.undeclared.length === 0 ? {} : { [EXCHANGE_UNDECLARED_META]: bound.undeclared }),
               ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
             },
           });
@@ -2360,16 +2470,17 @@ export const extractBrokers = (ctx: PassContext): void => {
           const via = isResolved(resolution) ? resolution.via : undefined;
           reportUnreadPattern(subscribed, writtenName, file, line, symbolName, spec.name);
           const queueName = queue !== undefined && 'name' in queue ? queue.name : undefined;
-          const drawnOn: Array<Subscribed & { binding?: { queue?: string; exchange?: string; key?: string } }> = [
+          const drawnOn: Array<Subscribed & { binding?: { queue?: string; exchange?: string; key?: string }; undeclared?: string }> = [
             ...(names.length === 0 ? [] : subscribed),
             ...byRegex,
             // Each binding of the queue, said on its edge (P417).
-            ...boundTo.map(({ subscribed: each, exchange, key }) => ({
+            ...boundTo.map(({ subscribed: each, exchange, key, undeclared }) => ({
               ...each,
               binding: { ...(queueName === undefined ? {} : { queue: queueName }), ...(exchange === undefined ? {} : { exchange }), ...(key === undefined ? {} : { key }) },
+              ...(undeclared === undefined ? {} : { undeclared }),
             })),
           ];
-          for (const { name, pattern: subscribedBy, binding } of drawnOn) {
+          for (const { name, pattern: subscribedBy, binding, undeclared } of drawnOn) {
             // A listener the in-process bus never registers is drawn on no channel (P408 D1).
             const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, file, line, drawn.label);
             if (listened === undefined) continue;
@@ -2378,7 +2489,7 @@ export const extractBrokers = (ctx: PassContext): void => {
             alreadyStatic.add(pairKey(handlerId, name));
             const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META) : undefined;
             const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
-            const meta = binding === undefined ? own : { ...own, binding };
+            const meta = binding === undefined ? own : { ...own, binding, ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: undeclared }) };
             ctx.builder.addEdge({
               from: channel.id,
               to: consumerId,
@@ -3138,6 +3249,8 @@ export const extractBrokers = (ctx: PassContext): void => {
   readConstructions();
   // A binding of a queue not read that no consumer read takes (P417).
   reportLoneBindings();
+  // The exchanges and bindings, for the linker to read across services (R201).
+  recordExchangeFacts();
 
   withdrawDescribedCalls(ctx.builder, described);
 

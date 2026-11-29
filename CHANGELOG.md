@@ -8,6 +8,25 @@ only one of them moved.
 
 ### Added
 
+- **A broker's bindings and exchange types are joined across services
+  (R201).** P411 and P417 read an exchange's type and a queue's bindings
+  inside one repository, so a worker consuming a queue that a setup service
+  binds was joined to nothing but the queue's name, and a worker binding on an
+  exchange only its publisher declares read the key as a guess. Each
+  service's reader now keeps the exchanges it declares and the bindings of
+  queues read by their name on its own node (`meta.exchangeFacts`), and the
+  link joins them: a binding read in one service feeds the consumer of its
+  queue in every other, read by the exchange's type as in one repository, its
+  edge's `meta.binding` naming the service and place it was read at, with a
+  `queue-bound-in-another-service` note; a binding on an exchange its own
+  service declares nowhere is read by the type the other services declare it
+  with, with an `exchange-type-in-another-service` note, and stays a guess -
+  its reason naming them - where they disagree. A service's own declaration
+  wins for its own bindings; the same broker is assumed, as for every
+  channel's name. A consumer whose exchange is written and not read now
+  carries `meta.exchange: null`, and a publish to a pattern scoped to an
+  exchange counts it as a listener it may reach, as R195 counts publishes
+  (`fixtures/rabbit-services`).
 - **A custom broker can say it subscribes by a pattern (R193).** Since R183 a
   `*` in a subscription is a character on a bus with no pattern syntax, which
   left a project's own bus that really subscribes by `tenant:*:events` meeting

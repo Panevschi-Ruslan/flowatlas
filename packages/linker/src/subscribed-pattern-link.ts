@@ -1,5 +1,6 @@
 import {
   channelNameOf,
+  CONSUMED_QUEUE_META,
   FANOUT_VIA,
   isMaybeMatch,
   isMessageTypeNode,
@@ -125,6 +126,22 @@ const carrierOf = (node: GraphNode | undefined): Carrier | undefined => {
   return { adapter, service: node.repo, ...(typeof exchange === 'string' ? { exchange } : {}) };
 };
 
+/**
+ * The exchange an end carries a channel on by one edge (R201): a consumer of
+ * a queue takes each binding's channel on that binding's exchange (P417), and
+ * the queue's own name on none - a queue is addressed by its name, never by a
+ * key of an exchange its bindings name.
+ */
+const onEdge = (carrier: Carrier, channel: GraphNode, end: GraphNode, edge: GraphEdge): Carrier => {
+  const binding = edge.meta?.['binding'];
+  const { exchange: _own, ...rest } = carrier;
+  if (binding !== null && typeof binding === 'object') {
+    const exchange = (binding as Record<string, unknown>)['exchange'];
+    return typeof exchange === 'string' ? { ...rest, exchange } : rest;
+  }
+  return end.meta?.[CONSUMED_QUEUE_META] === nameOf(channel) ? rest : carrier;
+};
+
 const inScope = (carriers: readonly Carrier[], scope: PatternScope): boolean =>
   carriers.some(
     (carrier) =>
@@ -181,7 +198,9 @@ const mayBeFedRow = (written: Written, unread: readonly GraphNode[], scopeUnread
       `${written.end.label} ${takes} the pattern ${text}; no channel ${scope} read in the configured services matches it, ` +
       `and it ${verb} ${said}`,
     hint: producer
-      ? 'Whether the pattern reaches those listeners depends on the names they listen on, which are not read. Write each name as a literal or a const, or annotate the handler with the channel it takes, and the pattern is matched against it.'
+      ? scopeUnread.length === 0
+        ? 'Whether the pattern reaches those listeners depends on the names they listen on, which are not read. Write each name as a literal or a const, or annotate the handler with the channel it takes, and the pattern is matched against it.'
+        : 'Whether the pattern reaches those listeners depends on the names and the exchanges they listen on, which are not all read. Write each as a literal or a const, and the pattern is matched against it.'
       : scopeUnread.length === 0
         ? 'Whether those publishes feed the pattern depends on the names they publish to, which are not read. Write each name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.'
         : 'Whether those publishes feed the pattern depends on the names and the exchanges they publish to, which are not all read. Write each as a literal or a const, and the pattern is matched against it.',
@@ -230,9 +249,9 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   // The channels a publish (a listener) reaches by its own name: a pattern whose
   // own channel has one is fed (heard), whatever else it selects (P409).
   const named = { consumes: new Set<string>(), emits: new Set<string>() };
-  const carry = (channel: string, node: GraphNode | undefined): void => {
+  const carry = (channel: GraphNode, node: GraphNode | undefined, edge: GraphEdge): void => {
     const carrier = carrierOf(node);
-    if (carrier !== undefined) carriers.set(channel, [...(carriers.get(channel) ?? []), carrier]);
+    if (carrier !== undefined) carriers.set(channel.id, [...(carriers.get(channel.id) ?? []), onEdge(carrier, channel, node!, edge)]);
   };
   for (const edge of [...edges.values()].sort((a, b) => cmp(edgeKey(a), edgeKey(b)))) {
     if (edge.type === 'consumes') {
@@ -242,7 +261,7 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
       const pattern = patternOn(edge, channel, SUBSCRIBED_PATTERN_META, end);
       if (pattern !== undefined) subscribed.push({ end, channel, pattern, ...placeOf(edge) });
       else {
-        carry(channel.id, end);
+        carry(channel, end, edge);
         named.consumes.add(channel.id);
       }
     } else if (edge.type === 'emits') {
@@ -252,7 +271,7 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
       const pattern = patternOn(edge, channel, PUBLISHED_PATTERN_META, end);
       if (pattern !== undefined) published.push({ end, channel, pattern, ...placeOf(edge) });
       else {
-        carry(channel.id, end);
+        carry(channel, end, edge);
         named.emits.add(channel.id);
       }
     }
@@ -280,30 +299,37 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   // The publishes whose exchange was written and not read (R195): the reader
   // keeps `exchange: null` on them. One may be on the exchange a pattern is
   // scoped to, where its name - if read - is one the pattern may select.
-  const exchangeUnread = [...nodes.values()]
-    .filter((node) => node.type === 'producer' && node.meta?.['exchange'] === null && typeof node.meta?.['adapter'] === 'string')
-    .sort((a, b) => cmp(a.id, b.id));
-  /** The channels each such publish lands on by its name. */
-  const publishedOn = new Map<string, GraphNode[]>();
+  // A listener whose exchange was written and not read carries the same (R201),
+  // and may be one a publish to a pattern scoped to an exchange reaches.
+  const exchangeUnread = { producer: [] as GraphNode[], consumer: [] as GraphNode[] };
+  for (const node of [...nodes.values()].sort((a, b) => cmp(a.id, b.id))) {
+    if ((node.type === 'producer' || node.type === 'consumer') && node.meta?.['exchange'] === null && typeof node.meta?.['adapter'] === 'string') exchangeUnread[node.type].push(node);
+  }
+  /** The channels each such publish lands on by its name, and each such listener takes by its own. */
+  const landedOn = new Map<string, GraphNode[]>();
   for (const edge of edges.values()) {
-    if (edge.type !== 'emits') continue;
-    const channel = nodes.get(edge.to);
-    if (channel?.type === 'channel') publishedOn.set(edge.from, [...(publishedOn.get(edge.from) ?? []), channel]);
+    const [end, at] = edge.type === 'emits' ? [edge.from, edge.to] : edge.type === 'consumes' ? [edge.to, edge.from] : [undefined, undefined];
+    if (end === undefined || at === undefined) continue;
+    const channel = nodes.get(at);
+    if (channel?.type === 'channel') landedOn.set(end, [...(landedOn.get(end) ?? []), channel]);
   }
   /**
    * The publishes of a subscription's transport on an exchange not read that
-   * may feed its pattern scoped to an exchange (R195): with no name read, or
-   * on a name the pattern selects or may select. A read exchange that differs
-   * leaves a publish out, as it always did.
+   * may feed its pattern scoped to an exchange (R195) - or, for a publish to a
+   * pattern, the listeners of its transport on an exchange not read it may
+   * reach (R201): with no name read, or on a name the pattern selects or may
+   * select. A read exchange that differs leaves an end out, as it always did.
    */
-  const scopeUnreadIn = (written: Written): GraphNode[] => {
+  const scopeUnreadIn = (written: Written, direction: 'consumes' | 'emits'): GraphNode[] => {
     const { scope } = written.pattern;
     if (scope.exchange === undefined) return [];
-    return exchangeUnread.filter((end) => {
+    const published = direction === 'emits';
+    return exchangeUnread[published ? 'consumer' : 'producer'].filter((end) => {
       if (end.meta?.['adapter'] !== scope.adapter || (scope.service !== undefined && end.repo !== scope.service)) return false;
-      const on = publishedOn.get(end.id) ?? [];
+      // A listener's own pattern says nothing of the names a publish is sent to: only the names it takes count.
+      const on = (landedOn.get(end.id) ?? []).filter((channel) => !published || !isPatternChannel(channel));
       if (on.length === 0) return true;
-      return on.some((channel) => !isPatternChannel(channel) && isSelected(matchSubscription(nameOf(channel), written.pattern, { published: false, name: nameKindOf(channel) })));
+      return on.some((channel) => !isPatternChannel(channel) && isSelected(matchSubscription(nameOf(channel), written.pattern, { published, name: nameKindOf(channel) })));
     });
   };
 
@@ -394,7 +420,7 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
     // An end of its scope whose name was not read may be on a name it selects (R184);
     // a publish of its transport on an exchange not read may be on its exchange (R195).
     const unread = unreadIn(written, direction);
-    const scopeUnread = direction === 'consumes' ? scopeUnreadIn(written) : [];
+    const scopeUnread = scopeUnreadIn(written, direction);
     if (unread.length === 0 && scopeUnread.length === 0) {
       rows.push(rowOf(written, 'pattern-selects-nothing'));
       return;

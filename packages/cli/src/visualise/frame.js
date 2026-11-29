@@ -333,6 +333,8 @@ export const PAGE_WORDS = Object.freeze({
     'nest-transport-unread': 'transport of a client or handler not read',
     'exchange-by-headers': 'bound on an exchange that routes by headers',
     'queue-binding-unread': 'queue binding not read',
+    'queue-bound-in-another-service': 'queue bound in another service',
+    'exchange-type-in-another-service': 'exchange type read in another service',
     'db-call-at-module-level': 'query runs on import',
     'db-handover-unstated': 'data handover not typed',
     'db-layer-unread': 'data layer not recognised',

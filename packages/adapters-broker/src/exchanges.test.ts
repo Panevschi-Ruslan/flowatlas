@@ -3,7 +3,7 @@ import { Project, SyntaxKind, type ObjectLiteralExpression, type SourceFile } fr
 import { describe, expect, it } from 'vitest';
 import { rabbitmq } from './adapters/index.js';
 import type { ExchangeRouting } from './adapters/types.js';
-import { bindingOn, keyAddress, readExchangeTypes, serverBinding } from './exchanges.js';
+import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding } from './exchanges.js';
 import { readNestTransports } from './nest-transports.js';
 import { readSubscribed } from './subscribed.js';
 
@@ -107,8 +107,15 @@ describe('what a binding makes of its key', () => {
       route: 'pattern',
       exchange: 'stock',
       bound: { exchange: 'stock', assumed: 'the type of the exchange stock is not read: it is declared nowhere this reads' },
+      // Declared nowhere here: another service may say its type (R201).
+      undeclared: 'stock',
     });
     expect(bindingOn('dynamic', types, routing)).toMatchObject({ bound: { assumed: 'the type of the exchange dynamic is not read: its type is kind, which is not read' } });
+    // Declared here with a type not read: a reason of this repository's own, no other service's to settle.
+    expect(bindingOn('dynamic', types, routing)).not.toHaveProperty('undeclared');
+    // An exchange written and not read is said apart from one not written: the consumer then carries exchange: null (R201).
+    expect(bindingUnread('why', true)).toMatchObject({ route: 'pattern', exchangeUnread: true });
+    expect(bindingUnread('why')).not.toHaveProperty('exchangeUnread');
     expect(bindingOn('delayed', types, routing)).toMatchObject({ bound: { assumed: 'the exchange delayed is of the type x-delayed-message, which routes in a way this does not read' } });
   });
 

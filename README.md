@@ -1271,7 +1271,9 @@ prove, and the path is given so you can run it.
   (`fixtures/plain-workers`). A RabbitMQ
   binding's key is read by its exchange's type: a pattern scoped to the
   exchange on a topic exchange, every publish to it on a fanout one, a name on
-  a direct one (`fixtures/rabbit-topics`). A queue a service
+  a direct one (`fixtures/rabbit-topics`); a binding written in one service
+  feeds the queue's consumer in another, and an exchange's type declared in
+  one service is read in every other (`fixtures/rabbit-services`). A queue a service
   runs through a layer of its own is read where each caller names it: the
   broker's call is followed out through the layer's parameters and the queue
   its instance was built with, to the decorator that asked the container for

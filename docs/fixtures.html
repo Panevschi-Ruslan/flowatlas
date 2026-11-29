@@ -66,13 +66,13 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>369 fixtures</span>
-    <span>1017 snapshot files</span>
+    <span>370 fixtures</span>
+    <span>1020 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
   <section data-area>
-    <h2>Channels and messages <span class="count" data-total="23">23</span></h2>
+    <h2>Channels and messages <span class="count" data-total="24">24</span></h2>
     <ul>
       <li class="fixture" data-search="aws-sdk-not-installed channels and messages a library catalogue that publishes through the aws sdk in a clone nobody has installed, which is how a serverless repository is usually first read: there is no `node_modules`, so every client is `any` to the checker and none of them can say which package declared it.">
         <div class="head">
@@ -200,6 +200,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">2 services</span>
         </div>
         <p>The two shapes a description could name only at an argument index, and therefore could not name at all (R86).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="rabbit-services channels and messages a rabbitmq topology split across services (r201): an exchange and a queue's bindings are the broker's, so a binding written in one service feeds the queue's consumer in another, and an exchange's type declared in one service is read in every other.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/rabbit-services">rabbit-services</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A RabbitMQ topology split across services (R201): an exchange and a queue's bindings are the broker's, so a binding written in one service feeds the queue's consumer in another, and an exchange's type declared in one service is read in every other.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="rabbit-topics channels and messages rabbitmq exchanges read by their type (p411): a binding's routing key is a pattern on a topic exchange, ignored on a fanout one, a name on a direct one, and beside the point on a headers one.">

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-rabbitmq",
-  "generatedAt": "2026-11-27T20:12:06.341Z",
+  "generatedAt": "2026-11-29T15:41:30.060Z",
   "nodes": [
     {
       "id": "channel:order.cancelled",
@@ -485,7 +485,28 @@
             "file": "src/main.ts",
             "line": 13
           }
-        ]
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "orders-x",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
       }
     }
   ],

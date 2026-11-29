@@ -2116,7 +2116,10 @@ a name that was not read, nothing matching is not a claim the graph can make:
 the row is `pattern-may-be-fed-by-unread` instead, naming where that publish
 is (R184). So it is beside a publish of the same transport whose exchange was
 not read, where its name is not read or is one the pattern selects: the row
-names it after the others, "on an exchange not read" (R195).
+names it after the others, "on an exchange not read" (R195). A publish sent to
+a pattern scoped to an exchange counts the listeners of its transport whose
+exchange was not read (`meta.exchange: null`) the same way, as ones it may
+reach (R201).
 
 **Events emitted in one process (P408).** `@nestjs/event-emitter` and
 `eventemitter2` are read with no configuration, as the built-in transport
@@ -7763,6 +7766,33 @@ held in no variable a consumer reads is joined to no consumer. Each is a
 whatever it holds (R200): `consume('audit.*')` reads the queue called
 `audit.*`, never a key pattern - only a binding routes by a pattern.
 `fixtures/plain-workers` shows each case.
+
+**Across services (R201).** An exchange and a queue's bindings are the
+broker's, not one repository's: a setup service binds the queue, a worker
+consumes it, a publisher declares the exchange. Each service's reader keeps
+what it read on the service's own node (`meta.exchangeFacts`: the exchanges
+it declares and their types, the bindings of queues read by their name), and
+`build` joins them across the project, the same broker assumed as it is for
+every channel's name:
+
+- A binding read in one service feeds a consumer of its queue in another,
+  read by the exchange's type exactly as above. The edge's `meta.binding`
+  adds the `service`, `file` and `line` it was read at, the consumer's
+  `meta.exchange` (or `meta.exchanges`) names the exchange, and one
+  `queue-bound-in-another-service` row (a note) says where the bindings were
+  read. Every service's bindings of the queue apply, as on the broker.
+- A binding on an exchange its own service declares nowhere is read by the
+  type the other services declare it with: a topic pattern there is no longer
+  a guess. The edge carries `meta.exchangeDeclaredIn`, and one
+  `exchange-type-in-another-service` row (a note) says which service declared
+  it. Where the other services disagree, or one declares it with a type not
+  read, it stays a guess, its reason naming them. A service's own declaration
+  always wins for its own bindings.
+- A consumer whose exchange is written and not read - a `@RabbitSubscribe`
+  with `exchange: settings.exchange`, a queue whose bindings name only such
+  exchanges - carries `meta.exchange: null`, as a publish does (R195).
+
+`fixtures/rabbit-services` shows each case.
 
 ### Where the channel name is written
 

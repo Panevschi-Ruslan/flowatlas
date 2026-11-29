@@ -471,6 +471,36 @@ describe('a pattern scoped to an exchange beside a publish whose exchange was no
   });
 });
 
+describe('a publish to a pattern scoped to an exchange beside a listener whose exchange was not read (R201)', () => {
+  const toAlerts: SubscriptionPattern = { ...(dotted('alert.*', { adapter: 'topic-bus', exchange: 'alerts' }) as SegmentsPattern) };
+  const sent = producer('raise', 'shop', 'topic-bus');
+  const sentTo = (): GraphNode => channel('alert.*', { [PUBLISHED_PATTERN_META]: toAlerts });
+  /** A listener whose exchange a setting holds: kept `exchange: null` by the reader. */
+  const listener = (name: string, exchange: string | null): GraphNode => {
+    const made = consumer(name, 'notifier', 'topic-bus');
+    return { ...made, meta: { ...made.meta, exchange } };
+  };
+
+  it('says it may reach a listener on an exchange not read, its name unread or one the pattern reaches, and leaves out one the pattern does not', () => {
+    const pattern = sentTo();
+    const nameUnread = listener('anywhere', null);
+    const raised = channel('alert.raised');
+    const nameRead = listener('onRaised', null);
+    const paid = channel('payment.settled');
+    const offName = listener('onPaid', null);
+    const { byId, rows } = run(
+      [pattern, sent, nameUnread, raised, nameRead, paid, offName],
+      [emits(sent, pattern, { [PUBLISHED_PATTERN_META]: toAlerts }), consumes(raised, nameRead), consumes(paid, offName)],
+    );
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-may-be-fed-by-unread']);
+    expect(rows[0]?.message).toBe(
+      'raise publishes by the pattern alert.*; no channel of topic-bus on exchange alerts read in the configured services matches it, ' +
+        'and it may reach 2 listeners of topic-bus on an exchange not read (src/listeners.ts:10 in notifier, src/listeners.ts:10 in notifier)',
+    );
+    expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_SCOPE_UNREAD_META]).toEqual([nameUnread.id, nameRead.id].sort());
+  });
+});
+
 describe('joinSubscribedPatterns on a bus that lives in one process (P408)', () => {
   /** A channel of the in-process bus in one service: the service in its id, the name and the service apart on the node. */
   const own = (name: string, repo: string, meta: Record<string, unknown> = {}): GraphNode => ({

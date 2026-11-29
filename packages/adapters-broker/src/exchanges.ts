@@ -140,13 +140,21 @@ const serverExchange = (options: ObjectLiteralExpression, server: ExchangeServer
  * `assumed`, where the exchange's type is not read.
  */
 export type Binding =
-  | { readonly route: 'pattern'; readonly exchange?: string; readonly bound: PatternsAt }
+  | {
+      readonly route: 'pattern';
+      readonly exchange?: string;
+      readonly bound: PatternsAt;
+      /** A guess because the exchange, named here, is declared nowhere in the repository: another service may say its type (R201). */
+      readonly undeclared?: string;
+      /** A guess because the exchange is written and not read (R201): the consumer carries `exchange: null`. */
+      readonly exchangeUnread?: true;
+    }
   | { readonly route: 'exact'; readonly exchange?: string }
   | { readonly route: 'every'; readonly exchange: string }
   | { readonly route: 'headers'; readonly exchange: string };
 
 /** What a key is read as where the exchange's type is not read: a pattern only as a guess. */
-const guessed = (why: string, exchange?: string): Binding => ({
+const guessed = (why: string, exchange?: string): Extract<Binding, { route: 'pattern' }> => ({
   route: 'pattern',
   ...(exchange === undefined ? {} : { exchange }),
   bound: { ...(exchange === undefined ? {} : { exchange }), assumed: why },
@@ -155,7 +163,7 @@ const guessed = (why: string, exchange?: string): Binding => ({
 /** A binding on the exchange `exchange`, by the type the repository declares it as. */
 export const bindingOn = (exchange: string, types: ExchangeTypes, routing: ExchangeRouting): Binding => {
   const declared = types.get(exchange);
-  if (declared === undefined) return guessed(`the type of the exchange ${exchange} is not read: it is declared nowhere this reads`, exchange);
+  if (declared === undefined) return { ...guessed(`the type of the exchange ${exchange} is not read: it is declared nowhere this reads`, exchange), undeclared: exchange };
   if (declared.type === undefined) return guessed(`the type of the exchange ${exchange} is not read: ${declared.why ?? 'no type is written'}`, exchange);
   const route: ExchangeRoute | undefined = routing.types[declared.type];
   if (route === undefined) return guessed(`the exchange ${exchange} is of the type ${declared.type}, which routes in a way this does not read`, exchange);
@@ -163,8 +171,8 @@ export const bindingOn = (exchange: string, types: ExchangeTypes, routing: Excha
   return { route, exchange };
 };
 
-/** A binding whose exchange is not read, or not written. */
-export const bindingUnread = (why: string): Binding => guessed(why);
+/** A binding whose exchange is not read, or not written; `written` where it is written and not read (R201). */
+export const bindingUnread = (why: string, written = false): Binding => (written ? { ...guessed(why), exchangeUnread: true } : guessed(why));
 
 /**
  * How a handler of a server of the framework's transport reads its pattern
