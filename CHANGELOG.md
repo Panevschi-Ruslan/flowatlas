@@ -168,6 +168,17 @@ only one of them moved.
   as `(app)` or `[id]`. The reference was cut at the first bracket, the
   service's extraction failed, and the graph was not written. The id is now read
   whole, in the parser and wherever ids are picked out of text.
+- **`init` no longer offers a workspace of applications beside the
+  applications in it (R192).** A member such as `apps/server`, taken in by
+  `apps/*`, that keeps the framework among its dependencies for the
+  applications in `apps/server/apps/*` (members through a pattern of their
+  own) looked like a service, was offered beside them, and its reading took in
+  their code again. A member with other offered members below it is now
+  offered only when an entry file of its own starts an application, and named
+  in one line when it is not. One still offered whose source roots take in a
+  member below it is said too, with the `include` that reads each once: the
+  build does not leave a nested service's directory out of the service
+  around it.
 - **`init` no longer offers a workspace's libraries as services (R188).** With
   the workspace's dependencies to go by, a library of guards that declares
   the framework as a peer looked exactly like the application using it, so

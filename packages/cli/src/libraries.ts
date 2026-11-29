@@ -78,8 +78,12 @@ const hasStartScript = (pkg: PackageJson): boolean => {
   return typeof scripts === 'object' && scripts !== null && Object.keys(scripts).some((name) => STARTS.test(name));
 };
 
-/** Whether one of the usual entry files starts an application. */
-const hasStartingEntry = (dir: string): boolean =>
+/**
+ * Whether one of the usual entry files of `dir` starts an application: a Nest
+ * application created, a server listening. A script is not asked, because a
+ * workspace of applications keeps scripts that start its members (R192).
+ */
+export const hasStartingEntry = (dir: string): boolean =>
   ENTRY_FILES.some((file) => {
     try {
       return STARTING.test(readFileSync(join(dir, file), 'utf8'));

@@ -230,6 +230,23 @@ names every member it took for a library in one line:
 Took 4 workspace member(s) for libraries, not services: auth, mail, metrics, queue. Each exports its build output with no script or entry file that starts it, or a build tool describes it as a library; add one with `flowatlas link <dir>` if it is an application.
 ```
 
+A member with other proposed members below it is the workspace of the
+applications it holds, not one of them (R192): `apps/server`, a member through
+`apps/*`, keeping the framework among its dependencies for the applications in
+`apps/server/apps/*`, which are members through a pattern of their own. It is
+proposed beside them only when one of the entry files above, its own, starts an
+application (its scripts are not asked: a workspace of applications keeps
+scripts that start them), and named in one line when it is not:
+
+```
+Took 1 workspace member(s) for workspaces of applications, not services: server (./apps/server, holding gateway, worker). Each keeps the dependencies of the applications below it and no entry file of its own starts one; add it with `flowatlas link <dir>` if it is an application.
+```
+
+One that is proposed is read from its own source roots, and the build does not
+leave out a nested service's directory: when those roots (no `src` and no
+tsconfig `include` means the whole folder) take in a member below it, `init`
+says so, with the `include` that reads each once.
+
 A workspace that keeps one manifest for everything (see `link`) is proposed as
 the applications its build tool's description names - `nest-cli.json`,
 `angular.json`, `workspace.json`, a `project.json` per project - each named as the

@@ -131,6 +131,74 @@ describe('scanCandidates', () => {
     ]);
   });
 
+  /**
+   * R192: a member that is a workspace of applications - its folder keeps the
+   * framework for the applications below it, themselves members through a
+   * pattern of their own - was offered beside them and read their code again.
+   */
+  const nestedServerWorkspace = (): { root: string; configDir: string; repo: string } => {
+    const { root, configDir } = makeWorkspace();
+    const repo = makeRepo(root, 'shop', { name: 'shop', private: true });
+    writeFileSync(
+      join(repo, 'pnpm-workspace.yaml'),
+      ['packages:', '  - "apps/*"', '  - "apps/server/apps/*"', '  - "apps/server/libs/*"', ''].join('\n'),
+    );
+    makeRepo(repo, 'apps/web', { name: '@shop/web', dependencies: { react: '18.0.0' } });
+    makeRepo(repo, 'apps/server', {
+      name: '@shop/server',
+      scripts: { dev: 'turbo run dev --filter=@shop/gateway' },
+      dependencies: { '@nestjs/core': '11.0.0', '@nestjs/common': '11.0.0' },
+    });
+    for (const app of ['gateway', 'orders-worker']) {
+      makeRepo(repo, `apps/server/apps/${app}`, {
+        name: `@shop/${app}`,
+        scripts: { start: 'node dist/main.js' },
+        dependencies: { '@nestjs/core': '11.0.0' },
+      });
+      mkdirSync(join(repo, `apps/server/apps/${app}/src`), { recursive: true });
+      writeFileSync(join(repo, `apps/server/apps/${app}/src/main.ts`), 'await NestFactory.create(AppModule);\n');
+    }
+    makeRepo(repo, 'apps/server/libs/auth', { name: '@shop/auth', main: 'dist/index.js' });
+    return { root, configDir, repo };
+  };
+
+  it('offers the applications below a member that holds them, not the member (R192)', () => {
+    const { root, configDir } = nestedServerWorkspace();
+    const notes: string[] = [];
+    const found = scanCandidates(root, configDir, notes);
+    expect(found.map((c) => [c.name, c.repo, c.type])).toEqual([
+      ['gateway', '../shop/apps/server/apps/gateway', 'nestjs'],
+      ['orders-worker', '../shop/apps/server/apps/orders-worker', 'nestjs'],
+      ['web', '../shop/apps/web', 'react'],
+    ]);
+    expect(notes).toContain(
+      'Took 1 workspace member(s) for workspaces of applications, not services: server (../shop/apps/server, holding gateway, orders-worker). ' +
+        'Each keeps the dependencies of the applications below it and no entry file of its own starts one; add it with `flowatlas link <dir>` if it is an application.',
+    );
+  });
+
+  it('still offers a member holding applications when an entry of its own starts one, and says what it reads again (R192)', () => {
+    const { root, configDir, repo } = nestedServerWorkspace();
+    writeFileSync(join(repo, 'apps/server/main.ts'), 'NestFactory.create(AppModule).then((app) => app.listen(3000));\n');
+    const notes: string[] = [];
+    const found = scanCandidates(root, configDir, notes);
+    expect(found.map((c) => c.name)).toEqual(['gateway', 'orders-worker', 'server', 'web']);
+    // No `src` and no tsconfig: the whole folder is its code, the applications' too.
+    expect(notes.join('\n')).toContain(
+      "Offered server (../shop/apps/server) beside the service(s) below it, because an entry file of its own starts an application; its source roots (.) take in gateway, orders-worker",
+    );
+    expect(notes.join('\n')).not.toContain('workspaces of applications');
+  });
+
+  it('says nothing more of a member holding applications whose own code is kept apart from them (R192)', () => {
+    const { root, configDir, repo } = nestedServerWorkspace();
+    mkdirSync(join(repo, 'apps/server/src'), { recursive: true });
+    writeFileSync(join(repo, 'apps/server/src/main.ts'), 'await NestFactory.create(AppModule);\n');
+    const notes: string[] = [];
+    expect(scanCandidates(root, configDir, notes).map((c) => c.name)).toEqual(['gateway', 'orders-worker', 'server', 'web']);
+    expect(notes.join('\n')).not.toContain('server (');
+  });
+
   it('suggests a single-package repository exactly as it did before', () => {
     const { root, configDir } = makeWorkspace();
     makeRepo(root, 'orders', { name: 'orders', dependencies: { '@nestjs/core': '10.0.0' } });

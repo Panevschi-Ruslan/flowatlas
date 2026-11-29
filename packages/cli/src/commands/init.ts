@@ -6,9 +6,12 @@ import {
   CONFIG_FILENAME,
   DEFAULT_OUTPUT,
   FlowatlasError,
+  isBelowDir,
+  isWithinDir,
   parseConfig,
   readPackageJson,
   readServiceManifest,
+  sourceRootsOf,
   workspaceGlobs,
   workspacePackages,
   workspaceApplicationOf,
@@ -28,7 +31,7 @@ import {
   UNKNOWN_TYPE,
 } from '../stacks.js';
 import { READABLE_TYPES } from '../readers.js';
-import { readsAsLibrary } from '../libraries.js';
+import { hasStartingEntry, readsAsLibrary } from '../libraries.js';
 import { NAMED_AT_MOST, unreadSummary } from './init-summary.js';
 import { installMcp } from './mcp.js';
 import { installHooks } from './hook.js';
@@ -164,7 +167,9 @@ const withDistinctNames = (candidates: readonly Candidate[]): Candidate[] => {
  *
  * A member that is itself the root of a nested workspace — a video platform's `client`
  * declares members of its own — is read as the application it is, because the
- * question asked of it is whether it looks like one and not what is beneath it.
+ * question asked of it is whether it looks like one and not what is beneath it -
+ * unless members below it are offered as applications themselves, when it is
+ * the workspace of applications it holds (R192, `withoutHolders`).
  */
 const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes: string[]): Candidate[] => {
   const asOne = (dir: string, manifest: PackageJson, root?: PackageJson): Candidate => {
@@ -239,8 +244,57 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
   // them: offering the root as well would read every application twice, once on
   // its own and once as part of the whole. A video platform is the case — its root
   // declares Express because that is where the server's dependencies are kept,
-  // so the root looks exactly like the server it is not.
-  return found.length === 0 ? [asOne(absPath, pkg)] : found;
+  // so the root looks exactly like the server it is not. The same holds of a
+  // member with applications below it (R192).
+  return found.length === 0 ? [asOne(absPath, pkg)] : withoutHolders(found, notes);
+};
+
+/**
+ * The members offered, less the ones that only hold others (R192).
+ *
+ * A member can be a workspace of applications in its own right: a root's
+ * `apps/*` takes in `apps/server`, which keeps the framework among its
+ * dependencies for the applications in `apps/server/apps/*`, themselves members
+ * through a pattern of their own. Offered beside them, the server folder's
+ * reading took in their code again. So a member with other offered members
+ * below it is offered only when an entry file of its own starts an application
+ * (`hasStartingEntry`; its scripts are not asked, because a workspace of
+ * applications keeps scripts that start them), and named in one line when it is
+ * not. One that is offered is read from its own source roots, and the build does
+ * not leave out the directories of services nested in them: when those roots
+ * take in a member below it, that is said too, with the edit that reads each
+ * once.
+ */
+const withoutHolders = (found: readonly Candidate[], notes: string[]): Candidate[] => {
+  const holders: string[] = [];
+  const kept = found.filter((candidate) => {
+    const inside = found.filter((other) => isBelowDir(other.absPath, candidate.absPath));
+    if (inside.length === 0) return true;
+    const names = inside.map((each) => each.name).sort();
+    if (!hasStartingEntry(candidate.absPath)) {
+      holders.push(`${candidate.name} (${candidate.repo}, holding ${names.join(', ')})`);
+      return false;
+    }
+    const roots = sourceRootsOf(candidate.absPath);
+    const covered = inside
+      .filter((each) => roots.some((root) => isWithinDir(each.absPath, resolve(candidate.absPath, root))))
+      .map((each) => each.name)
+      .sort();
+    if (covered.length > 0) {
+      notes.push(
+        `Offered ${candidate.name} (${candidate.repo}) beside the service(s) below it, because an entry file of its own starts an application; ` +
+          `its source roots (${roots.join(', ')}) take in ${covered.join(', ')}, which are read again as part of it: name its own code in its tsconfig's \`include\` to read each once.`,
+      );
+    }
+    return true;
+  });
+  if (holders.length > 0) {
+    notes.push(
+      `Took ${holders.length} workspace member(s) for workspaces of applications, not services: ${holders.sort().join('; ')}. ` +
+        'Each keeps the dependencies of the applications below it and no entry file of its own starts one; add it with `flowatlas link <dir>` if it is an application.',
+    );
+  }
+  return kept;
 };
 
 /**
