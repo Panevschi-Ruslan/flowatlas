@@ -66,8 +66,8 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>367 fixtures</span>
-    <span>1011 snapshot files</span>
+    <span>369 fixtures</span>
+    <span>1017 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
@@ -1046,7 +1046,7 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
     </ul>
   </section>
   <section data-area>
-    <h2>Workspaces and monorepos <span class="count" data-total="5">5</span></h2>
+    <h2>Workspaces and monorepos <span class="count" data-total="6">6</span></h2>
     <ul>
       <li class="fixture" data-search="workspace-env-greedy-sides workspaces and monorepos three shapes read since p283.">
         <div class="head">
@@ -1087,6 +1087,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A workspace package that reaches its own code through an alias only its own tsconfig defines (R141).</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="workspace-shared-library workspaces and monorepos a workspace that keeps one manifest for everything (r180), with three applications under `apps/` sharing one library, `libs/catalog`, through the `@store/catalog` alias the root tsconfig declares (r190).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/workspace-shared-library">workspace-shared-library</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A workspace that keeps one manifest for everything (R180), with three applications under <code>apps/</code> sharing one library, <code>libs/catalog</code>, through the <code>@store/catalog</code> alias the root tsconfig declares (R190).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
     </ul>
   </section>
@@ -1769,7 +1777,7 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
     </ul>
   </section>
   <section data-area>
-    <h2>Everything else <span class="count" data-total="163">163</span></h2>
+    <h2>Everything else <span class="count" data-total="164">164</span></h2>
     <ul>
       <li class="fixture" data-search="alias-reads-keyed-fields-dotted-workspaces everything else fields read through what stands for their class and written by a key, a domain a terraform workspace with a dot in its name maps, and a bus grant under a statement id the files do not read.">
         <div class="head">
@@ -2049,6 +2057,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">10 services</span>
         </div>
         <p>What P337 left open, read by P343: a compose setting written with no value, an included compose file's precedence, a Makefile's own exports, a script's export reaching a program of the project's own, and a port a Secret gives.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="custom-bus-patterns everything else a bus of the project's own, described in the configuration, that says how it subscribes by a pattern (r193): `tenant-bus` declares `subscriptionspelling.pattern` as `:`-separated segments with `*` for one segment, so its subscriptions are patterns as nats's or redis's are.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/custom-bus-patterns">custom-bus-patterns</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A bus of the project's own, described in the configuration, that says how it subscribes by a pattern (R193): <code>tenant-bus</code> declares <code>subscriptionSpelling.pattern</code> as <code>:</code>-separated segments with <code>*</code> for one segment, so its subscriptions are patterns as NATS's or Redis's are.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="custom-http everything else one repository built on a framework this tool has never heard of, read entirely from a description in `flowatlas.config.json`.">

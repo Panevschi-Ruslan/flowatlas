@@ -233,6 +233,11 @@ only one of them moved.
 
 ### Fixed
 
+- **A `--config` that does not exist is refused instead of replaced (R197).**
+  A path to a missing file was searched upward from like a folder, so a typo
+  built whichever configuration a parent folder held, and rewrote that
+  project's output. Every command that takes `--config` now stops with
+  `config-not-found` and says no other configuration was looked for.
 - **A way in of a shared library is drawn only where an application
   registers it (R190).** In a workspace whose applications share `libs/`
   through tsconfig `paths`, a consumer or controller written in a library was
