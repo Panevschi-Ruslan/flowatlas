@@ -1,0 +1,26 @@
+{
+  "services": [
+    { "name": "tenants", "repo": "./tenants", "type": "worker" },
+    { "name": "audit", "repo": "./audit", "type": "worker" }
+  ],
+  "adapters": {
+    "broker": {
+      "custom": [
+        {
+          "name": "tenant-bus",
+          "channelKind": "channel",
+          "producers": [{ "receiverType": "EventBus", "method": "publish", "channelArg": 0, "payloadArg": 1, "kind": "event" }],
+          "subscribers": [{ "receiverType": "EventBus", "method": "subscribe", "channelArg": 0, "handlerArg": 1, "kind": "event" }],
+          "subscriptionSpelling": { "pattern": { "kind": "segments", "delimiter": ":", "one": "*" } }
+        },
+        {
+          "name": "ledger-bus",
+          "channelKind": "channel",
+          "producers": [{ "receiverType": "LedgerBus", "method": "publish", "channelArg": 0, "payloadArg": 1, "kind": "event" }],
+          "subscribers": [{ "receiverType": "LedgerBus", "method": "subscribe", "channelArg": 0, "handlerArg": 1, "kind": "event" }]
+        }
+      ]
+    }
+  },
+  "output": ".flowatlas"
+}

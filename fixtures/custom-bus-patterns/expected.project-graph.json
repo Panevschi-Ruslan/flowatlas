@@ -1,0 +1,757 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T10:20:42.008Z",
+  "services": [
+    {
+      "name": "tenants",
+      "repo": "./tenants",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "audit",
+      "repo": "./audit",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "audit#src/bus.ts:EventBus",
+      "type": "provider",
+      "label": "EventBus",
+      "repo": "audit",
+      "file": "src/bus.ts",
+      "line": 2,
+      "kind": "injectable"
+    },
+    {
+      "id": "audit#src/bus.ts:EventBus.subscribe",
+      "type": "method",
+      "label": "EventBus.subscribe",
+      "repo": "audit",
+      "file": "src/bus.ts",
+      "line": 4,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "string"
+            },
+            {
+              "name": "handler",
+              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "audit#src/bus.ts:LedgerBus",
+      "type": "provider",
+      "label": "LedgerBus",
+      "repo": "audit",
+      "file": "src/bus.ts",
+      "line": 8,
+      "kind": "injectable"
+    },
+    {
+      "id": "audit#src/bus.ts:LedgerBus.subscribe",
+      "type": "method",
+      "label": "LedgerBus.subscribe",
+      "repo": "audit",
+      "file": "src/bus.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "string"
+            },
+            {
+              "name": "handler",
+              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "audit#src/listeners.ts:AuditListener",
+      "type": "provider",
+      "label": "AuditListener",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "method",
+      "label": "AuditListener.onLedgerEntry",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "payload",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "method",
+      "label": "AuditListener.onTenantEvent",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "payload",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "audit#src/listeners.ts:AuditListener.start",
+      "type": "method",
+      "label": "AuditListener.start",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "channel:ledger:${…}:entries",
+      "type": "channel",
+      "label": "ledger:${…}:entries",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 25,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "ledger-bus"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:ledger:*:entries",
+      "type": "channel",
+      "label": "ledger:*:entries",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "ledger-bus"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:ledger:a:entries",
+      "type": "channel",
+      "label": "ledger:a:entries",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 29,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "ledger-bus"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:tenant:${…}:events",
+      "type": "channel",
+      "label": "tenant:${…}:events",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 15,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "tenant-bus"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:tenant:*:events",
+      "type": "channel",
+      "label": "tenant:*:events",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 12,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "tenant-bus"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "tenant:*:events",
+          "delimiter": ":",
+          "one": "*",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "tenant-bus"
+          }
+        },
+        "patternSelects": [
+          "channel:tenant:${…}:events",
+          "channel:tenant:a:events"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:tenant:a:events",
+      "type": "channel",
+      "label": "tenant:a:events",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 20,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "tenant-bus"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "consumer",
+      "label": "AuditListener.onLedgerEntry",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "ledger-bus",
+        "decorator": "subscribe",
+        "entryId": "entry:audit:event:ledger:*:entries"
+      }
+    },
+    {
+      "id": "consumer:audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "consumer",
+      "label": "AuditListener.onTenantEvent",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "tenant-bus",
+        "decorator": "subscribe",
+        "entryId": "entry:audit:event:tenant:*:events"
+      }
+    },
+    {
+      "id": "entry:audit:event:ledger:*:entries",
+      "type": "entry",
+      "label": "event ledger:*:entries",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "ledger:*:entries",
+        "adapter": "ledger-bus"
+      }
+    },
+    {
+      "id": "entry:audit:event:tenant:*:events",
+      "type": "entry",
+      "label": "event tenant:*:events",
+      "repo": "audit",
+      "file": "src/listeners.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "pattern": "tenant:*:events",
+        "adapter": "tenant-bus"
+      }
+    },
+    {
+      "id": "producer:tenants#src/events.ts:15:3",
+      "type": "producer",
+      "label": "event tenant:${…}:events",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "tenant-bus",
+        "channelVia": "template",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:tenants#src/events.ts:20:3",
+      "type": "producer",
+      "label": "event tenant:a:events",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "tenant-bus",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:tenants#src/events.ts:25:3",
+      "type": "producer",
+      "label": "event ledger:${…}:entries",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "ledger-bus",
+        "channelVia": "template",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:tenants#src/events.ts:29:3",
+      "type": "producer",
+      "label": "event ledger:a:entries",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 29,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "ledger-bus",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "repo:audit",
+      "type": "repo",
+      "label": "audit",
+      "repo": "audit",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:tenants",
+      "type": "repo",
+      "label": "tenants",
+      "repo": "tenants",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "tenants#src/events.ts:announce",
+      "type": "function",
+      "label": "announce",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "tenantId",
+              "type": "string"
+            },
+            {
+              "name": "detail",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "tenants#src/events.ts:announceFirst",
+      "type": "function",
+      "label": "announceFirst",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "detail",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "tenants#src/events.ts:record",
+      "type": "function",
+      "label": "record",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "tenantId",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "tenants#src/events.ts:recordFirst",
+      "type": "function",
+      "label": "recordFirst",
+      "repo": "tenants",
+      "file": "src/events.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "audit#src/listeners.ts:AuditListener.start",
+      "to": "audit#src/bus.ts:EventBus.subscribe",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 12
+    },
+    {
+      "from": "audit#src/listeners.ts:AuditListener.start",
+      "to": "audit#src/bus.ts:LedgerBus.subscribe",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 14
+    },
+    {
+      "from": "audit#src/listeners.ts:AuditListener.start",
+      "to": "audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 14
+    },
+    {
+      "from": "audit#src/listeners.ts:AuditListener.start",
+      "to": "audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 12
+    },
+    {
+      "from": "channel:ledger:*:entries",
+      "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/listeners.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:tenant:${…}:events",
+      "to": "consumer:audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/listeners.ts",
+      "line": 12,
+      "meta": {
+        "via": "pattern",
+        "pattern": "tenant:*:events",
+        "because": [
+          "a part of \"tenant:${…}:events\" is not read (${…}); some values of it fit tenant:*:events and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:tenant:*:events"
+      }
+    },
+    {
+      "from": "channel:tenant:*:events",
+      "to": "consumer:audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/listeners.ts",
+      "line": 12,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "tenant:*:events",
+          "delimiter": ":",
+          "one": "*",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "tenant-bus"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:tenant:a:events",
+      "to": "consumer:audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/listeners.ts",
+      "line": 12,
+      "meta": {
+        "via": "pattern",
+        "pattern": "tenant:*:events",
+        "because": [
+          "\"tenant:a:events\" fits tenant:*:events"
+        ],
+        "patternChannel": "channel:tenant:*:events"
+      }
+    },
+    {
+      "from": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "to": "audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "to": "audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 12
+    },
+    {
+      "from": "entry:audit:event:ledger:*:entries",
+      "to": "audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:audit:event:tenant:*:events",
+      "to": "audit#src/listeners.ts:AuditListener.onTenantEvent",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/listeners.ts",
+      "line": 12
+    },
+    {
+      "from": "producer:tenants#src/events.ts:15:3",
+      "to": "channel:tenant:${…}:events",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:tenants#TenantEvent"
+      ],
+      "file": "src/events.ts",
+      "line": 15
+    },
+    {
+      "from": "producer:tenants#src/events.ts:20:3",
+      "to": "channel:tenant:a:events",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{tenantId:string;detail:string}"
+      ],
+      "file": "src/events.ts",
+      "line": 20
+    },
+    {
+      "from": "producer:tenants#src/events.ts:25:3",
+      "to": "channel:ledger:${…}:entries",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{tenantId:string;amount:number}"
+      ],
+      "file": "src/events.ts",
+      "line": 25
+    },
+    {
+      "from": "producer:tenants#src/events.ts:29:3",
+      "to": "channel:ledger:a:entries",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{tenantId:string;amount:number}"
+      ],
+      "file": "src/events.ts",
+      "line": 29
+    },
+    {
+      "from": "tenants#src/events.ts:announce",
+      "to": "producer:tenants#src/events.ts:15:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events.ts",
+      "line": 15
+    },
+    {
+      "from": "tenants#src/events.ts:announceFirst",
+      "to": "producer:tenants#src/events.ts:20:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events.ts",
+      "line": 20
+    },
+    {
+      "from": "tenants#src/events.ts:record",
+      "to": "producer:tenants#src/events.ts:25:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events.ts",
+      "line": 25
+    },
+    {
+      "from": "tenants#src/events.ts:recordFirst",
+      "to": "producer:tenants#src/events.ts:29:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events.ts",
+      "line": 29
+    }
+  ],
+  "types": {
+    "type:tenants#TenantEvent": {
+      "name": "TenantEvent",
+      "kind": "object",
+      "declaredIn": "tenants#src/events.ts",
+      "structuralHash": "72711570d3b33857",
+      "fields": [
+        {
+          "name": "tenantId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "detail",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": []
+}

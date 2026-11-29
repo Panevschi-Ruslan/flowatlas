@@ -571,3 +571,48 @@ describe('the log block (P235)', () => {
     expect(() => parseConfig({ log: { maxBytes: 0 } })).toThrow();
   });
 });
+
+describe("a custom broker's subscription pattern syntax (R193)", () => {
+  const bus = (subscriptionSpelling: unknown) =>
+    parseConfig({ adapters: { broker: { custom: [{ name: 'tenant-bus', subscriptionSpelling }] } } }).adapters.broker.custom[0];
+  const refusal = (subscriptionSpelling: unknown): string => {
+    try {
+      bus(subscriptionSpelling);
+    } catch (error) {
+      return (error as ConfigInvalidError).issues.join('\n');
+    }
+    return 'accepted';
+  };
+
+  it('is left out unless written: names are names', () => {
+    expect(parseConfig({ adapters: { broker: { custom: [{ name: 'tenant-bus' }] } } }).adapters.broker.custom[0]?.subscriptionSpelling).toBeUndefined();
+  });
+
+  it('takes segments with their defaults, a glob and a regular expression', () => {
+    expect(bus({ pattern: { kind: 'segments', delimiter: ':', one: '*' } })?.subscriptionSpelling).toEqual({
+      pattern: { kind: 'segments', delimiter: ':', one: '*', manyAt: 'end', manyMayBeEmpty: false },
+    });
+    expect(bus({ pattern: { kind: 'segments', delimiter: '/', one: '+', many: '#', manyMayBeEmpty: true, hiddenFirst: '$' } })?.subscriptionSpelling?.pattern).toMatchObject({
+      many: '#',
+      manyAt: 'end',
+      manyMayBeEmpty: true,
+      hiddenFirst: '$',
+    });
+    expect(bus({ pattern: { kind: 'glob' } })?.subscriptionSpelling).toEqual({ pattern: { kind: 'glob' } });
+    expect(bus({ pattern: { kind: 'regex' } })?.subscriptionSpelling).toEqual({ pattern: { kind: 'regex' } });
+  });
+
+  it('refuses a kind it does not know, a field a kind does not take, and a segment syntax missing a part, naming the field', () => {
+    expect(refusal({ pattern: { kind: 'wildcard' } })).toContain('subscriptionSpelling.pattern.kind');
+    expect(refusal({ pattern: { kind: 'glob', one: '*' } })).toContain('subscriptionSpelling.pattern');
+    expect(refusal({ pattern: { kind: 'segments', one: '*' } })).toContain('subscriptionSpelling.pattern.delimiter');
+    expect(refusal({ pattern: { kind: 'segments', delimiter: ':', one: '' } })).toContain('subscriptionSpelling.pattern.one');
+    expect(refusal({ syntax: 'segments' })).toContain('subscriptionSpelling');
+  });
+
+  it('refuses a wildcard holding the delimiter, many the same as one, and where many stands without many', () => {
+    expect(refusal({ pattern: { kind: 'segments', delimiter: ':', one: '*:' } })).toMatch(/subscriptionSpelling\.pattern\.one.*delimiter/);
+    expect(refusal({ pattern: { kind: 'segments', delimiter: '.', one: '*', many: '*' } })).toMatch(/subscriptionSpelling\.pattern\.many.*different/);
+    expect(refusal({ pattern: { kind: 'segments', delimiter: '.', one: '*', manyAt: 'anywhere' } })).toMatch(/subscriptionSpelling\.pattern\.many.*write many/);
+  });
+});

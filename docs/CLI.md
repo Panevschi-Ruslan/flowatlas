@@ -7571,7 +7571,10 @@ A custom broker entry:
       "handlerArg": 1,                      // which one holds what runs
       "kind": "event"
     }
-  ]
+  ],
+  "subscriptionSpelling": {                 // only for a bus that subscribes by a pattern (R193)
+    "pattern": { "kind": "segments", "delimiter": ":", "one": "*" }
+  }
 }
 ```
 
@@ -8234,9 +8237,25 @@ A subscriber's `method` may be one name or a list of them, for a verb a transpor
 spells more than one way — two clients of it, or two major versions of one, and a
 description holding one spelling reads the others as nothing at all.
 
-The channel a subscriber names may contain `*`, and it meets a publisher's
-template on the same node: `` `orders:${id}:created` `` and `'orders:*:created'`
-are both `channel:orders:*:created`.
+A bus that subscribes by a pattern says how one is written, in
+`subscriptionSpelling.pattern` (R193), with the shapes the built-in transports
+use (P407):
+
+| `kind` | Fields | A subscription is a pattern where |
+|---|---|---|
+| `segments` | `delimiter` (any non-empty string), `one` (the one-segment wildcard), `many` (the several-segment one, optional), `manyAt` (`end`, the default, or `anywhere`), `manyMayBeEmpty` (default `false`), `hiddenFirst` (a first segment starting with it is matched by no wildcard, optional) | a whole segment is `one` or `many` |
+| `glob` | none | the name holds `*`, `?`, `[..]` or a `\` escape, over characters |
+| `regex` | none | the code writes a regular expression - a literal, a `const` holding one, `new RegExp` with arguments it states - beside names written as strings |
+
+The schema refuses a wildcard holding the delimiter, `many` the same as `one`,
+and `manyAt` or `manyMayBeEmpty` without `many`. Declared, the bus's
+subscriptions are patterns as NATS's or Redis's are: `'tenant:*:events'` is
+joined to `tenant:a:events` as a match and to a template publish
+`` `tenant:${id}:events` `` as a maybe, a pattern selecting nothing published
+is a row, and the answers name the pattern. Left out, a subscription's name is
+a name and `*` a character like any other: `'tenant:*:events'` meets only a
+publish to that very name (R183), and a template publish is spelled
+`tenant:${…}:events`, which no literal name meets (`fixtures/custom-bus-patterns`).
 
 A listener that does exactly one thing is an alias for that thing, so the
 consumer lands on the method it delegates to. One that does several is its own

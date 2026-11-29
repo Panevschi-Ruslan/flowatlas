@@ -1,7 +1,7 @@
 import { hasAnyDependency, type CustomBrokerConfig, type NameLocator } from '@flowatlas/core';
 import { awsBrokerAdapters } from './aws.js';
 import { eventEmitter } from './event-emitter.js';
-import type { BrokerSpec, ConsumerPattern, SubscriberPattern } from './types.js';
+import type { BrokerSpec, ConsumerPattern, PatternSpelling, SubscriberPattern } from './types.js';
 
 /**
  * The transports this package knows.
@@ -724,7 +724,24 @@ export const createCustomBrokerAdapter = (config: CustomBrokerConfig): BrokerSpe
     kind: subscriber.kind,
   })),
   channelKind: config.channelKind,
+  // Its subscriptions are patterns where the description says how one is
+  // written (R193); else a name is a name, as R183 left it.
+  ...(config.subscriptionSpelling === undefined ? {} : { subscriptionSpelling: { pattern: spellingOf(config.subscriptionSpelling.pattern) } }),
 });
+
+/** A described pattern syntax as the reader takes it: a segment syntax's optional parts left out where unwritten. */
+const spellingOf = (pattern: NonNullable<CustomBrokerConfig['subscriptionSpelling']>['pattern']): PatternSpelling =>
+  pattern.kind !== 'segments'
+    ? { kind: pattern.kind }
+    : {
+        kind: 'segments',
+        delimiter: pattern.delimiter,
+        one: pattern.one,
+        ...(pattern.many === undefined ? {} : { many: pattern.many }),
+        manyAt: pattern.manyAt,
+        manyMayBeEmpty: pattern.manyMayBeEmpty,
+        ...(pattern.hiddenFirst === undefined ? {} : { hiddenFirst: pattern.hiddenFirst }),
+      };
 
 export { bullmq, eventEmitter, kafka, mqtt, nats, nestTcp, rabbitmq, redisPubSub, socketio };
 export { awsBrokerAdapters } from './aws.js';

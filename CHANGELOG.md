@@ -8,6 +8,17 @@ only one of them moved.
 
 ### Added
 
+- **A custom broker can say it subscribes by a pattern (R193).** Since R183 a
+  `*` in a subscription is a character on a bus with no pattern syntax, which
+  left a project's own bus that really subscribes by `tenant:*:events` meeting
+  nothing through it. A `broker.custom` entry now takes
+  `subscriptionSpelling.pattern`, in the shapes the built-in descriptions use:
+  `segments` (`delimiter`, `one`, optional `many`, `manyAt`,
+  `manyMayBeEmpty`, `hiddenFirst`), `glob` or `regex`, validated by the
+  configuration schema with an error naming the field. Declared, its
+  subscriptions are P407 patterns - joined, said in rows and answered as
+  NATS's or Redis's are; left out, names are literal, as now
+  (`fixtures/custom-bus-patterns`).
 - **A subscription made with no class around it is read (R191).** The broker
   reading's receiving half was class-shaped: a worker written as module-level
   functions - `const run = async () => { await consumer.subscribe(...);

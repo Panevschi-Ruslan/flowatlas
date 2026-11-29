@@ -590,6 +590,52 @@ export const customConsumerSchema = z.strictObject({
   describedBy: describedBySchema,
 });
 
+/**
+ * How a project's own bus writes a subscription by pattern (R193), in the
+ * shapes the built-in descriptions use (P407): a name split on a delimiter,
+ * whole segments wildcards (`tenant:*:events`); a glob over characters; or a
+ * regular expression the code writes as one. Left out, a subscription's name
+ * is a name, `*` a character like any other (R183).
+ */
+const customSegmentsSpellingSchema = z
+  .strictObject({
+    kind: z.literal('segments'),
+    /** What separates the segments: `.`, `:`, `/`. */
+    delimiter: z.string().min(1),
+    /** The segment that matches exactly one segment. */
+    one: z.string().min(1),
+    /** The segment that matches several, where the bus has one. */
+    many: z.string().min(1).optional(),
+    /** Where `many` may stand. */
+    manyAt: z.enum(['anywhere', 'end']).default('end'),
+    /** Whether `many` may match no segment at all. */
+    manyMayBeEmpty: z.boolean().default(false),
+    /** A first segment starting with this is matched by no wildcard. */
+    hiddenFirst: z.string().min(1).optional(),
+  })
+  .superRefine((spelling, ctx) => {
+    const wildcards: Array<['one' | 'many', string]> = [['one', spelling.one], ...(spelling.many === undefined ? [] : [['many', spelling.many] as ['many', string]])];
+    for (const [key, value] of wildcards) {
+      if (value.includes(spelling.delimiter)) {
+        ctx.addIssue({ code: 'custom', path: [key], message: `a wildcard is a whole segment, so it cannot hold the delimiter ${JSON.stringify(spelling.delimiter)}.` });
+      }
+    }
+    if (spelling.many !== undefined && spelling.many === spelling.one) {
+      ctx.addIssue({ code: 'custom', path: ['many'], message: 'many and one are different wildcards: write each its own segment.' });
+    }
+    if (spelling.many === undefined && (spelling.manyAt !== 'end' || spelling.manyMayBeEmpty)) {
+      ctx.addIssue({ code: 'custom', path: ['many'], message: 'manyAt and manyMayBeEmpty say where many stands: write many as well.' });
+    }
+  });
+
+export const customSubscriptionSpellingSchema = z.strictObject({
+  pattern: z.discriminatedUnion('kind', [
+    customSegmentsSpellingSchema,
+    z.strictObject({ kind: z.literal('glob') }),
+    z.strictObject({ kind: z.literal('regex') }),
+  ]),
+});
+
 export const customBrokerSchema = z.strictObject({
   name: z.string().min(1),
   channelKind: z.enum(['topic', 'queue', 'exchange', 'channel']).default('channel'),
@@ -598,6 +644,8 @@ export const customBrokerSchema = z.strictObject({
   consumers: z.array(z.union([z.string().min(1), customConsumerSchema])).default([]),
   /** Calls that start receiving, for a bus that has no decorator to mark one. */
   subscribers: z.array(customSubscriberSchema).default([]),
+  /** How a subscription writes a pattern, where the bus subscribes by one (R193). Left out, names are names. */
+  subscriptionSpelling: customSubscriptionSpellingSchema.optional(),
 });
 
 /**
