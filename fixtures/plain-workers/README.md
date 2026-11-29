@@ -54,6 +54,17 @@ method, the consumer named for the handler:
   hands over the field `onDelivered` by reference: read as a method's
   subscription, the consumer `NotifierWorker.onDelivered`.
 
+Read whole (R200):
+
+- `billing/src/chargebacks.ts` subscribes in `subscribeChargebacks` and hands
+  the same module-level consumer its handler in `runChargebacks`: the `run` is
+  paired with the `subscribe` though another function holds it. The handler,
+  the `const` arrow `route`, chooses on the topic with no class around it, one
+  branch running the module's `onOpened`, the other the imported `charge`;
+- `dispatch/src/returns.ts` consumes the queue `return.*.audit`, which
+  `shipping` sends to by that name: the `*` is a character of the queue's
+  name, never a key pattern.
+
 Type-checked, never executed:
 
 ```
@@ -84,6 +95,9 @@ Type-checked, never executed:
 | `receipts` (queue) | `orders` `placeOrder` | `billing` `sendReceipt` |
 | `return.requested` (queue) | `shipping` `requestReturn` | `dispatch` `onReturn` |
 | `return.cancelled` (queue) | `shipping` `cancelReturn` | `dispatch` `startReturns.consume@22` |
+| `return.*.audit` (queue) | `shipping` `auditReturn` | `dispatch` `onAudit`, by the name: no pattern |
+| `chargeback.opened` (Kafka topic) | `orders` `openChargeback` | `billing` `route`, and its branch `onOpened` |
+| `chargeback.closed` (Kafka topic) | `orders` `closeChargeback` | `billing` `route`, and its branch `charge` |
 | `shipment.delayed` (NATS subject) | `dispatch` `announceDelay` | `notifier` `onDelayed` |
 | `shipment.stranded` (NATS subject) | `dispatch` `announceLoss` | `notifier` `callback@34`, queue group `notifiers` |
 | `shipment.returned` (NATS subject) | `dispatch` `announceReturn` | `notifier` `alerts.ts:top` |

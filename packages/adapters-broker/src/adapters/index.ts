@@ -178,7 +178,8 @@ const kafka: BrokerSpec = {
         { kind: 'argument-property', index: 0, key: 'topic' },
         { kind: 'argument-path', index: 0, path: ['topics', '*'] },
       ],
-      runner: { method: 'run', arg: 0, handlers: ['eachMessage', 'eachBatch'] },
+      // A batch's handler is handed the batch, whose topic is `batch.topic` (R200).
+      runner: { method: 'run', arg: 0, handlers: ['eachMessage', 'eachBatch'], topicAt: { eachMessage: ['topic'], eachBatch: ['batch', 'topic'] } },
       receiverPackages: KAFKA_PACKAGES,
       kind: 'message',
     },
@@ -413,6 +414,9 @@ const subscribeVerb = (prefix: string): SubscriberPattern => ({
   // plain and sharded verbs take a name (P409).
   ...(prefix === 'p' ? {} : { byName: true as const }),
   channelArg: 0,
+  // One client takes each channel or pattern as an argument of its own,
+  // `subscribe('a', 'b')`; the other a list, read element by element (R200).
+  restChannels: true,
   // One client hands the listener to the subscribe call itself, the other
   // registers it separately on the same connection. Both are described, and a
   // call site uses one of them.

@@ -16,3 +16,8 @@ export const requestReturn = (channel: Channel, request: ReturnRequest): void =>
 export const cancelReturn = (channel: Channel, request: ReturnRequest): void => {
   channel.sendToQueue('return.cancelled', encode(request), { persistent: true });
 };
+
+/** A return audited, on a queue whose name holds a `*`: a character of the name, never a pattern (R200). */
+export const auditReturn = (channel: Channel, request: ReturnRequest): void => {
+  channel.sendToQueue('return.*.audit', encode(request), { persistent: true });
+};

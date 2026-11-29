@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T20:25:52.046Z",
+  "builtAt": "2026-11-29T16:07:20.871Z",
   "services": [
     {
       "name": "orders",
@@ -22,7 +22,7 @@
       "label": "AppModule",
       "repo": "billing",
       "file": "src/app.module.ts",
-      "line": 8,
+      "line": 9,
       "kind": "static",
       "meta": {
         "controllers": [],
@@ -30,7 +30,8 @@
           "OrdersListener",
           "PaymentsListener",
           "ShippingListener",
-          "TenantListener"
+          "TenantListener",
+          "ReturnsListener"
         ],
         "exports": []
       }
@@ -245,6 +246,122 @@
       }
     },
     {
+      "id": "billing#src/returns.ledger.ts:recordRefund",
+      "type": "function",
+      "label": "recordRefund",
+      "repo": "billing",
+      "file": "src/returns.ledger.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:billing#ReturnEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/returns.listener.ts:ReturnsListener",
+      "type": "provider",
+      "label": "ReturnsListener",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 21,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "method",
+      "label": "ReturnsListener.listen",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "type": "method",
+      "label": "ReturnsListener.onRequested",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 50,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:billing#ReturnEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 51
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/returns.listener.ts:ReturnsListener.start",
+      "type": "method",
+      "label": "ReturnsListener.start",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 25,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "billing#src/returns.listener.ts:restock",
+      "type": "function",
+      "label": "restock",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:billing#ReturnEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
       "id": "billing#src/shipping.listener.ts:ShippingListener",
       "type": "provider",
       "label": "ShippingListener",
@@ -435,6 +552,35 @@
       }
     },
     {
+      "id": "channel:/^returns\\./",
+      "type": "channel",
+      "label": "/^returns\\./",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "subscribedPattern": {
+          "kind": "regex",
+          "source": "^returns\\.",
+          "flags": "",
+          "scope": {
+            "adapter": "nestjs-kafka"
+          }
+        },
+        "patternSelects": [
+          "channel:returns.received",
+          "channel:returns.refunded",
+          "channel:returns.requested"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:audit",
       "type": "channel",
       "label": "audit",
@@ -521,6 +667,54 @@
       "repo": "orders",
       "file": "src/orders.events.ts",
       "line": 35,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:returns.received",
+      "type": "channel",
+      "label": "returns.received",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 58,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:returns.refunded",
+      "type": "channel",
+      "label": "returns.refunded",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 59,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:returns.requested",
+      "type": "channel",
+      "label": "returns.requested",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 57,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -648,6 +842,76 @@
       }
     },
     {
+      "id": "consumer:billing#src/returns.ledger.ts:recordRefund",
+      "type": "consumer",
+      "label": "recordRefund",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 40,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "eachBatch",
+        "entryId": "entry:billing:event:returns.refunded",
+        "chosenOn": "topic"
+      }
+    },
+    {
+      "id": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "consumer",
+      "label": "ReturnsListener.listen",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:/^returns\\./",
+        "subscriptions": [
+          {
+            "line": 32,
+            "column": 18,
+            "through": "this.consumer.subscribe"
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "type": "consumer",
+      "label": "ReturnsListener.onRequested",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 34,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "eachBatch",
+        "entryId": "entry:billing:event:returns.requested",
+        "chosenOn": "topic"
+      }
+    },
+    {
+      "id": "consumer:billing#src/returns.listener.ts:restock",
+      "type": "consumer",
+      "label": "restock",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 37,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "eachBatch",
+        "entryId": "entry:billing:event:returns.received",
+        "chosenOn": "topic"
+      }
+    },
+    {
       "id": "consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch",
       "type": "consumer",
       "label": "ShippingListener.onBatch",
@@ -717,6 +981,19 @@
       }
     },
     {
+      "id": "entry:billing:event:/^returns\\./",
+      "type": "entry",
+      "label": "event /^returns\\./",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "kind": "event",
+      "meta": {
+        "pattern": "/^returns\\./",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
       "id": "entry:billing:event:audit",
       "type": "entry",
       "label": "event audit",
@@ -778,6 +1055,45 @@
       "kind": "event",
       "meta": {
         "pattern": "payments.refunded",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:billing:event:returns.received",
+      "type": "entry",
+      "label": "event returns.received",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 37,
+      "kind": "event",
+      "meta": {
+        "pattern": "returns.received",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:billing:event:returns.refunded",
+      "type": "entry",
+      "label": "event returns.refunded",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 40,
+      "kind": "event",
+      "meta": {
+        "pattern": "returns.refunded",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:billing:event:returns.requested",
+      "type": "entry",
+      "label": "event returns.requested",
+      "repo": "billing",
+      "file": "src/returns.listener.ts",
+      "line": 34,
+      "kind": "event",
+      "meta": {
+        "pattern": "returns.requested",
         "adapter": "nestjs-kafka"
       }
     },
@@ -905,6 +1221,25 @@
       }
     },
     {
+      "id": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "type": "method",
+      "label": "OrdersEvents.returned",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 56,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "orders#src/orders.events.ts:OrdersEvents.settled",
       "type": "method",
       "label": "OrdersEvents.settled",
@@ -1018,18 +1353,63 @@
       }
     },
     {
+      "id": "producer:orders#src/orders.events.ts:57:11",
+      "type": "producer",
+      "label": "message returns.requested",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 57,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders.events.ts:58:11",
+      "type": "producer",
+      "label": "message returns.received",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 58,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders.events.ts:59:11",
+      "type": "producer",
+      "label": "message returns.refunded",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 59,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
       "id": "repo:billing",
       "type": "repo",
       "label": "billing",
       "repo": "billing",
       "meta": {
         "stats": {
-          "files": 7,
-          "filesRead": 7,
+          "files": 9,
+          "filesRead": 9,
           "filesUnreadable": 0,
-          "classes": 5,
+          "classes": 6,
           "skippedExternalCalls": {
-            "kafkajs": 8
+            "kafkajs": 10
           }
         },
         "bootstrap": "src/main.ts",
@@ -1059,7 +1439,7 @@
           "filesUnreadable": 0,
           "classes": 2,
           "skippedExternalCalls": {
-            "kafkajs": 6
+            "kafkajs": 9
           }
         },
         "bootstrap": "src/main.ts",
@@ -1152,6 +1532,70 @@
       "line": 17
     },
     {
+      "from": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "to": "billing#src/returns.ledger.ts:recordRefund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 41,
+      "meta": {
+        "inLoop": {
+          "kind": "for-of",
+          "line": 41
+        }
+      }
+    },
+    {
+      "from": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "to": "billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 35,
+      "meta": {
+        "inLoop": {
+          "kind": "for-of",
+          "line": 35
+        }
+      }
+    },
+    {
+      "from": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "to": "billing#src/returns.listener.ts:restock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 38,
+      "meta": {
+        "inLoop": {
+          "kind": "for-of",
+          "line": 38
+        }
+      }
+    },
+    {
+      "from": "billing#src/returns.listener.ts:ReturnsListener.start",
+      "to": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 27
+    },
+    {
       "from": "billing#src/shipping.listener.ts:ShippingListener.start",
       "to": "billing#src/shipping.listener.ts:ShippingListener.onBatch",
       "type": "calls",
@@ -1222,6 +1666,24 @@
         "subscribedPattern": {
           "kind": "regex",
           "source": "^payments\\.(paid|refunded)$",
+          "flags": "",
+          "scope": {
+            "adapter": "nestjs-kafka"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:/^returns\\./",
+      "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "regex",
+          "source": "^returns\\.",
           "flags": "",
           "scope": {
             "adapter": "nestjs-kafka"
@@ -1342,6 +1804,78 @@
       "line": 23
     },
     {
+      "from": "channel:returns.received",
+      "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "meta": {
+        "via": "pattern",
+        "pattern": "/^returns\\./",
+        "because": [
+          "\"returns.received\" matches /^returns\\./"
+        ],
+        "patternChannel": "channel:/^returns\\./"
+      }
+    },
+    {
+      "from": "channel:returns.received",
+      "to": "consumer:billing#src/returns.listener.ts:restock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 37
+    },
+    {
+      "from": "channel:returns.refunded",
+      "to": "consumer:billing#src/returns.ledger.ts:recordRefund",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 40
+    },
+    {
+      "from": "channel:returns.refunded",
+      "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "meta": {
+        "via": "pattern",
+        "pattern": "/^returns\\./",
+        "because": [
+          "\"returns.refunded\" matches /^returns\\./"
+        ],
+        "patternChannel": "channel:/^returns\\./"
+      }
+    },
+    {
+      "from": "channel:returns.requested",
+      "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 26,
+      "meta": {
+        "via": "pattern",
+        "pattern": "/^returns\\./",
+        "because": [
+          "\"returns.requested\" matches /^returns\\./"
+        ],
+        "patternChannel": "channel:/^returns\\./"
+      }
+    },
+    {
+      "from": "channel:returns.requested",
+      "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 34
+    },
+    {
       "from": "channel:shipping.dispatched",
       "to": "consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch",
       "type": "consumes",
@@ -1428,6 +1962,44 @@
       "line": 23
     },
     {
+      "from": "consumer:billing#src/returns.ledger.ts:recordRefund",
+      "to": "billing#src/returns.ledger.ts:recordRefund",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 40
+    },
+    {
+      "from": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "to": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 26
+    },
+    {
+      "from": "consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "to": "billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 34
+    },
+    {
+      "from": "consumer:billing#src/returns.listener.ts:restock",
+      "to": "billing#src/returns.listener.ts:restock",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/returns.listener.ts",
+      "line": 37
+    },
+    {
       "from": "consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch",
       "to": "billing#src/shipping.listener.ts:ShippingListener.onBatch",
       "type": "handles",
@@ -1484,6 +2056,16 @@
       "returns": "void",
       "file": "src/payments.listener.ts",
       "line": 16
+    },
+    {
+      "from": "entry:billing:event:/^returns\\./",
+      "to": "billing#src/returns.listener.ts:ReturnsListener.listen",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 26
     },
     {
       "from": "entry:billing:event:audit",
@@ -1558,6 +2140,42 @@
       "line": 23
     },
     {
+      "from": "entry:billing:event:returns.received",
+      "to": "billing#src/returns.listener.ts:restock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 37
+    },
+    {
+      "from": "entry:billing:event:returns.refunded",
+      "to": "billing#src/returns.ledger.ts:recordRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 40
+    },
+    {
+      "from": "entry:billing:event:returns.requested",
+      "to": "billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:billing#ReturnEvent"
+      ],
+      "returns": "void",
+      "file": "src/returns.listener.ts",
+      "line": 34
+    },
+    {
       "from": "orders#src/orders.events.ts:OrdersEvents.audited",
       "to": "producer:orders#src/orders.events.ts:48:11",
       "type": "calls",
@@ -1596,6 +2214,30 @@
       "confidence": "static",
       "file": "src/orders.events.ts",
       "line": 44
+    },
+    {
+      "from": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "to": "producer:orders#src/orders.events.ts:57:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders.events.ts",
+      "line": 57
+    },
+    {
+      "from": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "to": "producer:orders#src/orders.events.ts:58:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders.events.ts",
+      "line": 58
+    },
+    {
+      "from": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "to": "producer:orders#src/orders.events.ts:59:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders.events.ts",
+      "line": 59
     },
     {
       "from": "orders#src/orders.events.ts:OrdersEvents.settled",
@@ -1681,6 +2323,39 @@
       ],
       "file": "src/orders.events.ts",
       "line": 52
+    },
+    {
+      "from": "producer:orders#src/orders.events.ts:57:11",
+      "to": "channel:returns.requested",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders.events.ts",
+      "line": 57
+    },
+    {
+      "from": "producer:orders#src/orders.events.ts:58:11",
+      "to": "channel:returns.received",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders.events.ts",
+      "line": 58
+    },
+    {
+      "from": "producer:orders#src/orders.events.ts:59:11",
+      "to": "channel:returns.refunded",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders.events.ts",
+      "line": 59
     }
   ],
   "types": {
@@ -1699,6 +2374,23 @@
       "meta": {
         "declKind": "interface",
         "exported": false
+      }
+    },
+    "type:billing#ReturnEvent": {
+      "name": "ReturnEvent",
+      "kind": "object",
+      "declaredIn": "billing#src/returns.ledger.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
       }
     },
     "type:kafkajs#Batch": {
@@ -1746,7 +2438,7 @@
       "reason": "topic-choice-unread",
       "level": "info",
       "message": "OrdersListener.start chooses the topic invoices.sent, which the subscription neither names nor selects",
-      "hint": "Each branch of a choice on the topic is drawn on the topics it chooses, where the case is a topic the code states, the subscription takes it, and the branch calls a method of the class.",
+      "hint": "Each branch of a choice on the topic is drawn on the topics it chooses, where the case is a topic the code states, the subscription takes it, and the branch calls a method of the class or a function of the repository's own.",
       "symbol": "OrdersListener.start",
       "adapter": "nestjs-kafka",
       "service": "billing"

@@ -59,6 +59,16 @@ channel reader itself: each consumer carries the `meta.entryId` of an
 `entry:nest-redis-pubsub:event:<channel>` node with one `handles` edge to the
 handler (R126). The README said `null` here until that landed.
 
+## Several channels in one call — `src/cache/cache-warmer.service.ts` (R200)
+
+| Subscription | Listener | Channels | Consumer lands on |
+|---|---|---|---|
+| `names.subscribe('cache.warm', 'cache.invalidate')` | `on('message')`, delegates | `cache.warm`, `cache.invalidate`, names | `CacheWarmerService.handleWarm` |
+| `families.psubscribe('cache.*', 'stats.*')` | `on('pmessage')`, delegates | `cache.*`, `stats.*`, globs | `CacheWarmerService.handleFamily` |
+
+Every argument is a channel, one edge each from the one consumer; the second
+is never taken for the handler, which is the listener on the same connection.
+
 ## Deliberately unresolvable constructs
 
 | Construct | Where | Reason it must produce |

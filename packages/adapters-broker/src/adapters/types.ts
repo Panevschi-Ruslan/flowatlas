@@ -120,6 +120,13 @@ export interface SubscriberPattern {
    */
   byName?: true;
   /**
+   * Every argument from `channelArg` up to the first function names a
+   * channel (R200): `subscribe('a', 'b')` and `psubscribe('a*', 'b*')` on a
+   * client that takes each name or pattern as an argument of its own. The
+   * handler is the function that follows them, where one does.
+   */
+  restChannels?: true;
+  /**
    * The channel argument is a queue, which the bindings of the transport's
    * exchange routing feed (P417): `channel.consume(queue, onMessage)` takes
    * what is sent to the queue by its name and what each
@@ -139,6 +146,12 @@ export interface SubscriberPattern {
     readonly method: string;
     readonly arg: number;
     readonly handlers: readonly string[];
+    /**
+     * Where the topic sits in what each handler property is handed, for a
+     * handler that chooses on it (R200): `eachBatch` is handed a batch, whose
+     * topic is `batch.topic`. A property not named here reads `topic`.
+     */
+    readonly topicAt?: Readonly<Record<string, readonly string[]>>;
   };
   /** Event name that listener is registered for. */
   listenerEvent?: string;

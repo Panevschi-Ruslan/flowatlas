@@ -33,6 +33,15 @@ export const disputeOrder = async (orderId: string, reason: string): Promise<voi
   await producer.send({ topic: 'order.disputed', messages: [{ value: JSON.stringify({ orderId, reason }) }] });
 };
 
+/** A chargeback opened, then closed: billing's runner is written apart from its subscription. */
+export const openChargeback = async (order: OrderPlaced): Promise<void> => {
+  await producer.send({ topic: 'chargeback.opened', messages: [{ value: JSON.stringify(order) }] });
+};
+
+export const closeChargeback = async (order: OrderPlaced): Promise<void> => {
+  await producer.send({ topic: 'chargeback.closed', messages: [{ value: JSON.stringify(order) }] });
+};
+
 const main = async (): Promise<void> => {
   await producer.connect();
   await placeOrder({ orderId: 'o-1', total: 1200 });

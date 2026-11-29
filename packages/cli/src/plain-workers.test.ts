@@ -44,7 +44,8 @@ const published = (): Set<string> =>
 
 describe('subscriptions with no class around them (R191)', () => {
   it('reads a kafkajs consumer written as module-level functions, its runner handed a const arrow or a method of its options, and a bullmq worker made at the top', () => {
-    expect(consumed('billing').filter(([channel]) => channel !== 'channel:order.placed')).toEqual([
+    // The chargebacks are R200's, below.
+    expect(consumed('billing').filter(([channel]) => channel !== 'channel:order.placed' && !channel.startsWith('channel:chargeback.'))).toEqual([
       ['channel:order.disputed', 'consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21', 'billing#src/disputes.ts:listenForDisputes.eachMessage@21'],
       ['channel:order.refunded', 'consumer:billing#src/refunds.ts:handleRefund', 'billing#src/refunds.ts:handleRefund'],
       ['channel:receipts', 'consumer:billing#src/receipts.ts:sendReceipt@src/receipts.ts:15', 'billing#src/receipts.ts:sendReceipt'],
@@ -53,7 +54,7 @@ describe('subscriptions with no class around them (R191)', () => {
 
   it('reads amqplib consume in an exported function: a function declaration by name, a callback that does more as a function of its own', () => {
     // The queue-binding consumers (P417) are that ticket's; this one reads the subscriptions with no class around them.
-    const own = consumed('dispatch').filter(([, consumer]) => !/DispatchWorker\.on(Update|Broadcast)$/.test(consumer ?? ''));
+    const own = consumed('dispatch').filter(([channel, consumer]) => !/DispatchWorker\.on(Update|Broadcast)$/.test(consumer ?? '') && channel !== 'channel:return.*.audit');
     expect(own).toEqual([
       ['channel:return.cancelled', 'consumer:dispatch#src/returns.ts:startReturns.consume@22', 'dispatch#src/returns.ts:startReturns.consume@22'],
       ['channel:return.requested', 'consumer:dispatch#src/returns.ts:onReturn', 'dispatch#src/returns.ts:onReturn'],
@@ -84,9 +85,28 @@ describe('subscriptions with no class around them (R191)', () => {
     expect(graph('notifier').edges.some((edge) => edge.type === 'consumes' && edge.from === 'channel:shipment.paged')).toBe(false);
   });
 
+  it('pairs a subscribe with the run of another function on the same consumer, and reads the choice its handler makes with no class around it (R200)', () => {
+    // The handler is the `const` arrow the other function's runner is handed; each branch is a consumer of its own topic.
+    expect(consumed('billing').filter(([channel]) => channel.startsWith('channel:chargeback.')).map((each) => each.join(' ')).sort()).toEqual([
+      'channel:chargeback.closed consumer:billing#src/charge.ts:charge billing#src/charge.ts:charge',
+      'channel:chargeback.closed consumer:billing#src/chargebacks.ts:route billing#src/chargebacks.ts:route',
+      'channel:chargeback.opened consumer:billing#src/chargebacks.ts:onOpened billing#src/chargebacks.ts:onOpened',
+      'channel:chargeback.opened consumer:billing#src/chargebacks.ts:route billing#src/chargebacks.ts:route',
+    ]);
+    const rows = graph('billing').unresolved.filter((row) => row.file === 'src/chargebacks.ts');
+    expect(rows).toEqual([]);
+  });
+
+  it("reads the queue consume names as a name, a '*' in it a character (R200)", () => {
+    const edge = graph('dispatch').edges.find((each) => each.type === 'consumes' && each.from === 'channel:return.*.audit');
+    expect(edge?.to).toBe('consumer:dispatch#src/returns.ts:onAudit');
+    expect(edge?.confidence).toBe('static');
+    expect(edge?.meta?.['subscribedPattern']).toBeUndefined();
+  });
+
   it('joins every function-style consumer to a publish in another service', () => {
     const publishes = published();
-    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'shipment.delayed', 'shipment.delivered', 'shipment.stranded', 'shipment.returned']) {
+    for (const channel of ['order.refunded', 'order.disputed', 'receipts', 'return.requested', 'return.cancelled', 'return.*.audit', 'chargeback.opened', 'chargeback.closed', 'shipment.delayed', 'shipment.delivered', 'shipment.stranded', 'shipment.returned']) {
       expect(publishes.has(`channel:${channel}`)).toBe(true);
       expect(SERVICES.some((service) => graph(service).edges.some((edge) => edge.type === 'consumes' && edge.from === `channel:${channel}`))).toBe(true);
     }

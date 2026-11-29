@@ -2144,6 +2144,11 @@ library is followed:
 subscribes by a glob over characters - `*` any run, `:` and `.` included, `?`
 one character, `[abc]`, `[^a]`, `[a-c]`, `\` escaping the next - so `orders:*`
 is a handler of `orders:eu:created`. The plain and sharded verbs take a name.
+Every name or pattern is read (R200): one argument each (`subscribe('a',
+'b')`, `psubscribe('a:*', 'b:*')`), a list (`subscribe(['a', 'b'], listener)`)
+or a list the code states spread in (`subscribe(...CHANNELS)`), each its own
+edge from the one consumer; an argument not read is a row and the rest are
+still drawn.
 A NestJS client or handler registered with `Transport.REDIS` (as for NATS and
 MQTT, P410) is read on the Redis transport, the same one a plain client
 publishes on, and where its server's `options.wildcards` is `true` (written in
@@ -7644,16 +7649,25 @@ expression compiled once with its flags and run over the graph's own topic
 names only. One built from a value worked out when the code runs (`new
 RegExp(prefix)`) is drawn on nothing, with a `pattern-unreadable` row. The
 handler is the `eachMessage` (or `eachBatch`) of the `run` called on the same
-consumer in the same method: where it only delegates, the method it calls;
-where it is written in place, the method that subscribes. Where the handler (or
-the method it delegates to) chooses on the topic - a `switch` or an `if` on the
-`topic` it is handed, destructured or read off the payload - each branch's
-method is also drawn as a consumer of the topics it chooses, so a handler for
+consumer: in the same method or function, or, where that holds none, anywhere
+the consumer is known to be the same one (R200) - the same field in another
+method of the class, the same variable in another function of the module, what
+the same factory answers called with nothing (`this.consumer()`). Where it only
+delegates, the method or function it calls; where it is written in place, the
+method that holds the `run`. Two `run`s elsewhere handing the same consumer a
+handler, or none read at all, take none: the body that subscribes stands for
+the handler, with a `consumer-handler-unresolved` row naming each `run`. Where
+the handler (or what it delegates to) chooses on the topic - a `switch` or an
+`if` on the `topic` it is handed, destructured or read off the payload, or the
+`batch.topic` an `eachBatch` is handed (R200) - each branch's method or
+function is also drawn as a consumer of the topics it chooses, so a handler for
 `orders.created` inside a `/^orders\./` subscription is on that topic only. A
-branch choosing a topic the subscription neither names nor selects, a case not
-written as a literal or a constant, or a branch that calls no method of the
-class is drawn on nothing, with a `topic-choice-unread` row (`info`).
-`fixtures/kafka-regex` shows each case.
+branch runs the first method of the class it calls, else the first function of
+the repository's own (in the same file or imported); a handler written in a
+function with no class around it is read the same way. A branch choosing a
+topic the subscription neither names nor selects, a case not written as a
+literal or a constant, or a branch that calls neither is drawn on nothing, with
+a `topic-choice-unread` row (`info`). `fixtures/kafka-regex` shows each case.
 
 ### RabbitMQ exchanges
 
@@ -7700,7 +7714,10 @@ variable, by that variable, so in the same function or class. A binding whose
 exchange is not read keeps its key as a name (a pattern only as a guess); one
 whose key is not read is joined to nothing; one whose queue is not read and is
 held in no variable a consumer reads is joined to no consumer. Each is a
-`queue-binding-unread` row (`info`). `fixtures/plain-workers` shows each case.
+`queue-binding-unread` row (`info`). The queue `consume` names is a name
+whatever it holds (R200): `consume('audit.*')` reads the queue called
+`audit.*`, never a key pattern - only a binding routes by a pattern.
+`fixtures/plain-workers` shows each case.
 
 ### Where the channel name is written
 

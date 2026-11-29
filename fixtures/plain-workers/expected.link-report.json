@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T10:38:55.734Z",
+  "builtAt": "2026-11-29T16:06:32.390Z",
   "configHash": "7fe5f9d4e233",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./billing",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 19,
-      "edges": 13,
+      "nodes": 29,
+      "edges": 27,
       "types": 4,
       "unresolved": 0,
-      "durationMs": 830,
+      "durationMs": 1730,
       "packages": {
         "name": "billing",
         "runtime": [
@@ -27,11 +27,11 @@
       "repo": "./dispatch",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 44,
-      "edges": 34,
+      "nodes": 48,
+      "edges": 37,
       "types": 4,
       "unresolved": 1,
-      "durationMs": 832,
+      "durationMs": 1807,
       "packages": {
         "name": "dispatch",
         "runtime": [
@@ -50,7 +50,7 @@
       "edges": 18,
       "types": 3,
       "unresolved": 2,
-      "durationMs": 821,
+      "durationMs": 1724,
       "packages": {
         "name": "notifier",
         "runtime": [
@@ -64,11 +64,11 @@
       "repo": "./orders",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 13,
-      "edges": 10,
+      "nodes": 19,
+      "edges": 14,
       "types": 2,
       "unresolved": 0,
-      "durationMs": 813,
+      "durationMs": 1734,
       "packages": {
         "name": "orders",
         "runtime": [
@@ -83,11 +83,11 @@
       "repo": "./shipping",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 25,
-      "edges": 17,
+      "nodes": 28,
+      "edges": 19,
       "types": 3,
       "unresolved": 0,
-      "durationMs": 852,
+      "durationMs": 1717,
       "packages": {
         "name": "shipping",
         "runtime": [
@@ -115,8 +115,8 @@
     "byReason": {}
   },
   "channels": {
-    "total": 20,
-    "linked": 17,
+    "total": 23,
+    "linked": 20,
     "byPattern": 4,
     "noConsumers": [
       "channel:shipment.paged"
@@ -138,8 +138,8 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 112,
-    "edges": 94,
+    "nodes": 132,
+    "edges": 117,
     "types": 15,
     "missed": 3,
     "sites": 4,

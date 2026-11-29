@@ -25,6 +25,14 @@ export async function startReturns(): Promise<void> {
     channel.ack(message);
     void request.orderId;
   });
+  // A queue's name is a name, whatever it holds (R200).
+  await channel.consume('return.*.audit', onAudit);
+}
+
+/** Every audited return. */
+function onAudit(message: ConsumeMessage | null): void {
+  if (message === null) return;
+  void decode(message).orderId;
 }
 
 void startReturns();

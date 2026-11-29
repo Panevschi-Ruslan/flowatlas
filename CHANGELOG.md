@@ -233,6 +233,22 @@ only one of them moved.
 
 ### Fixed
 
+- **Five broker subscriptions read whole (R200).** A kafkajs `run` written
+  in another method or function from its `subscribe` - on the same field, the
+  same variable, or what the same factory answers called with nothing - now
+  hands over the handler, where the subscribing method stood for it with no
+  row; two such `run`s, or none read, take none and say so in a
+  `consumer-handler-unresolved` row. An `eachBatch` choosing on `batch.topic`
+  is read as an `eachMessage` choosing on `topic` is. A branch of a choice on
+  the topic may run a function of the repository's own (in the same file or
+  imported), and a choice in a handler with no class around it is read, where
+  both were dropped. Every argument of `subscribe('a', 'b')` and
+  `psubscribe('a:*', 'b:*')` is read, where only the first was - and the
+  second was taken for the handler - and a list spread in is read where the
+  code states it, a row where not. The queue `channel.consume(queue)` names is
+  a name on a channel with exchanges too, so a `*` in it is no longer a
+  guessed key pattern (`fixtures/kafka-regex`, `fixtures/plain-workers`,
+  `fixtures/nest-redis-pubsub`).
 - **A `--config` that does not exist is refused instead of replaced (R197).**
   A path to a missing file was searched upward from like a folder, so a typo
   built whichever configuration a parent folder held, and rewrote that

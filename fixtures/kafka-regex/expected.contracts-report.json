@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-27T20:25:53.301Z",
+  "generatedAt": "2026-11-29T16:07:21.775Z",
   "edges": [
     {
       "edge": {
@@ -43,6 +43,72 @@
         "service": "billing",
         "typeId": "type:billing#OrderEvent",
         "symbol": "billing#src/orders.listener.ts:OrdersListener.onCancelled"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:57:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:57:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReturnEvent",
+        "symbol": "billing#src/returns.listener.ts:ReturnsListener.onRequested"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:58:11",
+        "to": "consumer:billing#src/returns.listener.ts:restock",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:58:11|emits|consumer:billing#src/returns.listener.ts:restock",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReturnEvent",
+        "symbol": "billing#src/returns.listener.ts:restock"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:59:11",
+        "to": "consumer:billing#src/returns.ledger.ts:recordRefund",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:59:11|emits|consumer:billing#src/returns.ledger.ts:recordRefund",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReturnEvent",
+        "symbol": "billing#src/returns.ledger.ts:recordRefund"
       },
       "findings": [],
       "rulesApplied": []
@@ -170,14 +236,50 @@
       "reason": "type-kind-unsupported",
       "message": "type:kafkajs#Batch on producer:orders#src/orders.events.ts:52:11|emits|consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch came from a package and was not read",
       "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:57:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:57:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/returns.listener.ts:ReturnsListener.listen declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:58:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:58:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/returns.listener.ts:ReturnsListener.listen declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:59:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:59:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/returns.listener.ts:ReturnsListener.listen declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
     }
   ],
   "summary": {
-    "edges": 2,
+    "edges": 5,
     "shared": 0,
-    "identical": 2,
+    "identical": 5,
     "hash_differs": 0,
-    "unchecked": 10,
+    "unchecked": 13,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

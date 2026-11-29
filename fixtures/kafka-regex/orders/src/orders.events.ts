@@ -51,4 +51,11 @@ export class OrdersEvents {
   async dispatched(event: OrderEvent): Promise<void> {
     await this.producer.send({ topic: 'shipping.dispatched', messages: [{ value: JSON.stringify(event) }] });
   }
+
+  /** Three return topics, each chosen by a branch of billing's batch handler (R200). */
+  async returned(event: OrderEvent): Promise<void> {
+    await this.producer.send({ topic: 'returns.requested', messages: [{ value: JSON.stringify(event) }] });
+    await this.producer.send({ topic: 'returns.received', messages: [{ value: JSON.stringify(event) }] });
+    await this.producer.send({ topic: 'returns.refunded', messages: [{ value: JSON.stringify(event) }] });
+  }
 }

@@ -30,7 +30,7 @@ export class Listener {
 };
 
 const summary = (choice: TopicChoice | undefined) => ({
-  branches: choice?.branches.map((branch) => [branch.topics, branch.handler.getName()]),
+  branches: choice?.branches.map((branch) => [branch.topics, branch.handler.kind === 'method' ? branch.handler.method.getName() : `fn ${branch.handler.fn.name}`]),
   unread: choice?.unread.map((each) => each.why),
 });
 
@@ -107,7 +107,11 @@ describe('a choice on the topic', () => {
     );
     expect(summary(choice)).toEqual({
       branches: [],
-      unread: ['the case is not a topic the code states', 'the branch calls no method of the class', 'the condition compares the topic with something not read'],
+      unread: [
+        'the case is not a topic the code states',
+        "the branch calls no method of the class and no function of the repository's own",
+        'the condition compares the topic with something not read',
+      ],
     });
   });
 
@@ -119,5 +123,94 @@ describe('a choice on the topic', () => {
       'dispatch',
     );
     expect(choice).toBeUndefined();
+  });
+});
+
+describe('a choice on where the topic sits, and what a branch runs (R200)', () => {
+  const BATCH = ['batch', 'topic'];
+
+  it("reads a batch's topic at the path the description gives, destructured, read off, or nested in the parameter", () => {
+    const arrow = choiceIn(`start(run: (handler: (payload: { batch: Payload }) => Promise<void>) => void): void {
+    run(async ({ batch }) => {
+      switch (batch.topic) {
+        case 'orders.created': this.onCreated(''); break;
+        case TOPIC: this.onCancelled(''); break;
+      }
+    });
+  }`);
+    expect(summary(readTopicChoice(arrow.owner.getDescendantsOfKind(SyntaxKind.ArrowFunction)[0] as ArrowFunction, arrow.owner, BATCH)).branches).toEqual([
+      [['orders.created'], 'onCreated'],
+      [['orders.cancelled'], 'onCancelled'],
+    ]);
+    // Read with the plain path, `batch.topic` is no topic.
+    expect(arrow.choice).toBeUndefined();
+
+    const read = choiceIn(
+      `dispatch(payload: { batch: Payload }): void {
+    if (payload.batch.topic === 'audit') this.onAudit('');
+    const { batch: { topic } } = payload;
+    if (topic === 'orders.created') this.onCreated('');
+    const held = payload.batch;
+    if (held.topic === 'orders.cancelled') this.onCancelled('');
+  }`,
+      'dispatch',
+    );
+    const fn = read.owner.getMethodOrThrow('dispatch');
+    expect(summary(readTopicChoice(fn, read.owner, BATCH)).branches).toEqual([
+      [['audit'], 'onAudit'],
+      [['orders.created'], 'onCreated'],
+      [['orders.cancelled'], 'onCancelled'],
+    ]);
+  });
+
+  /** A project of two files: the handler's, and one its branches may import from. */
+  const twoFiles = (handler: string) => {
+    const project = new Project({ useInMemoryFileSystem: true, compilerOptions: { strict: true } });
+    project.createSourceFile('handlers.ts', `export async function onRefunded(value: string): Promise<void> { void value; }\n`);
+    return project.createSourceFile('listener.ts', `import { onRefunded } from './handlers';\n${handler}`);
+  };
+
+  it("reads a branch that runs a function of the repository's own, in the same file or imported, a method first where there is one", () => {
+    const file = twoFiles(`interface Payload { topic: string; message: { value: string } }
+async function onPaid(value: string): Promise<void> { void value; }
+const onVoided = async (value: string): Promise<void> => { void value; };
+export class Listener {
+  dispatch({ topic, message }: Payload): void {
+    switch (topic) {
+      case 'paid': void onPaid(String(message.value)); break;
+      case 'voided': void onVoided(message.value); this.onAudit(); break;
+      case 'refunded': void onRefunded(message.value); break;
+      case 'logged': console.log(message.value); break;
+    }
+  }
+  onAudit(): void {}
+}`);
+    const owner = file.getClassOrThrow('Listener');
+    expect(summary(readTopicChoice(owner.getMethodOrThrow('dispatch'), owner))).toEqual({
+      branches: [
+        [['paid'], 'fn onPaid'],
+        [['voided'], 'onAudit'],
+        [['refunded'], 'fn onRefunded'],
+      ],
+      unread: ["the branch calls no method of the class and no function of the repository's own"],
+    });
+  });
+
+  it('reads a choice in a function no class holds, its branches functions', () => {
+    const file = twoFiles(`interface Payload { topic: string; message: { value: string } }
+async function onShipped(value: string): Promise<void> { void value; }
+export const dispatch = async (payload: Payload): Promise<void> => {
+  if (payload.topic === 'shipped') await onShipped(payload.message.value);
+  else if (payload.topic === 'refunded') await onRefunded(payload.message.value);
+  else if (payload.topic === 'lost') console.log(payload.message.value);
+};`);
+    const fn = file.getDescendantsOfKind(SyntaxKind.ArrowFunction)[0] as ArrowFunction;
+    expect(summary(readTopicChoice(fn, undefined))).toEqual({
+      branches: [
+        [['shipped'], 'fn onShipped'],
+        [['refunded'], 'fn onRefunded'],
+      ],
+      unread: ["the branch calls no function of the repository's own"],
+    });
   });
 });

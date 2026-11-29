@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-27T20:25:52.046Z",
+  "builtAt": "2026-11-29T16:07:20.871Z",
   "configHash": "91515714a962",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./billing",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 42,
-      "edges": 34,
-      "types": 3,
+      "nodes": 60,
+      "edges": 50,
+      "types": 4,
       "unresolved": 2,
-      "durationMs": 907,
+      "durationMs": 1723,
       "packages": {
         "name": "billing",
         "runtime": [
@@ -28,11 +28,11 @@
       "repo": "./orders",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 22,
-      "edges": 13,
+      "nodes": 29,
+      "edges": 19,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 894,
+      "durationMs": 0,
       "packages": {
         "name": "orders",
         "runtime": [
@@ -61,9 +61,9 @@
     "byReason": {}
   },
   "channels": {
-    "total": 10,
-    "linked": 9,
-    "byPattern": 4,
+    "total": 14,
+    "linked": 13,
+    "byPattern": 5,
     "noConsumers": [
       "channel:payments.failed"
     ],
@@ -76,14 +76,14 @@
     "duplicated": []
   },
   "types": {
-    "total": 4,
+    "total": 5,
     "sharedPackage": 0
   },
   "unresolved": [],
   "totals": {
-    "nodes": 59,
-    "edges": 52,
-    "types": 4,
+    "nodes": 81,
+    "edges": 77,
+    "types": 5,
     "missed": 2,
     "sites": 2,
     "notes": 0,

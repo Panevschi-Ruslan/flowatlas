@@ -102,6 +102,7 @@ import { clientTransport, handlerTransport, narrowedTo, optionBoolean, optionStr
 import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
 import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
+import { runnerOf, type RunnerReading } from './runner.js';
 import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
 import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
 
@@ -163,6 +164,41 @@ const channelAt = (
   fallback: string,
 ): ChannelResolution =>
   collapsed(readAddress(site, addressOf(pattern), undefined, context, config, fallback));
+
+/** Whether an argument hands over a function: written in place, or a value of a type that can be called. */
+const handsFunction = (argument: TsNode): boolean =>
+  Node.isArrowFunction(argument) || Node.isFunctionExpression(argument) || argument.getType().getCallSignatures().length > 0;
+
+/**
+ * The channels a call names one argument each (R200), from `from` up to the
+ * first function, which is the handler: `subscribe('a', 'b')`,
+ * `psubscribe('a*', 'b*')`, `subscribe(...NAMES)` where the list is one the
+ * code states. Every name read is drawn; each argument not read is said, its
+ * names never guessed. `undefined` for a call naming one channel, read as any
+ * call is.
+ */
+const restChannelsAt = (
+  call: CallExpression,
+  from: number,
+  context: LocatorContext,
+  config: Parameters<typeof resolveChannelName>[1],
+): { resolution: ChannelResolution; unread: ChannelResolution[]; handler: TsNode | undefined } | undefined => {
+  const args = call.getArguments();
+  const end = args.findIndex((argument, index) => index > from && handsFunction(argument));
+  const named = args.slice(from, end < 0 ? args.length : end);
+  if (named.length <= 1 && !named.some((argument) => Node.isSpreadElement(argument))) return undefined;
+  const read = named.map((argument, offset): ChannelResolution => {
+    if (!Node.isSpreadElement(argument)) return channelAt(call, { channelArg: from + offset }, context, config, argument.getText().slice(0, 60));
+    const spread = resolveChannelName(argument.getExpression(), config);
+    return isResolved(spread) ? spread : { ...spread, why: spread.why ?? `The names are spread from ${argument.getExpression().getText().slice(0, 60)}, a list the code does not state.` };
+  });
+  const resolved = read.filter(isResolved);
+  const unread = read.filter((each) => !isResolved(each));
+  const [first] = resolved;
+  const handler = end < 0 ? undefined : args[end];
+  if (first === undefined) return { resolution: unread[0] as ChannelResolution, unread: unread.slice(1), handler };
+  return { resolution: { name: first.name, names: [...new Set(resolved.flatMap((each) => each.names))], via: first.via }, unread, handler };
+};
 
 /**
  * A publish read where a caller decided it (P267): the call the broker's
@@ -358,38 +394,6 @@ const functionLikeOf = (handler: HandlerNode) => {
   if (Node.isGetAccessorDeclaration(handler) || Node.isSetAccessorDeclaration(handler) || Node.isConstructorDeclaration(handler) || Node.isSourceFile(handler)) return undefined;
   const written = handler.getInitializer();
   return written !== undefined && (Node.isArrowFunction(written) || Node.isFunctionExpression(written)) ? written : undefined;
-};
-
-/**
- * The handler a later call on the same receiver hands over in its options
- * (P412): `consumer.run({ eachMessage })`, the first of the properties the
- * description names that is written - as a function, a name, or a method of
- * the object.
- */
-const runnerHandler = (
-  calls: readonly CallExpression[],
-  receiverText: string,
-  runner: NonNullable<SubscriberPattern['runner']>,
-): { handler: TsNode; property: string } | undefined => {
-  for (const call of calls) {
-    const callee = call.getExpression();
-    if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== runner.method) continue;
-    // Two consumers in one method each have their own run.
-    if (callee.getExpression().getText() !== receiverText) continue;
-    const options = call.getArguments()[runner.arg];
-    if (options === undefined || !Node.isObjectLiteralExpression(options)) continue;
-    for (const property of runner.handlers) {
-      const written = options.getProperty(property);
-      if (written === undefined) continue;
-      if (Node.isPropertyAssignment(written)) {
-        const value = written.getInitializer();
-        if (value !== undefined) return { handler: value, property };
-      }
-      if (Node.isShorthandPropertyAssignment(written)) return { handler: written.getNameNode(), property };
-      if (Node.isMethodDeclaration(written)) return { handler: written, property };
-    }
-  }
-  return undefined;
 };
 
 /** The function written in place a handler is, where it is one: an arrow, a function, a method of an object. */
@@ -1932,7 +1936,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         reason: 'topic-choice-unread',
         level: 'info',
         message,
-        hint: 'Each branch of a choice on the topic is drawn on the topics it chooses, where the case is a topic the code states, the subscription takes it, and the branch calls a method of the class.',
+        hint: "Each branch of a choice on the topic is drawn on the topics it chooses, where the case is a topic the code states, the subscription takes it, and the branch calls a method of the class or a function of the repository's own.",
         symbol,
         adapter: spec.name,
       });
@@ -1944,19 +1948,21 @@ export const extractBrokers = (ctx: PassContext): void => {
         unread(branch.line, `${symbol} chooses the topic ${topic}, which the subscription neither names nor selects`);
       }
       if (chosen.length === 0) continue;
+      // A method of the class, its consumer named for the class as always; a
+      // function of the repository's own, named for itself (R200).
       const handler = branch.handler;
-      const handlerId = ctx.methodIdOf(handler);
-      const owner = handler.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
-      const ownerName = owner?.getName();
-      if (handlerId === undefined || ownerName === undefined) continue;
-      const handlerFile = ctx.fileOf(handler);
-      const consumerId = `consumer:${makeSymbolId(ctx.repo, handlerFile, ownerName, handler.getName())}`;
-      ctx.ensureMethodNode(handler);
-      const entryId = entryOfHandler(chosen, at.kind, handler, handlerId, spec, file, branch.line);
+      const drawn = drawnHandler(handler);
+      const ownerName = handler.kind === 'method' ? handler.method.getFirstAncestorByKind(SyntaxKind.ClassDeclaration)?.getName() : undefined;
+      if (drawn === undefined || (handler.kind === 'method' && ownerName === undefined)) continue;
+      const handlerId = drawn.id;
+      const consumerId =
+        handler.kind === 'method' ? `consumer:${makeSymbolId(ctx.repo, drawn.file, ownerName as string, handler.method.getName())}` : `consumer:${handlerId}`;
+      drawn.ensure();
+      const entryId = entryOfHandler(chosen, at.kind, drawn.node, handlerId, spec, file, branch.line);
       ctx.builder.addNode({
         id: consumerId,
         type: 'consumer',
-        label: `${ownerName}.${handler.getName()}`,
+        label: handler.kind === 'method' ? `${ownerName as string}.${handler.method.getName()}` : drawn.label,
         repo: ctx.repo,
         file,
         line: branch.line,
@@ -2014,6 +2020,56 @@ export const extractBrokers = (ctx: PassContext): void => {
         : undefined;
   /** Every subscription a description matched and the reading below took up, for the row on the rest (R191). */
   const subscriptionsRead = new Set<CallExpression>();
+
+  /**
+   * Where a runner found outside the body that subscribes is written, as
+   * that body is (R200): the method or function holding it, which a handler
+   * written in place there is read in and stands for.
+   */
+  const receivingAt = (at: CallExpression, site: Receiving): Receiving => {
+    const scope = holderAt(at);
+    if (scope === undefined) return site;
+    const { owner, method } = scope;
+    if (owner !== undefined && method !== undefined) {
+      return { ...site, owner, holder: { kind: 'method', method }, name: `${ctx.classes.get(owner)?.name ?? owner.getName() ?? '?'}.${method.getName()}`, top: false };
+    }
+    if (scope.fn === undefined) return site;
+    const { owner: _subscribing, ...outside } = site;
+    return { ...outside, ...(owner === undefined ? {} : { owner }), holder: { kind: 'function', fn: scope.fn }, name: scope.fn.name, top: false };
+  };
+
+  /**
+   * A subscription whose handler a runner hands over, where no runner is
+   * taken (R200): none on the receiver is read - it may be called where the
+   * receiver is handed to another module - or several are, and which one runs
+   * is not the code's to say. The body that subscribes stands for the handler.
+   */
+  const reportRunner = (reading: RunnerReading, subscribe: CallExpression, method: string, file: string, line: number, symbol: string): void => {
+    const callee = subscribe.getExpression();
+    const receiver = Node.isPropertyAccessExpression(callee) ? callee.getExpression().getText().slice(0, 40) : callee.getText().slice(0, 40);
+    const several = reading !== undefined && 'several' in reading ? reading.several : undefined;
+    const unread = reading !== undefined && 'unread' in reading ? reading.unread : undefined;
+    const places = (calls: readonly CallExpression[]): string => calls.map((each) => `${ctx.fileOf(each)}:${lineColOf(each).line}`).join(', ');
+    const annotate = `annotate the method that handles it with @Consumes('<channel>')`;
+    ctx.report({
+      file,
+      line,
+      reason: 'consumer-handler-unresolved',
+      message:
+        several !== undefined
+          ? `${symbol} subscribes on ${receiver}, and ${several.length} calls of ${method} on it hand over a handler (${places(several)}); none is taken, so the chain stops at ${symbol}.`
+          : unread !== undefined
+            ? `${symbol} subscribes on ${receiver}, and the options ${receiver}.${method} is handed (${places(unread)}) are not written in place, so the chain stops at ${symbol}.`
+            : `${symbol} subscribes on ${receiver}, and no ${receiver}.${method}(…) handing over a handler is read, so the chain stops at ${symbol}.`,
+      hint:
+        several !== undefined
+          ? `Hand the handler over in one ${method}, or ${annotate}.`
+          : unread !== undefined
+            ? `Write the options object in the call, or ${annotate}.`
+            : `Call ${method} on the same field or variable in the same class or module, or ${annotate}.`,
+      symbol,
+    });
+  };
 
   /**
    * Subscriptions made by calls (P121, R191): in a method of an indexed
@@ -2076,11 +2132,14 @@ export const extractBrokers = (ctx: PassContext): void => {
               : undefined;
           // A list handed as an in-process event's name is one name (P408 D1).
           const listed = pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg]) : undefined;
+          // Each name or pattern an argument of its own (R200).
+          const rest = pattern.restChannels === true && listed === undefined && topics === undefined ? restChannelsAt(call, pattern.channelArg, context, ctx.config) : undefined;
           const resolution = nameForKind(
-            listed ?? topics?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
+            listed ?? topics?.resolution ?? rest?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
             spec.channelKind,
           );
           const { line } = lineColOf(call);
+          for (const each of rest?.unread ?? []) reportChannel(each, file, line, { named: symbolName });
           // Read as a subscription, so the row saying its receiver could not
           // be followed goes (P121), as a described publish's does.
           described.add(describedCallKey(file, line, call));
@@ -2104,7 +2163,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // separately on the same receiver.
           // Counted from the end where negative: the handler is last where the
           // arguments before it are optional (P271).
-          let handler = pattern.handlerArg === undefined ? undefined : args.at(pattern.handlerArg);
+          let handler = rest !== undefined ? rest.handler : pattern.handlerArg === undefined ? undefined : args.at(pattern.handlerArg);
           // A handler and a group named in an options object (P410).
           const optionsArg = pattern.options === undefined ? undefined : args[pattern.options.arg];
           const options = optionsArg !== undefined && Node.isObjectLiteralExpression(optionsArg) ? optionsArg : undefined;
@@ -2122,7 +2181,10 @@ export const extractBrokers = (ctx: PassContext): void => {
           const optionGroup = options === undefined || pattern.options?.group === undefined ? undefined : optionString(options, pattern.options.group);
           // A verb that takes a name reads it as one on a transport of patterns (P409).
           const writtenName = pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined;
-          const subscribed = subscribedNames(spec, names, pattern.byName === true ? { off: true } : undefined);
+          // A name is a name on any transport, a queue's on exchanges too
+          // (R200): never read as a key a binding would route by.
+          const subscribed =
+            pattern.byName === true ? names.map((name) => readSubscribed(spec.subscriptionSpelling, name, spec.name, { off: true })) : subscribedNames(spec, names);
           const group = optionGroup ?? subscribed.find((each) => each.group !== undefined)?.group;
           // The one job it takes, where the call names one (P271).
           const named = pattern.nameArg === undefined || args.length < 2 ? undefined : args[pattern.nameArg];
@@ -2148,37 +2210,57 @@ export const extractBrokers = (ctx: PassContext): void => {
           // decided at each caller, where the stream reading follows it (P359),
           // and it is no consumer of its own.
           if (owner === undefined && !isResolved(resolution) && handler !== undefined && isParameter(handler)) continue;
-          // Handed over by a later call on the same receiver, in its options (P412).
+          // Handed over by a later call on the same receiver, in its options
+          // (P412): in this body, or wherever the receiver is the same one -
+          // another method of the class, another function of the module
+          // (R200). The handler is then read where that call is written.
           let runnerProperty: string | undefined;
+          let handlerSite: Receiving = site;
           if (handler === undefined && pattern.runner !== undefined) {
-            const found = runnerHandler(calls, callee.getExpression().getText(), pattern.runner);
-            handler = found?.handler;
-            runnerProperty = found?.property;
+            const reading = runnerOf(call, calls, pattern.runner);
+            if (reading !== undefined && 'found' in reading) {
+              handler = reading.found.handler;
+              runnerProperty = reading.found.property;
+              if (!calls.includes(reading.found.call)) handlerSite = receivingAt(reading.found.call, site);
+            } else {
+              reportRunner(reading, call, pattern.runner.method, file, line, symbolName);
+            }
           }
+          const topicPath = runnerProperty === undefined ? undefined : pattern.runner?.topicAt?.[runnerProperty];
 
           // A handler handed every topic of the subscription that chooses on
-          // the topic itself: the method that subscribes stands for it, and
-          // each branch is drawn on the topics it chooses (P412). A branch
-          // runs a method of the class, so only a class's handler is read so.
-          const inPlace = owner === undefined || runnerProperty === undefined || handler === undefined ? undefined : choosingFunction(handler);
-          const inPlaceChoice = inPlace === undefined || owner === undefined ? undefined : readTopicChoice(inPlace, owner);
-          const followed = handler === undefined || inPlaceChoice !== undefined ? undefined : followHandler(handler, site);
-          const target = followed ?? holder;
-          const targetFunction = runnerProperty === undefined || followed?.kind !== 'method' ? undefined : functionLikeOf(followed.method);
+          // the topic itself: each branch is drawn on the topics it chooses
+          // (P412), a branch running a method of the class or a function of
+          // the repository's own (R200). In a class, the method that holds
+          // the handler stands for it; outside one, the handler is the
+          // function it is read as anyway (R191).
+          const inPlace = runnerProperty === undefined || handler === undefined ? undefined : choosingFunction(handler);
+          const inPlaceChoice = inPlace === undefined ? undefined : readTopicChoice(inPlace, handlerSite.owner, topicPath);
+          const followed = handler === undefined || (inPlaceChoice !== undefined && handlerSite.owner !== undefined) ? undefined : followHandler(handler, handlerSite);
+          const target = followed ?? handlerSite.holder;
+          const targetFunction =
+            runnerProperty === undefined || followed === undefined ? undefined : functionLikeOf(followed.kind === 'method' ? followed.method : followed.fn.declaration);
           const choice =
-            inPlaceChoice ?? (targetFunction === undefined || owner === undefined ? undefined : readTopicChoice(targetFunction as TopicHandlerFunction, owner));
+            inPlaceChoice ??
+            (targetFunction === undefined || followed === undefined
+              ? undefined
+              : readTopicChoice(
+                  targetFunction as TopicHandlerFunction,
+                  followed.kind === 'method' ? followed.method.getFirstAncestorByKind(SyntaxKind.ClassDeclaration) : undefined,
+                  topicPath,
+                ));
           if (handler !== undefined && followed === undefined && inPlaceChoice === undefined) {
             ctx.report({
               file,
               line,
               reason: 'consumer-handler-unresolved',
               hint:
-                owner !== undefined
+                handlerSite.owner !== undefined
                   ? 'The listener does more than delegate, so the chain stops at the method that registered it.'
-                  : site.top
+                  : handlerSite.top
                     ? 'The handler is no function this reads, so the chain stops at the top of the module that registered it.'
                     : 'The handler is no function this reads, so the chain stops at the function that registered it.',
-              symbol: symbolName,
+              symbol: handlerSite.name,
             });
           }
 

@@ -1,14 +1,19 @@
-import { evaluateExpression, methodNamedOn, type ClassMethod } from '@flowatlas/core';
+import { evaluateExpression, methodNamedOn } from '@flowatlas/core';
 import type { ArrowFunction, ClassDeclaration, FunctionDeclaration, FunctionExpression, MethodDeclaration, Node as TsNode, Statement } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
+import { functionBehind, type HandlerTarget } from './constructed.js';
 
 /** A function a consumer's messages are handed to. */
 export type TopicHandlerFunction = ArrowFunction | FunctionExpression | MethodDeclaration | FunctionDeclaration;
 
-/** One branch of a choice on the topic: the topics it takes and the method it runs. */
+/**
+ * One branch of a choice on the topic: the topics it takes and what it runs -
+ * a method of the class, or a function of the repository's own, written in
+ * the same file or imported (R200).
+ */
 export interface TopicBranch {
   readonly topics: readonly string[];
-  readonly handler: ClassMethod;
+  readonly handler: HandlerTarget;
   readonly line: number;
 }
 
@@ -23,8 +28,8 @@ export interface TopicChoice {
   readonly unread: readonly { readonly line: number; readonly text: string; readonly why: string }[];
 }
 
-/** The property of what the handler is handed that names the topic. */
-const TOPIC = 'topic';
+/** Where the topic sits in what the handler is handed, where the description says nothing: `payload.topic`. */
+export const TOPIC_PATH: readonly string[] = ['topic'];
 
 const EQUAL: ReadonlySet<SyntaxKind> = new Set([SyntaxKind.EqualsEqualsEqualsToken, SyntaxKind.EqualsEqualsToken]);
 
@@ -50,69 +55,92 @@ const nestedIn = (node: TsNode, fn: TsNode): boolean => {
   return around !== fn;
 };
 
+/** Nothing bound: a branch's function is read where the choice is written. */
+const NOTHING_BOUND = new Map();
+
 /**
  * Reads the choice a handler makes on the topic, where it makes one: the
- * topic is a property of what it is handed - destructured in the parameter
- * (`({ topic, message })`) or in its body, or read off the parameter
- * (`payload.topic`). `undefined` where it chooses nothing on the topic.
+ * topic is a property of what it is handed, at `path` - `['topic']` for
+ * `({ topic, message })` or `payload.topic`, `['batch', 'topic']` for a
+ * batch's `({ batch }) => batch.topic` (R200) - destructured in the parameter
+ * or in its body, or read off it. A branch runs a method of `owner`, where the
+ * handler is written in a class, or a function of the repository's own (R200).
+ * `undefined` where it chooses nothing on the topic.
  */
-export const readTopicChoice = (fn: TopicHandlerFunction, owner: ClassDeclaration): TopicChoice | undefined => {
+export const readTopicChoice = (
+  fn: TopicHandlerFunction,
+  owner: ClassDeclaration | undefined,
+  path: readonly string[] = TOPIC_PATH,
+): TopicChoice | undefined => {
   const body = fn.getBody();
   if (body === undefined || !Node.isBlock(body)) return undefined;
   const [parameter] = fn.getParameters();
-  if (parameter === undefined) return undefined;
+  if (parameter === undefined || path.length === 0) return undefined;
 
-  // Where the topic is bound to a name of its own, and the name the whole of what is handed is bound to.
-  const topicNames = new Set<TsNode>();
-  const wholeNames = new Set<TsNode>();
-  const bindTopic = (pattern: TsNode): void => {
-    if (!Node.isObjectBindingPattern(pattern)) return;
+  /** How much of the path each name is bound to: 0 the whole of what is handed, the path's length the topic itself. */
+  const depths = new Map<TsNode, number>();
+  const bind = (pattern: TsNode, depth: number): void => {
+    if (!Node.isObjectBindingPattern(pattern) || depth >= path.length) return;
     for (const element of pattern.getElements()) {
-      const key = element.getPropertyNameNode()?.getText() ?? element.getName();
-      if (key === TOPIC && Node.isIdentifier(element.getNameNode())) topicNames.add(element);
+      const name = element.getNameNode();
+      const key = element.getPropertyNameNode()?.getText() ?? (Node.isIdentifier(name) ? name.getText() : undefined);
+      if (key !== path[depth]) continue;
+      if (Node.isIdentifier(name)) depths.set(element, depth + 1);
+      else bind(name, depth + 1);
     }
   };
   const nameNode = parameter.getNameNode();
-  if (Node.isIdentifier(nameNode)) wholeNames.add(parameter);
-  else bindTopic(nameNode);
+  if (Node.isIdentifier(nameNode)) depths.set(parameter, 0);
+  else bind(nameNode, 0);
 
   const declarationOf = (node: TsNode): TsNode | undefined => (Node.isIdentifier(node) ? node.getSymbol()?.getDeclarations()[0] : undefined);
-  const isWhole = (node: TsNode): boolean => {
-    const declaration = declarationOf(peel(node));
-    return declaration !== undefined && wholeNames.has(declaration);
+  /** How much of the path an expression has read, `undefined` where it is off the path. */
+  const depthOf = (expression: TsNode): number | undefined => {
+    const node = peel(expression);
+    if (Node.isPropertyAccessExpression(node)) {
+      const read = depthOf(node.getExpression());
+      return read !== undefined && read < path.length && node.getName() === path[read] ? read + 1 : undefined;
+    }
+    const declaration = declarationOf(node);
+    return declaration === undefined ? undefined : depths.get(declaration);
   };
-  // `const { topic } = payload` and `const topic = payload.topic` in the body.
+  // `const { topic } = payload`, `const topic = payload.topic`, `const { batch } = payload` in the body.
   for (const declaration of body.getDescendantsOfKind(SyntaxKind.VariableDeclaration)) {
     if (nestedIn(declaration, fn)) continue;
     const value = declaration.getInitializer();
     if (value === undefined) continue;
+    const read = depthOf(value);
+    if (read === undefined) continue;
     const name = declaration.getNameNode();
-    if (Node.isObjectBindingPattern(name) && isWhole(value)) bindTopic(name);
-    const read = peel(value);
-    if (Node.isIdentifier(name) && Node.isPropertyAccessExpression(read) && read.getName() === TOPIC && isWhole(read.getExpression())) topicNames.add(declaration);
+    if (Node.isIdentifier(name)) depths.set(declaration, read);
+    else bind(name, read);
   }
-  const isTopic = (expression: TsNode): boolean => {
-    const node = peel(expression);
-    if (Node.isPropertyAccessExpression(node)) return node.getName() === TOPIC && isWhole(node.getExpression());
-    const declaration = declarationOf(node);
-    return declaration !== undefined && topicNames.has(declaration);
-  };
-  if (topicNames.size === 0 && wholeNames.size === 0) return undefined;
+  const isTopic = (expression: TsNode): boolean => depthOf(expression) === path.length;
+  if (depths.size === 0) return undefined;
 
   const branches: TopicBranch[] = [];
   const unread: { line: number; text: string; why: string }[] = [];
 
-  /** The method of the class a branch runs: the first `this.<method>(…)` it calls. */
-  const handlerOf = (statements: readonly TsNode[]): ClassMethod | undefined => {
-    for (const statement of statements) {
-      const calls = [statement, ...statement.getDescendants()].filter((node) => Node.isCallExpression(node) && !nestedIn(node, fn));
-      for (const call of calls) {
-        if (!Node.isCallExpression(call)) continue;
-        const callee = call.getExpression();
-        if (!Node.isPropertyAccessExpression(callee) || !Node.isThisExpression(callee.getExpression())) continue;
-        const method = methodNamedOn(owner, callee.getName());
-        if (method !== undefined) return method;
-      }
+  /**
+   * What a branch runs: the first `this.<method>(…)` of the class it calls,
+   * and where it calls none, the first function of the repository's own it
+   * calls by name (R200) - a library's function is none.
+   */
+  const handlerOf = (statements: readonly TsNode[]): HandlerTarget | undefined => {
+    const calls = statements.flatMap((statement) => [statement, ...statement.getDescendants()].filter((node) => Node.isCallExpression(node) && !nestedIn(node, fn)));
+    for (const call of calls) {
+      if (!Node.isCallExpression(call) || owner === undefined) continue;
+      const callee = call.getExpression();
+      if (!Node.isPropertyAccessExpression(callee) || !Node.isThisExpression(callee.getExpression())) continue;
+      const method = methodNamedOn(owner, callee.getName());
+      if (method !== undefined) return { kind: 'method', method };
+    }
+    for (const call of calls) {
+      if (!Node.isCallExpression(call)) continue;
+      const callee = peel(call.getExpression());
+      if (!Node.isIdentifier(callee)) continue;
+      const target = functionBehind(callee, owner, NOTHING_BOUND);
+      if (target?.kind === 'function') return target;
     }
     return undefined;
   };
@@ -120,7 +148,11 @@ export const readTopicChoice = (fn: TopicHandlerFunction, owner: ClassDeclaratio
     if (topics.length === 0) return;
     const handler = handlerOf(statements);
     if (handler === undefined) {
-      unread.push({ line: at.getStartLineNumber(), text: topics.join(', '), why: 'the branch calls no method of the class' });
+      unread.push({
+        line: at.getStartLineNumber(),
+        text: topics.join(', '),
+        why: owner === undefined ? "the branch calls no function of the repository's own" : "the branch calls no method of the class and no function of the repository's own",
+      });
       return;
     }
     branches.push({ topics, handler, line: at.getStartLineNumber() });
