@@ -1824,6 +1824,15 @@ pattern's channel and the publishes) in place of "nothing reaches this". A
 publish whose name is read in part (`delivery.${kind}`) is matched as before,
 and leaves `pattern-selects-nothing` where no value of it fits; a publish sent
 to a pattern beside a listener whose name was not read is said the same way.
+A publish of the pattern's transport whose exchange was not read (a variable,
+a setting) may be on the pattern's exchange too (R195): where its name is not
+read, or is one the pattern selects, it is counted after those of the scope,
+"on an exchange not read", and kept under `meta.patternMayBeFedScopeUnread`;
+a read exchange that differs still leaves it out. `who_emits` lists it under
+`maybe`, and a `mayBeFedBy` row of `impact` under `exchangeNotRead`. Each
+publish a row lists brings `waysIn`: the ways in that reach it, one walk back
+from it, three named and the rest counted, each `maybe: true` - who may set
+the handler off. An answer with no such publish is unchanged.
 One that cannot be run - a regular expression that does not
 compile, a wildcard standing where its transport forbids it - is one
 `pattern-unreadable` row, and joins nothing. The readers that write patterns

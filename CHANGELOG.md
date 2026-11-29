@@ -45,6 +45,20 @@ only one of them moved.
   transport it is registered with. A channel drawn for one transport's
   pattern no longer lends that pattern to another transport's end that wrote
   the same text as a name.
+- **"May be fed by" counts a publish whose exchange was not read, and
+  `impact` lists who reaches it (R195).** A pattern scoped to an exchange
+  counted only an unread publish to that exchange, so the row could still say
+  nothing feeds it beside a publish on an exchange a setting holds. Such a
+  publish - its name not read, or one the pattern selects - is now counted
+  after those of the scope, "on an exchange not read", kept under
+  `meta.patternMayBeFedScopeUnread` (core's
+  `PATTERN_MAY_BE_FED_SCOPE_UNREAD_META`); a read exchange that differs still
+  leaves it out. `who_emits` lists it under `maybe`, `impact`'s `mayBeFedBy`
+  under `exchangeNotRead`, and each publish a row lists brings `waysIn`, the
+  ways in reaching it one walk back, each `maybe: true`. An answer with no
+  such publish is unchanged. The tools that take a channel take a pattern's
+  channel named with its exchange, `order.* (exchange orders)` (P411), which
+  they refused for the spaces in its name.
 - **A channel name chosen from a table of names is read as the set it is
   (P416).** `this.keyFor(task.type)` returning `keys[type] || 'order.unknown'`
   over an object literal of names was `channel-const-unresolved`; it is now a

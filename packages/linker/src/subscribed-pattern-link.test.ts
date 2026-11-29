@@ -2,6 +2,7 @@ import {
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
   PATTERN_MAY_BE_FED_META,
+  PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
   PATTERN_SELECTS_META,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
@@ -408,6 +409,65 @@ describe('a pattern selecting nothing read beside an end whose name was not read
         'and it may reach 1 listener of shop-bus in service shop whose name was not read (src/listeners.ts:10)',
     );
     expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_META]).toEqual([unheard.id]);
+  });
+});
+
+describe('a pattern scoped to an exchange beside a publish whose exchange was not read (R195)', () => {
+  const anyAlert: SubscriptionPattern = {
+    kind: 'segments',
+    text: 'alert.#',
+    delimiter: '.',
+    one: '*',
+    many: '#',
+    manyAt: 'anywhere',
+    manyMayBeEmpty: true,
+    scope: { adapter: 'topic-bus', exchange: 'alerts' },
+  };
+  const onAlerts = consumer('onAlerts', 'notifier', 'topic-bus');
+  const alertPattern = (): GraphNode => channel('alert.#', { [SUBSCRIBED_PATTERN_META]: anyAlert });
+  /** A publish whose exchange a setting holds: kept `exchange: null` by the reader. */
+  const sendOn = (name: string, exchange: string | null, line: number): GraphNode => ({
+    ...producer(name, 'shop', 'topic-bus', { exchange }),
+    file: 'src/events.service.ts',
+    line,
+  });
+  const given = (pattern: GraphNode, ...more: GraphEdge[]): GraphEdge[] => [consumes(pattern, onAlerts, { [SUBSCRIBED_PATTERN_META]: anyAlert }), ...more];
+
+  it('says it may be fed by a publish on an exchange not read, its key unread or one the pattern selects, and marks the channel apart', () => {
+    const pattern = alertPattern();
+    const keyUnread = sendOn('anywhere', null, 30);
+    const raised = channel('alert.raised');
+    const keyRead = sendOn('raise', null, 31);
+    const { byId, rows, consumes: joined } = run([pattern, keyUnread, raised, keyRead, onAlerts], given(pattern, emits(keyRead, raised)));
+    // Never joined: whether either is on `alerts` is not read.
+    expect(joined).toEqual([]);
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-may-be-fed-by-unread']);
+    expect(rows[0]?.message).toBe(
+      'Listeners.onAlerts takes messages by the pattern alert.#; no channel of topic-bus on exchange alerts read in the configured services matches it, ' +
+        'and it may be fed by 2 publishes of topic-bus on an exchange not read (src/events.service.ts:30 in shop, src/events.service.ts:31 in shop)',
+    );
+    expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_SCOPE_UNREAD_META]).toEqual([keyUnread.id, keyRead.id].sort());
+    expect(byId.get(pattern.id)?.meta?.[PATTERN_MAY_BE_FED_META]).toBeUndefined();
+  });
+
+  it('says those of its own scope first, then those on an exchange not read', () => {
+    const pattern = alertPattern();
+    const inScope = { ...sendOn('helper', 'alerts', 27), meta: { adapter: 'topic-bus', exchange: 'alerts', channelVia: 'unresolved' } };
+    const offScope = sendOn('anywhere', null, 30);
+    const { rows } = run([pattern, inScope, offScope, onAlerts], given(pattern));
+    expect(rows[0]?.message).toContain(
+      'it may be fed by 1 publish of topic-bus on exchange alerts whose name was not read (src/events.service.ts:27 in shop), ' +
+        'and 1 publish of topic-bus on an exchange not read (src/events.service.ts:30 in shop)',
+    );
+  });
+
+  it('leaves out a publish on a read exchange that differs, and one whose read key the pattern rules out', () => {
+    const pattern = alertPattern();
+    const billing = sendOn('bill', 'billing', 30);
+    const paid = channel('payment.settled');
+    const offKey = sendOn('pay', null, 31);
+    const { rows } = run([pattern, billing, paid, offKey, onAlerts], given(pattern, emits(offKey, paid), emits(billing, channel('alert.billed'))));
+    expect(rows.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
   });
 });
 

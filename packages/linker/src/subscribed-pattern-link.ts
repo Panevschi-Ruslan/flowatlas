@@ -7,6 +7,7 @@ import {
   isSubscriptionPattern,
   matchSubscription,
   PATTERN_MAY_BE_FED_META,
+  PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,
   patternLimit,
@@ -151,16 +152,25 @@ const placeSaid = (end: GraphNode, service: string): string =>
  * be one the pattern selects. "No channel matches it" is a claim the graph
  * cannot make there, so the row says it may be fed by them, and where they are.
  */
-const mayBeFedRow = (written: Written, unread: readonly GraphNode[]): Unresolved => {
+const mayBeFedRow = (written: Written, unread: readonly GraphNode[], scopeUnread: readonly GraphNode[] = []): Unresolved => {
   const text = patternText(written.pattern);
   const producer = written.end.type === 'producer';
   const takes = producer ? 'publishes by' : 'takes messages by';
   const scope = scopeSaid(written.pattern.scope);
   const service = written.end.repo;
-  const named = unread.slice(0, UNREAD_NAMED).map((end) => placeSaid(end, service));
-  const more = unread.length > named.length ? ` and ${unread.length - named.length} more` : '';
-  const ends = producer ? (unread.length === 1 ? 'listener' : 'listeners') : unread.length === 1 ? 'publish' : 'publishes';
+  const listOf = (ends: readonly GraphNode[]): string => {
+    const named = ends.slice(0, UNREAD_NAMED).map((end) => placeSaid(end, service));
+    return `${named.join(', ')}${ends.length > named.length ? ` and ${ends.length - named.length} more` : ''}`;
+  };
+  const endsOf = (count: number): string => (producer ? (count === 1 ? 'listener' : 'listeners') : count === 1 ? 'publish' : 'publishes');
   const verb = producer ? 'may reach' : 'may be fed by';
+  // Those of its own scope first, then those of its transport on an exchange not read (R195).
+  const said = [
+    ...(unread.length === 0 ? [] : [`${unread.length} ${endsOf(unread.length)} ${scope} whose name was not read (${listOf(unread)})`]),
+    ...(scopeUnread.length === 0
+      ? []
+      : [`${scopeUnread.length} ${endsOf(scopeUnread.length)} of ${written.pattern.scope.adapter} on an exchange not read (${listOf(scopeUnread)})`]),
+  ].join(', and ');
   return {
     service,
     file: written.file ?? written.end.file ?? '',
@@ -169,12 +179,19 @@ const mayBeFedRow = (written: Written, unread: readonly GraphNode[]): Unresolved
     level: 'info',
     message:
       `${written.end.label} ${takes} the pattern ${text}; no channel ${scope} read in the configured services matches it, ` +
-      `and it ${verb} ${unread.length} ${ends} ${scope} whose name was not read (${named.join(', ')}${more})`,
+      `and it ${verb} ${said}`,
     hint: producer
       ? 'Whether the pattern reaches those listeners depends on the names they listen on, which are not read. Write each name as a literal or a const, or annotate the handler with the channel it takes, and the pattern is matched against it.'
-      : 'Whether those publishes feed the pattern depends on the names they publish to, which are not read. Write each name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.',
+      : scopeUnread.length === 0
+        ? 'Whether those publishes feed the pattern depends on the names they publish to, which are not read. Write each name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.'
+        : 'Whether those publishes feed the pattern depends on the names and the exchanges they publish to, which are not all read. Write each as a literal or a const, and the pattern is matched against it.',
     symbol: written.end.id,
-    meta: { pattern: text, scope: written.pattern.scope, [PATTERN_MAY_BE_FED_META]: unread.map((end) => end.id) },
+    meta: {
+      pattern: text,
+      scope: written.pattern.scope,
+      [PATTERN_MAY_BE_FED_META]: unread.map((end) => end.id),
+      ...(scopeUnread.length === 0 ? {} : { [PATTERN_MAY_BE_FED_SCOPE_UNREAD_META]: scopeUnread.map((end) => end.id) }),
+    },
   };
 };
 
@@ -260,6 +277,36 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   const unreadIn = (written: Written, direction: 'consumes' | 'emits'): GraphNode[] =>
     (direction === 'consumes' ? unreadEnds.producers : unreadEnds.consumers).filter((end) => inScope([carrierOf(end)!], written.pattern.scope));
 
+  // The publishes whose exchange was written and not read (R195): the reader
+  // keeps `exchange: null` on them. One may be on the exchange a pattern is
+  // scoped to, where its name - if read - is one the pattern may select.
+  const exchangeUnread = [...nodes.values()]
+    .filter((node) => node.type === 'producer' && node.meta?.['exchange'] === null && typeof node.meta?.['adapter'] === 'string')
+    .sort((a, b) => cmp(a.id, b.id));
+  /** The channels each such publish lands on by its name. */
+  const publishedOn = new Map<string, GraphNode[]>();
+  for (const edge of edges.values()) {
+    if (edge.type !== 'emits') continue;
+    const channel = nodes.get(edge.to);
+    if (channel?.type === 'channel') publishedOn.set(edge.from, [...(publishedOn.get(edge.from) ?? []), channel]);
+  }
+  /**
+   * The publishes of a subscription's transport on an exchange not read that
+   * may feed its pattern scoped to an exchange (R195): with no name read, or
+   * on a name the pattern selects or may select. A read exchange that differs
+   * leaves a publish out, as it always did.
+   */
+  const scopeUnreadIn = (written: Written): GraphNode[] => {
+    const { scope } = written.pattern;
+    if (scope.exchange === undefined) return [];
+    return exchangeUnread.filter((end) => {
+      if (end.meta?.['adapter'] !== scope.adapter || (scope.service !== undefined && end.repo !== scope.service)) return false;
+      const on = publishedOn.get(end.id) ?? [];
+      if (on.length === 0) return true;
+      return on.some((channel) => !isPatternChannel(channel) && isSelected(matchSubscription(nameOf(channel), written.pattern, { published: false, name: nameKindOf(channel) })));
+    });
+  };
+
   // A pattern's channel is marked as one, whoever wrote the mark first: it is
   // what `list_channels` shows, and what is never selected by a pattern.
   for (const written of subscribed) mark(written.channel, SUBSCRIBED_PATTERN_META, written.pattern);
@@ -344,16 +391,24 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
       rows.push(rowOf(written, 'pattern-unreadable', limit));
       return;
     }
-    // An end of its scope whose name was not read may be on a name it selects (R184).
+    // An end of its scope whose name was not read may be on a name it selects (R184);
+    // a publish of its transport on an exchange not read may be on its exchange (R195).
     const unread = unreadIn(written, direction);
-    if (unread.length === 0) {
+    const scopeUnread = direction === 'consumes' ? scopeUnreadIn(written) : [];
+    if (unread.length === 0 && scopeUnread.length === 0) {
       rows.push(rowOf(written, 'pattern-selects-nothing'));
       return;
     }
-    rows.push(mayBeFedRow(written, unread));
-    const known = written.channel.meta?.[PATTERN_MAY_BE_FED_META];
-    const all = [...new Set([...(Array.isArray(known) ? (known as string[]) : []), ...unread.map((end) => end.id)])].sort(cmp);
-    written.channel.meta = { ...written.channel.meta, [PATTERN_MAY_BE_FED_META]: all };
+    rows.push(mayBeFedRow(written, unread, scopeUnread));
+    const merged = (key: string, ends: readonly GraphNode[]): string[] => {
+      const known = written.channel.meta?.[key];
+      return [...new Set([...(Array.isArray(known) ? (known as string[]) : []), ...ends.map((end) => end.id)])].sort(cmp);
+    };
+    written.channel.meta = {
+      ...written.channel.meta,
+      ...(unread.length === 0 ? {} : { [PATTERN_MAY_BE_FED_META]: merged(PATTERN_MAY_BE_FED_META, unread) }),
+      ...(scopeUnread.length === 0 ? {} : { [PATTERN_MAY_BE_FED_SCOPE_UNREAD_META]: merged(PATTERN_MAY_BE_FED_SCOPE_UNREAD_META, scopeUnread) }),
+    };
   };
   // Publishes first: a listener's pattern one of them reaches is fed, and has no row for selecting nothing.
   for (const written of published) join(written, 'emits');

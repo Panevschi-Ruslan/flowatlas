@@ -2072,7 +2072,9 @@ row (`info`); one that cannot be run, one `pattern-unreadable` row. Where a
 publish of the pattern's scope (its transport, and its exchange or service) has
 a name that was not read, nothing matching is not a claim the graph can make:
 the row is `pattern-may-be-fed-by-unread` instead, naming where that publish
-is (R184).
+is (R184). So it is beside a publish of the same transport whose exchange was
+not read, where its name is not read or is one the pattern selects: the row
+names it after the others, "on an exchange not read" (R195).
 
 **Events emitted in one process (P408).** `@nestjs/event-emitter` and
 `eventemitter2` are read with no configuration, as the built-in transport

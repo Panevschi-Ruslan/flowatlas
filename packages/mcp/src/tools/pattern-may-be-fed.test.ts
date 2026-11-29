@@ -119,7 +119,10 @@ describe('a pattern possibly fed by a publish whose name was not read (R184)', (
 
   it('impact on the handler says the consumer on the way may be fed by the publish, not that nothing reaches it', async () => {
     const answer = await call('impact', { symbol: ON_ALERT_METHOD });
-    expect(answer.mayBeFedBy).toEqual([{ consumer: ON_ALERT, channel: 'alerts.alert.#', publishes: [SEND] }]);
+    // With the way in reaching the publish, a maybe (R195).
+    expect(answer.mayBeFedBy).toEqual([
+      { consumer: ON_ALERT, channel: 'alerts.alert.#', publishes: [SEND], waysIn: [{ publish: SEND, ways: [ROUTE], maybe: true }] },
+    ]);
     expect(answer.entriesNone).toContain('may be fed by a publish whose name was not read');
     expect(answer.entriesNone).not.toContain('nothing in the graph reaches this');
     expect(answer.complete).toBe(false);

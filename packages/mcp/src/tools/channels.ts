@@ -4,6 +4,7 @@ import {
   isSubscriptionPattern,
   makeMessageTypeId,
   PATTERN_MAY_BE_FED_META,
+  PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
   patternText,
   PUBLISHED_PATTERN_META,
   SUBSCRIBED_PATTERN_META,
@@ -452,19 +453,34 @@ const mayBeFedOf = (
   key: 'producers' | 'consumers',
 ): { nodes: GraphNode[]; note: string; left: string } | undefined => {
   const pattern = channel.meta?.[key === 'producers' ? SUBSCRIBED_PATTERN_META : PUBLISHED_PATTERN_META];
-  const ids = channel.meta?.[PATTERN_MAY_BE_FED_META];
-  if (!isSubscriptionPattern(pattern) || !Array.isArray(ids)) return undefined;
+  if (!isSubscriptionPattern(pattern)) return undefined;
   const type = key === 'producers' ? 'producer' : 'consumer';
-  const nodes = ids.flatMap((id) => (typeof id === 'string' ? (db.node(id) ?? []) : [])).filter((node) => node.type === type);
+  const endsAt = (meta: string): GraphNode[] => {
+    const ids = channel.meta?.[meta];
+    return Array.isArray(ids) ? ids.flatMap((id) => (typeof id === 'string' ? (db.node(id) ?? []) : [])).filter((node) => node.type === type) : [];
+  };
+  const inScope = endsAt(PATTERN_MAY_BE_FED_META);
+  // Publishes of its transport on an exchange not read, after those of its own scope (R195).
+  const scopeUnread = key === 'producers' ? endsAt(PATTERN_MAY_BE_FED_SCOPE_UNREAD_META) : [];
+  const nodes = [...inScope, ...scopeUnread];
   if (nodes.length === 0) return undefined;
-  const count = nodes.length;
   const text = patternText(pattern);
-  const ends = key === 'producers' ? `publish${count === 1 ? '' : 'es'}` : `listener${count === 1 ? '' : 's'}`;
+  const endsOf = (count: number): string => (key === 'producers' ? `publish${count === 1 ? '' : 'es'}` : `listener${count === 1 ? '' : 's'}`);
+  const parts = [
+    ...(inScope.length === 0 ? [] : [`${inScope.length} ${endsOf(inScope.length)} whose name was not read`]),
+    ...(scopeUnread.length === 0 ? [] : [`${scopeUnread.length} ${endsOf(scopeUnread.length)} on an exchange not read`]),
+  ].join(' and ');
   const said =
     key === 'producers'
-      ? `possibly fed by ${count} ${ends} whose name was not read: nothing read publishes on a channel ${text} selects, and any of them may`
-      : `possibly reaches ${count} ${ends} whose name was not read: nothing read listens on a channel ${text} reaches, and any of them may`;
-  return { nodes, note: said, left: `unread: ${count} ${ends} of the pattern's scope whose name was not read may ${key === 'producers' ? 'feed it' : 'be reached by it'}: maybe` };
+      ? `possibly fed by ${parts}: nothing read publishes on a channel ${text} selects, and any of them may`
+      : `possibly reaches ${parts}: nothing read listens on a channel ${text} reaches, and any of them may`;
+  const left = [
+    ...(inScope.length === 0
+      ? []
+      : [`${inScope.length} ${endsOf(inScope.length)} of the pattern's scope whose name was not read may ${key === 'producers' ? 'feed it' : 'be reached by it'}`]),
+    ...(scopeUnread.length === 0 ? [] : [`${scopeUnread.length} ${endsOf(scopeUnread.length)} of its transport on an exchange not read may feed it`]),
+  ].join('; ');
+  return { nodes, note: said, left: `unread: ${left}: maybe` };
 };
 
 /** What who_emits and who_consumes are asked of one channel. */

@@ -91,12 +91,15 @@ export const resolveChannelRef = (db: GraphDb, ref: string, options: { anyName?:
   const trimmed = ref.trim();
   const prefixed = trimmed.startsWith(PREFIX);
   const name = prefixed ? trimmed.slice(PREFIX.length).trim() : trimmed;
-  if (name === '' || /\s/.test(name)) return undefined;
+  if (name === '') return undefined;
   const placeholders = hasPlaceholder(name);
   if (options.anyName === true && !prefixed && !placeholders) return undefined;
 
+  // Exact first: a pattern bound on an exchange is drawn on a name with spaces,
+  // `order.* (exchange orders)` (P411), which no placeholder spells (R195).
   const exact = db.node(`${PREFIX}${name}`);
   if (exact?.type === 'channel') return { node: exact };
+  if (/\s/.test(name)) return undefined;
 
   // A channel of a bus that lives in one process carries its service in its
   // id (P408): asked by the name the code writes, it is the one service's

@@ -56,6 +56,15 @@ export const PATTERN_SELECTS_META = 'patternSelects';
  */
 export const PATTERN_MAY_BE_FED_META = 'patternMayBeFedBy';
 
+/**
+ * On a pattern's channel that selects no channel read, its scope naming an
+ * exchange (R195): the ids of the publishes of its transport whose exchange
+ * was not read - a variable, a setting - and whose name, where it is read,
+ * the pattern may select. Any of them may be on the pattern's exchange, so it
+ * may be fed by them too; said after the ones of its own scope.
+ */
+export const PATTERN_MAY_BE_FED_SCOPE_UNREAD_META = 'patternMayBeFedScopeUnread';
+
 /** The `via` on an edge joining a pattern's consumer (or publish) to a channel it selects. */
 export const PATTERN_VIA = 'pattern';
 

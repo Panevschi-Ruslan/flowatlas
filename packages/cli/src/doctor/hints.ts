@@ -861,7 +861,7 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'pattern-selects-nothing': () =>
     'A handler takes messages by a pattern (or a publish is sent to one), and no channel of its transport the configured services publish on (or listen on) matches it. The other side may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
   'pattern-may-be-fed-by-unread': () =>
-    'A handler takes messages by a pattern (or a publish is sent to one) that selects no channel read, and a publish (or a listener) of the same transport and exchange has a name that was not read: it may be on a name the pattern selects (R184). Nothing is joined. Write that name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.',
+    'A handler takes messages by a pattern (or a publish is sent to one) that selects no channel read, and a publish (or a listener) of the same transport and exchange has a name that was not read: it may be on a name the pattern selects (R184). So may a publish of the same transport whose exchange was not read (R195). Nothing is joined. Write that name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.',
   'pattern-unreadable': () =>
     'A subscription pattern cannot be run: a regular expression that does not compile, a wildcard standing where its transport does not allow it, or a part of it worked out when the code runs (P409). It is joined to no channel it would select. Write the pattern the transport accepts, as a literal or a const.',
   'invoker-not-read': () =>

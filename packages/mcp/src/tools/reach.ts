@@ -1,4 +1,12 @@
-import { frameworkCallOf, isMessageTypeNode, PATTERN_MAY_BE_FED_META, SUBSCRIBED_PATTERN_META, wasMissed, type GraphNode } from '@flowatlas/core';
+import {
+  frameworkCallOf,
+  isMessageTypeNode,
+  PATTERN_MAY_BE_FED_META,
+  PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
+  SUBSCRIBED_PATTERN_META,
+  wasMissed,
+  type GraphNode,
+} from '@flowatlas/core';
 import { botFilesOf, classifyRoute, isBotKind, methodsOf, routeFactsOf, type GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -306,34 +314,93 @@ export interface ThroughChannel {
 /** The most publishes whose name was not read a row of `mayBeFedBy` names (R184). */
 const MOST_MAY_BE_FED = 3;
 
+/** The most ways in reaching one publish a row of `mayBeFedBy` names (R195). */
+const MOST_FED_WAYS = 3;
+/** How far back from a publish whose name was not read the ways in reaching it are looked for (R195): one walk, its own budget. */
+const FED_WALK_NODES = 200;
+
+/** The ways in reaching one publish a consumer may be fed by (R195), each a maybe: whether the publish feeds it is not read. */
+interface FedWays {
+  publish: string;
+  ways: string[];
+  more?: number;
+  maybe: true;
+}
+
+/** One consumer on the way possibly fed by publishes not read whole (R184, R195). */
+interface MayBeFedRow {
+  consumer: string;
+  channel: string;
+  /** The publishes of the pattern's scope whose name was not read (R184). */
+  publishes: string[];
+  more?: number;
+  /** The publishes of its transport on an exchange not read, which may be on its exchange (R195). */
+  exchangeNotRead?: string[];
+  exchangeNotReadMore?: number;
+  /** The ways in reaching each publish listed, one walk back from it, each a maybe (R195). */
+  waysIn?: FedWays[];
+}
+
 /**
  * The consumers on the way that may be fed by a publish whose name was not
- * read (R184): each takes messages by a pattern selecting no channel read,
- * and a publish of the pattern's scope has a name that was not read, which
- * the linker marked the pattern's channel with. Nothing read publishes to
- * them, and the answer says "possibly fed", never "nothing reaches".
+ * read (R184), or whose exchange was not read (R195): each takes messages by
+ * a pattern selecting no channel read, and the linker marked the pattern's
+ * channel with the publishes that may feed it. Nothing read publishes to
+ * them, and the answer says "possibly fed", never "nothing reaches". Each
+ * publish listed brings the ways in reaching it, one walk back from it and
+ * no further across another channel's publishes not read: who may set the
+ * handler off, each a maybe.
  */
-const mayBeFedRows = (db: GraphDb, nodes: readonly GraphNode[]): Array<{ consumer: string; channel: string; publishes: string[]; more?: number }> => {
-  const rows: Array<{ consumer: string; channel: string; publishes: string[]; more?: number }> = [];
+const mayBeFedRows = (db: GraphDb, reader: ReachReader, nodes: readonly GraphNode[], ownIds: ReadonlySet<string>): MayBeFedRow[] => {
+  const rows: MayBeFedRow[] = [];
   const seen = new Set<string>();
+  const waysOf = new Map<string, FedWays | undefined>();
+  const fedWays = (publish: string): FedWays | undefined => {
+    if (waysOf.has(publish)) return waysOf.get(publish);
+    const node = db.node(publish);
+    const found =
+      node === undefined
+        ? []
+        : [...new Set(reader.waysIn([node], FED_WALK_NODES).found.flatMap((way) => (way.node.type === 'entry' && !ownIds.has(way.node.id) ? [way.node.id] : [])))].sort();
+    const ways: FedWays | undefined =
+      found.length === 0
+        ? undefined
+        : { publish, ways: found.slice(0, MOST_FED_WAYS), ...(found.length > MOST_FED_WAYS ? { more: found.length - MOST_FED_WAYS } : {}), maybe: true };
+    waysOf.set(publish, ways);
+    return ways;
+  };
+  const producersAt = (ids: unknown): string[] =>
+    Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string' && db.node(id)?.type === 'producer') : [];
   for (const consumer of nodes) {
     if (consumer.type !== 'consumer' || seen.has(consumer.id)) continue;
     seen.add(consumer.id);
     for (const edge of db.edgesTo(consumer.id, ['consumes'])) {
       const channel = db.node(edge.from);
-      const ids = channel?.meta?.[PATTERN_MAY_BE_FED_META];
-      if (channel === undefined || channel.meta?.[SUBSCRIBED_PATTERN_META] === undefined || !Array.isArray(ids)) continue;
-      const publishes = ids.filter((id): id is string => typeof id === 'string' && db.node(id)?.type === 'producer');
-      if (publishes.length === 0) continue;
+      if (channel === undefined || channel.meta?.[SUBSCRIBED_PATTERN_META] === undefined) continue;
+      const publishes = producersAt(channel.meta?.[PATTERN_MAY_BE_FED_META]);
+      const offExchange = producersAt(channel.meta?.[PATTERN_MAY_BE_FED_SCOPE_UNREAD_META]);
+      if (publishes.length === 0 && offExchange.length === 0) continue;
+      const listed = [...publishes.slice(0, MOST_MAY_BE_FED), ...offExchange.slice(0, MOST_MAY_BE_FED)];
+      const waysIn = listed.flatMap((publish) => fedWays(publish) ?? []);
       rows.push({
         consumer: consumer.id,
         channel: channel.label,
         publishes: publishes.slice(0, MOST_MAY_BE_FED),
         ...(publishes.length > MOST_MAY_BE_FED ? { more: publishes.length - MOST_MAY_BE_FED } : {}),
+        ...(offExchange.length === 0 ? {} : { exchangeNotRead: offExchange.slice(0, MOST_MAY_BE_FED) }),
+        ...(offExchange.length > MOST_MAY_BE_FED ? { exchangeNotReadMore: offExchange.length - MOST_MAY_BE_FED } : {}),
+        ...(waysIn.length === 0 ? {} : { waysIn }),
       });
     }
   }
   return rows;
+};
+
+/** What of the publishes a consumer may be fed by was not read: their names, their exchanges (R195), or either. */
+const fedBySaid = (rows: readonly MayBeFedRow[]): string => {
+  const names = rows.some((row) => row.publishes.length > 0);
+  const exchanges = rows.some((row) => (row.exchangeNotRead?.length ?? 0) > 0);
+  return exchanges ? (names ? 'name or exchange' : 'exchange') : 'name';
 };
 
 /** A channel, or a message type of one, as `throughChannels` says it. */
@@ -847,7 +914,7 @@ const impactOn = (
   const crossed = throughChannelsOf(db, reader, walked, (way) => !ownIds.has(way.node.id) && inScope(way.node));
   const throughs = crossed.filter((through) => through.ways.length > 0);
   // A consumer on the way possibly fed by a publish whose name was not read (R184).
-  const mayBeFed = mayBeFedRows(db, [...starts, ...walked.met]);
+  const mayBeFed = mayBeFedRows(db, reader, [...starts, ...walked.met], ownIds);
   const channels = new Set<string>();
   // Every channel a consumer on the way takes messages from, whether or not a way in lies beyond it.
   for (const { from } of walked.crossings) {
@@ -986,7 +1053,7 @@ const impactOn = (
             : components !== undefined
               ? COMPONENTS_NONE
               : mayBeFed.length > 0
-                ? 'nothing read publishes to a consumer on the way to this, and it may be fed by a publish whose name was not read: mayBeFedBy'
+                ? `nothing read publishes to a consumer on the way to this, and it may be fed by a publish whose ${fedBySaid(mayBeFed)} was not read: mayBeFedBy`
                 : reached > 0
                   ? 'nothing in the graph reaches this from a way in; the callers may be behind a gap'
                   : 'nothing reaches this';
@@ -1070,7 +1137,7 @@ const impactOn = (
         'gaps: something reaches it but no way in does; its callers may be behind a gap',
       asked === undefined &&
         mayBeFed.length > 0 &&
-        `unread: ${mayBeFed.length} consumer${mayBeFed.length === 1 ? '' : 's'} on the way may be fed by a publish whose name was not read: mayBeFedBy`,
+        `unread: ${mayBeFed.length} consumer${mayBeFed.length === 1 ? '' : 's'} on the way may be fed by a publish whose ${fedBySaid(mayBeFed)} was not read: mayBeFedBy`,
       ...reader.left(),
     ]),
     ...(note === undefined ? {} : { note }),

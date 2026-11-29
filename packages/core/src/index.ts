@@ -341,6 +341,7 @@ export {
   matchSubscription,
   nameReadNowhere,
   PATTERN_MAY_BE_FED_META,
+  PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
   PATTERN_SELECTS_META,
   PATTERN_VIA,
   patternLimit,
