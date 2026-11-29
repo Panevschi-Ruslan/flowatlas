@@ -60,6 +60,8 @@ const selectorOutput = reachedNodeOutput.extend({
   selectedIn: z.string().optional(),
   /** How the choice is written: switch, if, guard, map, decorator, or filter (an operator in front of a subscription); `pattern` where a pattern joined it (P407). */
   via: z.string().optional(),
+  /** How the choice is written where `via` is `pattern` (R204). */
+  selectedVia: z.string().optional(),
   /** The pattern it subscribes by, where a pattern joined it to the channel (P407). */
   pattern: z.string().optional(),
   /** A pattern join resting on a part of the channel's name not read (P407). */
@@ -370,16 +372,25 @@ const selectorRow = (
   consumer: GraphNode,
   detail: Parameters<typeof projectDetail>[1],
   reader: ReachReader,
-): CompactNode & { selectedIn?: string; via?: string; unreached?: string } => {
+): CompactNode & { selectedIn?: string; via?: string; selectedVia?: string; pattern?: string; maybe?: true; unreached?: string } => {
   const found = facts.selectors.find((selector) => selector.consumer.id === consumer.id);
   const via = found?.edge.meta?.['via'];
   const selectedIn = found?.selectedBy === undefined ? undefined : (db.node(found.selectedBy)?.label ?? found.selectedBy);
+  // Reached through a pattern (R204): the join to the channel is said, `via: pattern` and the pattern, and how the
+  // choice is written moves to `selectedVia`. The join is the chooser's, where a dispatch drew the handler.
+  const joined = facts.channel === undefined ? {} : patternJoinTo(db, facts.channel.id, found?.selectedBy ?? consumer.id);
   return reader.annotate({
     ...projectDetail(consumer, detail),
     ...(selectedIn === undefined ? {} : { selectedIn }),
-    ...(typeof via === 'string' ? { via } : {}),
+    ...(joined.via === undefined ? (typeof via === 'string' ? { via } : {}) : { ...joined, ...(typeof via === 'string' ? { selectedVia: via } : {}) }),
     ...(found?.unreached === undefined ? {} : { unreached: found.unreached }),
   });
+};
+
+/** How a consumer was joined to a channel by a pattern (P407), from its `consumes` edge: nothing where it was not. */
+const patternJoinTo = (db: GraphDb, channel: string, consumer: string): ReturnType<typeof patternJoinOf> => {
+  const edge = db.edgesFrom(channel, ['consumes']).find((each) => each.to === consumer);
+  return edge === undefined ? {} : patternJoinOf(edge);
 };
 
 /** How many ends `service` leaves out: those in other services (P381). */

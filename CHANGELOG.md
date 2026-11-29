@@ -249,6 +249,22 @@ only one of them moved.
   a name on a channel with exchanges too, so a `*` in it is no longer a
   guessed key pattern (`fixtures/kafka-regex`, `fixtures/plain-workers`,
   `fixtures/nest-redis-pubsub`).
+- **A pattern is answered as a pattern by `doctor --missing`, `who_consumes`
+  and the doctor heading (R204).** `doctor --missing` read a pattern's own
+  channel as a channel named `order.*` with no publisher - also where the
+  pattern could not be run or might be fed by a publish whose name was not
+  read. It now reads the `pattern-selects-nothing` row alone: "channels
+  matching `order.*` are consumed by orders and nothing here publishes one",
+  at the row's place, the same kind of evidence as a channel with one end; a
+  `pattern-unreadable` or `pattern-may-be-fed-by-unread` pattern is no
+  evidence. `who_consumes({channel, type})` said a handler reached through a
+  pattern by how it chooses the type alone; its row now says `via: pattern`
+  (or `fanout`), the `pattern` and `maybe`, how it chooses kept under
+  `selectedVia`. The heading over `pattern-unreadable` rows names every reason
+  a reader writes for them: a symbol on an emitter with wildcards on, a
+  separator or wildcard spelled as nothing and a wildcard a bus that walks a
+  name once never registers or gets past, beside the regular expressions,
+  misplaced wildcards and unread parts it named.
 - **A `--config` that does not exist is refused instead of replaced (R197).**
   A path to a missing file was searched upward from like a folder, so a typo
   built whichever configuration a parent folder held, and rewrote that

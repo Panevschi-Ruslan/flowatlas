@@ -1810,7 +1810,7 @@ placeholder (`order.<id>`, `` order.${id} ``) finds the `${…}` channel.
 | `who_emits(<the pattern's channel>)` | `pattern`, and `selects`: each channel it selects with its publishes (`maybe` on a channel the pattern may select); `who_consumes` of a publish's pattern lists the handlers of each channel it reaches the same way |
 | `check_contract(<the pattern's channel>)` | the fields its handlers read against what each selected channel's publishes send; a `missing` row names the `channel` that never sends the field |
 | `impact`, `who_calls` | walk through a pattern join as through any channel; a channel taken only through a maybe is `{channel, maybe: true}` in `throughChannels` |
-| `who_consumes({channel, type})` | a pattern's handler choosing the type, on a selected channel where a publish sends that type (or one not read), as for a subscriber to every channel |
+| `who_consumes({channel, type})` | a pattern's handler choosing the type, on a selected channel where a publish sends that type (or one not read), as for a subscriber to every channel; its row says the join - `via: pattern` (or `fanout`), `pattern`, `maybe` - and how the code chooses the type under `selectedVia` (R204) |
 
 A pattern selecting no channel of its scope is one `pattern-selects-nothing`
 row (`info`). Where a publish of the same scope (transport, and exchange or

@@ -2,7 +2,7 @@ unresolved: total=2 (missing) · markers: errors=0 warnings=0 · desync=0 · con
 
 unresolved: 2 to act on · missed: 2 · notes: 0 · findings: 0
   pattern-unreadable: 2 rows
-    A subscription pattern cannot be run: a regular expression that does not compile, a wildcard standing where its transport does not allow it, or a part of it worked out when the code runs (P409). It is joined to no channel it would select. Write the pattern the transport accepts, as a literal or a const.
+    A subscription pattern cannot be run, or never hears what it is written for: a regular expression that does not compile or is built from a value not read; a part of the pattern worked out when the code runs (P409); a wildcard where its transport does not allow it, spelled as nothing, or where a bus that walks a name once never registers or never gets past it; a separator spelled as nothing; or a listener on a symbol on an emitter with wildcards on, which never registers it (P408). It is joined to no channel it would select. Each row says which, and what to write instead.
       shop/src/orders/order.listeners.ts:32  OrderListeners.neverHeard takes messages by the pattern **.*.shipped, which cannot be read: ** is followed by * before the last segment of **.*.shipped: the transport walks a name once, ** takes every segment left and what follows it is never reached, so no name is delivered to it (only a publish sent to a pattern may be)
         ↳ It is joined to no channel. Write the pattern the transport accepts; the transport refuses this one, or reads it in a way this reading does not.
       shop/src/stock/stock.service.ts:25  StockService.restock
