@@ -22,6 +22,7 @@ import {
   reportStandIns,
   reportConventions,
   conventionsFor,
+  nestedServicesOf,
   reportUnreadableSources,
   silentLogger,
   standInsFor,
@@ -114,8 +115,11 @@ export const openProject = (options: ExtractRepoOptions): Project => {
   });
   // What the frameworks detected here would have written for the compiler (P240).
   const conventions = conventionsFor(options.registry, options.rootDir, options.config);
+  // The services configured inside this one are read as themselves (R205).
+  const excluded = nestedServicesOf(options.rootDir, options.config, options.configDir);
   return createReactProject({
     rootDir: options.rootDir,
+    ...(excluded === undefined ? {} : { excluded }),
     ...(conventions.length === 0 ? {} : { conventions }),
     ...(tsconfig === undefined ? {} : { tsconfig }),
     ...(service.readTestDirectories === undefined

@@ -177,17 +177,16 @@ describe('scanCandidates', () => {
     );
   });
 
-  it('still offers a member holding applications when an entry of its own starts one, and says what it reads again (R192)', () => {
+  it('still offers a member holding applications when an entry of its own starts one (R192)', () => {
     const { root, configDir, repo } = nestedServerWorkspace();
     writeFileSync(join(repo, 'apps/server/main.ts'), 'NestFactory.create(AppModule).then((app) => app.listen(3000));\n');
     const notes: string[] = [];
     const found = scanCandidates(root, configDir, notes);
     expect(found.map((c) => c.name)).toEqual(['gateway', 'orders-worker', 'server', 'web']);
-    // No `src` and no tsconfig: the whole folder is its code, the applications' too.
-    expect(notes.join('\n')).toContain(
-      "Offered server (../shop/apps/server) beside the service(s) below it, because an entry file of its own starts an application; its source roots (.) take in gateway, orders-worker",
-    );
+    // Its whole folder is its code, and the build leaves the applications' out
+    // of it (R205), so nothing is said of reading them again.
     expect(notes.join('\n')).not.toContain('workspaces of applications');
+    expect(notes.join('\n')).not.toContain('read again');
   });
 
   it('says nothing more of a member holding applications whose own code is kept apart from them (R192)', () => {
@@ -461,6 +460,76 @@ describe('init at the root of one repository', () => {
     ]);
   });
 
+  /**
+   * R205: a checkout root whose manifest is tooling only, with the client and
+   * the server in folders of their own, was one service typed from whichever
+   * nested manifest came first.
+   */
+  const toolingRoot = (): string => {
+    const root = makeRoot();
+    mkdirSync(join(root, '.git'));
+    makeRepo(root, '.', {
+      name: 'storefront',
+      private: true,
+      scripts: { dev: 'concurrently "npm:dev --prefix client" "npm:dev --prefix server"', lint: 'eslint .' },
+      devDependencies: { concurrently: '8.0.0', eslint: '9.0.0', prettier: '3.0.0' },
+    });
+    makeRepo(root, 'client', { name: 'storefront-client', dependencies: { react: '18.0.0' } });
+    makeRepo(root, 'server', { name: 'storefront-server', dependencies: { express: '4.0.0' } });
+    makeRepo(root, 'docs', { name: 'storefront-docs' });
+    return root;
+  };
+
+  it('proposes the client and the server of a root that is tooling only, each typed from its own manifest (R205)', () => {
+    const root = toolingRoot();
+    const scan = scanDirectory(root, root);
+    expect(scan.asRepository).toBe(true);
+    expect(scan.candidates.map((c) => [c.name, c.repo, c.type])).toEqual([
+      ['storefront-client', './client', 'react'],
+      ['storefront-server', './server', 'express'],
+    ]);
+    expect(scan.notes).toContain(
+      'Read storefront (.) as the application(s) in its folders, storefront-client, storefront-server, each typed from its own package.json: ' +
+        'its own package.json declares tooling only and no entry file of its own starts an application; add it with `flowatlas link <dir>` if it is one.',
+    );
+  });
+
+  it('proposes the same folders when the root is scanned as a child from above (R205)', () => {
+    const { root, configDir } = makeWorkspace();
+    const repo = toolingRoot();
+    const notes: string[] = [];
+    const parent = join(root, 'repos');
+    mkdirSync(parent);
+    // The checkout, moved under a folder of repositories.
+    const moved = join(parent, 'storefront');
+    mkdirSync(moved);
+    for (const folder of ['client', 'server', 'docs']) {
+      mkdirSync(join(moved, folder));
+      writeFileSync(join(moved, folder, 'package.json'), readFileSync(join(repo, folder, 'package.json')));
+    }
+    writeFileSync(join(moved, 'package.json'), readFileSync(join(repo, 'package.json')));
+    expect(scanCandidates(parent, configDir, notes).map((c) => [c.name, c.type])).toEqual([
+      ['storefront-client', 'react'],
+      ['storefront-server', 'express'],
+    ]);
+    expect(notes.join('\n')).toContain('as the application(s) in its folders');
+  });
+
+  it('keeps a root with an entry of its own as one service (R205)', () => {
+    const root = toolingRoot();
+    writeFileSync(join(root, 'server.js'), "require('./server/app').listen(3000);\n");
+    const scan = scanDirectory(root, root);
+    expect(scan.candidates.map((c) => [c.name, c.repo])).toEqual([['storefront', '.']]);
+    expect(scan.notes.join('\n')).not.toContain('in its folders');
+  });
+
+  it('keeps a root whose own manifest gives a framework away as one service (R205)', () => {
+    const root = toolingRoot();
+    makeRepo(root, '.', { name: 'storefront', dependencies: { express: '4.0.0' } });
+    const scan = scanDirectory(root, root);
+    expect(scan.candidates.map((c) => [c.name, c.repo, c.type])).toEqual([['storefront', '.', 'express']]);
+  });
+
   it('still looks into a plain folder holding two repositories', () => {
     const { root, configDir } = makeWorkspace();
     makeRepo(root, 'orders', { name: 'orders', dependencies: { express: '4.0.0' } });
@@ -596,6 +665,44 @@ describe('init over many repositories it cannot read', () => {
     expect(said).toContain('No reader yet for: catalogue-web (Solid), holds-web (Solid), loans-web (Solid).');
     expect(said).toContain('Could not tell the type of: mailer, ops, palette, reports, scripts.');
     expect(said).not.toContain('Of those');
+  });
+});
+
+/**
+ * R205: a broker client declared only in devDependencies gives a worker away
+ * where the package's own source imports it, and the line names the file.
+ */
+describe('init and a broker client declared for the build', () => {
+  it('types a worker from a client only in devDependencies that its source imports, and names the file', () => {
+    const { root, configDir } = makeWorkspace();
+    const repo = makeRepo(root, 'ingest', { name: 'ingest', devDependencies: { kafkajs: '2.0.0', typescript: '5.0.0' } });
+    mkdirSync(join(repo, 'src'));
+    writeFileSync(join(repo, 'src/consumer.ts'), "import { Kafka } from 'kafkajs';\nexport const kafka = new Kafka({ brokers: [] });\n");
+    const notes: string[] = [];
+    expect(scanCandidates(root, configDir, notes).map((c) => [c.name, c.type])).toEqual([['ingest', 'worker']]);
+    expect(notes).toContain('Typed ingest (../ingest) worker from kafkajs, only in its devDependencies and imported by src/consumer.ts.');
+  });
+
+  it('does not type a worker from a client only its tests and tool configuration import', () => {
+    const { root, configDir } = makeWorkspace();
+    const repo = makeRepo(root, 'toolkit', { name: 'toolkit', devDependencies: { kafkajs: '2.0.0' } });
+    mkdirSync(join(repo, 'src'));
+    writeFileSync(join(repo, 'src/index.ts'), 'export const add = (a: number, b: number): number => a + b;\n');
+    writeFileSync(join(repo, 'src/index.test.ts'), "import { Kafka } from 'kafkajs';\nnew Kafka({ brokers: [] });\n");
+    writeFileSync(join(repo, 'vitest.config.ts'), "import 'kafkajs';\nexport default {};\n");
+    const notes: string[] = [];
+    expect(scanCandidates(root, configDir, notes).map((c) => [c.name, c.type])).toEqual([['toolkit', UNKNOWN_TYPE]]);
+    expect(notes).toContain(
+      'Did not type toolkit (../toolkit) as a worker: kafkajs is only in its devDependencies and none of its source files imports it (tests and tool configuration aside).',
+    );
+  });
+
+  it('says nothing of a client declared for run time', () => {
+    const { root, configDir } = makeWorkspace();
+    makeRepo(root, 'ingest', { name: 'ingest', dependencies: { kafkajs: '2.0.0' } });
+    const notes: string[] = [];
+    expect(scanCandidates(root, configDir, notes).map((c) => c.type)).toEqual(['worker']);
+    expect(notes).toEqual([]);
   });
 });
 

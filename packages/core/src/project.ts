@@ -79,6 +79,13 @@ export interface SourceRootOptions {
    * build sees; {@link createProject} never opens them.
    */
   companions?: readonly string[];
+  /**
+   * Directories of other services nested inside this one, relative to the root
+   * (R205): left out of its reading and of the build's listing, as `include`
+   * and `exclude` leave a directory out, so a service configured inside another
+   * is read once, as itself. See {@link nestedServiceDirs}.
+   */
+  excluded?: readonly string[];
 }
 
 export interface CreateProjectOptions extends SourceRootOptions {
@@ -152,10 +159,15 @@ const MINIFIED_SUFFIX = '.min.js';
  * Asked with the tests policy the reading has, recording nothing, so the
  * reading and the build's listing answer alike.
  */
-const ownExtensionsOf = (rootDir: string, tests: TestDirectories, roots: readonly string[]): readonly string[] => {
+const ownExtensionsOf = (
+  rootDir: string,
+  tests: TestDirectories,
+  roots: readonly string[],
+  leftOut: ReadonlySet<string> = NOTHING_LEFT_OUT,
+): readonly string[] => {
   const quiet: TestDirectories = { reads: tests.reads, skipped: () => {} };
-  if (sourceFilesUnder(rootDir, quiet, roots).length > 0) return SOURCE_EXTENSIONS;
-  return sourceFilesUnder(rootDir, quiet, roots, SCRIPT_EXTENSIONS).length > 0 ? SCRIPT_EXTENSIONS : SOURCE_EXTENSIONS;
+  if (sourceFilesUnder(rootDir, quiet, roots, SOURCE_EXTENSIONS, leftOut).length > 0) return SOURCE_EXTENSIONS;
+  return sourceFilesUnder(rootDir, quiet, roots, SCRIPT_EXTENSIONS, leftOut).length > 0 ? SCRIPT_EXTENSIONS : SOURCE_EXTENSIONS;
 };
 
 /**
@@ -242,17 +254,86 @@ const sourceFilesUnder = (
   tests: TestDirectories = NO_TEST_DIRECTORIES,
   roots: readonly string[] = sourceRootsOf(dir),
   extensions: readonly string[] = SOURCE_EXTENSIONS,
+  leftOut: ReadonlySet<string> = NOTHING_LEFT_OUT,
 ): string[] => {
   const files = roots.flatMap((root) => {
     const at = root === WHOLE ? '' : root;
+    // A root inside a nested service's directory is that service's (R205).
+    if (at !== '' && isLeftOut(at, leftOut)) return [];
     // A root is a directory like any other: one a tsconfig names that is named
     // like a test is left out and recorded, as it would be met on a walk.
     const testDir = skippingTestDirectory(dir, join(dir, at, '_'), tests);
-    if (testDir === undefined) return walkSources(dir, at, tests, extensions);
-    tests.skipped(testDir, walkSources(dir, at, undefined).map((file) => join(dir, file)));
+    if (testDir === undefined) return walkSources(dir, at, tests, extensions, leftOut);
+    tests.skipped(testDir, walkSources(dir, at, undefined, SOURCE_EXTENSIONS, leftOut).map((file) => join(dir, file)));
     return [];
   });
   return [...new Set(files)].sort();
+};
+
+/** No directory left out of a walk. */
+const NOTHING_LEFT_OUT: ReadonlySet<string> = new Set();
+
+/** Whether a path relative to the root, POSIX, is a left-out directory or inside one (R205). */
+const isLeftOut = (path: string, leftOut: ReadonlySet<string>): boolean => {
+  if (leftOut.size === 0) return false;
+  for (const dir of leftOut) if (path === dir || path.startsWith(`${dir}/`)) return true;
+  return false;
+};
+
+/** Whether a relative path climbs out of the directory it is relative to, or is absolute. */
+const outside = (rel: string): boolean => isAbsolute(rel) || rel === '..' || rel.startsWith(`..${sep}`);
+
+/**
+ * The directories {@link SourceRootOptions.excluded} names, as a walk compares
+ * them: relative to the root, POSIX, with no `./`. One outside the root, or the
+ * root itself, leaves nothing out.
+ */
+const leftOutOf = (rootDir: string, excluded: readonly string[] | undefined): ReadonlySet<string> => {
+  if (excluded === undefined || excluded.length === 0) return NOTHING_LEFT_OUT;
+  const dirs = excluded.flatMap((dir) => {
+    const rel = relative(rootDir, resolve(rootDir, dir));
+    return rel === '' || outside(rel) ? [] : [rel.split(sep).join('/')];
+  });
+  return dirs.length === 0 ? NOTHING_LEFT_OUT : new Set(dirs);
+};
+
+/**
+ * The directories of the other services nested inside a service's directory,
+ * relative to it, POSIX and sorted (R205): what {@link SourceRootOptions.excluded}
+ * is given.
+ *
+ * A service configured inside another - the applications in `apps/server/apps/*`
+ * below an `apps/server` that is itself one - was read twice, once as itself and
+ * once as part of the service around it, so each of its ways in was drawn in
+ * both. Only a configured service is left out: a folder below that is not one
+ * is the outer service's code, as it always was.
+ */
+export const nestedServiceDirs = (rootDir: string, serviceDirs: readonly string[]): string[] => {
+  const own = resolve(rootDir);
+  const nested = serviceDirs.flatMap((dir) => {
+    const rel = relative(own, resolve(dir));
+    return rel === '' || outside(rel) ? [] : [rel.split(sep).join('/')];
+  });
+  return [...new Set(nested)].sort();
+};
+
+/**
+ * {@link nestedServiceDirs} of a configuration's services, each `repo` resolved
+ * against the configuration's folder; `undefined` where there is no
+ * configuration to ask or nothing is nested, so a reading given it changes
+ * nothing then.
+ */
+export const nestedServicesOf = (
+  rootDir: string,
+  config: { readonly services: readonly { readonly repo: string }[] } | undefined,
+  configDir: string | undefined,
+): string[] | undefined => {
+  if (config === undefined || configDir === undefined) return undefined;
+  const nested = nestedServiceDirs(
+    rootDir,
+    config.services.map((service) => (isAbsolute(service.repo) ? service.repo : resolve(configDir, service.repo))),
+  );
+  return nested.length === 0 ? undefined : nested;
 };
 
 /** The whole repository, as a root. */
@@ -384,6 +465,7 @@ const walkSources = (
   at: string,
   tests: TestDirectories | undefined,
   extensions: readonly string[] = SOURCE_EXTENSIONS,
+  leftOut: ReadonlySet<string> = NOTHING_LEFT_OUT,
 ): string[] => {
   const out: string[] = [];
   const walk = (under: string): void => {
@@ -397,10 +479,11 @@ const walkSources = (
       const path = under === '' ? entry.name : `${under}/${entry.name}`;
       if (entry.isDirectory()) {
         if (SKIPPED_DIRECTORIES.has(entry.name) || entry.name.startsWith('.')) continue;
+        if (isLeftOut(path, leftOut)) continue;
         if (tests !== undefined && isTestDirectory(entry.name) && !tests.reads(join(dir, path))) {
           tests.skipped(
             join(dir, path),
-            walkSources(dir, path, undefined).map((file) => join(dir, file)),
+            walkSources(dir, path, undefined, SOURCE_EXTENSIONS, leftOut).map((file) => join(dir, file)),
           );
           continue;
         }
@@ -1085,7 +1168,9 @@ export const createProject = (options: CreateProjectOptions): Project => {
 
   // A repository with no TypeScript among its own sources reads its scripts (P274).
   const roots = sourceRootsOf(rootDir, options);
-  const ownExtensions = ownExtensionsOf(rootDir, tests, roots);
+  // The services nested inside this one are read as themselves (R205).
+  const leftOut = leftOutOf(rootDir, options.excluded);
+  const ownExtensions = ownExtensionsOf(rootDir, tests, roots, leftOut);
   const scripts = ownExtensions === SCRIPT_EXTENSIONS;
 
   const project = new Project({
@@ -1131,11 +1216,11 @@ export const createProject = (options: CreateProjectOptions): Project => {
   // files that are there. It is also the list `listRepoSources` makes from the
   // same roots, so what a build stamps and what this opens are one answer (R170).
   const opened: SourceFile[] = [];
-  for (const file of sourceFilesUnder(rootDir, tests, roots, ownExtensions)) {
+  for (const file of sourceFilesUnder(rootDir, tests, roots, ownExtensions, leftOut)) {
     opened.push(project.addSourceFileAtPath(join(rootDir, file)));
   }
   const builtIn = conventions.flatMap((convention) => convention.extent ?? []).map((dir) => resolve(dir));
-  for (const dir of membersBeyond(rootDir, roots)) {
+  for (const dir of membersBeyond(rootDir, roots, leftOut)) {
     // A directory the framework builds in is the application's code, and gets
     // the imports the framework adds to it (P243); a package it declares does not.
     const application = builtIn.some((at) => isWithinDir(dir, at));
@@ -1451,11 +1536,12 @@ export const listRepoSources = (
   // that, editing a handler body in a sibling package would leave the graph of
   // the service that calls it on disk unchanged and out of date.
   const own = sourceRootsOf(rootDir, roots);
+  const leftOut = leftOutOf(rootDir, roots.excluded);
   const extensions = [...SOURCE_EXTENSIONS, ...(roots.companions ?? [])];
-  const scripts = ownExtensionsOf(rootDir, tests, own) === SCRIPT_EXTENSIONS;
+  const scripts = ownExtensionsOf(rootDir, tests, own, leftOut) === SCRIPT_EXTENSIONS;
   const out = [
-    ...sourceFilesUnder(rootDir, tests, own, scripts ? [...new Set([...SCRIPT_EXTENSIONS, ...(roots.companions ?? [])])] : extensions),
-    ...membersBeyond(rootDir, own).flatMap((dir) => {
+    ...sourceFilesUnder(rootDir, tests, own, scripts ? [...new Set([...SCRIPT_EXTENSIONS, ...(roots.companions ?? [])])] : extensions, leftOut),
+    ...membersBeyond(rootDir, own, leftOut).flatMap((dir) => {
       const prefix = relative(rootDir, dir).split(sep).join('/');
       return sourceFilesUnder(dir, tests, sourceRootsOf(dir), extensions).map((file) => `${prefix}/${file}`);
     }),
@@ -1480,10 +1566,12 @@ const extentMembers = (rootDir: string): string[] =>
  * One answer for {@link createProject} and {@link listRepoSources}, so a file is
  * walked once and both list the same files.
  */
-const membersBeyond = (rootDir: string, roots: readonly string[]): string[] =>
+const membersBeyond = (rootDir: string, roots: readonly string[], leftOut: ReadonlySet<string> = NOTHING_LEFT_OUT): string[] =>
   extentMembers(rootDir).filter((dir) => {
     const rel = relative(rootDir, dir).split(sep).join('/');
     if (rel === '..' || rel.startsWith('../') || isAbsolute(rel)) return true;
+    // A member inside a nested service's directory is that service's (R205).
+    if (isLeftOut(rel, leftOut)) return false;
     return !roots.some((root) => root === WHOLE || rel === root || rel.startsWith(`${root}/`));
   });
 

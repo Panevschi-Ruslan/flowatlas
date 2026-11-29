@@ -258,10 +258,35 @@ scripts that start them), and named in one line when it is not:
 Took 1 workspace member(s) for workspaces of applications, not services: server (./apps/server, holding gateway, worker). Each keeps the dependencies of the applications below it and no entry file of its own starts one; add it with `flowatlas link <dir>` if it is an application.
 ```
 
-One that is proposed is read from its own source roots, and the build does not
-leave out a nested service's directory: when those roots (no `src` and no
-tsconfig `include` means the whole folder) take in a member below it, `init`
-says so, with the `include` that reads each once.
+One that is proposed is read without the folders of the services below it:
+the build leaves the directory of every service configured inside another out
+of the outer one's reading (R205, see `build`).
+
+**A root of tooling is its folders (R205).** A repository that declares no
+workspace, whose own manifest gives no framework away (scripts and development
+tools only), whose entry files start nothing (the files above, at its top) and
+which describes no deployment, is proposed as the folders directly under it
+whose manifest gives a framework away - `client/` and `server/`, each typed by
+its own manifest - and not as itself, whether `--dir` is the root or the folder
+holding it. Before, it was one service typed from whichever nested manifest came
+first, and read by one half's reader. A folder that reads as a library is named,
+not proposed, and one line says what was chosen:
+
+```
+Read storefront (.) as the application(s) in its folders, storefront-client, storefront-server, each typed from its own package.json: its own package.json declares tooling only and no entry file of its own starts an application; add it with `flowatlas link <dir>` if it is one.
+```
+
+**A worker's broker client declared for the build (R205).** A manifest that
+gives a directory away as a `worker` (P415) only through a broker client in its
+`devDependencies` - a bundled worker keeps its client there, the bundler inlining
+it - is typed `worker` when one of the directory's own source files imports the
+client, and not when only its tests or a tool's configuration (`*.config.ts`)
+do. Either way `init` says which:
+
+```
+Typed ingest (./ingest) worker from kafkajs, only in its devDependencies and imported by src/consumer.ts.
+Did not type toolkit (./toolkit) as a worker: kafkajs is only in its devDependencies and none of its source files imports it (tests and tool configuration aside).
+```
 
 A workspace that keeps one manifest for everything (see `link`) is proposed as
 the applications its build tool's description names - `nest-cli.json`,
@@ -1871,6 +1896,16 @@ Writes three files to the output directory, `.flowatlas` by default:
 `link-report.json` says what joined and what did not, `graph.db` is the same
 graph as SQLite and is what every query reads.
 
+#### A service inside another's folder
+
+A service configured inside another's directory - the applications in
+`apps/server/apps/*` beside an `apps/server` that is a service too - is left out
+of the outer service's reading, the way a tsconfig's `exclude` leaves a
+directory out, and out of the files its build stamps (R205). Each is read once,
+as itself; before, its ways in were drawn twice, once in each service. Only a
+configured service is left out: a folder below that is not one stays the outer
+service's code (`fixtures/nested-service-folders`).
+
 #### Which configuration it reads
 
 `--config`, or the `[dir]` argument, names it. Otherwise it is found from the
@@ -2164,6 +2199,7 @@ are there to stop a partial reading passing for a whole one:
 ways in: 6 found, 1 with a handler that was read, 5 without — only the second number is coverage of what happens after the request arrives
 widget contributed no node: read by @flowatlas/extractor-react, and no frontend adapter recognises it, …
 web found at arm's length: nestjs-http (through @sibling-types/platform-types)
+ingest read with nestjs-kafka from devDependencies: kafkajs, imported by src/main.ts
 imports the checker could not resolve: gateway (12) — check their tsconfig paths; what a missing type was going to say is missing from this graph
 ```
 
@@ -2180,6 +2216,15 @@ imports the checker could not resolve: gateway (12) — check their tsconfig pat
   the service, and wrong when the package merely imports the framework's types,
   and the rule cannot tell the two apart, so it says which package it came
   through and leaves the judgement to you (`fixtures/next-sibling-nest-types`).
+- **`read with ... from devDependencies`** names a broker transport switched
+  on only by a client declared in `devDependencies`, and the source file that
+  imports it, which is why it is read (R205): a bundled worker keeps its client
+  among its development tools (`fixtures/dev-dependency-clients`). One that no
+  source file imports - only a test, or a tool's `*.config.ts` - is not read,
+  and that is said too: `toolkit not read with nestjs-kafka: kafkajs only in
+  devDependencies, and none of its source files imports it (tests and tool
+  configuration aside)`. Nothing is said where `adapters.force.broker` or
+  `adapters.auto: false` chooses the transports.
 - **`imports the checker could not resolve`** names the repositories where types
   went unresolved, and how many. Where one of them has no `node_modules` at all,
   the advice about `tsconfig` paths gives way to one sentence saying the read was

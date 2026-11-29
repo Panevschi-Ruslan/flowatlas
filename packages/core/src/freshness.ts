@@ -61,6 +61,8 @@ const selectionSchema = z.object({
   fallback: z.enum(['src', 'repository']).optional(),
   companions: z.array(z.string()).optional(),
   readTestDirectories: z.array(z.string()).optional(),
+  /** The services nested inside it, left out of its reading (R205). */
+  excluded: z.array(z.string()).optional(),
 });
 
 const serviceSchema = checkoutSchema.extend({

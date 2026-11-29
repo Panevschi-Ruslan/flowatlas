@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { allDependencies, readPackageJson, type PackageJson } from '@flowatlas/core';
+import { allDependencies, devOnlyDependencies, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
 import { halfOf, LAST_RESORT_TYPES, READERS, rowsInHalf, type ReaderRow } from './readers.js';
@@ -255,13 +255,41 @@ const DEPLOYED_TYPE = 'lambda';
  */
 export const declaresDeployment = (dir: string): boolean => deploymentReadersFor(dir).length > 0;
 
+/** A broker client declared only for the build, and the file importing it (R205). */
+export interface WorkerEvidence {
+  /** The clients that give the type away, each only in `devDependencies`. */
+  readonly packages: readonly string[];
+  /** The first source file importing one of them; absent when none does. */
+  readonly importer?: string;
+}
+
+/**
+ * Where a manifest gives a directory away as a worker (P415) only through a
+ * broker client in its `devDependencies`, whether the directory's own source
+ * imports it (R205): a bundled worker declares its client for the build, and a
+ * package whose tests start a client is no worker. `undefined` where the type
+ * is not the worker's or a client is declared for run time.
+ */
+export const workerEvidence = (dir: string, pkg: PackageJson | undefined): WorkerEvidence | undefined => {
+  if (pkg === undefined || !LAST_RESORT_TYPES.has(guessType(pkg))) return undefined;
+  const clients = new Set(READERS.flatMap(([type, dependency]) => (LAST_RESORT_TYPES.has(type) && dependency !== null ? [dependency] : [])));
+  const declared = Object.keys(allDependencies(pkg)).filter((name) => clients.has(name));
+  const dev = new Set(devOnlyDependencies(pkg));
+  if (declared.length === 0 || declared.some((name) => !dev.has(name))) return undefined;
+  const importers = sourceImportersOf(dir, declared);
+  const importer = declared.map((name) => importers.get(name)).find((file) => file !== undefined);
+  return { packages: declared.sort(), ...(importer === undefined ? {} : { importer }) };
+};
+
 /**
  * The type to suggest for a directory, asking more than its manifest.
  *
  * The manifest first, as everywhere, then the manifests of the packages below it
  * that no workspace declares, then the files that describe how it is deployed.
  * The last two are what a repository of functions has instead of a framework:
- * a manifest per function, or none at all beside its Terraform.
+ * a manifest per function, or none at all beside its Terraform. A worker's
+ * client declared only for the build gives the type away only where the
+ * directory's source imports it (R205, `workerEvidence`).
  */
 export const guessDirectoryType = (
   dir: string,
@@ -269,7 +297,8 @@ export const guessDirectoryType = (
   root: PackageJson | undefined,
 ): string => {
   const own = guessWorkspaceType(pkg ?? {}, root);
-  if (own !== UNKNOWN_TYPE) return own;
+  const evidence = LAST_RESORT_TYPES.has(own) ? workerEvidence(dir, pkg) : undefined;
+  if (own !== UNKNOWN_TYPE && (evidence === undefined || evidence.importer !== undefined)) return own;
   for (const nested of nestedManifests(dir)) {
     const found = guessType(nested);
     if (found !== UNKNOWN_TYPE) return found;

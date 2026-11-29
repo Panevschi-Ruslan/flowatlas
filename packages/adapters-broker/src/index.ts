@@ -38,6 +38,14 @@ export type { RowSite } from './row-site.js';
 
 import type { AdapterRegistry } from '@flowatlas/core';
 import { brokerAdapters } from './adapters/index.js';
+import { withSourceEvidence } from './dev-evidence.js';
 
+export { devEvidenceOf } from './dev-evidence.js';
+export type { DevEvidence } from './dev-evidence.js';
+
+/**
+ * Every description, each detected with the evidence of the service's source
+ * where only a package declared for the build switches it on (R205).
+ */
 export const registerBrokerAdapters = (registry: AdapterRegistry): AdapterRegistry =>
-  registry.registerAll('broker', brokerAdapters);
+  registry.registerAll('broker', brokerAdapters.map(withSourceEvidence));

@@ -10,6 +10,7 @@ import {
   countSources,
   conventionsFor,
   createProject,
+  nestedServicesOf,
   reportConventions,
   declarationShapesOf,
   GraphBuilder,
@@ -149,6 +150,8 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
   // What the frameworks detected here would have written for the compiler
   // (P240), asked of the registry before the project is opened.
   const conventions = conventionsFor(options.registry, options.rootDir, options.config);
+  // The services configured inside this one are read as themselves (R205).
+  const excluded = nestedServicesOf(options.rootDir, options.config, options.configDir);
   return createProject({
     rootDir: options.rootDir,
     ...(conventions.length === 0 ? {} : { conventions }),
@@ -158,6 +161,7 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
     ...(tsconfig === undefined ? {} : { tsconfig }),
     ...(readTestDirectories === undefined ? {} : { readTestDirectories }),
     ...(options.deployed === undefined ? {} : { deployed: options.deployed }),
+    ...(excluded === undefined ? {} : { excluded }),
     ...(standIns === undefined ? {} : { standIns }),
   });
 };

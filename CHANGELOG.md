@@ -265,6 +265,33 @@ only one of them moved.
   separator or wildcard spelled as nothing and a wildcard a bus that walks a
   name once never registers or gets past, beside the regular expressions,
   misplaced wildcards and unread parts it named.
+- **A service inside another's folder is read once (R205).** A service
+  configured inside another's directory - the applications in
+  `apps/server/apps/*` beside an `apps/server` that is a service too - was
+  read again as part of the service around it, so each of its ways in was
+  drawn twice. The outer service's reading, and the files its build stamps,
+  now leave the directory of every service configured inside it out, as a
+  tsconfig's `exclude` would; a folder below that is no service stays its
+  code (`fixtures/nested-service-folders`).
+- **`init` offers a root of tooling as the applications in its folders
+  (R205).** A checkout whose `package.json` is scripts and development tools,
+  with the client in `client/` and the server in `server/` and no workspace
+  naming them, was one service typed from whichever nested manifest came
+  first, and read by that half's reader alone. Such a root - no framework in
+  its own manifest, no entry file of its own that starts anything, no
+  deployment description - is now offered as the folders directly under it
+  that give a framework away, each typed from its own manifest, whether
+  `--dir` is the root or the folder holding it, and one line says so.
+- **A broker client declared only in `devDependencies` is read where the
+  service imports it, and said (R205).** A bundled worker keeps its client
+  among its development tools; detection already counted the section, and
+  now asks the service's own source as well: a transport switched on only
+  by a client in `devDependencies` applies where a source file imports it -
+  `build` names the file (`ingest read with nestjs-kafka from
+  devDependencies: kafkajs, imported by src/main.ts`) - and not where only a
+  test or a tool's `*.config.ts` does, which `build` says too. `init` types a
+  `worker` from such a client by the same rule and names the file either
+  way (`fixtures/dev-dependency-clients`).
 - **A `--config` that does not exist is refused instead of replaced (R197).**
   A path to a missing file was searched upward from like a folder, so a typo
   built whichever configuration a parent folder held, and rewrote that
@@ -302,10 +329,8 @@ only one of them moved.
   own) looked like a service, was offered beside them, and its reading took in
   their code again. A member with other offered members below it is now
   offered only when an entry file of its own starts an application, and named
-  in one line when it is not. One still offered whose source roots take in a
-  member below it is said too, with the `include` that reads each once: the
-  build does not leave a nested service's directory out of the service
-  around it.
+  in one line when it is not. One still offered is read without them
+  (R205).
 - **`init` with no `--dir` at a monorepo's root reads the monorepo (R196).**
   It looked at the folders under the parent, as for a configuration kept in
   one of several sibling repositories, so the quickstart run at a monorepo's

@@ -7,11 +7,9 @@ import {
   DEFAULT_OUTPUT,
   FlowatlasError,
   isBelowDir,
-  isWithinDir,
   parseConfig,
   readPackageJson,
   readServiceManifest,
-  sourceRootsOf,
   workspaceGlobs,
   workspacePackages,
   workspaceApplicationOf,
@@ -24,11 +22,15 @@ import { describedApplicationsIn, describedProject, describedProjects } from '..
 import {
   declaresDeployment,
   guessDirectoryType,
+  guessUnread,
   guessUnreadIn,
+  guessWorkspaceType,
   isPlainBrowserCode,
   looksLikeApplication,
   PLAIN_BROWSER_TYPE,
   UNKNOWN_TYPE,
+  workerEvidence,
+  type WorkerEvidence,
 } from '../stacks.js';
 import { READABLE_TYPES } from '../readers.js';
 import { hasStartingEntry, readsAsLibrary } from '../libraries.js';
@@ -175,6 +177,10 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
   const asOne = (dir: string, manifest: PackageJson, root?: PackageJson): Candidate => {
     const type = guessDirectoryType(dir, manifest, root);
     const unread = type === UNKNOWN_TYPE ? guessUnreadIn(dir, manifest) : undefined;
+    // Where a broker client declared only for the build decided the type, or
+    // did not, the line says which file (R205).
+    const evidence = workerEvidence(dir, manifest);
+    if (evidence !== undefined) notes.push(workerEvidenceLine(suggestName(manifest, dir), repoPathFor(configDir, dir), type, evidence));
     return {
       absPath: dir,
       repo: repoPathFor(configDir, dir),
@@ -222,7 +228,10 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
     // the scan arrived from above it or beside it. Anything else would make the
     // suggestion depend on where the person happened to stand.
     const above = workspaceRootOf(absPath);
-    return [asOne(absPath, pkg, above === undefined ? undefined : readPackageJson(above))];
+    const aboveManifest = above === undefined ? undefined : readPackageJson(above);
+    // A root of tooling with its applications in folders of their own (R205).
+    const folders = applicationFoldersOf(absPath, configDir, pkg, aboveManifest, asOne, notes);
+    return folders ?? [asOne(absPath, pkg, aboveManifest)];
   }
 
   const found: Candidate[] = [];
@@ -250,6 +259,60 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
 };
 
 /**
+ * The applications in the folders of a root that is tooling only, offered in
+ * its place; `undefined` where the root is one service, as before (R205).
+ *
+ * A checkout whose `package.json` holds scripts and development tools, with the
+ * application in `client/` and the server in `server/`, each with a manifest of
+ * its own and no workspace naming them, was one service typed from whichever
+ * nested manifest came first: read by the browser reader, its server half was
+ * not read at all, or by the server reader, its screens through the wrong one.
+ * So such a root is offered as the folders directly under it whose manifest
+ * gives a framework away, each typed from its own, and the root is not offered;
+ * one line says so. The root stays one service when it is anything more than
+ * tooling: its own manifest (or a workspace's above it) gives a framework away,
+ * read or not; one of its own entry files starts an application; or it
+ * describes a deployment, which a repository of functions with a manifest per
+ * function does (P21). A folder that reads as a library is named, not offered.
+ */
+const applicationFoldersOf = (
+  absPath: string,
+  configDir: string,
+  pkg: PackageJson,
+  above: PackageJson | undefined,
+  asOne: (dir: string, manifest: PackageJson) => Candidate,
+  notes: string[],
+): Candidate[] | undefined => {
+  if (guessWorkspaceType(pkg, above) !== UNKNOWN_TYPE || guessUnread(pkg) !== undefined) return undefined;
+  if (hasStartingEntry(absPath) || declaresDeployment(absPath)) return undefined;
+  const self = resolve(configDir);
+  const found: Candidate[] = [];
+  const libraries: string[] = [];
+  let folders: string[];
+  try {
+    folders = foldersIn(absPath);
+  } catch {
+    return undefined;
+  }
+  for (const folder of folders) {
+    const dir = join(absPath, folder);
+    if (dir === self) continue;
+    const manifest = readPackageJson(dir);
+    if (manifest === undefined || !looksLikeApplication(manifest, undefined)) continue;
+    if (readsAsLibrary(dir, manifest)) libraries.push(suggestName(manifest, dir));
+    else found.push(asOne(dir, manifest));
+  }
+  if (found.length === 0) return undefined;
+  const names = found.map((each) => each.name).sort();
+  notes.push(
+    `Read ${suggestName(pkg, absPath)} (${repoPathFor(configDir, absPath)}) as the application(s) in its folders, ${names.join(', ')}, each typed from its own package.json: ` +
+      'its own package.json declares tooling only and no entry file of its own starts an application; add it with `flowatlas link <dir>` if it is one.',
+  );
+  if (libraries.length > 0) notes.push(librariesLine(libraries));
+  return found;
+};
+
+/**
  * The members offered, less the ones that only hold others (R192).
  *
  * A member can be a workspace of applications in its own right: a root's
@@ -260,10 +323,9 @@ const servicesIn = (absPath: string, configDir: string, pkg: PackageJson, notes:
  * below it is offered only when an entry file of its own starts an application
  * (`hasStartingEntry`; its scripts are not asked, because a workspace of
  * applications keeps scripts that start them), and named in one line when it is
- * not. One that is offered is read from its own source roots, and the build does
- * not leave out the directories of services nested in them: when those roots
- * take in a member below it, that is said too, with the edit that reads each
- * once.
+ * not. One that is offered is read without the folders of the services below
+ * it: the build leaves a nested service's directory out of the service around
+ * it (R205).
  */
 const withoutHolders = (found: readonly Candidate[], notes: string[]): Candidate[] => {
   const holders: string[] = [];
@@ -275,17 +337,6 @@ const withoutHolders = (found: readonly Candidate[], notes: string[]): Candidate
       holders.push(`${candidate.name} (${candidate.repo}, holding ${names.join(', ')})`);
       return false;
     }
-    const roots = sourceRootsOf(candidate.absPath);
-    const covered = inside
-      .filter((each) => roots.some((root) => isWithinDir(each.absPath, resolve(candidate.absPath, root))))
-      .map((each) => each.name)
-      .sort();
-    if (covered.length > 0) {
-      notes.push(
-        `Offered ${candidate.name} (${candidate.repo}) beside the service(s) below it, because an entry file of its own starts an application; ` +
-          `its source roots (${roots.join(', ')}) take in ${covered.join(', ')}, which are read again as part of it: name its own code in its tsconfig's \`include\` to read each once.`,
-      );
-    }
     return true;
   });
   if (holders.length > 0) {
@@ -295,6 +346,14 @@ const withoutHolders = (found: readonly Candidate[], notes: string[]): Candidate
     );
   }
   return kept;
+};
+
+/** What `init` says of a worker's client declared only for the build (R205). */
+const workerEvidenceLine = (name: string, repo: string, type: string, evidence: WorkerEvidence): string => {
+  const clients = evidence.packages.join(', ');
+  return evidence.importer === undefined
+    ? `Did not type ${name} (${repo}) as a worker: ${clients} is only in its devDependencies and none of its source files imports it (tests and tool configuration aside)${type === UNKNOWN_TYPE ? '' : `; typed ${type} from what else it declares`}.`
+    : `Typed ${name} (${repo}) ${type} from ${clients}, only in its devDependencies and imported by ${evidence.importer}.`;
 };
 
 /**

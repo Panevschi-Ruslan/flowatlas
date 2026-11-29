@@ -83,6 +83,7 @@ import {
 } from '../build/extractor.js';
 import { noReaderNote } from '../stacks.js';
 import { deploymentFiles } from '../build/deployment-files.js';
+import { devOnlyTransportLine, devOnlyTransportsOf, type DevOnlyTransport } from '../build/dev-evidence.js';
 import { settingNamesOfProject, settingsOfProject } from '../build/settings/index.js';
 import {
   hashGraphFile,
@@ -220,6 +221,8 @@ export interface BuildResult extends LinkResult {
   readNothing: readonly ReadNothing[];
   /** Adapters each service has only through a workspace member it reaches. */
   armsLength: readonly ArmsLength[];
+  /** Transports each service has, or not, only through a package declared for its build (R205). */
+  devOnly?: readonly DevOnlyTransport[];
   /**
    * `.flowatlas` directories an earlier version of this command left inside the
    * repositories it read, absolute. Named, never removed (R166).
@@ -423,6 +426,8 @@ interface SurveyOptions {
   /** Where this service's graph is kept, under the build's output. */
   graphPath: string;
   config: FlowatlasConfig;
+  /** The configuration's folder, which every service's `repo` is resolved against. */
+  configDir: string;
   previous?: RepoCache;
   session?: ServiceSession;
   trustTimestamps?: boolean;
@@ -459,13 +464,13 @@ export const typeNameSourcesOf = (surveys: readonly RepoSurvey[], repoDirOf: (se
 
 /** Everything planning needs to know about one repository, read from disk. */
 const surveyService = (options: SurveyOptions): RepoSurvey => {
-  const { service, repoDir, config, previous, session, graphPath } = options;
+  const { service, repoDir, config, configDir, previous, session, graphPath } = options;
   const extractor = EXTRACTORS.get(service.type) ?? null;
   const tsconfig = findTsconfig(repoDir, service.tsconfig);
   // Listed from disk even when the repository is already open: a file created
   // since it was opened is exactly the change the survey must not miss.
   const deployed = extractor === null ? [] : deploymentFiles(repoDir, { config, service });
-  const roots = sourceRootOptionsOf(service, repoDir, config);
+  const roots = sourceRootOptionsOf(service, repoDir, config, configDir);
   const sources = listRepoSources(repoDir, service.readTestDirectories, roots);
   const files = [...sources, ...deployed];
   // How the files were chosen and where they are, for an answer to say a file
@@ -476,6 +481,7 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     ...(roots.deployed === undefined ? {} : { deployed: [...roots.deployed] }),
     ...(roots.fallback === undefined ? {} : { fallback: roots.fallback }),
     ...(roots.companions === undefined ? {} : { companions: [...roots.companions] }),
+    ...(roots.excluded === undefined ? {} : { excluded: [...roots.excluded] }),
     ...(service.readTestDirectories === undefined ? {} : { readTestDirectories: [...service.readTestDirectories] }),
   };
 
@@ -1263,6 +1269,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
       repoDir: loaded.repoDir(service),
       graphPath: serviceGraphPath(outputDir, service.name),
       config: loaded.config,
+      configDir: loaded.rootDir,
       ...(now === undefined ? {} : { standIns: now }),
       ...(previous === undefined ? {} : { previous }),
       ...(session === undefined ? {} : { session }),
@@ -1339,6 +1346,11 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
 
   const silent = readNothing(loaded.config, (service) => loaded.repoDir(service), extracted);
   const armsLength = armsLengthOf(loaded.config, (service) => loaded.repoDir(service), extracted);
+  const devOnly = devOnlyTransportsOf(
+    loaded.config,
+    (service) => loaded.repoDir(service),
+    extracted.filter((item) => item.report.extractor !== null && !isDeclared(item.service)).map((item) => item.service),
+  );
   const rowFor = new Map(silent.map((found) => [found.service, [readNothingRow(found)]]));
   // Rules of the project's patterns nothing matched (P121), said once every
   // service a rule applies to has been read: a project-wide judgement, so it
@@ -1456,6 +1468,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
     wrote: !keeping,
     readNothing: silent,
     armsLength,
+    devOnly,
     leftovers,
     ...(editIndexError === undefined ? {} : { editIndexError }),
     plan,
@@ -1695,6 +1708,8 @@ export const summariseBuild = (result: BuildResult): string[] => {
   for (const [service, adapters] of bySideways) {
     lines.push(`${service} found at arm's length: ${adapters.join('; ')}`);
   }
+  // A transport switched on, or not, by a package declared only for the build (R205).
+  for (const found of result.devOnly ?? []) lines.push(devOnlyTransportLine(found));
   if (!result.wrote) {
     lines.push(
       `a repository could not be read, so ${result.graphPath} was left as the last build wrote it` +

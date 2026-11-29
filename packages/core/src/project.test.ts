@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { toPosixPath } from './ids.js';
-import { createProject, listRepoSources, skippedTestDirectories, sourceRootsOf } from './project.js';
+import {
+  createProject,
+  listRepoSources,
+  nestedServiceDirs,
+  nestedServicesOf,
+  skippedTestDirectories,
+  sourceRootsOf,
+} from './project.js';
 
 /**
  * A workspace package imported by its name, with nothing installed (R152).
@@ -410,6 +417,73 @@ describe('a repository written in JavaScript alone (P274)', () => {
     });
     expect(opened(root)).toEqual(['src/main.ts']);
     expect(listRepoSources(root)).toEqual(['src/main.ts']);
+  });
+});
+
+/**
+ * R205: a service configured inside another was read twice, once as itself and
+ * once as part of the service around it.
+ */
+describe('the services nested in a service', () => {
+  const outer = (): string => {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'flowatlas-nested-')));
+    temporary.push(root);
+    write(root, {
+      'package.json': { name: 'server' },
+      'main.ts': 'export const main = 1;\n',
+      'shared/clock.ts': 'export const now = 1;\n',
+      'apps/gateway/package.json': { name: 'gateway' },
+      'apps/gateway/src/main.ts': 'export const gateway = 1;\n',
+      'apps/gateway/test/e2e.ts': 'export const e2e = 1;\n',
+      'apps/worker/package.json': { name: 'worker' },
+      'apps/worker/src/main.ts': 'export const worker = 1;\n',
+    });
+    return root;
+  };
+
+  const opened = (root: string, excluded?: readonly string[]): string[] =>
+    createProject({ rootDir: root, ...(excluded === undefined ? {} : { excluded }) })
+      .getSourceFiles()
+      .map((file) => file.getFilePath().slice(root.length + 1))
+      .sort();
+
+  it('names the configured services below a directory, and nothing beside or above it', () => {
+    const root = outer();
+    const parent = dirname(root);
+    expect(
+      nestedServiceDirs(root, [root, join(root, 'apps/worker'), join(root, 'apps/gateway'), parent, join(parent, 'other')]),
+    ).toEqual(['apps/gateway', 'apps/worker']);
+    const config = { services: [{ repo: root }, { repo: join(root, 'apps/gateway') }, { repo: './elsewhere' }] };
+    expect(nestedServicesOf(root, config, parent)).toEqual(['apps/gateway']);
+    expect(nestedServicesOf(join(root, 'apps/gateway'), config, parent)).toBeUndefined();
+    expect(nestedServicesOf(root, config, undefined)).toBeUndefined();
+  });
+
+  it('leaves their directories out of the reading and of the listing, and keeps a folder that is no service', () => {
+    const root = outer();
+    expect(opened(root)).toEqual(['apps/gateway/src/main.ts', 'apps/worker/src/main.ts', 'main.ts', 'shared/clock.ts']);
+    expect(opened(root, ['apps/gateway', 'apps/worker'])).toEqual(['main.ts', 'shared/clock.ts']);
+    expect(listRepoSources(root, undefined, { excluded: ['apps/gateway'] })).toEqual([
+      'apps/worker/src/main.ts',
+      'main.ts',
+      'shared/clock.ts',
+    ]);
+  });
+
+  it('records no test directory of a nested service as skipped', () => {
+    const root = outer();
+    const skipped = (excluded: readonly string[]): string[] =>
+      [...skippedTestDirectories(createProject({ rootDir: root, excluded })).keys()].map((dir) =>
+        dir.slice(toPosixPath(root).length + 1),
+      );
+    expect(skipped([])).toEqual(['apps/gateway/test']);
+    expect(skipped(['apps/gateway'])).toEqual([]);
+  });
+
+  it('drops a root its tsconfig names inside a nested service', () => {
+    const root = outer();
+    write(root, { 'tsconfig.json': { include: ['apps/gateway/src', 'shared'] } });
+    expect(opened(root, ['apps/gateway'])).toEqual(['shared/clock.ts']);
   });
 });
 

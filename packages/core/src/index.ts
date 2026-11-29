@@ -432,6 +432,7 @@ export {
   suppliedWith,
 } from './adapters/manifest.js';
 export type { PackageJson } from './adapters/manifest.js';
+export { devOnlyDependencies, sourceImportersOf, withoutDevDependencies } from './dev-dependencies.js';
 
 export { addEntryWrapping, addWrappingEdges, WRAPPING_LAYERS, WRAPPING_SCOPES } from './adapters/wrapping.js';
 export type {
@@ -572,6 +573,8 @@ export {
   TSCONFIG_NOT_READ_ABOVE_REASON,
   TSCONFIG_READ_ABOVE_REASON,
   skippedTestDirectories,
+  nestedServiceDirs,
+  nestedServicesOf,
   sourceRootsOf,
   TSCONFIG_CANDIDATES,
   UNREADABLE_FILE_REASON,
