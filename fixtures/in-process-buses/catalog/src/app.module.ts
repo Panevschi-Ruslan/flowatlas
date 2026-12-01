@@ -5,6 +5,7 @@ import { OrderListeners } from './orders/order.listeners';
 import { OrdersController } from './orders/orders.controller';
 import { OrdersService } from './orders/orders.service';
 import { PriceFeed } from './prices/price.feed';
+import { Shelves } from './shelves/shelves';
 import { StockFeed } from './stock/stock.feed';
 import { Ticker } from './tickers/ticker';
 
@@ -12,6 +13,6 @@ import { Ticker } from './tickers/ticker';
 @Module({
   imports: [EventEmitterModule.forRoot()],
   controllers: [OrdersController],
-  providers: [OrderListeners, OrdersService, PriceFeed, StockFeed, Ticker],
+  providers: [OrderListeners, OrdersService, PriceFeed, Shelves, StockFeed, Ticker],
 })
 export class AppModule {}

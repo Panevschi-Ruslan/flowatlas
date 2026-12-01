@@ -641,7 +641,8 @@ export const makeChannelId = (name: string): string => {
  * On a channel of a bus that lives in one process (P408): `{ service, name }`,
  * the service it is in and the name the code writes, apart; and `owner`
  * (`file:Class`) where the bus is an emitter one class makes for itself and
- * keeps (R203), its channels that class's alone.
+ * keeps (R203), its channels that class's alone; and `instance`, the holder a
+ * caller tells one instance of it apart by (R209).
  */
 export const IN_PROCESS_CHANNEL_META = 'inProcessChannel';
 
@@ -670,14 +671,41 @@ export type ChosenOn = 'topic' | 'lookup';
  * service starts. The two parts are kept apart on the node, under
  * `IN_PROCESS_CHANNEL_META`, and are read from there, never from the id.
  * A channel of an emitter one class keeps (R203) has the class after the
- * service, `channel:<name>@<service>#<file>:<Class>`.
+ * service, `channel:<name>@<service>#<file>:<Class>`; one instance of that
+ * class's that a caller tells apart (R209) has its holder after the class,
+ * `channel:<name>@<service>#<file>:<Class>@<holder>`.
  */
-export const makeInProcessChannelId = (name: string, service: string, owner?: string): string => {
+export const makeInProcessChannelId = (name: string, service: string, owner?: string, instance?: string): string => {
   const value = typeof name === 'string' ? name.trim() : '';
   if (value === '') throw new InvalidChannelNameError(String(name));
-  // A class's own emitter (R203): its class after the service, as a symbol id writes one.
-  return makeChannelId(`${value}@${required('service', service)}${owner === undefined ? '' : `#${owner}`}`);
+  // A class's own emitter (R203): its class after the service, as a symbol id writes one; one instance's, its holder after that (R209).
+  const own = owner === undefined ? '' : `#${owner}${instance === undefined ? '' : `@${instance}`}`;
+  return makeChannelId(`${value}@${required('service', service)}${own}`);
 };
+
+/**
+ * The instance of a class's own emitter an in-process channel is on (R209),
+ * by the holder a caller tells it apart by, or `undefined`: the class's
+ * channel, every instance's.
+ */
+export const inProcessInstanceOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { instance?: unknown } | undefined;
+  return inProcess !== undefined && inProcess !== null && typeof inProcess.instance === 'string' ? inProcess.instance : undefined;
+};
+
+/**
+ * On an edge read at a caller of a class's own emitter (R209): why the
+ * instance it goes through is not told apart, so it is on the class's
+ * channel, every instance's.
+ */
+export const BUS_INSTANCE_UNREAD_META = 'busInstanceUnread';
+
+/**
+ * On an edge the linker moved from a class's own channel onto each channel of
+ * an instance of it (R209): written in the class, or through an instance not
+ * told apart, so it is on every instance's.
+ */
+export const ON_EVERY_INSTANCE_META = 'onEveryInstance';
 
 /** The class whose own emitter an in-process channel is on (R203), as `file:Class`, or `undefined`. */
 export const inProcessOwnerOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {

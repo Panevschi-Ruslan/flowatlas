@@ -2208,6 +2208,24 @@ sets the field to something else as well, whether it is shared is not read:
 its events are read as the service's, and a `bus-instance-unread` row says
 why.
 
+Each instance of such a class has its own emitter (R209). Inside the class
+every instance runs the same code, so what the class emits and listens to
+itself joins for each instance and stays on the class's channels. A call its
+methods make for a caller - a listener or a name handed in, read at each call
+(R199, P267) - goes through the instance that caller names: where the caller
+tells it apart, a `const` made with `new Shelf()` (`front.listen('restocked',
+onFront)`), a field set once to one, or the construction itself, it is drawn
+on that instance's channel,
+`channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front`,
+and joins nothing another instance carries. Where a class's channel and an
+instance's share a name, the linker moves the class's ends onto every
+instance's channel of that name (each edge says so under `onEveryInstance`),
+and the class's channel goes. A call through an instance not told apart - a
+parameter, a `let`, a value a function returns - is on the class's channel,
+every instance's, and its edge says why under `busInstanceUnread`. A pattern
+of one instance selects its own channels and the class's, never another
+instance's.
+
 A publish with several values (`emit('order.placed', order, source)`) hands
 each to the listener as a parameter of its own: the emit edge carries every
 value's type, read up to the first spread or value not read, and the contract
@@ -4535,7 +4553,7 @@ graph as evidence, with the name it points at:
 | a setting | an `unknown-base-url-env` row no service claims (`PAYMENTS_URL`, `paymentsApi`) | its words less `_URL`, `_HOST`, `_BASE`, `Api`, `Service`: `payments` |
 | a host | a third party written in the call, or a value of such a setting, whose host is the project's own: no dot, `localhost:<port>`, a private address, `*.internal`, `*.local`, `*.svc`, `*.cluster.local`, or a name under a domain a service's `hosts` uses | its first label, a cluster's service name, or the host itself for `localhost:<port>` |
 | a package | `module-not-installed:<package>`, under the scope of a configured service's own `package.json` name, that no read repository is | without its scope and its `-client`, `-sdk`, `-types` |
-| a channel | `channels.noConsumers` / `noProducers`; a pattern's own channel only by its `pattern-selects-nothing` row, said "channels matching `order.*` are consumed by ... and nothing here publishes one" (a publish sent to a pattern: "are published to by ... and nobody here consumes one"), never where the pattern cannot be run (`pattern-unreadable`) or may be fed by a name not read (`pattern-may-be-fed-by-unread`) (R204) | its first segment, a pattern's as a name's (`payment.captured` → `payment`), its transport's word left off (`sqs/…`); an EventBridge event by its `source`'s last dotted word (`eventbridge/default/com.acme.payments/…` → `payments`), by its bus only when the source names nobody and the bus is not `default`, and by neither for the platform's `aws.*` sources and a partner's bus |
+| a channel | `channels.noConsumers` / `noProducers`; a pattern's own channel only by its `pattern-selects-nothing` row, said "channels matching `order.*` are consumed by ... and nothing here publishes one" (a publish sent to a pattern: "are published to by ... and nobody here consumes one"), never where the pattern cannot be run (`pattern-unreadable`) or may be fed by a name not read (`pattern-may-be-fed-by-unread`) (R204); never by an end that kept its name with a part not read, a `pattern-unreadable` or `channel-dynamic` row at its place (`stock:${…}:*`), which that row says (R209) | its first segment, a pattern's as a name's (`payment.captured` → `payment`), its transport's word left off (`sqs/…`); an EventBridge event by its `source`'s last dotted word (`eventbridge/default/com.acme.payments/…` → `payments`), by its bus only when the source names nobody and the bus is not `default`, and by neither for the platform's `aws.*` sources and a partner's bus |
 | a subscription | a `stream-no-writer` row (a stream a function reads that nothing configured writes to), or a `subscription-matches-nothing` row (a rule taking events by a pattern nothing published matches) | the stream as a channel is named; each `source` the pattern names, by its last dotted word (`acme.payments` → `payments`; `aws.*` sources are the platform's and name none) |
 | a deployment | `invoke-target-not-found`, `route-root-not-found`, `function-handler-not-found` | the deployed name's service part, its stage word and its own last word left off |
 | traffic | with an observed file beside the database: a `seen-not-in-code` blind spot (what `observe` matched to nothing) whose `service.name` no configured service has; or a `peer` blind spot, a call whose `peer.service` names a service the map lacks (P146), from any service | the service's name; for a `peer` row, each name the calls went to (a masked `:value` is none) |

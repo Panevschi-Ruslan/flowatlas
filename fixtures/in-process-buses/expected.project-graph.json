@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:43.048Z",
+  "builtAt": "2026-12-01T15:45:33.117Z",
   "services": [
     {
       "name": "catalog",
@@ -40,7 +40,7 @@
       "label": "AppModule",
       "repo": "catalog",
       "file": "src/app.module.ts",
-      "line": 12,
+      "line": 13,
       "kind": "static",
       "meta": {
         "controllers": [
@@ -50,6 +50,7 @@
           "OrderListeners",
           "OrdersService",
           "PriceFeed",
+          "Shelves",
           "StockFeed",
           "Ticker"
         ],
@@ -413,6 +414,263 @@
       }
     },
     {
+      "id": "catalog#src/shelves/shelf.ts:Shelf",
+      "type": "provider",
+      "label": "Shelf",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 10,
+      "kind": "injectable"
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "method",
+      "label": "Shelf.count",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 35,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.listen",
+      "type": "method",
+      "label": "Shelf.listen",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "listener",
+              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.post",
+      "type": "method",
+      "label": "Shelf.post",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.restock",
+      "type": "method",
+      "label": "Shelf.restock",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves",
+      "type": "provider",
+      "label": "Shelves",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 19,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.fillBack",
+      "type": "method",
+      "label": "Shelves.fillBack",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.fillFront",
+      "type": "method",
+      "label": "Shelves.fillFront",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "method",
+      "label": "Shelves.spareRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.start",
+      "type": "method",
+      "label": "Shelves.start",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.watch",
+      "type": "method",
+      "label": "Shelves.watch",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 43,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "shelf",
+              "type": "type:catalog#Shelf"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "method",
+      "label": "Shelves.watched",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 47,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "function",
+      "label": "backRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "function",
+      "label": "frontRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
       "id": "catalog#src/stock/stock.feed.ts:StockFeed",
       "type": "provider",
       "label": "StockFeed",
@@ -634,6 +892,72 @@
       }
     },
     {
+      "id": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "type": "channel",
+      "label": "restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 25,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "restocked",
+          "owner": "src/shelves/shelf.ts:Shelf",
+          "instance": "src/shelves/shelves.ts:Shelves.spare"
+        },
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "type": "channel",
+      "label": "restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "restocked",
+          "owner": "src/shelves/shelf.ts:Shelf",
+          "instance": "src/shelves/shelves.ts:back"
+        },
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "type": "channel",
+      "label": "restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "restocked",
+          "owner": "src/shelves/shelf.ts:Shelf",
+          "instance": "src/shelves/shelves.ts:front"
+        },
+        "producers": 2,
+        "consumers": 3
+      }
+    },
+    {
       "id": "channel:tick@catalog",
       "type": "channel",
       "label": "tick",
@@ -755,6 +1079,86 @@
       }
     },
     {
+      "id": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumer",
+      "label": "Shelf.count",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "consumer",
+      "label": "Shelves.spareRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumer",
+      "label": "Shelves.watched",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "consumer",
+      "label": "backRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "consumer",
+      "label": "frontRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
       "id": "consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
       "type": "consumer",
       "label": "StockFeed.recount",
@@ -806,6 +1210,19 @@
       "kind": "event",
       "meta": {
         "pattern": "price.changed",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:event:restocked",
+      "type": "entry",
+      "label": "event restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "restocked",
         "adapter": "event-emitter"
       }
     },
@@ -888,6 +1305,41 @@
       }
     },
     {
+      "id": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "type": "producer",
+      "label": "event restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 32,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "producer:catalog#src/shelves/shelves.ts:34:5",
+      "type": "producer",
+      "label": "event restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 34,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/shelves/shelf.ts:Shelf",
+        "through": [
+          "Shelf.post"
+        ]
+      }
+    },
+    {
       "id": "producer:catalog#src/stock/stock.feed.ts:18:5",
       "type": "producer",
       "label": "event price.changed",
@@ -925,12 +1377,12 @@
       "repo": "catalog",
       "meta": {
         "stats": {
-          "files": 8,
-          "filesRead": 8,
+          "files": 10,
+          "filesRead": 10,
           "filesUnreadable": 0,
-          "classes": 7,
+          "classes": 9,
           "skippedExternalCalls": {
-            "eventemitter2": 8
+            "eventemitter2": 12
           }
         },
         "bootstrap": "src/main.ts",
@@ -956,7 +1408,7 @@
       "type": "imports",
       "confidence": "static",
       "file": "src/app.module.ts",
-      "line": 12,
+      "line": 13,
       "meta": {
         "moduleKind": "external"
       }
@@ -1051,6 +1503,97 @@
       "returns": "void",
       "file": "src/prices/price.feed.ts",
       "line": 21
+    },
+    {
+      "from": "catalog#src/shelves/shelf.ts:Shelf.restock",
+      "to": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 32
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.fillBack",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.restock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 39
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.fillFront",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.post",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 34
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.fillFront",
+      "to": "producer:catalog#src/shelves/shelves.ts:34:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 34
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.start",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.listen",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.start",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.watch",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.listen",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.watch",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
     },
     {
       "from": "catalog#src/stock/stock.feed.ts:StockFeed.onModuleInit",
@@ -1173,6 +1716,99 @@
       "line": 14
     },
     {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "meta": {
+        "busInstanceUnread": "the Shelf it goes through, shelf at src/shelves/shelves.ts:44, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "meta": {
+        "busInstanceUnread": "the Shelf it goes through, shelf at src/shelves/shelves.ts:44, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "to": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 17
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "meta": {
+        "busInstanceUnread": "the Shelf it goes through, shelf at src/shelves/shelves.ts:44, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "to": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 16
+    },
+    {
       "from": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
       "to": "catalog#src/orders/order.listeners.ts:OrderListeners.counted",
       "type": "handles",
@@ -1246,6 +1882,58 @@
       "returns": "void",
       "file": "src/prices/price.feed.ts",
       "line": 21
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelf.ts",
+      "line": 15
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "to": "catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 17
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "to": "catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 16
     },
     {
       "from": "consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
@@ -1331,6 +2019,66 @@
       "line": 14
     },
     {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelf.ts",
+      "line": 15
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 16
+    },
+    {
       "from": "entry:catalog:http:POST:/orders",
       "to": "catalog#src/orders/orders.controller.ts:OrdersController.place",
       "type": "handles",
@@ -1393,6 +2141,59 @@
       ],
       "file": "src/prices/price.feed.ts",
       "line": 25
+    },
+    {
+      "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "to": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/shelves/shelf.ts",
+      "line": 32,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "to": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/shelves/shelf.ts",
+      "line": 32,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "to": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/shelves/shelf.ts",
+      "line": 32,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "producer:catalog#src/shelves/shelves.ts:34:5",
+      "to": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/shelves/shelves.ts",
+      "line": 34
     },
     {
       "from": "producer:catalog#src/stock/stock.feed.ts:18:5",
@@ -1461,6 +2262,33 @@
         "declKind": "interface",
         "exported": false
       }
+    },
+    "type:catalog#Shelf": {
+      "name": "Shelf",
+      "kind": "object",
+      "declaredIn": "catalog#src/shelves/shelf.ts",
+      "structuralHash": "8520cfa564f513b6",
+      "fields": [
+        {
+          "name": "bus",
+          "type": "type:eventemitter2#EventEmitter2",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "class",
+        "exported": true
+      }
+    },
+    "type:eventemitter2#EventEmitter2": {
+      "name": "EventEmitter2",
+      "kind": "external",
+      "declaredIn": "eventemitter2",
+      "structuralHash": "fd5ec5349d52fc58",
+      "meta": {
+        "declKind": "external",
+        "package": "eventemitter2"
+      }
     }
   },
   "unresolved": [
@@ -1469,7 +2297,7 @@
       "line": 9,
       "reason": "description-redundant",
       "level": "info",
-      "message": "the broker house-emitter described in adapters.broker.custom matches 10 calls and handlers that event-emitter, read built in, reads already (the first here); each is read once, by event-emitter",
+      "message": "the broker house-emitter described in adapters.broker.custom matches 15 calls and handlers that event-emitter, read built in, reads already (the first here); each is read once, by event-emitter",
       "hint": "Remove house-emitter from adapters.broker.custom, or narrow it to the calls nothing else reads: event-emitter reads these with no configuration, each service's events its own.",
       "symbol": "house-emitter",
       "meta": {

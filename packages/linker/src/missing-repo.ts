@@ -426,6 +426,17 @@ export const subscriptionSources = (node: Pick<GraphNode, 'meta'>): Array<{ name
 };
 
 /**
+ * The rows that say an end kept the name it subscribes or publishes by with a
+ * part not read (R209): a pattern with a part worked out at run time, a name
+ * built when the code runs. The channel drawn for that end is no evidence of
+ * a repository nobody added; the row says the end among what could not be read.
+ */
+const UNREAD_NAME_REASONS: ReadonlySet<string> = new Set(['pattern-unreadable', 'channel-dynamic']);
+
+/** One end's place, to meet a row written at it. */
+const endKey = (service: string | undefined, file: string | undefined, line: number | undefined): string => `${service ?? ''}\u0000${file ?? ''}\u0000${line ?? ''}`;
+
+/**
  * Every signal the graph and the report hold (pure).
  *
  * `target-route-not-found` is not one: its service is configured, and what is
@@ -497,17 +508,29 @@ export const missingRepoSignals = (project: MissingRepoProject, report?: Pick<Li
   }
 
   // A channel with one end.
+  // The places a row says a name was kept with a part not read (R209): the
+  // end there is said by that row, among what could not be read.
+  const unreadNameAt = new Set(
+    project.unresolved.filter((row) => UNREAD_NAME_REASONS.has(row.reason)).map((row) => endKey(text(row.service), text(row.file), row.line ?? undefined)),
+  );
   const ends = (id: string, type: 'emits' | 'consumes'): GraphNode[] =>
     (project.edges ?? [])
       .filter((edge) => edge.type === type && (type === 'emits' ? edge.to === id : edge.from === id))
-      .map((edge) => nodes.get(type === 'emits' ? edge.from : edge.to))
-      .filter((node): node is GraphNode => node !== undefined);
+      .flatMap((edge) => {
+        const node = nodes.get(type === 'emits' ? edge.from : edge.to);
+        if (node === undefined) return [];
+        const unread = unreadNameAt.has(endKey(node.repo, edge.file ?? node.file, edge.line ?? node.line));
+        return unread ? [] : [node];
+      });
   const channelSignal = (id: string, lacks: 'consumer' | 'producer'): void => {
     const channel = nodes.get(id);
     // A pattern's own channel (P407) is said from its row below (R204): one selecting nothing is a pattern
     // with one end; one that cannot be run, or may be fed by a name not read, is no evidence at all.
     if (channel === undefined || isPatternChannel(channel)) return;
+    const all = (project.edges ?? []).some((edge) => edge.type === (lacks === 'consumer' ? 'emits' : 'consumes') && (lacks === 'consumer' ? edge.to === id : edge.from === id));
     const there = ends(id, lacks === 'consumer' ? 'emits' : 'consumes');
+    // Every end there kept the name with a part not read, a row saying so (R209): none is evidence.
+    if (all && there.length === 0) return;
     // A declared stream something reads and nothing writes is its `stream-no-writer` row's, a subscription (P204): one fact, one kind.
     if (lacks === 'producer' && there.length > 0 && channel.meta?.[CHANNEL_DECLARED_META] !== undefined) return;
     for (const node of there.length === 0 ? [channel] : there) signals.add('channel', channel.label, channelToken(channel), placeOfNode(node), lacks);

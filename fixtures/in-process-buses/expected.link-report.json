@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:43.048Z",
+  "builtAt": "2026-12-01T15:45:33.117Z",
   "configHash": "6672dca7fd4a",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./catalog",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 49,
-      "edges": 38,
-      "types": 2,
+      "nodes": 75,
+      "edges": 63,
+      "types": 4,
       "unresolved": 1,
-      "durationMs": 915,
+      "durationMs": 1581,
       "packages": {
         "name": "catalog",
         "runtime": [
@@ -42,8 +42,8 @@
     "byReason": {}
   },
   "channels": {
-    "total": 6,
-    "linked": 5,
+    "total": 9,
+    "linked": 8,
     "byPattern": 1,
     "noConsumers": [
       "channel:tick@catalog"
@@ -60,14 +60,14 @@
     "duplicated": []
   },
   "types": {
-    "total": 2,
+    "total": 4,
     "sharedPackage": 0
   },
   "unresolved": [],
   "totals": {
-    "nodes": 49,
-    "edges": 40,
-    "types": 2,
+    "nodes": 74,
+    "edges": 71,
+    "types": 4,
     "missed": 1,
     "sites": 1,
     "notes": 1,

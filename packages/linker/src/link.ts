@@ -56,6 +56,7 @@ import {
 } from './procedure-link.js';
 import { joinChannelPatterns } from './pattern-link.js';
 import { joinEveryChannel } from './every-channel-link.js';
+import { spreadClassBuses } from './instance-bus-link.js';
 import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
 import { joinExchangeBindings } from './exchange-bindings-link.js';
 import { matchTakenPublishes } from './takes-link.js';
@@ -1007,6 +1008,8 @@ export const linkGraphs = (
   // A queue's bindings and an exchange's type, read in one service, joined in every other (R201).
   found.push(...joinExchangeBindings(nodes, edges, merged.unresolved));
   found.push(...joinChannelPatterns(nodes, edges));
+  // A class's own emitter's channels, spread over the instances of it a caller tells apart (R209).
+  spreadClassBuses(nodes, edges);
   // A subscriber to every channel of a bus, joined to each channel the bus carries (P369).
   found.push(...joinEveryChannel(nodes, edges));
   // A consumer subscribing by a pattern, joined to each channel of its scope the pattern selects (P407).

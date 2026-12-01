@@ -4,7 +4,7 @@ import {
   packageOfSpecifier,
   type SegmentsPattern,
 } from '@flowatlas/core';
-import { Node, SyntaxKind, VariableDeclarationKind, type ClassDeclaration, type Node as TsNode, type SourceFile } from 'ts-morph';
+import { Node, SyntaxKind, VariableDeclarationKind, type CallExpression, type ClassDeclaration, type Node as TsNode, type SourceFile } from 'ts-morph';
 import type { InProcessBus, InProcessSettingsSite } from './adapters/types.js';
 import type { ChannelVia } from './channel-name.js';
 
@@ -304,6 +304,14 @@ export const nameOfList = (list: readonly string[], bus: InProcessBus, settings:
  * hands it out - returns it, passes it on, lets another class reach it - or
  * sets the field to something else as well, which emitter a call goes
  * through is not read: the service's bus, as before, and why (`unread`).
+ *
+ * Inside the class every instance runs the same code, so a join between the
+ * class's own emit and its own listener is right for each instance. Only a
+ * call the class's methods make for a caller - a listener or a name handed
+ * in, read at each call (R199, P267) - goes through one instance the caller
+ * names: where the caller tells it apart (a `const` or a field made with
+ * `new Class()`, or the construction itself), its channels are that
+ * instance's (`instance`, R209); elsewhere the class's, said (`instanceUnread`).
  */
 export type BusOwnership =
   | { readonly service: true; readonly unread?: string }
@@ -313,7 +321,24 @@ export type BusOwnership =
       readonly className: string;
       /** The constructions that make it, whose options are its settings. */
       readonly makers: readonly TsNode[];
+      /** The class itself, to tell its instances apart by (R209). */
+      readonly declaration: ClassDeclaration;
+      /**
+       * The instance a call read at a caller goes through, where the caller
+       * tells it apart (R209): the `const`, field or construction holding it.
+       * Its channels are that instance's, `file:Class@holder`.
+       */
+      readonly instance?: string;
+      /** Why a call read at a caller is on the class's emitter: which instance it goes through is not told apart (R209). */
+      readonly instanceUnread?: string;
     };
+
+/**
+ * Which instance of a class's own emitter a call goes through (R209): the
+ * holder that tells it apart, or why none does. `undefined` where the call is
+ * the class's own, reached through `this` alone.
+ */
+export type BusInstance = { readonly instance: string } | { readonly instanceUnread: string } | undefined;
 
 const SERVICE: BusOwnership = { service: true };
 
@@ -401,7 +426,70 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
         unread: `${className}.${name} is an emitter the class makes, and ${(use ?? access).getText().slice(0, 60)} at ${at(reference)} hands it out, so which listeners share it is not read`,
       };
     }
-    return { owner: `${fileOf(owner)}:${className}`, className, makers: made.map(bare) };
+    return { owner: `${fileOf(owner)}:${className}`, className, makers: made.map(bare), declaration: owner };
+  };
+
+  /** Whether an expression makes an instance of the class, or of one extending it: `new Board()`. */
+  const makesInstance = (node: TsNode | undefined, owner: ClassDeclaration): boolean => {
+    const at = node === undefined ? undefined : bare(node);
+    if (at === undefined || !Node.isNewExpression(at)) return false;
+    const made = at.getExpression();
+    let symbol = made.getSymbol();
+    if (symbol?.isAlias() === true) symbol = symbol.getAliasedSymbol() ?? symbol;
+    const declaration = symbol?.getDeclarations().find((each) => Node.isClassDeclaration(each));
+    return declaration !== undefined && Node.isClassDeclaration(declaration) && isOrExtends(declaration, owner);
+  };
+
+  /**
+   * The holder a receiver is, where it tells one instance apart (R209): a
+   * `const` made with `new Class()` - the module's, `file:name`, or a
+   * function's, `file:name:line` - a field set once, to one, `file:Holder.field`,
+   * or the construction itself, `file:line`. Else why not.
+   */
+  const holderOf = (receiver: TsNode, owner: ClassDeclaration, className: string): BusInstance => {
+    const at = bare(receiver);
+    const said = at.getText().slice(0, 60);
+    const not = (why: string): BusInstance => ({
+      instanceUnread: `the ${className} it goes through, ${said} at ${placeSaid(at, fileOf)}, ${why}, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's`,
+    });
+    if (makesInstance(at, owner)) return { instance: `${fileOf(at)}:${at.getStartLineNumber()}` };
+    if (Node.isIdentifier(at)) {
+      let symbol = at.getSymbol();
+      if (symbol?.isAlias() === true) symbol = symbol.getAliasedSymbol() ?? symbol;
+      const declaration = symbol?.getDeclarations()[0];
+      if (declaration !== undefined && Node.isParameterDeclaration(declaration)) return not('is a parameter, handed in by its callers');
+      if (declaration === undefined || !Node.isVariableDeclaration(declaration)) return not('is not a variable');
+      if (declaration.getVariableStatement()?.getDeclarationKind() !== VariableDeclarationKind.Const) return not('is a variable that may be set again');
+      if (!makesInstance(declaration.getInitializer(), owner)) return not(`is not made with new ${className}() where it is declared`);
+      const topLevel = Node.isSourceFile(declaration.getVariableStatement()?.getParent());
+      return { instance: topLevel ? `${fileOf(declaration)}:${declaration.getName()}` : `${fileOf(declaration)}:${declaration.getName()}:${declaration.getStartLineNumber()}` };
+    }
+    const field = thisField(at);
+    const holder = field === undefined ? undefined : classOf(at);
+    if (field !== undefined && holder !== undefined) {
+      let declaring: ClassDeclaration | undefined = holder;
+      let declaration: TsNode | undefined;
+      for (let depth = 0; declaring !== undefined && depth < MOST_BASES; depth += 1) {
+        declaration = declaring.getProperty(field);
+        if (declaration !== undefined) break;
+        declaring = declaring.getBaseClass();
+      }
+      if (declaring === undefined || declaration === undefined || !Node.isPropertyDeclaration(declaration) || declaration.isStatic()) {
+        return not('is a field handed in, or not declared where it is read');
+      }
+      const writes: TsNode[] = [];
+      const initializer = declaration.getInitializer();
+      if (initializer !== undefined) writes.push(initializer);
+      const declaringClass = declaring;
+      declaringClass.forEachDescendant((node) => {
+        if (Node.isBinaryExpression(node) && node.getOperatorToken().getKind() === SyntaxKind.EqualsToken && thisField(node.getLeft()) === field && classOf(node) === declaringClass) {
+          writes.push(node.getRight());
+        }
+      });
+      if (writes.length !== 1 || !makesInstance(writes[0], owner)) return not(`is a field not set once, to a new ${className}()`);
+      return { instance: `${fileOf(declaringClass)}:${declaringClass.getName() ?? 'the class'}.${field}` };
+    }
+    return not(`is not a const, a field or a construction`);
   };
 
   return {
@@ -425,6 +513,26 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
       if (field === undefined || cls === undefined) return undefined;
       const found = ofField(cls, field);
       return 'owner' in found ? found : undefined;
+    },
+    /**
+     * The instance of a class's own emitter a call read at its callers goes
+     * through (R209), by the calls it was followed out through, innermost
+     * first: the first one made from outside the class - on anything but
+     * `this` - names the instance, where it tells one apart. Calls inside the
+     * class keep it the class's: `undefined`.
+     */
+    instanceAt: (own: Extract<BusOwnership, { owner: string }>, hops: readonly CallExpression[]): BusInstance => {
+      for (const hop of hops) {
+        const callee = bare(hop.getExpression());
+        const receiver = Node.isPropertyAccessExpression(callee) ? bare(callee.getExpression()) : undefined;
+        // Still the same instance: a call on `this`, or a function's, made inside the class.
+        if ((receiver === undefined || Node.isThisExpression(receiver)) && isOrExtends(classOf(hop), own.declaration)) continue;
+        if (receiver === undefined) {
+          return { instanceUnread: `${own.className}'s emitter is reached through ${hop.getText().slice(0, 60)} at ${placeSaid(hop, fileOf)}, a call on no instance, so which one it is is not told apart: read on the class's emitter, every instance's` };
+        }
+        return holderOf(receiver, own.declaration, own.className);
+      }
+      return undefined;
     },
   };
 };

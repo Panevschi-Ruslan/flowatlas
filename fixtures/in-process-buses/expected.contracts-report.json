@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-29T16:25:43.534Z",
+  "generatedAt": "2026-12-01T15:45:33.862Z",
   "edges": [
     {
       "edge": {
@@ -164,6 +164,270 @@
       },
       "findings": [],
       "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.count"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.count"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.count"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.watched"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.watched"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.watched"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:backRestocked"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:frontRestocked"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelves.ts:34:5",
+        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelves.ts:34:5|emits|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.fillFront"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelf.ts:Shelf.count"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelves.ts:34:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelves.ts:34:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.fillFront"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.watched"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/shelves/shelves.ts:34:5",
+        "to": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/shelves/shelves.ts:34:5|emits|consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:Shelves.fillFront"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/shelves/shelves.ts:frontRestocked"
+      },
+      "findings": [],
+      "rulesApplied": []
     }
   ],
   "findings": [
@@ -249,9 +513,9 @@
     }
   ],
   "summary": {
-    "edges": 6,
+    "edges": 18,
     "shared": 0,
-    "identical": 4,
+    "identical": 16,
     "hash_differs": 2,
     "unchecked": 4,
     "errors": 1,

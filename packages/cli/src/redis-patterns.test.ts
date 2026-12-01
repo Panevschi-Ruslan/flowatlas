@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { SUBSCRIBED_PATTERN_META, type GraphEdge, type RepoGraph } from '@flowatlas/core';
+import { SUBSCRIBED_PATTERN_META, type GraphEdge, type ProjectGraph, type RepoGraph } from '@flowatlas/core';
 import { extractRepo } from '@flowatlas/extractor-nestjs';
+import { missingRepoSignals } from '@flowatlas/linker';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createRegistry, EXTRA_PASSES } from './build/extractor.js';
 
@@ -71,5 +73,18 @@ describe('Redis subscriptions by pattern (P409)', () => {
       ['channel:invoice.created', 'AuditController.onInvoice', undefined],
     ]);
     expect(audit.nodes.filter((node) => node.type === 'consumer').map((node) => node.meta?.['adapter'])).toEqual(['redis-pubsub', 'redis-pubsub']);
+  });
+});
+
+describe('doctor --missing over the joined fixture (R209)', () => {
+  it('counts no channel kept as a name with a part not read: its pattern-unreadable row says it', () => {
+    const project = JSON.parse(readFileSync(resolve(FIXTURE, 'expected.project-graph.json'), 'utf8')) as ProjectGraph;
+    const report = JSON.parse(readFileSync(resolve(FIXTURE, 'expected.link-report.json'), 'utf8'));
+    // The survey still lists it as a channel nothing publishes; it is only no evidence of a repository.
+    expect(report.channels.noProducers).toContain('channel:stock:${…}:*');
+    expect(project.unresolved.some((row) => row.reason === 'pattern-unreadable' && row.service === 'orders')).toBe(true);
+    const named = missingRepoSignals({ nodes: project.nodes, edges: project.edges, unresolved: project.unresolved }, report).map((signal) => signal.name);
+    expect(named).not.toContain('stock:${…}:*');
+    expect(named).toContain('invoice.*');
   });
 });

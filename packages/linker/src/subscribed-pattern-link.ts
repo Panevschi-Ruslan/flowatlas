@@ -2,6 +2,7 @@ import {
   channelNameOf,
   CONSUMED_QUEUE_META,
   FANOUT_VIA,
+  inProcessInstanceOf,
   isMaybeMatch,
   isMessageTypeNode,
   isSelected,
@@ -115,14 +116,19 @@ export const patternSelection = (channel: GraphNode, end: 'producers' | 'consume
 /**
  * The ends that place a channel in a scope: the transport, exchange and
  * service of each producer and consumer at it, and the emitter one class
- * keeps where the end is on that and not on its service's bus (R203).
+ * keeps where the end is on that and not on its service's bus (R203) - the
+ * channel's instance of it, where a caller tells one apart (R209).
  */
 interface Carrier {
   readonly adapter: string;
   readonly exchange?: string;
   readonly service: string;
   readonly bus?: string;
+  readonly instance?: string;
 }
+
+/** Whether two ends of one class's emitter may be on one instance of it (R209): the class's is every instance's. */
+const instancesMeet = (a: string | undefined, b: string | undefined): boolean => a === undefined || b === undefined || a === b;
 
 const carrierOf = (node: GraphNode | undefined): Carrier | undefined => {
   const adapter = node?.meta?.['adapter'];
@@ -154,7 +160,8 @@ const inScope = (carriers: readonly Carrier[], scope: PatternScope): boolean =>
       carrier.adapter === scope.adapter &&
       (scope.exchange === undefined || carrier.exchange === scope.exchange) &&
       // In a service, a class's own emitter is a bus of its own: the service's selects none of its channels (R203).
-      (scope.service === undefined || (carrier.service === scope.service && carrier.bus === scope.bus)),
+      // One instance of it apart from another (R209): an instance's pattern selects its own channels and the class's.
+      (scope.service === undefined || (carrier.service === scope.service && carrier.bus === scope.bus && instancesMeet(carrier.instance, scope.instance))),
   );
 
 const at = (written: Written): Pick<GraphEdge, 'file' | 'line'> => {
@@ -258,7 +265,10 @@ export const joinSubscribedPatterns = (nodes: Map<string, GraphNode>, edges: Map
   const named = { consumes: new Set<string>(), emits: new Set<string>() };
   const carry = (channel: GraphNode, node: GraphNode | undefined, edge: GraphEdge): void => {
     const carrier = carrierOf(node);
-    if (carrier !== undefined) carriers.set(channel.id, [...(carriers.get(channel.id) ?? []), onEdge(carrier, channel, node!, edge)]);
+    if (carrier === undefined) return;
+    const instance = inProcessInstanceOf(channel);
+    const carried = onEdge(carrier, channel, node!, edge);
+    carriers.set(channel.id, [...(carriers.get(channel.id) ?? []), instance === undefined ? carried : { ...carried, instance }]);
   };
   for (const edge of [...edges.values()].sort((a, b) => cmp(edgeKey(a), edgeKey(b)))) {
     if (edge.type === 'consumes') {
@@ -478,6 +488,7 @@ const sameBus = (listener: SubscriptionPattern, sent: SubscriptionPattern): bool
   listener.scope.adapter === sent.scope.adapter &&
   listener.scope.service === sent.scope.service &&
   listener.scope.bus === sent.scope.bus &&
+  instancesMeet(listener.scope.instance, sent.scope.instance) &&
   listener.scope.exchange === sent.scope.exchange;
 
 const placeOf = (edge: GraphEdge): { file?: string; line?: number } => ({

@@ -115,6 +115,12 @@ export interface PatternScope {
    * selects that class's channels alone. Absent for the service's bus.
    */
   readonly bus?: string;
+  /**
+   * The instance of that class a caller tells apart (R209), by its holder:
+   * the pattern selects that instance's channels and the class's, never
+   * another instance's. Absent where it is the class's own, every instance's.
+   */
+  readonly instance?: string;
 }
 
 interface PatternBase {

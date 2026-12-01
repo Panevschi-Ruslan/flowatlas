@@ -61,6 +61,33 @@ describe("an emitter a class makes and keeps (R203)", () => {
   });
 });
 
+describe('the instances of a class with an emitter of its own (R209)', () => {
+  const SHELF = 'src/shelves/shelf.ts:Shelf';
+  const on = (holder: string): string => `channel:restocked@catalog#${SHELF}@src/shelves/shelves.ts:${holder}`;
+
+  it("draws what a caller sends or hears through one instance on that instance's channel alone", () => {
+    expect(heard(on('front'))).toEqual(['Shelf.count', 'Shelves.watched', 'frontRestocked']);
+    expect(heard(on('back'))).toEqual(['Shelf.count', 'Shelves.watched', 'backRestocked']);
+    expect(heard(on('Shelves.spare'))).toEqual(['Shelf.count', 'Shelves.spareRestocked', 'Shelves.watched']);
+    // The front's publish, made by a caller, reaches the front's listeners alone.
+    const fromFront = graph.edges.filter((edge) => edge.type === 'emits' && edge.from === 'producer:catalog#src/shelves/shelves.ts:34:5').map((edge) => edge.to);
+    expect(fromFront).toEqual([on('front')]);
+    expect(node(on('front'))?.meta?.['inProcessChannel']).toEqual({ service: 'catalog', name: 'restocked', owner: SHELF, instance: 'src/shelves/shelves.ts:front' });
+  });
+
+  it("draws what the class does itself, and what goes through an instance not told apart, on every instance's, saying why", () => {
+    expect(node(`channel:restocked@catalog#${SHELF}`)).toBeUndefined();
+    for (const holder of ['front', 'back', 'Shelves.spare']) {
+      expect(heard(on(holder))).toContain('Shelf.count');
+      expect(heard(on(holder))).toContain('Shelves.watched');
+      expect(graph.edges.some((edge) => edge.type === 'emits' && edge.from === 'producer:catalog#src/shelves/shelf.ts:32:5' && edge.to === on(holder))).toBe(true);
+    }
+    const watched = graph.edges.find((edge) => edge.type === 'consumes' && edge.from === on('back') && edge.to.endsWith('Shelves.watched'));
+    expect(watched?.meta?.['busInstanceUnread']).toContain('is a parameter');
+    expect(watched?.meta?.['onEveryInstance']).toContain('written in the class, or through an instance not told apart');
+  });
+});
+
 describe('a publish with several values (R203)', () => {
   it('carries every value, and is compared with the listener position by position', () => {
     const emit = graph.edges.find((edge) => edge.type === 'emits' && edge.to === 'channel:order.placed@catalog');

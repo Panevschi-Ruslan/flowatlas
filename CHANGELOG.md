@@ -322,6 +322,30 @@ only one of them moved.
   `receiver-class-not-stated` row. Each service says so once: a
   `receiver-handed-back` note per package, and a `build` line naming the
   calls that handed the values back (`fixtures/handed-back-clients`).
+- **An emitter a class keeps is one per instance where a caller tells the
+  instances apart (R209).** R203 read a class's own `EventEmitter2` as one bus
+  for the class, so `front.listen('restocked', onFront)` heard
+  `back.post('restocked', 1)` when `front` and `back` were two `new Shelf()`.
+  What the class emits and listens to itself is still on every instance's
+  emitter - each runs the same code - but a call its methods make for a caller
+  (a listener or a name handed in, read at the call, R199/P267) through a
+  `const` or a field made with `new Shelf()`, or through the construction
+  itself, is on that instance's channel
+  (`…#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front`); the linker
+  moves the class's ends onto every instance's channel of the name
+  (`onEveryInstance` on each edge) and the class's channel goes. A call
+  through an instance not told apart (a parameter, a `let`) stays the class's,
+  every instance's, with `busInstanceUnread` on its edge. A pattern of one
+  instance selects its own channels and the class's, not another's
+  (`fixtures/in-process-buses`).
+- **`doctor --missing` no longer counts a name kept with a part not read
+  (R209).** A subscription kept as `stock:${…}:*`, with its own
+  `pattern-unreadable` row, was still said as "channel stock:${…}:* is
+  consumed by orders and nothing here publishes it", evidence of a missing
+  repository. An end whose place has a `pattern-unreadable` or
+  `channel-dynamic` row is now no evidence for its channel; the row says it
+  among what could not be read (`fixtures/redis-patterns`).
+
 - **Five broker subscriptions read whole (R200).** A kafkajs `run` written
   in another method or function from its `subscribe` - on the same field, the
   same variable, or what the same factory answers called with nothing - now

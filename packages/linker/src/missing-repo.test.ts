@@ -498,3 +498,30 @@ describe('a pattern that selects nothing (R204)', () => {
     expect(missingRepoSignals({ ...accepted, unresolved: [] }, noProducers('channel:payment.*'))).toEqual([]);
   });
 });
+
+describe('a name kept with a part not read (R209)', () => {
+  const kept: GraphNode = { id: 'channel:stock:${…}:*', type: 'channel', label: 'stock:${…}:*', repo: 'orders', file: 'src/w.ts', line: 29 };
+  const listener: GraphNode = { id: 'consumer:orders#w', type: 'consumer', label: 'Watch.onStock', repo: 'orders', file: 'src/w.ts', line: 29 };
+  const other: GraphNode = { id: 'consumer:orders#v', type: 'consumer', label: 'Watch.onAny', repo: 'orders', file: 'src/v.ts', line: 5 };
+  const consumes = (to: string, line: number, file = 'src/w.ts'): GraphEdge => ({ from: kept.id, to, type: 'consumes', confidence: 'static', file, line });
+  const row = (reason: string): MissingRow => ({ reason, service: 'orders', file: 'src/w.ts', line: 29, symbol: 'Watch.listenTo', message: 'a part of it is not read' });
+  const report = { ...(REPORT as object), channels: { noConsumers: [], noProducers: [kept.id] } } as never;
+
+  it('is no channel with one end where a row says its part was not read, at the end that kept it', () => {
+    for (const reason of ['pattern-unreadable', 'channel-dynamic']) {
+      expect(missingRepoSignals({ nodes: [kept, listener], edges: [consumes(listener.id, 29)], unresolved: [row(reason)] }, report), reason).toEqual([]);
+    }
+  });
+
+  it('is still one where no row says so, or by the ends no row is about', () => {
+    expect(missingRepoSignals({ nodes: [kept, listener], edges: [consumes(listener.id, 29)], unresolved: [] }, report).map((signal) => signal.name)).toEqual(['stock:${…}:*']);
+    // A row of another reason at the place says nothing about the name.
+    expect(missingRepoSignals({ nodes: [kept, listener], edges: [consumes(listener.id, 29)], unresolved: [row('payload-type-unknown')] }, report)).toHaveLength(1);
+    // Of two ends, the one no row is about is still evidence, said alone.
+    const both = missingRepoSignals(
+      { nodes: [kept, listener, other], edges: [consumes(listener.id, 29), consumes(other.id, 5, 'src/v.ts')], unresolved: [row('pattern-unreadable')] },
+      report,
+    );
+    expect(both.map((signal) => signal.places)).toEqual([[{ service: 'orders', file: 'src/v.ts', line: 5 }]]);
+  });
+});

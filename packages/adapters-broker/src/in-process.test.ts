@@ -240,4 +240,58 @@ class Feed { private ticks = new EventEmitter2({ wildcard: true, delimiter: ':' 
     // The service's bus, the class's construction left out: forRoot() alone, not two that disagree.
     expect(readBusSettings([file], bus, fileOf, (maker) => reader.ownerOfMaker(maker) === undefined)).toEqual({ wildcard: false, delimiter: '.' });
   });
+
+  describe('which instance a call read at a caller goes through (R209)', () => {
+    const SHELF = `
+class Shelf {
+  private bus = new EventEmitter2();
+  listen(name: string, listener: () => void) { this.bus.on(name, listener); }
+  relay(name: string, listener: () => void) { this.listen(name, listener); }
+}
+class Narrow extends Shelf {}
+`;
+    /** The reader's answer for the calls named by their text, innermost first, made through Shelf's own emitter. */
+    const instanceOf = (text: string, ...hops: string[]) => {
+      const file = projectWith(`${SHELF}${text}`);
+      const reader = busReader(bus, fileOf);
+      const receiver = file.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression).find((each) => each.getText() === 'this.bus')!;
+      const own = reader.ofReceiver(receiver);
+      if (!('owner' in own)) throw new Error('read as the service bus');
+      const calls = file.getDescendantsOfKind(SyntaxKind.CallExpression);
+      return reader.instanceAt(
+        own,
+        hops.map((hop) => calls.find((call) => call.getText() === hop)!),
+      );
+    };
+
+    it("tells apart a module's const, a function's, a field set once and a construction, each made with new", () => {
+      expect(instanceOf("const front = new Shelf();\nfront.listen('a', () => undefined);", "front.listen('a', () => undefined)")).toEqual({ instance: `b${count}.ts:front` });
+      expect(instanceOf("function wire() { const local = new Narrow(); local.listen('a', () => undefined); }", "local.listen('a', () => undefined)")).toEqual({
+        instance: `b${count}.ts:local:${SHELF.split('\n').length + 1}`,
+      });
+      expect(instanceOf("class Wiring { private spare = new Shelf(); start() { this.spare.listen('a', () => undefined); } }", "this.spare.listen('a', () => undefined)")).toEqual({
+        instance: `b${count}.ts:Wiring.spare`,
+      });
+      expect(instanceOf("new Shelf().listen('a', () => undefined);", "new Shelf().listen('a', () => undefined)")).toEqual({ instance: `b${count}.ts:${SHELF.split('\n').length + 1}` });
+    });
+
+    it('goes past calls the class makes on itself to the one made from outside', () => {
+      expect(instanceOf("const back = new Shelf();\nback.relay('a', () => undefined);", 'this.listen(name, listener)', "back.relay('a', () => undefined)")).toEqual({
+        instance: `b${count}.ts:back`,
+      });
+      // Only calls inside the class: the class's own, every instance's.
+      expect(instanceOf('', 'this.listen(name, listener)')).toBeUndefined();
+    });
+
+    it("keeps the class's emitter where the instance is not told apart, and says why", () => {
+      const said = (result: ReturnType<typeof instanceOf>): string => (result !== undefined && 'instanceUnread' in result ? result.instanceUnread : '');
+      expect(said(instanceOf("function watch(shelf: Shelf) { shelf.listen('a', () => undefined); }", "shelf.listen('a', () => undefined)"))).toContain('is a parameter');
+      expect(said(instanceOf("let moving = new Shelf();\nmoving.listen('a', () => undefined);", "moving.listen('a', () => undefined)"))).toContain('may be set again');
+      expect(said(instanceOf("const front = new Shelf();\nconst alias = front;\nalias.listen('a', () => undefined);", "alias.listen('a', () => undefined)"))).toContain('is not made with new Shelf()');
+      expect(
+        said(instanceOf("class Twice { private s = new Shelf(); reset() { this.s = new Shelf(); } go() { this.s.listen('a', () => undefined); } }", "this.s.listen('a', () => undefined)")),
+      ).toContain('not set once');
+      expect(said(instanceOf("declare function pick(): Shelf;\npick().listen('a', () => undefined);", "pick().listen('a', () => undefined)"))).toContain('not a const, a field or a construction');
+    });
+  });
 });

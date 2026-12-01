@@ -31,7 +31,7 @@ Type-checked, never executed:
 | `pSubscribe('alerts:\\*')` | nothing: an escaped star is a star, and `alerts:urgent` is not `alerts:*`; one `pattern-selects-nothing` row |
 | `subscribe('parcel:skipped')` | a name, joined by its name |
 | `@EventPattern('invoice.created')`, `@EventPattern('invoice.*')` (audit) | names: the first joined by its name, the second a channel called `invoice.*` that nothing publishes |
-| `` pSubscribe(`stock:${warehouse}:*`) `` | kept as the name `stock:${…}:*` (the part not read is `${…}`, R183; the last `*` is the code's), one `pattern-unreadable` row |
+| `` pSubscribe(`stock:${warehouse}:*`) `` | kept as the name `stock:${…}:*` (the part not read is `${…}`, R183; the last `*` is the code's), one `pattern-unreadable` row; `doctor --missing` does not count it as a channel nothing publishes, the row saying it instead (R209) |
 
 Every producer and consumer is on `redis-pubsub`, the Nest ones included: a
 Nest client or handler registered with the Redis transport (P410's transport
