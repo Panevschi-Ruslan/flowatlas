@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-redis-pubsub",
-  "generatedAt": "2026-11-29T16:06:29.804Z",
+  "generatedAt": "2026-12-01T15:47:36.471Z",
   "nodes": [
     {
       "id": "cache_op:nest-redis-pubsub#src/cache/cache-publisher.service.ts:19:12",
@@ -130,26 +130,26 @@
       }
     },
     {
-      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:18:11",
+      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:21:10",
       "type": "cache_op",
-      "label": "other cache.warm",
+      "label": "other cache.purge",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18,
+      "line": 21,
       "meta": {
         "op": "other",
-        "keyPattern": "cache.warm",
+        "keyPattern": "cache.purge",
         "package": "ioredis",
         "method": "subscribe"
       }
     },
     {
-      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:19:5",
+      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:25:5",
       "type": "cache_op",
       "label": "other message",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 19,
+      "line": 25,
       "meta": {
         "op": "other",
         "keyPattern": "message",
@@ -158,12 +158,40 @@
       }
     },
     {
-      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:22:11",
+      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:28:11",
+      "type": "cache_op",
+      "label": "other cache.warm",
+      "repo": "nest-redis-pubsub",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 28,
+      "meta": {
+        "op": "other",
+        "keyPattern": "cache.warm",
+        "package": "ioredis",
+        "method": "subscribe"
+      }
+    },
+    {
+      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:29:5",
+      "type": "cache_op",
+      "label": "other message",
+      "repo": "nest-redis-pubsub",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 29,
+      "meta": {
+        "op": "other",
+        "keyPattern": "message",
+        "package": "ioredis",
+        "method": "on"
+      }
+    },
+    {
+      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:32:11",
       "type": "cache_op",
       "label": "other cache.*",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "meta": {
         "op": "other",
         "keyPattern": "cache.*",
@@ -172,12 +200,12 @@
       }
     },
     {
-      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:23:5",
+      "id": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:33:5",
       "type": "cache_op",
       "label": "other pmessage",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 23,
+      "line": 33,
       "meta": {
         "op": "other",
         "keyPattern": "pmessage",
@@ -191,7 +219,7 @@
       "label": "cache.*",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -213,6 +241,20 @@
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-publisher.service.ts",
       "line": 19,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ]
+      }
+    },
+    {
+      "id": "channel:cache.purge",
+      "type": "channel",
+      "label": "cache.purge",
+      "repo": "nest-redis-pubsub",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 21,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -254,7 +296,7 @@
       "label": "stats.*",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "meta": {
         "channelKind": "channel",
         "adapters": [
@@ -312,7 +354,7 @@
       "label": "CacheWarmerService.handleFamily",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "kind": "message",
       "meta": {
         "kind": "message",
@@ -322,12 +364,27 @@
       }
     },
     {
+      "id": "consumer:nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "type": "consumer",
+      "label": "CacheWarmerService.handlePurge",
+      "repo": "nest-redis-pubsub",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 21,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:nest-redis-pubsub:event:cache.purge"
+      }
+    },
+    {
       "id": "consumer:nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handleWarm",
       "type": "consumer",
       "label": "CacheWarmerService.handleWarm",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18,
+      "line": 28,
       "kind": "message",
       "meta": {
         "kind": "message",
@@ -342,7 +399,7 @@
       "label": "event cache.*",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "kind": "event",
       "meta": {
         "pattern": "cache.*",
@@ -359,6 +416,19 @@
       "kind": "event",
       "meta": {
         "pattern": "cache.invalidate",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:nest-redis-pubsub:event:cache.purge",
+      "type": "entry",
+      "label": "event cache.purge",
+      "repo": "nest-redis-pubsub",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "pattern": "cache.purge",
         "adapter": "redis-pubsub"
       }
     },
@@ -381,7 +451,7 @@
       "label": "event cache.warm",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18,
+      "line": 28,
       "kind": "event",
       "meta": {
         "pattern": "cache.warm",
@@ -394,7 +464,7 @@
       "label": "event stats.*",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "kind": "event",
       "meta": {
         "pattern": "stats.*",
@@ -664,7 +734,7 @@
       "label": "CacheWarmerService.handleFamily",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 30,
+      "line": 40,
       "meta": {
         "signature": {
           "params": [
@@ -678,7 +748,32 @@
         "fieldsRead": [
           {
             "field": "length",
-            "line": 31
+            "line": 41
+          }
+        ]
+      }
+    },
+    {
+      "id": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "type": "method",
+      "label": "CacheWarmerService.handlePurge",
+      "repo": "nest-redis-pubsub",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 44,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 45
           }
         ]
       }
@@ -689,7 +784,7 @@
       "label": "CacheWarmerService.handleWarm",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 26,
+      "line": 36,
       "meta": {
         "signature": {
           "params": [
@@ -703,7 +798,7 @@
         "fieldsRead": [
           {
             "field": "length",
-            "line": 27
+            "line": 37
           }
         ]
       }
@@ -714,7 +809,7 @@
       "label": "CacheWarmerService.onModuleInit",
       "repo": "nest-redis-pubsub",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 16,
+      "line": 17,
       "meta": {
         "signature": {
           "params": [],
@@ -723,7 +818,13 @@
         "frameworkCalls": {
           "hook": "onModuleInit",
           "when": "startup"
-        }
+        },
+        "logs": [
+          {
+            "level": "error",
+            "at": 22
+          }
+        ]
       }
     },
     {
@@ -852,7 +953,7 @@
           "filesUnreadable": 0,
           "classes": 5,
           "skippedExternalCalls": {
-            "ioredis": 13
+            "ioredis": 15
           }
         },
         "bootstrap": "src/main.ts",
@@ -878,7 +979,7 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "meta": {
         "subscribedPattern": {
           "kind": "glob",
@@ -903,7 +1004,15 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18
+      "line": 28
+    },
+    {
+      "from": "channel:cache.purge",
+      "to": "consumer:nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 21
     },
     {
       "from": "channel:cache.raw",
@@ -919,7 +1028,7 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18
+      "line": 28
     },
     {
       "from": "channel:stats.*",
@@ -927,7 +1036,7 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "meta": {
         "subscribedPattern": {
           "kind": "glob",
@@ -966,7 +1075,19 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
+      "params": [
+        "string"
+      ],
+      "returns": "void"
+    },
+    {
+      "from": "consumer:nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "to": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 21,
       "params": [
         "string"
       ],
@@ -978,7 +1099,7 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18,
+      "line": 28,
       "params": [
         "string"
       ],
@@ -990,7 +1111,7 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "params": [
         "string"
       ],
@@ -1032,7 +1153,28 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18,
+      "line": 28,
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "signature": {
+        "params": [
+          {
+            "name": "message",
+            "type": "string"
+          }
+        ],
+        "returns": "void"
+      }
+    },
+    {
+      "from": "entry:nest-redis-pubsub:event:cache.purge",
+      "to": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 21,
       "params": [
         "string"
       ],
@@ -1067,7 +1209,7 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18,
+      "line": 28,
       "params": [
         "string"
       ],
@@ -1088,7 +1230,7 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22,
+      "line": 32,
       "params": [
         "string"
       ],
@@ -1275,35 +1417,51 @@
     },
     {
       "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
-      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:18:11",
+      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:21:10",
       "type": "caches",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 18
+      "line": 21
     },
     {
       "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
-      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:19:5",
+      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:25:5",
       "type": "caches",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 19
+      "line": 25
     },
     {
       "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
-      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:22:11",
+      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:28:11",
       "type": "caches",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 22
+      "line": 28
     },
     {
       "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
-      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:23:5",
+      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:29:5",
       "type": "caches",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 23
+      "line": 29
+    },
+    {
+      "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
+      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:32:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 32
+    },
+    {
+      "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
+      "to": "cache_op:nest-redis-pubsub#src/cache/cache-warmer.service.ts:33:5",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 33
     },
     {
       "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
@@ -1311,7 +1469,19 @@
       "type": "calls",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 23,
+      "line": 33,
+      "params": [
+        "string"
+      ],
+      "returns": "void"
+    },
+    {
+      "from": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.onModuleInit",
+      "to": "nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/cache/cache-warmer.service.ts",
+      "line": 25,
       "params": [
         "string"
       ],
@@ -1323,7 +1493,7 @@
       "type": "calls",
       "confidence": "static",
       "file": "src/cache/cache-warmer.service.ts",
-      "line": 19,
+      "line": 29,
       "params": [
         "string"
       ],

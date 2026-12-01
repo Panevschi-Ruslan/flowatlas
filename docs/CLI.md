@@ -382,9 +382,15 @@ is made is read as one in a method (R198): in its constructor (the constructor,
 `<Class>.constructor`, stands for a handler that cannot be followed), in a get
 or set accessor (`<Class>.<name>`, `<Class>.<name>=`), or in a field's value
 (the field, `<Class>.<field>`); a publish written there is read too, a producer
-of that member. One written where no body is read still - a
-static member, a method of an object no walk names - is a `subscription-unread`
-row, never silence. A publish written in a module's own statements - `await
+of that member. A static member is read the same way (R207): a static field's
+value is the field, a static block `<Class>.static`. A class written as an
+expression is read as a declaration is, named by the `const` it is bound to
+(`const Restocker = class { … }`: `Restocker.start`), and one declared inside a
+function by its own name; each of its members - methods too - is a function of
+its own, a handler reached by `this.<member>` or by the class's name followed to
+it, and what it publishes is a producer of it. One written where no body is read
+still - a class nothing names (one handed straight to a call), a method of an
+object no walk names - is a `subscription-unread` row, never silence. A publish written in a module's own statements - `await
 producer.send(...)` or `nc.publish(...)` at the top of a script - is a producer
 of the module's top, `<file>:top`, read and joined as any other publish (R198),
 and so is a publish a helper makes whose channel the module's top hands it
@@ -397,7 +403,12 @@ written in, one consumer per call and channel, drawn where the call is. A call
 whose channel is not read is a `channel-dynamic` row naming that call; a helper
 nothing calls is read where it is written, with its rows; a helper handed on as a
 value (kept in a record, handed to another function) is a `channel-dynamic` row
-there, since a call through it is not followed. A broker
+there, since a call through it is not followed. A regular expression a caller
+hands a helper on a transport that subscribes by them (kafkajs) is read at that
+call as a pattern, as one written in place is (R207). Behind a stream route, the
+consumer drawn for a callback the route hands such a helper is kept beside the
+route's relay - it is what runs on each message - and names the route in
+`meta.relayedBy` (R207). A broker
 client is asked about last, after the browser frameworks too, so a page holding an
 MQTT client stays `react`; a Redis client alone is not a worker, because it is a
 cache as often as a subscriber - give such a service a server type by hand and its
@@ -2250,7 +2261,12 @@ Every name or pattern is read (R200): one argument each (`subscribe('a',
 'b')`, `psubscribe('a:*', 'b:*')`), a list (`subscribe(['a', 'b'], listener)`)
 or a list the code states spread in (`subscribe(...CHANNELS)`), each its own
 edge from the one consumer; an argument not read is a row and the rest are
-still drawn.
+still drawn. A function `ioredis`'s `subscribe` is handed is told how the
+subscription went, `(err, count)`, not each message (R207): the handler is the
+`message` listener on the same connection, as for a call that hands over none.
+On the other client the function is the listener; where the client is not
+read, a first parameter named `err` says it is a completion callback, and any
+other is a `consumer-handler-unresolved` row rather than a guess.
 A NestJS client or handler registered with `Transport.REDIS` (as for NATS and
 MQTT, P410) is read on the Redis transport, the same one a plain client
 publishes on, and where its server's `options.wildcards` is `true` (written in
@@ -4908,7 +4924,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 | Components, layouts and route middleware by name (P255) | `component-unresolved` (info), `layout-unresolved`, `route-middleware-unresolved` |
 | Screens and templates | `route-config-unread`, `route-entries-unread` (info: entries of a list a route is written over that are not read, P320), `route-loader-unread`, `route-link-dynamic`, `route-screen-unread`, `route-target-unresolved`, `handler-not-found`, `handler-not-a-method`, `template-not-found`, `template-not-parsed`, `navigation-unresolved`, `navigation-external` (info), `navigation-locale-prefixed` (info, P291), `template-handler-not-found` (a binding naming a function the component neither declares nor imports) |
 | The data layer | `unknown-db-package`, `db-receiver-name-only`, `db-layer-unread`, `db-handover-unstated`, `db-package-unread`, `db-call-at-module-level`, `dynamic-table-name`, `sql-parse-failed`, `unknown-db-operation`, `dynamic-cache-key`, `query-in-loop` (a query, request or publish run once per item of a loop), `store-shared` (two services write one store) |
-| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a static member, a method of an object no walk names; R191, R198), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `receiver-handed-back` (info, a note: calls read on values a client handed back, by the package the source names, with it not installed; one per package and service; R206), `receiver-class-not-stated` (a call only a description needing the exact class reads, on a value a client handed back with the package not installed; R206), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
+| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a class nothing names, a method of an object no walk names; R191, R198, R207), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `receiver-handed-back` (info, a note: calls read on values a client handed back, by the package the source names, with it not installed; one per package and service; R206), `receiver-class-not-stated` (a call only a description needing the exact class reads, on a value a client handed back with the package not installed; R206), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
 | Types of message on a channel | `message-type-unselected` (P358): a type published on a channel whose consumers choose by type, none choosing it |
 | Starting a workflow or a function by its deployed name | `start-from-environment`, `start-name-unread`, `starter-undescribed` |
 | Settings | `dynamic-config-key` |
@@ -7782,7 +7798,11 @@ handler is the `eachMessage` (or `eachBatch`) of the `run` called on the same
 consumer: in the same method or function, or, where that holds none, anywhere
 the consumer is known to be the same one (R200) - the same field in another
 method of the class, the same variable in another function of the module, what
-the same factory answers called with nothing (`this.consumer()`). Where it only
+the same factory answers called with nothing (`this.consumer()`) - or one step
+through a function of the repository's own (R207): a `run` on the parameter of
+a function the consumer is handed to (`startRun(consumer)`), or, where the
+subscription is made on a parameter, a `run` on what the caller hands in, in the
+caller's body. Where it only
 delegates, the method or function it calls; where it is written in place, the
 method that holds the `run`. Two `run`s elsewhere handing the same consumer a
 handler, or none read at all, take none: the body that subscribes stands for

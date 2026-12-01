@@ -1,4 +1,4 @@
-import { Node, SyntaxKind, type CallExpression, type Node as TsNode } from 'ts-morph';
+import { Node, SyntaxKind, type CallExpression, type Node as TsNode, type ParameterDeclaration } from 'ts-morph';
 import type { SubscriberPattern } from './adapters/types.js';
 
 /** A later call on the same receiver handing over the handler, and the property it is handed under. */
@@ -99,15 +99,94 @@ const sameReceiver = (receiver: TsNode): { scope: TsNode; same: (other: TsNode) 
 };
 
 /**
+ * The function of the repository's own a call runs, where the reading that
+ * asks can name one (R207): its parameters, and the body a runner on one of
+ * them is looked for in.
+ */
+export type OwnFunctionOf = (call: CallExpression) => { readonly parameters: readonly ParameterDeclaration[]; readonly body: TsNode } | undefined;
+
+/** The runners in a body made on a value by its declaration: a parameter of the function, or a variable. */
+const runnersOn = (body: TsNode, declaration: TsNode, runner: Runner, found: RunnerFound[], unread: CallExpression[]): void => {
+  for (const call of body.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+    const on = runnerReceiver(call, runner);
+    if (on === undefined || declarationOf(peel(on)) !== declaration) continue;
+    const handed = handedBy(call, runner);
+    if (handed !== undefined) found.push(handed);
+    else unread.push(call);
+  }
+};
+
+/** The function-like node a parameter belongs to, and what names it to its callers. */
+const functionOfParameter = (parameter: ParameterDeclaration): { name: TsNode; index: number } | undefined => {
+  const fn = parameter.getParent();
+  if (!(Node.isFunctionDeclaration(fn) || Node.isMethodDeclaration(fn) || Node.isArrowFunction(fn) || Node.isFunctionExpression(fn))) return undefined;
+  const index = fn.getParameters().indexOf(parameter);
+  if (Node.isFunctionDeclaration(fn) || Node.isMethodDeclaration(fn)) {
+    const name = fn.getNameNode();
+    return name === undefined ? undefined : { name, index };
+  }
+  // `const startRun = (consumer) => …`, or a field holding one.
+  const holder = fn.getParent();
+  if (holder !== undefined && (Node.isVariableDeclaration(holder) || Node.isPropertyDeclaration(holder)) && holder.getInitializer() === fn) return { name: holder.getNameNode(), index };
+  return undefined;
+};
+
+/**
+ * A runner one step away through a function of the repository's own (R207):
+ * where the receiver is handed to one, a run on that parameter in its body
+ * (`startRun(consumer)`); where the receiver is a parameter of the function
+ * that subscribes, a run on what each caller hands in, in the body of that
+ * call. Further than one step is not followed.
+ */
+const runnersThroughParameters = (
+  receiver: TsNode,
+  handing: readonly CallExpression[],
+  same: (argument: TsNode) => boolean,
+  runner: Runner,
+  ownFunctionOf: OwnFunctionOf,
+  found: RunnerFound[],
+  unread: CallExpression[],
+): void => {
+  for (const call of handing) {
+    const args = call.getArguments();
+    const index = args.findIndex((argument) => !Node.isSpreadElement(argument) && same(argument));
+    if (index < 0) continue;
+    const fn = ownFunctionOf(call);
+    const parameter = fn?.parameters[index];
+    if (fn === undefined || parameter === undefined || parameter.isRestParameter()) continue;
+    runnersOn(fn.body, parameter, runner, found, unread);
+  }
+  const declaration = declarationOf(peel(receiver));
+  if (declaration === undefined || !Node.isParameterDeclaration(declaration)) return;
+  const holder = functionOfParameter(declaration);
+  if (holder === undefined || !Node.isIdentifier(holder.name)) return;
+  const { index } = holder;
+  for (const reference of holder.name.findReferencesAsNodes()) {
+    if (reference === holder.name || reference.getSourceFile().isInNodeModules()) continue;
+    const parent = reference.getParent();
+    const callee = parent !== undefined && Node.isPropertyAccessExpression(parent) && parent.getNameNode() === reference ? parent : reference;
+    const call = callee.getParent();
+    if (call === undefined || !Node.isCallExpression(call) || call.getExpression() !== callee) continue;
+    const argument = call.getArguments()[index];
+    if (argument === undefined || Node.isSpreadElement(argument)) continue;
+    const handed = declarationOf(peel(argument));
+    const around = call.getFirstAncestor((node) => Node.isFunctionDeclaration(node) || Node.isMethodDeclaration(node) || Node.isArrowFunction(node) || Node.isFunctionExpression(node) || Node.isConstructorDeclaration(node)) ?? call.getSourceFile();
+    if (handed !== undefined) runnersOn(around, handed, runner, found, unread);
+  }
+};
+
+/**
  * The runner that hands over the handler of a subscription made by
  * `subscribe` (P412): one in the same body, on the receiver as written, as
  * always; where the body holds none, one on the same receiver anywhere it is
  * the same (R200) - a field in another method of the class, a variable in
- * another function of the module, one answered by the same factory. Two
- * there are both said, and neither taken; a runner whose options are not
- * written in place (`consumer.run(config)`) is said too.
+ * another function of the module, one answered by the same factory - or one
+ * step through a function of the repository's own the receiver is handed to,
+ * or that it is handed in to (R207). Two there are both said, and neither
+ * taken; a runner whose options are not written in place
+ * (`consumer.run(config)`) is said too.
  */
-export const runnerOf = (subscribe: CallExpression, calls: readonly CallExpression[], runner: Runner): RunnerReading => {
+export const runnerOf = (subscribe: CallExpression, calls: readonly CallExpression[], runner: Runner, ownFunctionOf?: OwnFunctionOf): RunnerReading => {
   const callee = subscribe.getExpression();
   if (!Node.isPropertyAccessExpression(callee)) return undefined;
   const receiver = callee.getExpression();
@@ -133,6 +212,12 @@ export const runnerOf = (subscribe: CallExpression, calls: readonly CallExpressi
     const found = handedBy(call, runner);
     if (found !== undefined) elsewhere.push(found);
     else unread.push(call);
+  }
+  if (elsewhere.length === 0 && unread.length === 0 && ownFunctionOf !== undefined) {
+    // Handed in the body as written, or wherever the receiver is the same one.
+    const handing = [...calls, ...(same?.scope.getDescendantsOfKind(SyntaxKind.CallExpression).filter((call) => !own.has(call)) ?? [])];
+    const sameAs = (argument: TsNode): boolean => same?.same(argument) === true || (own.has(argument.getParentOrThrow() as CallExpression) && peel(argument).getText() === receiverText);
+    runnersThroughParameters(receiver, handing, sameAs, runner, ownFunctionOf, elsewhere, unread);
   }
   if (elsewhere.length > 1) return { several: elsewhere.map((each) => each.call) };
   if (elsewhere.length === 1) return { found: elsewhere[0] as RunnerFound };

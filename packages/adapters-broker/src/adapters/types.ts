@@ -136,6 +136,18 @@ export interface SubscriberPattern {
   /** Method that registers a handler separately, e.g. an event listener. */
   listenerMethod?: string;
   /**
+   * The function a call hands over is told the subscription's outcome rather
+   * than each message (R207), on a client from one of `packages`:
+   * `redis.subscribe('a', (err, count) => …)`, whose messages arrive at the
+   * `listenerMethod` listener as they do for a call with no function. Where
+   * the receiver's package is not read, a function whose first parameter has
+   * one of `parameters`' names is one; any other is a row, never a guess.
+   */
+  completion?: {
+    readonly packages: readonly string[];
+    readonly parameters: readonly string[];
+  };
+  /**
    * A call on the same receiver, after the subscription, that hands over the
    * handler as one property of an options object (P412): `consumer.run({
    * eachMessage })` after `consumer.subscribe({ topics })`. The properties

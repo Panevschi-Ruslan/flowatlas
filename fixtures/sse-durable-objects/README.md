@@ -79,7 +79,10 @@ in a method (R198): `AlertsRelay.fanOut` is a consumer of `alerts:global`.
 `BoardFeed.fetch` hands the worker's helper `listen` its channel and a callback
 that does more than hand the message on: read at that call (R199), the method
 stands for the callback, a consumer of `board:${…}:activity` beside the route's
-relay, with a `consumer-handler-unresolved` row.
+relay, with a `consumer-handler-unresolved` row. Each consumer drawn behind a
+stream route on a channel the route relays names that route in
+`meta.relayedBy` (R207): `AlertsRelay.fanOut`, `BoardFeed.fetch`, and the
+digest worker's `DigestFeed.fetch` and `TeamFeed.fetch`.
 
 ## The plain worker — `digest-worker/src/worker.ts`
 

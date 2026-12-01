@@ -8,6 +8,30 @@ only one of them moved.
 
 ### Added
 
+- **Five subscription readings R198-R200 left open (R207).** A regular
+  expression a caller hands a kafkajs helper (`consume(consumer,
+  /^stock\.expired\./, onExpired)`) is read at that call as a pattern, as one
+  written in place is, where it was a `channel-dynamic` row. A class written as
+  an expression is read as a declaration, named by the `const` it is bound to,
+  and one declared inside a function by its own name: every member is a
+  function of its own (`Restocker.start`), its handler followed through
+  `this.<member>`, and what it publishes is drawn; a static field's value and
+  a static block (`<Class>.static`) are read as R198 reads a constructor, a
+  handler reached by the class's name too. Only a class nothing names keeps the
+  `subscription-unread` row. The function `ioredis`'s `subscribe('a', (err,
+  count) => …)` is handed is its completion callback, so the handler is the
+  `message` listener on the same connection, as for a call with none; where the
+  client is not read, a first parameter named `err` says so and anything else is
+  a `consumer-handler-unresolved` row rather than a guess. A kafkajs consumer
+  handed to a function of the repository's own (`startRun(consumer)`) is
+  followed one step to a `run` on that parameter, and a subscription made on a
+  parameter to the `run` its caller makes on what it hands in, where both were
+  a row. Behind a stream route, the consumer drawn for a callback the route
+  hands a helper stays beside the route's relay - it is what runs on each
+  message and reads its fields - and names the route in `meta.relayedBy`
+  (`fixtures/worker-scripts`, `fixtures/plain-workers`,
+  `fixtures/nest-redis-pubsub`; `fixtures/sse-relay-channels` and
+  `fixtures/sse-durable-objects` gain the mark).
 - **A subscription helper is read at its callers (R199).** `function
   listen(subject, handler) { nc.subscribe(subject, { callback: (err, msg) =>
   handler(msg) }) }` called as `listen('stock.reserved', onReserved)` from

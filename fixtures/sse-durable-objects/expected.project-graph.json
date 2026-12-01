@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:55.210Z",
+  "builtAt": "2026-12-01T15:54:24.993Z",
   "services": [
     {
       "name": "planner",
@@ -892,6 +892,9 @@
             "column": 44,
             "through": "client.subscribe"
           }
+        ],
+        "relayedBy": [
+          "entry:digest-worker:http:GET:/digest/stream"
         ]
       }
     },
@@ -914,6 +917,9 @@
             "column": 51,
             "through": "client.subscribe"
           }
+        ],
+        "relayedBy": [
+          "entry:digest-worker:http:GET:/teams/:param/feed"
         ]
       }
     },
@@ -1004,7 +1010,10 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "decorator": "subscribe",
-        "entryId": "entry:gateway:event:alerts:global"
+        "entryId": "entry:gateway:event:alerts:global",
+        "relayedBy": [
+          "entry:gateway:http:GET:/alerts/stream"
+        ]
       }
     },
     {
@@ -1026,6 +1035,9 @@
             "column": 49,
             "through": "client.subscribe"
           }
+        ],
+        "relayedBy": [
+          "entry:gateway:http:GET:/boards/:param/activity"
         ]
       }
     },

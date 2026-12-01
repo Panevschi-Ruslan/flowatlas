@@ -50,6 +50,22 @@ Subscription helpers read at their callers (R199):
   `onRegional` drawn on no channel; and keeps `listen` in a record, a value no
   call is followed through: a `channel-dynamic` row there.
 
+Classes no index holds, static members and patterns handed in (R207):
+
+- `alerts/src/workers.ts`: `Restocker`, a class written as an expression, is
+  read as a declaration is, named by the `const` it is bound to: its method
+  `start` subscribes (consumer `Restocker.onDepleted`, the method its callback
+  only calls) and publishes `stock.reordered` (a producer of `Restocker.start`);
+  `Sweeper`, declared inside `startSweeper`, by its own name
+  (`Sweeper.onStale`); `Tally`'s static field `subscription` subscribes
+  (`Tally.onTallied`, reached by the class's name) and its static block
+  subscribes (`Tally.onCorrected`, by `this`) and publishes `stock.tally.opened`
+  (a producer of `Tally.static`). A class handed straight to a call, which
+  nothing names, keeps its `subscription-unread` row;
+- `alerts/src/expiries.ts` hands `consume` the regular expression
+  `/^stock\.expired\./`: read at that call as a pattern, as one written in place
+  is (P412), so `onExpired` takes `stock.expired.daily`.
+
 Type-checked, never executed:
 
 ```
@@ -77,5 +93,11 @@ hand-written stubs `fixtures/plain-workers` uses (committed).
 | `stock.recounted` (Kafka topic) | `inventory` `main.ts:top` | `alerts` `onRecounted`, through `consume` |
 | `stock.shelved` (NATS subject) | `inventory` `main.ts:top` | `alerts` `startReservations.on@23`, through `Bus.on` |
 | `stock.returned` (NATS subject) | `inventory` `main.ts:top` | `alerts` `watchReturns.listen@12`, through `listen` |
+| `stock.depleted` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Restocker.onDepleted` |
+| `stock.stale` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Sweeper.onStale` |
+| `stock.tallied` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Tally.onTallied` |
+| `stock.corrected` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Tally.onCorrected` |
+| `stock.expired.daily` (Kafka topic) | `inventory` `main.ts:top` | `alerts` `onExpired`, by `/^stock\.expired\./` through `consume` |
+| `stock.reordered`, `stock.tally.opened` (NATS subjects) | `alerts` `Restocker.start`, `Tally.static` | nothing read |
 
 Every service is typed `worker` and read; none is skipped as `unknown`.

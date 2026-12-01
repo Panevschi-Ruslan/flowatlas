@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-29T16:50:06.895Z",
+  "generatedAt": "2026-12-01T15:52:04.811Z",
   "edges": [
     {
       "edge": {
@@ -323,6 +323,30 @@
     },
     {
       "edge": {
+        "from": "producer:orders#src/main.ts:47:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutSent",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:47:9|emits|consumer:billing#src/payouts.ts:onPayoutSent",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:47:9|emits|consumer:billing#src/payouts.ts:onPayoutSent came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:51:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutFailed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:51:9|emits|consumer:billing#src/payouts.ts:onPayoutFailed",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:51:9|emits|consumer:billing#src/payouts.ts:onPayoutFailed came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
         "from": "producer:shipping#src/main.ts:22:3",
         "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
         "type": "emits"
@@ -411,7 +435,7 @@
     "shared": 0,
     "identical": 3,
     "hash_differs": 2,
-    "unchecked": 19,
+    "unchecked": 21,
     "errors": 0,
     "warnings": 0,
     "infos": 1,

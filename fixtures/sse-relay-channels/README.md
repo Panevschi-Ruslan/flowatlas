@@ -64,7 +64,10 @@ itself, is a consumer of `warehouse:${…}:parcels`, the channel `packing` hands
 it, drawn at that call, and its `channel-dynamic` row is gone; the edge
 worker's callback handed to `listen` at the route, which does more than hand
 the message on, is a function of its own, `GET /live/:workspaceId@15.listen@17`,
-a consumer of `workspace:${…}:events` beside the route's relay.
+a consumer of `workspace:${…}:events` beside the route's relay. Each such
+consumer behind a stream route names the route in `meta.relayedBy` (R207):
+`GET /live/:workspaceId@15.listen@17` and `RelayService.frames`. They are kept
+rather than folded into the relay, since they are what runs on each message.
 
 ## The screens — `portal/src/`
 

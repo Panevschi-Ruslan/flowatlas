@@ -822,6 +822,8 @@ export const extractStreamRelays = (ctx: PassContext): void => {
   interface Streamed {
     readonly route: GraphNode;
     readonly handlerId: string;
+    /** The bodies read behind it: the handler and what it calls. */
+    readonly bodies: readonly Reached[];
     readonly relayed: readonly Relayed[];
     readonly unread: number;
     readonly consumed: ReturnType<typeof alreadyConsumed>;
@@ -898,7 +900,7 @@ export const extractStreamRelays = (ctx: PassContext): void => {
       const binding = via?.stub.origin.binding;
       if (held.size > 0) hub = { declaration: object, held, ...(binding === undefined ? {} : { binding }), weak: own.every((each) => each.weak) };
     }
-    streamed.push({ route, handlerId, relayed, unread, consumed, hops, ...(hub === undefined ? {} : { hub }) });
+    streamed.push({ route, handlerId, bodies, relayed, unread, consumed, hops, ...(hub === undefined ? {} : { hub }) });
   }
 
   // The objects that hold streams open, and the calls on their stubs that write to them.
@@ -1015,10 +1017,41 @@ export const extractStreamRelays = (ctx: PassContext): void => {
 
   recordHelperPublishes(ctx, helperPublishes, scopeFinder(ctx));
 
+  /**
+   * A consumer the broker reading drew behind a stream route beside its relay
+   * (R207): the callback the route hands a helper of its own, or a body
+   * behind the route that subscribes - on a channel the route relays. It is
+   * kept, because it is what runs on each message and where the message's
+   * fields are read, which the relay (the route's handler) is not; the route
+   * it runs behind is recorded on it, `meta.relayedBy`, so the two are read as
+   * one subscription rather than two.
+   */
+  const markRelayedBy = (route: GraphNode, relayId: string, handlerId: string, bodies: readonly Reached[], relays: ReadonlySet<string>): void => {
+    const spans = bodies.map(({ scope }) => {
+      const start = lineAndColumnAt(scope.body.getSourceFile(), scope.body.getStart()).line;
+      const end = lineAndColumnAt(scope.body.getSourceFile(), scope.body.getEnd()).line;
+      return { id: scope.id, file: scope.file, start, end };
+    });
+    for (const [consumerId, edges] of consumesTo) {
+      if (consumerId === relayId || !edges.some((edge) => relays.has(edge.from))) continue;
+      const consumer = ctx.builder.getNode(consumerId);
+      if (consumer?.type !== 'consumer' || consumer.meta?.['relay'] !== undefined) continue;
+      const behindRoute = (handlesFrom.get(consumerId) ?? []).some((edge) => {
+        if (edge.to === handlerId) return false;
+        const handler = ctx.builder.getNode(edge.to);
+        if (handler === undefined) return false;
+        return spans.some((span) => span.id === handler.id || (handler.file === span.file && handler.line !== undefined && handler.line >= span.start && handler.line <= span.end));
+      });
+      if (!behindRoute) continue;
+      const known = (consumer.meta?.['relayedBy'] as string[] | undefined) ?? [];
+      consumer.meta = { ...consumer.meta, relayedBy: [...new Set([...known, route.id])].sort() };
+    }
+  };
+
   const handlerRoutes = new Map<string, number>();
   for (const { handlerId } of streamed) handlerRoutes.set(handlerId, (handlerRoutes.get(handlerId) ?? 0) + 1);
 
-  for (const { route, handlerId, relayed, unread, consumed, hops, hub } of streamed) {
+  for (const { route, handlerId, bodies, relayed, unread, consumed, hops, hub } of streamed) {
     // The object is the channel's hub where something writes to it through
     // its stub, or where nothing else feeds the streams it holds.
     const hubbed = hub !== undefined && ((fed.get(hub.declaration) ?? 0) > 0 || relayed.length === 0) ? hub : undefined;
@@ -1126,6 +1159,7 @@ export const extractStreamRelays = (ctx: PassContext): void => {
       ctx.builder.addEdge({ from: each.channel, to: consumerId, type: 'consumes', confidence: each.edge.confidence, file: each.edge.file ?? file, line: each.edge.line ?? line });
     }
     route.meta = { ...route.meta, relays: [...new Set([...relayed.map((each) => makeChannelId(each.name)), ...hubChannels, ...consumed.map((each) => each.channel)])].sort() };
+    markRelayedBy(route, consumerId, handlerId, bodies, new Set(route.meta['relays'] as string[]));
     const missedHop = hops.find((each) => !each.entered);
     const relaysUnread =
       unread > 0

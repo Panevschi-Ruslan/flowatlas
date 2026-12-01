@@ -12,7 +12,7 @@ export function listen(subject: string, handler: (msg: Msg) => void): Subscripti
 }
 
 /** A consumer group's helper: the topic is subscribed to, the handler handed to the runner. */
-export async function consume(consumer: Consumer, topic: string, eachMessage: (payload: EachMessagePayload) => Promise<void>): Promise<void> {
+export async function consume(consumer: Consumer, topic: string | RegExp, eachMessage: (payload: EachMessagePayload) => Promise<void>): Promise<void> {
   await consumer.subscribe({ topic });
   await consumer.run({ eachMessage });
 }

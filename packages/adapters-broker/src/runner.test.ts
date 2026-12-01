@@ -1,7 +1,7 @@
 import { Node, Project, SyntaxKind, type CallExpression, type SourceFile } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { kafka } from './adapters/index.js';
-import { runnerOf, type RunnerReading } from './runner.js';
+import { runnerOf, type OwnFunctionOf, type RunnerReading } from './runner.js';
 
 /**
  * Which `run` hands a Kafka subscription its handler (P412, R200): one in the
@@ -30,9 +30,9 @@ const bodyCalls = (at: CallExpression): CallExpression[] => {
 };
 
 /** The reading for the subscribe call on line `nth` (the nth one in the file), said in short. */
-const readFor = (file: SourceFile, nth = 0): string => {
+const readFor = (file: SourceFile, nth = 0, ownFunctionOf?: OwnFunctionOf): string => {
   const subscribe = file.getDescendantsOfKind(SyntaxKind.CallExpression).filter((call) => call.getExpression().getText().endsWith('.subscribe'))[nth] as CallExpression;
-  const reading: RunnerReading = runnerOf(subscribe, bodyCalls(subscribe), runner);
+  const reading: RunnerReading = runnerOf(subscribe, bodyCalls(subscribe), runner, ownFunctionOf);
   if (reading === undefined) return 'none';
   if ('several' in reading) return `several at ${reading.several.map((call) => call.getStartLineNumber()).join(', ')}`;
   if ('unread' in reading) return `unread at ${reading.unread.map((call) => call.getStartLineNumber()).join(', ')}`;
@@ -132,5 +132,50 @@ export async function runBuilt(): Promise<void> {
   async other(): Promise<void> { await this.consumer.run({ eachMessage: async () => {} }); }
 }`);
     expect(readFor(file)).toBe('unread at 10');
+  });
+
+  /** A function of the module by its name, as the broker reading names one. */
+  const ownFunctionOf: OwnFunctionOf = (call) => {
+    const callee = call.getExpression();
+    const declaration = Node.isIdentifier(callee) ? callee.getSymbol()?.getDeclarations()[0] : undefined;
+    if (declaration === undefined || !Node.isFunctionDeclaration(declaration)) return undefined;
+    const body = declaration.getBody();
+    return body === undefined ? undefined : { parameters: declaration.getParameters(), body };
+  };
+
+  it('follows a consumer handed to a function of the repository one step, to a run on that parameter (R207)', () => {
+    const file = fileOf(`async function startRun(c: Consumer): Promise<void> {
+  await c.run({ eachMessage: onPaid });
+}
+async function relay(c: Consumer): Promise<void> { await startRun(c); }
+async function onPaid(): Promise<void> {}
+export async function payments(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'a' });
+  await startRun(consumer);
+}
+export async function refunds(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'b' });
+  await relay(consumer);
+}`);
+    expect(readFor(file, 0, ownFunctionOf)).toBe('eachMessage: onPaid at 7');
+    // Two steps away is not followed: the row stays.
+    expect(readFor(file, 1, ownFunctionOf)).toBe('none');
+    // Without a way to name the function, nothing is followed.
+    expect(readFor(file, 0)).toBe('none');
+  });
+
+  it('follows a subscription on a parameter to the run its caller makes on what it hands in (R207)', () => {
+    const file = fileOf(`async function subscribeTo(consumer: Consumer): Promise<void> {
+  await consumer.subscribe({ topic: 'a' });
+}
+async function onA(): Promise<void> {}
+export async function start(): Promise<void> {
+  const consumer = makeConsumer();
+  await subscribeTo(consumer);
+  await consumer.run({ eachMessage: onA });
+}`);
+    expect(readFor(file, 0, ownFunctionOf)).toBe('eachMessage: onA at 13');
   });
 });

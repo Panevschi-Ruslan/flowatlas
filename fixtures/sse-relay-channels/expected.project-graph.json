@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:25:57.588Z",
+  "builtAt": "2026-12-01T15:54:29.587Z",
   "services": [
     {
       "name": "shipping",
@@ -288,7 +288,10 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "decorator": "subscribe",
-        "entryId": "entry:edge:event:workspace:${…}:events"
+        "entryId": "entry:edge:event:workspace:${…}:events",
+        "relayedBy": [
+          "entry:edge:http:GET:/live/:param"
+        ]
       }
     },
     {
@@ -462,6 +465,9 @@
             "column": 40,
             "through": "listener.subscribe"
           }
+        ],
+        "relayedBy": [
+          "entry:shipping:http:GET:/workspaces/:param/warehouses/:param/packing"
         ]
       }
     },

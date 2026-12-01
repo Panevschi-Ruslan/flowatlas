@@ -65,9 +65,14 @@ handler (R126). The README said `null` here until that landed.
 |---|---|---|---|
 | `names.subscribe('cache.warm', 'cache.invalidate')` | `on('message')`, delegates | `cache.warm`, `cache.invalidate`, names | `CacheWarmerService.handleWarm` |
 | `families.psubscribe('cache.*', 'stats.*')` | `on('pmessage')`, delegates | `cache.*`, `stats.*`, globs | `CacheWarmerService.handleFamily` |
+| `purges.subscribe('cache.purge', (err, count) => …)` | `on('message')`, delegates | `cache.purge`, a name | `CacheWarmerService.handlePurge` |
 
 Every argument is a channel, one edge each from the one consumer; the second
 is never taken for the handler, which is the listener on the same connection.
+The function `purges.subscribe` is handed is this client's completion callback,
+told how the subscription went, not each message (R207): the receiver is from
+`ioredis`, so the handler is the listener, as for a call that hands over none.
+The stub declares that overload beside the one taking names only.
 
 ## Deliberately unresolvable constructs
 

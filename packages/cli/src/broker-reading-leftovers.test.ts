@@ -61,10 +61,16 @@ describe('a Redis subscription naming several channels, one argument each (R200)
     expect(edges.map((edge) => [edge.from, edge.to.split('.').at(-1), edge.meta?.[SUBSCRIBED_PATTERN_META] === undefined ? 'name' : 'pattern']).sort()).toEqual([
       ['channel:cache.*', 'handleFamily', 'pattern'],
       ['channel:cache.invalidate', 'handleWarm', 'name'],
+      ['channel:cache.purge', 'handlePurge', 'name'],
       ['channel:cache.warm', 'handleWarm', 'name'],
       ['channel:stats.*', 'handleFamily', 'pattern'],
     ]);
     // The second name is no handler that does more than delegate.
     expect(cache.unresolved.filter((row) => row.file === 'src/cache/cache-warmer.service.ts')).toEqual([]);
+  });
+
+  it("takes ioredis's completion callback for what it is, the handler the listener on the same connection (R207)", () => {
+    const edges = cache.edges.filter((edge) => edge.type === 'consumes' && edge.from === 'channel:cache.purge');
+    expect(edges.map((edge) => edge.to)).toEqual(['consumer:nest-redis-pubsub#src/cache/cache-warmer.service.ts:CacheWarmerService.handlePurge']);
   });
 });

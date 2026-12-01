@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:50:06.371Z",
+  "builtAt": "2026-12-01T15:52:03.459Z",
   "services": [
     {
       "name": "orders",
@@ -195,6 +195,64 @@
           "params": [],
           "returns": "void"
         }
+      }
+    },
+    {
+      "id": "billing#src/payouts.ts:onPayoutFailed",
+      "type": "function",
+      "label": "onPayoutFailed",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 9
+          },
+          {
+            "field": "message.offset",
+            "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/payouts.ts:onPayoutSent",
+      "type": "function",
+      "label": "onPayoutSent",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 5,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 5
+          },
+          {
+            "field": "message.value",
+            "line": 6
+          }
+        ]
       }
     },
     {
@@ -403,6 +461,38 @@
       "repo": "orders",
       "file": "src/main.ts",
       "line": 28,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:payout.failed",
+      "type": "channel",
+      "label": "payout.failed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 51,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:payout.sent",
+      "type": "channel",
+      "label": "payout.sent",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 47,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -727,6 +817,36 @@
         "adapter": "nestjs-kafka",
         "decorator": "subscribe",
         "entryId": "entry:billing:event:order.placed"
+      }
+    },
+    {
+      "id": "consumer:billing#src/payouts.ts:onPayoutFailed",
+      "type": "consumer",
+      "label": "onPayoutFailed",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 28,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:payout.failed"
+      }
+    },
+    {
+      "id": "consumer:billing#src/payouts.ts:onPayoutSent",
+      "type": "consumer",
+      "label": "onPayoutSent",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:payout.sent"
       }
     },
     {
@@ -1334,6 +1454,32 @@
       }
     },
     {
+      "id": "entry:billing:event:payout.failed",
+      "type": "entry",
+      "label": "event payout.failed",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 28,
+      "kind": "event",
+      "meta": {
+        "pattern": "payout.failed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:billing:event:payout.sent",
+      "type": "entry",
+      "label": "event payout.sent",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 22,
+      "kind": "event",
+      "meta": {
+        "pattern": "payout.sent",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
       "id": "entry:billing:event:receipts",
       "type": "entry",
       "label": "event receipts",
@@ -1729,12 +1875,31 @@
       }
     },
     {
+      "id": "orders#src/main.ts:failPayout",
+      "type": "function",
+      "label": "failPayout",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 50,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "orders#src/main.ts:main",
       "type": "function",
       "label": "main",
       "repo": "orders",
       "file": "src/main.ts",
-      "line": 45,
+      "line": 54,
       "meta": {
         "signature": {
           "params": [],
@@ -1749,6 +1914,25 @@
       "repo": "orders",
       "file": "src/main.ts",
       "line": 37,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/main.ts:payOut",
+      "type": "function",
+      "label": "payOut",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 46,
       "meta": {
         "signature": {
           "params": [
@@ -1981,6 +2165,36 @@
       }
     },
     {
+      "id": "producer:orders#src/main.ts:47:9",
+      "type": "producer",
+      "label": "message payout.sent",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 47,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/main.ts:51:9",
+      "type": "producer",
+      "label": "message payout.failed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 51,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
       "id": "producer:shipping#src/main.ts:22:3",
       "type": "producer",
       "label": "message shipment.requested",
@@ -2095,8 +2309,8 @@
       "repo": "billing",
       "meta": {
         "stats": {
-          "files": 6,
-          "filesRead": 6,
+          "files": 7,
+          "filesRead": 7,
           "filesUnreadable": 0,
           "classes": 1,
           "skippedExternalCalls": {
@@ -2649,6 +2863,22 @@
       "line": 21
     },
     {
+      "from": "channel:payout.failed",
+      "to": "consumer:billing#src/payouts.ts:onPayoutFailed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 28
+    },
+    {
+      "from": "channel:payout.sent",
+      "to": "consumer:billing#src/payouts.ts:onPayoutSent",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 22
+    },
+    {
       "from": "channel:receipts",
       "to": "consumer:billing#src/receipts.ts:sendReceipt@src/receipts.ts:15",
       "type": "consumes",
@@ -2837,6 +3067,22 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 13
+    },
+    {
+      "from": "consumer:billing#src/payouts.ts:onPayoutFailed",
+      "to": "billing#src/payouts.ts:onPayoutFailed",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 28
+    },
+    {
+      "from": "consumer:billing#src/payouts.ts:onPayoutSent",
+      "to": "billing#src/payouts.ts:onPayoutSent",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 22
     },
     {
       "from": "consumer:billing#src/receipts.ts:sendReceipt@src/receipts.ts:15",
@@ -3156,6 +3402,30 @@
       "line": 21
     },
     {
+      "from": "entry:billing:event:payout.failed",
+      "to": "billing#src/payouts.ts:onPayoutFailed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/payouts.ts",
+      "line": 28
+    },
+    {
+      "from": "entry:billing:event:payout.sent",
+      "to": "billing#src/payouts.ts:onPayoutSent",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/payouts.ts",
+      "line": 22
+    },
+    {
       "from": "entry:billing:event:receipts",
       "to": "billing#src/receipts.ts:sendReceipt",
       "type": "handles",
@@ -3377,6 +3647,14 @@
       "line": 33
     },
     {
+      "from": "orders#src/main.ts:failPayout",
+      "to": "producer:orders#src/main.ts:51:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 51
+    },
+    {
       "from": "orders#src/main.ts:main",
       "to": "orders#src/main.ts:placeOrder",
       "type": "calls",
@@ -3386,7 +3664,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 47
+      "line": 56
     },
     {
       "from": "orders#src/main.ts:main",
@@ -3398,7 +3676,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 48
+      "line": 57
     },
     {
       "from": "orders#src/main.ts:openChargeback",
@@ -3407,6 +3685,14 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 38
+    },
+    {
+      "from": "orders#src/main.ts:payOut",
+      "to": "producer:orders#src/main.ts:47:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 47
     },
     {
       "from": "orders#src/main.ts:placeOrder",
@@ -3563,6 +3849,28 @@
       ],
       "file": "src/main.ts",
       "line": 42
+    },
+    {
+      "from": "producer:orders#src/main.ts:47:9",
+      "to": "channel:payout.sent",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 47
+    },
+    {
+      "from": "producer:orders#src/main.ts:51:9",
+      "to": "channel:payout.failed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 51
     },
     {
       "from": "producer:shipping#src/main.ts:22:3",

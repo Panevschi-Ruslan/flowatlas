@@ -88,6 +88,8 @@ import type {
   ArrowFunction,
   CallExpression,
   ClassDeclaration,
+  ClassExpression,
+  ClassStaticBlockDeclaration,
   ConstructorDeclaration,
   FunctionExpression,
   GetAccessorDeclaration,
@@ -127,10 +129,11 @@ import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
 import { clientTransport, handlerTransport, narrowedTo, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
 import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
-import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
+import { compiledRegex, readRegex, readWrittenTopics, type WrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
-import { runnerOf, type RunnerReading } from './runner.js';
+import { runnerOf, type OwnFunctionOf, type RunnerReading } from './runner.js';
 import { HandedBackReads } from './handed-back.js';
+import { statedOrigin } from './stated-origin.js';
 import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
 import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
 
@@ -196,6 +199,30 @@ const channelAt = (
 /** Whether an argument hands over a function: written in place, or a value of a type that can be called. */
 const handsFunction = (argument: TsNode): boolean =>
   Node.isArrowFunction(argument) || Node.isFunctionExpression(argument) || argument.getType().getCallSignatures().length > 0;
+
+/**
+ * What a function handed to a subscription is told, on a transport one of
+ * whose clients tells it only how the subscription went (R207): `completion`
+ * on a receiver from one of the description's packages, `listener` on one from
+ * another package; where the receiver's package is not read, `completion` for
+ * a function whose first parameter has one of the description's names, and
+ * `unknown` for any other.
+ */
+export const completionOf = (
+  handed: TsNode,
+  receiver: TsNode,
+  completion: NonNullable<SubscriberPattern['completion']>,
+): 'completion' | 'listener' | 'unknown' => {
+  const pkg = resolveTypeOrigin(receiver)?.package ?? statedOrigin(receiver)?.package ?? undefined;
+  if (pkg != null) return completion.packages.includes(pkg) ? 'completion' : 'listener';
+  let written: TsNode = handed;
+  while (Node.isParenthesizedExpression(written) || Node.isAsExpression(written)) written = written.getExpression();
+  const first =
+    Node.isArrowFunction(written) || Node.isFunctionExpression(written)
+      ? written.getParameters()[0]?.getName()
+      : written.getType().getCallSignatures()[0]?.getParameters()[0]?.getName();
+  return first !== undefined && completion.parameters.includes(first) ? 'completion' : 'unknown';
+};
 
 /**
  * The channels a call names one argument each (R200), from `from` up to the
@@ -422,6 +449,8 @@ const functionLikeOf = (handler: HandlerNode) => {
   }
   // A getter or a setter, a class's constructor, or the top of a script, is no handler anything registers.
   if (Node.isGetAccessorDeclaration(handler) || Node.isSetAccessorDeclaration(handler) || Node.isConstructorDeclaration(handler) || Node.isSourceFile(handler)) return undefined;
+  // A static block, read as a function of its own (R207), takes nothing.
+  if (Node.isClassStaticBlockDeclaration(handler)) return undefined;
   const written = handler.getInitializer();
   return written !== undefined && (Node.isArrowFunction(written) || Node.isFunctionExpression(written)) ? written : undefined;
 };
@@ -2313,6 +2342,8 @@ export const extractBrokers = (ctx: PassContext): void => {
     readonly file: string;
     /** The class the calls are written in, absent outside every class. */
     readonly owner?: ClassDeclaration;
+    /** A class no index holds the calls are written in, its members read as functions (R207). */
+    readonly made?: Made;
     /** The method or function that subscribes, or the top of the module. */
     readonly holder: HandlerTarget;
     /** The holder as rows name it: `Class.method`, `run`, `main.ts:top`. */
@@ -2462,8 +2493,12 @@ export const extractBrokers = (ctx: PassContext): void => {
           // A transport that subscribes by regular expressions reads each
           // element itself: a regular expression is a pattern, a string a
           // name (P412).
+          // Read at a caller, what that caller hands in (R207).
+          const byRegexes = spec.subscriptionSpelling?.pattern.kind === 'regex';
           const topics =
-            along === undefined && spec.subscriptionSpelling?.pattern.kind === 'regex'
+            along !== undefined
+              ? along.topics
+              : byRegexes
               ? readWrittenTopics(
                   call,
                   pattern.channel ?? (pattern.channelArg < 0 ? [] : [{ kind: 'argument', index: pattern.channelArg }]),
@@ -2542,7 +2577,28 @@ export const extractBrokers = (ctx: PassContext): void => {
           const named = pattern.nameArg === undefined || args.length < 2 ? undefined : args[pattern.nameArg];
           const jobRead = named === undefined ? undefined : evaluateExpression(named);
           const jobName = jobRead?.resolved === true && typeof jobRead.value === 'string' ? jobRead.value : undefined;
-          if (along === undefined && handler === undefined && pattern.listenerMethod !== undefined) {
+          // A function the call hands over that is told how the subscription
+          // went rather than each message (R207): the messages arrive at the
+          // listener, as for a call that hands over none. Where that cannot be
+          // told, the body that subscribes stands for the handler, with a row.
+          let completionUntold = false;
+          const handedInCall = rest !== undefined ? rest.handler : pattern.handlerArg === undefined ? undefined : args.at(pattern.handlerArg);
+          if (along === undefined && handler !== undefined && handler === handedInCall && pattern.completion !== undefined) {
+            const told = completionOf(handler, callee.getExpression(), pattern.completion);
+            if (told !== 'listener') handler = undefined;
+            if (told === 'unknown') {
+              completionUntold = true;
+              ctx.report({
+                file,
+                line,
+                reason: 'consumer-handler-unresolved',
+                message: `${symbolName} hands ${callee.getText().slice(0, 60)} a function, and the client is not read, so whether it is told each message or only how the subscription went is not known; the chain stops at ${symbolName}.`,
+                hint: `Type the client, or name the function's first parameter err where it is told the outcome, or annotate the method that handles the messages with @Consumes('<channel>').`,
+                symbol: symbolName,
+              });
+            }
+          }
+          if (along === undefined && handler === undefined && !completionUntold && pattern.listenerMethod !== undefined) {
             const receiverText = callee.getExpression().getText();
             for (const other of calls) {
               const otherCallee = other.getExpression();
@@ -2565,7 +2621,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           let runnerProperty = along?.runnerProperty;
           let handlerSite: Receiving = along?.from ?? site;
           if (along === undefined && handler === undefined && pattern.runner !== undefined) {
-            const reading = runnerOf(call, calls, pattern.runner);
+            const reading = runnerOf(call, calls, pattern.runner, ownFunctionOf);
             if (reading !== undefined && 'found' in reading) {
               handler = reading.found.handler;
               runnerProperty = reading.found.property;
@@ -2578,7 +2634,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           // read at each call that decides it, as a publish's is (P267), and
           // here only where nothing calls the function or the walk stopped short.
           if (along === undefined) {
-            const callers = alongCallers(call, pattern, context, resolution, handler, runnerProperty, site, handlerSite);
+            const callers = alongCallers(call, pattern, context, resolution, handler, runnerProperty, site, handlerSite, byRegexes);
             if (callers !== undefined) {
               readings.push(...callers.alongs.map((each) => ({ call, along: each })));
               if (!callers.here) continue;
@@ -2705,7 +2761,7 @@ export const extractBrokers = (ctx: PassContext): void => {
             line,
           });
 
-          reportUnreadRegexes(topics?.unread ?? [], file, line, symbolName, spec.name);
+          reportUnreadRegexes(topics?.unread ?? [], edgeAt.file, edgeAt.line, symbolName, spec.name);
           const boundTo = bound?.subscribed ?? [];
           if (names.length === 0 && byRegex.length === 0) {
             const symbol = symbolName;
@@ -2957,6 +3013,20 @@ export const extractBrokers = (ctx: PassContext): void => {
   const NOTHING_BOUND: Bound = new Map();
 
   /**
+   * The function of the repository's own a call runs (R207): a method of the
+   * class by `this`, or a function by its name, through imports - what a
+   * runner handed a consumer is looked for in.
+   */
+  const ownFunctionOf: OwnFunctionOf = (call) => {
+    const owner = call.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
+    const target = functionBehind(call.getExpression(), owner, NOTHING_BOUND);
+    if (target === undefined) return undefined;
+    const fn = functionLikeOf(target.kind === 'method' ? target.method : target.fn.declaration);
+    const body = fn?.getBody();
+    return fn === undefined || body === undefined ? undefined : { parameters: fn.getParameters(), body };
+  };
+
+  /**
    * The function a subscription's handler runs, where it can be named
    * (R191): a method of the class that only delegates (`(m) => this.on(m)`),
    * one handed over by reference (`this.on`, `this.on.bind(this)`), a function
@@ -2974,6 +3044,9 @@ export const extractBrokers = (ctx: PassContext): void => {
       const method = targetOfHandler(handler, owner);
       if (method !== undefined) return { kind: 'method', method };
     }
+    // A member of the class by `this` or by the class's name, a static one too, of any class (R207).
+    const member = memberHandedTo(handler, site);
+    if (member !== undefined) return member;
     const named = functionBehind(handler, owner, NOTHING_BOUND);
     if (named !== undefined) return named;
     const written = bareOf(handler);
@@ -2988,7 +3061,8 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (!writtenInPlace) return undefined;
     const delegated = delegatedFunction(written, owner);
     if (delegated !== undefined) return delegated;
-    if (owner !== undefined) return undefined;
+    // In a class, the member that registered it stands for it, whether an index holds the class or not (R207).
+    if (owner !== undefined || site.made !== undefined) return undefined;
     // Written at a module's top, it is the function the walk over the module named already.
     const placed = Node.isMethodDeclaration(written) ? undefined : bodies.get(written.getBody());
     if (placed?.fn !== undefined) return { kind: 'function', fn: placed.fn };
@@ -3029,6 +3103,8 @@ export const extractBrokers = (ctx: PassContext): void => {
     /** The call that hands the helper its values: the consumes edge and the rows about the channel are drawn there. */
     readonly at: { readonly file: string; readonly line: number };
     readonly resolution: ChannelResolution;
+    /** What the caller hands in read element by element, where a regular expression is among it (P412, R207). */
+    readonly topics?: WrittenTopics;
     readonly handler: TsNode | undefined;
     readonly runnerProperty: string | undefined;
     /** The body the handler is read in: the caller's where the caller hands it in, else where the helper reads it. */
@@ -3134,6 +3210,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     runnerProperty: string | undefined,
     site: Receiving,
     handlerSite: Receiving,
+    byRegexes: boolean,
   ): { alongs: Along[]; here: boolean } | undefined => {
     if (site.top) return undefined;
     const parts = addressOf(pattern);
@@ -3166,19 +3243,36 @@ export const extractBrokers = (ctx: PassContext): void => {
         });
         return [];
       }
+      // A regular expression the caller hands in, on a transport that
+      // subscribes by them, is read as one written in place is (P412, R207).
+      const regexes: Array<{ source: string; flags: string }> = [];
+      const regexesUnread: string[] = [];
+      let names = 0;
       const read =
         addresses === undefined
           ? resolution
           : collapsed(
               each.values.slice(0, count).flatMap((queue, index): AddressedElement[] => {
-                if (queue === undefined) return elements[index] === undefined ? [] : [elements[index] as AddressedElement];
+                if (queue === undefined) {
+                  names += 1;
+                  return elements[index] === undefined ? [] : [elements[index] as AddressedElement];
+                }
                 const dynamic = (why: string): AddressedElement => ({
                   resolution: { unresolved: 'channel-dynamic', text: queue.expression.getText().slice(0, 60), why },
                 });
                 if (queue.kind === 'written') {
-                  const written = (queue.choices ?? [queue.expression]).map((choice) => readWritten(choice, parts, ctx.config));
+                  const choices = (queue.choices ?? [queue.expression]).filter((choice) => {
+                    const regex = byRegexes ? readRegex(choice) : undefined;
+                    if (regex === undefined) return true;
+                    if ('unread' in regex) regexesUnread.push(regex.unread);
+                    else if (!regexes.some((known) => known.source === regex.source && known.flags === regex.flags)) regexes.push(regex);
+                    return false;
+                  });
+                  names += choices.length;
+                  const written = choices.map((choice) => readWritten(choice, parts, ctx.config));
                   return queue.partial === undefined ? written : [...written, dynamic(queue.partial)];
                 }
+                names += 1;
                 return [
                   dynamic(
                     queue.kind === 'unread'
@@ -3191,10 +3285,12 @@ export const extractBrokers = (ctx: PassContext): void => {
               }),
             );
       const value = handlerWaits ? each.values[count] : undefined;
+      const regexed = regexes.length > 0 || regexesUnread.length > 0;
       return [
         {
           at: { file, line },
           resolution: read,
+          ...(regexed ? { topics: { resolution: read, regexes, unread: regexesUnread, onlyRegexes: names === 0 } } : {}),
           handler: handlerWaits ? value?.expression : handler,
           runnerProperty: handlerWaits ? undefined : runnerProperty,
           from: handlerWaits ? from : handlerSite,
@@ -3631,98 +3727,166 @@ export const extractBrokers = (ctx: PassContext): void => {
     return topOf(source, site);
   };
 
-  /** A member of a class whose code runs when the class is made, or when a property of it is read or written. */
-  type MadeIn = ConstructorDeclaration | GetAccessorDeclaration | SetAccessorDeclaration | PropertyDeclaration;
+  /** A class as it is written: a declaration, or an expression (R207). */
+  type ClassLike = ClassDeclaration | ClassExpression;
+
+  /**
+   * A member of a class whose code no walk of the methods reads (R198, R207):
+   * its constructor, a get or set accessor, a field's value, a static block;
+   * and every member of a class no index holds - a class written as an
+   * expression or declared inside a function - its methods too.
+   */
+  type MadeIn = ConstructorDeclaration | GetAccessorDeclaration | SetAccessorDeclaration | PropertyDeclaration | ClassStaticBlockDeclaration | MethodDeclaration;
+
+  /** A class whose members are read as bodies, and the name they are named under. */
+  interface Made {
+    readonly cls: ClassLike;
+    /** The class as the index holds it, a declaration at a module's top: its members are its own. */
+    readonly indexed?: ClassDeclaration;
+    readonly name: string;
+  }
+
+  /**
+   * The class a member belongs to, as its members are named: one the index
+   * holds, by its name; a class written as an expression, by the `const` it is
+   * bound to, and one declared inside a function, by its own name, as a
+   * declaration is (R207). `undefined` for a class nothing names - an
+   * expression handed straight to a call - which stays a row.
+   */
+  const madeOf = (cls: ClassLike): Made | undefined => {
+    if (Node.isClassDeclaration(cls) && cls.getFirstAncestor(holdsOwnBody) === undefined) {
+      const indexed = ctx.classes.get(cls);
+      return indexed === undefined ? undefined : { cls, indexed: cls, name: indexed.name };
+    }
+    let at: TsNode = cls;
+    let parent = at.getParent();
+    while (parent !== undefined && (Node.isParenthesizedExpression(parent) || Node.isAsExpression(parent) || Node.isSatisfiesExpression(parent))) {
+      at = parent;
+      parent = parent.getParent();
+    }
+    if (parent !== undefined && Node.isVariableDeclaration(parent) && parent.getInitializer() === at && Node.isIdentifier(parent.getNameNode())) return { cls, name: parent.getName() };
+    const own = cls.getName();
+    return own === undefined ? undefined : { cls, name: own };
+  };
+
+  /** Whether a node is a member of a class this reading can hold as a body. */
+  const isMadeInKind = (node: TsNode): node is MadeIn =>
+    Node.isConstructorDeclaration(node) ||
+    Node.isGetAccessorDeclaration(node) ||
+    Node.isSetAccessorDeclaration(node) ||
+    Node.isPropertyDeclaration(node) ||
+    Node.isClassStaticBlockDeclaration(node) ||
+    Node.isMethodDeclaration(node);
+
+  /**
+   * Whether a member is read as a body of its own here (R198, R207): one with
+   * code - a constructor, an accessor, a field's value, a static block, static
+   * or not, as a static member runs when the class is declared - and, of a
+   * class no index holds, a method too. A method of an indexed class, and a
+   * field holding a function there, is read by the walk of its methods.
+   */
+  const readsMember = (member: MadeIn, made: Made): boolean => {
+    if (Node.isClassStaticBlockDeclaration(member)) return true;
+    if (Node.isPropertyDeclaration(member)) {
+      const value = member.getInitializer();
+      if (value === undefined) return false;
+      return made.indexed === undefined || !(Node.isArrowFunction(value) || Node.isFunctionExpression(value));
+    }
+    if (Node.isMethodDeclaration(member)) return made.indexed === undefined && member.getBody() !== undefined;
+    return member.getBody() !== undefined;
+  };
+
+  /** The code a member holds: its body, a field's value, the body of a function a field holds. */
+  const memberBody = (member: MadeIn): TsNode | undefined => {
+    if (!Node.isPropertyDeclaration(member)) return member.getBody();
+    const value = member.getInitializer();
+    return value !== undefined && (Node.isArrowFunction(value) || Node.isFunctionExpression(value)) ? value.getBody() : value;
+  };
+
+  /**
+   * A member as the function it is read as: `<Class>.constructor`,
+   * `<Class>.<name>` for a getter, a method or a field, `<Class>.<name>=` for a
+   * setter (P311's naming), `<Class>.static` for a static block (R207).
+   */
+  const madeInFunction = (made: Made, member: MadeIn, body: TsNode): NamedFunction => {
+    const name = Node.isConstructorDeclaration(member)
+      ? `${made.name}.constructor`
+      : Node.isClassStaticBlockDeclaration(member)
+        ? `${made.name}.static`
+        : Node.isSetAccessorDeclaration(member)
+          ? `${made.name}.${member.getName()}=`
+          : `${made.name}.${member.getName()}`;
+    const value = Node.isPropertyDeclaration(member) ? member.getInitializer() : undefined;
+    // A field holding a function is that function; a field's value and a static block are held as the member itself.
+    const declaration = value !== undefined && (Node.isArrowFunction(value) || Node.isFunctionExpression(value)) ? value : (member as unknown as NamedFunction['declaration']);
+    return { name, declaration, body, line: lineColOf(member).line };
+  };
 
   /**
    * The member of a class a call runs in, where no walk reads that member
-   * (R198): its constructor, a get or set accessor, or the value a field is
-   * set to when the class is made. A callback written there belongs to it, as
-   * one in a method belongs to the method. `undefined` for anything else: a
-   * static member (run when the class is declared), a field holding a function
-   * (a method, run where it is called), a class written as an expression or
-   * inside a function.
+   * (R198, R207): a constructor, an accessor, a field's value, a static block,
+   * or any member of a class no index holds. A callback written there belongs
+   * to it, as one in a method belongs to the method. `undefined` for anything
+   * else: a method of an indexed class, a field holding a function there, a
+   * member of a class nothing names.
    */
-  const madeIn = (call: TsNode): { owner: ClassDeclaration; member: MadeIn } | undefined => {
+  const madeIn = (call: TsNode): { made: Made; member: MadeIn } | undefined => {
     for (let at = call.getParent(); at !== undefined; at = at.getParent()) {
-      if (Node.isConstructorDeclaration(at) || Node.isGetAccessorDeclaration(at) || Node.isSetAccessorDeclaration(at) || Node.isPropertyDeclaration(at)) {
-        const owner = at.getParent();
-        if (!Node.isClassDeclaration(owner) || owner.getFirstAncestor(holdsOwnBody) !== undefined || !runsWhenMade(at)) return undefined;
-        return { owner, member: at };
+      if (isMadeInKind(at)) {
+        const cls = at.getParent();
+        if (cls === undefined || !(Node.isClassDeclaration(cls) || Node.isClassExpression(cls))) return undefined;
+        const made = madeOf(cls);
+        return made === undefined || !readsMember(at, made) ? undefined : { made, member: at };
       }
-      if (
-        Node.isFunctionDeclaration(at) ||
-        Node.isMethodDeclaration(at) ||
-        Node.isClassDeclaration(at) ||
-        Node.isClassExpression(at) ||
-        Node.isClassStaticBlockDeclaration(at) ||
-        Node.isSourceFile(at)
-      ) {
-        return undefined;
-      }
+      if (Node.isFunctionDeclaration(at) || Node.isClassDeclaration(at) || Node.isClassExpression(at) || Node.isSourceFile(at)) return undefined;
     }
     return undefined;
   };
 
-  /** Whether a member of a class runs when the class is made or a property of it is used: not static, and a field set to a value rather than a function. */
-  const runsWhenMade = (member: MadeIn): boolean => {
-    if (Node.isConstructorDeclaration(member)) return member.getBody() !== undefined;
-    if (member.isStatic()) return false;
-    if (!Node.isPropertyDeclaration(member)) return member.getBody() !== undefined;
-    const value = member.getInitializer();
-    return value !== undefined && !Node.isArrowFunction(value) && !Node.isFunctionExpression(value);
+  /** The members of a module's classes read as bodies of their own, in the order they are written (R198, R207). */
+  const membersMadeIn = (source: SourceFile): Array<{ made: Made; member: MadeIn }> => {
+    const out: Array<{ made: Made; member: MadeIn }> = [];
+    source.forEachDescendant((node) => {
+      if (!Node.isClassDeclaration(node) && !Node.isClassExpression(node)) return;
+      const made = madeOf(node);
+      if (made === undefined) return;
+      for (const member of node.getMembers()) if (isMadeInKind(member) && readsMember(member, made)) out.push({ made, member });
+    });
+    return out;
   };
 
-  /** The members of a module's classes that run when the class is made, in the order they are written (R198). */
-  const membersMadeIn = (source: SourceFile): Array<{ owner: ClassDeclaration; member: MadeIn }> =>
-    source.getClasses().flatMap((owner) =>
-      owner
-        .getMembers()
-        .filter(
-          (member): member is MadeIn =>
-            (Node.isConstructorDeclaration(member) || Node.isGetAccessorDeclaration(member) || Node.isSetAccessorDeclaration(member) || Node.isPropertyDeclaration(member)) &&
-            runsWhenMade(member),
-        )
-        .map((member) => ({ owner, member })),
-    );
-
   /**
-   * Where a member that runs when the class is made subscribes, as the
-   * reading of a method's subscriptions takes it (R198). The constructor is a
-   * function of its own, `<Class>.constructor`; an accessor too, `<Class>.<name>`
-   * for a getter and `<Class>.<name>=` for a setter, as a plain script's are
-   * named (P311); a field's value is the field, `<Class>.<field>`, a member of
-   * the class as a field holding a function is. Each stands for a handler it
-   * hands over that cannot be followed.
+   * Where a member read as a body of its own subscribes, as the reading of a
+   * method's subscriptions takes it (R198, R207). A field's value of an
+   * indexed class is the field, `<Class>.<field>`, a member of the class as a
+   * field holding a function is; every other member is a function of its
+   * own, named by `madeInFunction`. Each stands for a handler it hands over
+   * that cannot be followed.
    */
-  const madeInReceiving = (owner: ClassDeclaration, member: MadeIn): Receiving | undefined => {
-    const className = ctx.classes.get(owner)?.name ?? owner.getName() ?? '?';
-    const body = Node.isPropertyDeclaration(member) ? member.getInitializer() : member.getBody();
+  const madeInReceiving = (made: Made, member: MadeIn): Receiving | undefined => {
+    const body = memberBody(member);
     if (body === undefined) return undefined;
     const calls: CallExpression[] = [];
     forEachCall(body, (call) => calls.push(call as unknown as CallExpression));
     const file = ctx.fileOf(member);
-    if (Node.isPropertyDeclaration(member)) {
-      return { calls, file, owner, holder: { kind: 'method', method: member }, name: `${className}.${member.getName()}`, top: false };
+    const { indexed } = made;
+    if (indexed !== undefined && Node.isPropertyDeclaration(member)) {
+      return { calls, file, owner: indexed, holder: { kind: 'method', method: member }, name: `${made.name}.${member.getName()}`, top: false };
     }
-    const name = Node.isConstructorDeclaration(member)
-      ? `${className}.constructor`
-      : Node.isSetAccessorDeclaration(member)
-        ? `${className}.${member.getName()}=`
-        : `${className}.${member.getName()}`;
-    const fn: NamedFunction = { name, declaration: member, body, line: lineColOf(member).line };
-    return { calls, file, owner, holder: { kind: 'function', fn }, name, top: false };
+    const fn = madeInFunction(made, member, body);
+    return { calls, file, ...(indexed === undefined ? { made } : { owner: indexed }), holder: { kind: 'function', fn }, name: fn.name, top: false };
   };
 
-  /** The same member as a body what it sends is read in (R198), drawn off it as off a method. */
-  const madeInScope = (owner: ClassDeclaration, member: MadeIn): Scope | undefined => {
-    const site = madeInReceiving(owner, member);
-    const body = Node.isPropertyDeclaration(member) ? member.getInitializer() : member.getBody();
+  /** The same member as a body what it sends is read in (R198, R207), drawn off it as off a method. */
+  const madeInScope = (made: Made, member: MadeIn): Scope | undefined => {
+    const site = madeInReceiving(made, member);
+    const body = memberBody(member);
     if (site === undefined || body === undefined) return undefined;
     const { holder } = site;
+    const owner = made.indexed;
     if (holder.kind === 'method') {
       const id = ctx.methodIdOf(holder.method);
-      return id === undefined
+      return id === undefined || owner === undefined
         ? undefined
         : {
             id,
@@ -3740,12 +3904,51 @@ export const extractBrokers = (ctx: PassContext): void => {
       id: ctx.functionIdOf(fn),
       file: site.file,
       body,
-      owner,
+      ...(owner === undefined ? {} : { owner }),
       fn,
       ensure: () => {
         ctx.ensureFunctionNode(fn);
       },
     };
+  };
+
+  /**
+   * A member of the class a subscription is written in that a handler names
+   * (R207): `this.onEvent`, bound or not, `Class.onEvent` for a static one, or
+   * a function written in place whose one call is one of them. A method of an
+   * indexed class, or the function a member of a class no index holds is read
+   * as.
+   */
+  const memberHandedTo = (handler: TsNode, site: Receiving): HandlerTarget | undefined => {
+    const cls: ClassLike | undefined = site.owner ?? site.made?.cls;
+    if (cls === undefined) return undefined;
+    let at = bareOf(handler);
+    if (Node.isArrowFunction(at) || Node.isFunctionExpression(at)) {
+      const callee = soleCallee(at);
+      if (callee === undefined) return undefined;
+      at = callee;
+    } else if (Node.isCallExpression(at)) {
+      const callee = at.getExpression();
+      if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== 'bind') return undefined;
+      at = bareOf(callee.getExpression());
+    }
+    if (!Node.isPropertyAccessExpression(at)) return undefined;
+    const receiver = bareOf(at.getExpression());
+    const names = (declaration: TsNode): boolean => declaration === cls || (Node.isVariableDeclaration(declaration) && bareOf(declaration.getInitializer() ?? declaration) === cls);
+    if (!Node.isThisExpression(receiver) && !(Node.isIdentifier(receiver) && (receiver.getSymbol()?.getDeclarations() ?? []).some(names))) return undefined;
+    const name = at.getName();
+    const member = cls.getMembers().find(
+      (each): each is MethodDeclaration | PropertyDeclaration => (Node.isMethodDeclaration(each) || Node.isPropertyDeclaration(each)) && each.getName() === name,
+    );
+    if (member === undefined) return undefined;
+    if (site.owner !== undefined) {
+      const method = methodNamedOn(site.owner, member.getName());
+      return method === undefined ? undefined : { kind: 'method', method };
+    }
+    const made = site.made as Made;
+    const body = memberBody(member);
+    if (body === undefined || (Node.isPropertyDeclaration(member) && !Node.isArrowFunction(member.getInitializer() ?? member) && !Node.isFunctionExpression(member.getInitializer() ?? member))) return undefined;
+    return { kind: 'function', fn: madeInFunction(made, member, body) };
   };
 
   /**
@@ -3757,9 +3960,11 @@ export const extractBrokers = (ctx: PassContext): void => {
    * other; a subscription's handler is followed as anywhere else, and one that
    * cannot be named is the top itself. Then a subscription made when a class
    * is made - in its constructor, an accessor or a field's value - is read as
-   * one in a method is (R198), and every subscription a description matches
-   * that no reading took up - a static member, a method of an object no walk
-   * names - is a row, never silence.
+   * one in a method is (R198), as is one in a static member and in any member
+   * of a class written as an expression or inside a function (R207); every
+   * subscription a description matches that no reading took up - a class
+   * nothing names, a method of an object no walk names - is a row, never
+   * silence.
    */
   const readModuleTops = (): void => {
     const methods = new Set(subscribing.flatMap(({ pattern }) => (typeof pattern.method === 'string' ? [pattern.method] : [...pattern.method])));
@@ -3767,15 +3972,17 @@ export const extractBrokers = (ctx: PassContext): void => {
       const top = topCallsOf(source);
       if (producing.length > 0) {
         for (const call of top) if (isPublish(call)) readPublishAt(call, topOf(source, call));
-        // What a class sends when it is made, or where a property of it is read or written (R198).
-        for (const { owner, member } of membersMadeIn(source)) {
+        // What a class sends when it is made, or where a property of it is
+        // read or written (R198); what a static member sends, and every member
+        // of a class no index holds (R207).
+        for (const { made, member } of membersMadeIn(source)) {
           const publishes: CallExpression[] = [];
-          const body = Node.isPropertyDeclaration(member) ? member.getInitializer() : member.getBody();
+          const body = memberBody(member);
           if (body === undefined) continue;
           forEachCall(body, (call) => {
             if (isPublish(call as unknown as CallExpression)) publishes.push(call as unknown as CallExpression);
           });
-          const scope = publishes.length === 0 ? undefined : madeInScope(owner, member);
+          const scope = publishes.length === 0 ? undefined : madeInScope(made, member);
           if (scope !== undefined) for (const call of publishes) readPublishAt(call, scope);
         }
       }
@@ -3794,28 +4001,29 @@ export const extractBrokers = (ctx: PassContext): void => {
         if (Node.isCallExpression(node) && named(node) && !top.includes(node)) candidates.push(node);
       });
       const unread = candidates.filter((call) => !subscriptionsRead.has(call) && isSubscription(call));
-      // Each member that runs when its class is made, read once for every subscription in it.
-      const members = new Map<MadeIn, ClassDeclaration>();
+      // Each member no walk of the methods reads, read once for every subscription in it.
+      const members = new Map<MadeIn, Made>();
       for (const call of unread) {
         const found = madeIn(call);
-        if (found !== undefined) members.set(found.member, found.owner);
+        if (found !== undefined) members.set(found.member, found.made);
       }
-      for (const [member, owner] of members) {
-        const site = madeInReceiving(owner, member);
+      for (const [member, made] of members) {
+        const site = madeInReceiving(made, member);
         if (site !== undefined) emitSubscribers(site);
       }
       for (const call of unread) {
         if (subscriptionsRead.has(call)) continue;
-        const isStatic = (node: TsNode): boolean =>
-          Node.isClassStaticBlockDeclaration(node) ||
-          ((Node.isPropertyDeclaration(node) || Node.isGetAccessorDeclaration(node) || Node.isSetAccessorDeclaration(node)) && node.isStatic());
-        const place = call.getFirstAncestor(isStatic) !== undefined ? 'a static member' : 'a body no walk names';
+        const unnamed = call.getFirstAncestor((node) => (Node.isClassExpression(node) || Node.isClassDeclaration(node)) && madeOf(node) === undefined);
+        const place = unnamed !== undefined ? 'a class nothing names' : 'a body no walk names';
         ctx.report({
           file: ctx.fileOf(source),
           line: lineColOf(call).line,
           reason: 'subscription-unread',
           message: `\`${call.getExpression().getText().slice(0, 60)}\` subscribes in ${place}, which this reading does not hold, so no consumer is drawn for it.`,
-          hint: "Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
+          hint:
+            unnamed !== undefined
+              ? "Bind the class to a const, or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>')."
+              : "Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
           symbol: call.getExpression().getText().slice(0, 60),
         });
       }

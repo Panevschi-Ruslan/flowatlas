@@ -33,3 +33,11 @@ nc.publish('stock.reserved', codec.encode('A-1'));
 nc.publish('stock.shelved', codec.encode('A-1'));
 nc.publish('stock.returned', codec.encode('A-1'));
 await producer.send({ topic: 'stock.recounted', messages: [{ value: 'A-1' }] });
+
+// What the alerts worker subscribes to in classes written as expressions, in a
+// function and in static members, and by a pattern handed to a helper (R207).
+nc.publish('stock.depleted', codec.encode('A-1'));
+nc.publish('stock.stale', codec.encode('A-1'));
+nc.publish('stock.tallied', codec.encode('A-1'));
+nc.publish('stock.corrected', codec.encode('A-1'));
+await producer.send({ topic: 'stock.expired.daily', messages: [{ value: 'A-1' }] });

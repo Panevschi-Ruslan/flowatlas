@@ -423,6 +423,10 @@ const subscribeVerb = (prefix: string): SubscriberPattern => ({
   handlerArg: 1,
   listenerMethod: 'on',
   listenerEvent: `${prefix}message`,
+  // On the first client the function a call hands over is told how the
+  // subscription went, `(err, count)`; the messages still arrive at the
+  // listener (R207).
+  completion: { packages: ['ioredis'], parameters: ['err', 'error', 'e'] },
   receiverPackages: REDIS_PACKAGES,
   kind: 'message',
 });

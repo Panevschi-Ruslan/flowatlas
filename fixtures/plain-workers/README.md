@@ -61,6 +61,11 @@ Read whole (R200):
   paired with the `subscribe` though another function holds it. The handler,
   the `const` arrow `route`, chooses on the topic with no class around it, one
   branch running the module's `onOpened`, the other the imported `charge`;
+- `billing/src/payouts.ts` hands the consumer that subscribes to
+  `payout.sent` to `startRun`, a function of the module whose `run` on its
+  parameter hands over `onPayoutSent`: followed one step into it (R207); and
+  subscribes to `payout.failed` in `subscribeFailures`, on the consumer its
+  caller hands in and then runs with `onPayoutFailed`;
 - `dispatch/src/returns.ts` consumes the queue `return.*.audit`, which
   `shipping` sends to by that name: the `*` is a character of the queue's
   name, never a key pattern.
@@ -98,6 +103,8 @@ Type-checked, never executed:
 | `return.*.audit` (queue) | `shipping` `auditReturn` | `dispatch` `onAudit`, by the name: no pattern |
 | `chargeback.opened` (Kafka topic) | `orders` `openChargeback` | `billing` `route`, and its branch `onOpened` |
 | `chargeback.closed` (Kafka topic) | `orders` `closeChargeback` | `billing` `route`, and its branch `charge` |
+| `payout.sent` (Kafka topic) | `orders` `payOut` | `billing` `onPayoutSent`, run by `startRun` on its parameter |
+| `payout.failed` (Kafka topic) | `orders` `failPayout` | `billing` `onPayoutFailed`, run by the caller of `subscribeFailures` |
 | `shipment.delayed` (NATS subject) | `dispatch` `announceDelay` | `notifier` `onDelayed` |
 | `shipment.stranded` (NATS subject) | `dispatch` `announceLoss` | `notifier` `callback@34`, queue group `notifiers` |
 | `shipment.returned` (NATS subject) | `dispatch` `announceReturn` | `notifier` `alerts.ts:top` |

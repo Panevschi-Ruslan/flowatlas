@@ -51,7 +51,10 @@ describe("publishes at a module's top (R198)", () => {
   it("draws each publish written in the module's own statements as a producer of <file>:top, its name followed through imports", () => {
     expect(emitted('inventory')).toEqual([
       ['channel:stock.audited', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.corrected', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.counted', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.depleted', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.expired.daily', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.flagged', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.low', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.moved', 'inventory#src/main.ts:main.ts:top'],
@@ -61,6 +64,8 @@ describe("publishes at a module's top (R198)", () => {
       ['channel:stock.restocked', 'inventory#src/restock.ts:(module)@6'],
       ['channel:stock.returned', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.shelved', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.stale', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.tallied', 'inventory#src/main.ts:main.ts:top'],
     ]);
     const top = graph('inventory').nodes.find((node) => node.id === 'inventory#src/main.ts:main.ts:top');
     expect([top?.type, top?.label, top?.line]).toEqual(['function', 'main.ts:top', 13]);
@@ -76,10 +81,12 @@ describe("publishes at a module's top (R198)", () => {
     expect(rows.map((row) => [row.file, row.line])).toEqual([['src/main.ts', 29]]);
   });
 
-  it('draws what a class sends in its constructor or a getter off that member', () => {
+  it('draws what a class sends in its constructor or a getter off that member, and what a class no index holds or a static block sends (R207)', () => {
     expect(emitted('alerts')).toEqual([
       ['channel:ledger.opened', 'alerts#src/ledger.ts:Ledger.constructor'],
       ['channel:ledger.totalled', 'alerts#src/ledger.ts:Ledger.total'],
+      ['channel:stock.reordered', 'alerts#src/workers.ts:Restocker.start'],
+      ['channel:stock.tally.opened', 'alerts#src/workers.ts:Tally.static'],
     ]);
   });
 });
@@ -96,14 +103,16 @@ describe('subscriptions made when a class is made (R198)', () => {
 
   it('stands the constructor for a callback that does more, with the usual row, and leaves no subscription-unread row', () => {
     const rows = graph('alerts').unresolved;
-    expect(rows.filter((row) => row.reason === 'subscription-unread')).toEqual([]);
+    // The one left is R207's class nothing names, below.
+    expect(rows.filter((row) => row.reason === 'subscription-unread' && row.file !== 'src/workers.ts')).toEqual([]);
     const unnamed = rows.filter((row) => row.reason === 'consumer-handler-unresolved');
     expect(unnamed.map((row) => [row.file, row.line, row.symbol])).toEqual([['src/watchers.ts', 20, 'StockWatcher.constructor']]);
   });
 
   it('joins every channel the inventory script sends on to a consumer', () => {
     const consumes = new Set(consumed('alerts').map(([channel]) => channel));
-    for (const [channel] of emitted('inventory')) expect(consumes.has(channel)).toBe(true);
+    // The one a pattern selects is joined by the linker, through the pattern's channel (R207).
+    for (const [channel] of emitted('inventory')) if (channel !== 'channel:stock.expired.daily') expect(consumes.has(channel)).toBe(true);
   });
 });
 
@@ -135,5 +144,29 @@ describe('subscription helpers read at their callers (R199)', () => {
     expect(rows[1]?.message).toContain('handed on here as a value');
     // The call whose subject is not read still has its handler drawn, on no channel.
     expect(graph('alerts').nodes.some((node) => node.id === 'consumer:alerts#src/returns.ts:onRegional')).toBe(true);
+  });
+
+  it('reads a regular expression a caller hands the helper as a pattern at that call (R207)', () => {
+    const edge = graph('alerts').edges.find((each) => each.type === 'consumes' && each.from === 'channel:/^stock\\.expired\\./');
+    expect([edge?.to, edge?.file, edge?.line]).toEqual(['consumer:alerts#src/expiries.ts:onExpired', 'src/expiries.ts', 16]);
+    expect(edge?.meta?.['subscribedPattern']).toMatchObject({ kind: 'regex', source: '^stock\\.expired\\.' });
+    expect(graph('alerts').unresolved.filter((row) => row.file === 'src/expiries.ts')).toEqual([]);
+  });
+});
+
+describe('classes no index holds and static members (R207)', () => {
+  it('reads a class written as an expression by its binding, one declared in a function by its name, and static members as bodies of their own', () => {
+    expect(consumed('alerts').filter(([, consumer]) => consumer.includes('workers.ts'))).toEqual([
+      ['channel:stock.corrected', 'consumer:alerts#src/workers.ts:Tally.onCorrected', 'alerts#src/workers.ts:Tally.onCorrected'],
+      ['channel:stock.depleted', 'consumer:alerts#src/workers.ts:Restocker.onDepleted', 'alerts#src/workers.ts:Restocker.onDepleted'],
+      ['channel:stock.stale', 'consumer:alerts#src/workers.ts:Sweeper.onStale', 'alerts#src/workers.ts:Sweeper.onStale'],
+      ['channel:stock.tallied', 'consumer:alerts#src/workers.ts:Tally.onTallied', 'alerts#src/workers.ts:Tally.onTallied'],
+    ]);
+  });
+
+  it('keeps the row only for a class nothing names', () => {
+    const rows = graph('alerts').unresolved.filter((row) => row.reason === 'subscription-unread');
+    expect(rows.map((row) => [row.file, row.line])).toEqual([['src/workers.ts', 65]]);
+    expect(rows[0]?.message).toContain('a class nothing names');
   });
 });

@@ -42,6 +42,15 @@ export const closeChargeback = async (order: OrderPlaced): Promise<void> => {
   await producer.send({ topic: 'chargeback.closed', messages: [{ value: JSON.stringify(order) }] });
 };
 
+/** A payout sent, and one that failed: billing's consumers are run through a function's parameter. */
+export const payOut = async (order: OrderPlaced): Promise<void> => {
+  await producer.send({ topic: 'payout.sent', messages: [{ value: JSON.stringify(order) }] });
+};
+
+export const failPayout = async (order: OrderPlaced): Promise<void> => {
+  await producer.send({ topic: 'payout.failed', messages: [{ value: JSON.stringify(order) }] });
+};
+
 const main = async (): Promise<void> => {
   await producer.connect();
   await placeOrder({ orderId: 'o-1', total: 1200 });
