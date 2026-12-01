@@ -2249,6 +2249,7 @@ ways in: 6 found, 1 with a handler that was read, 5 without — only the second 
 widget contributed no node: read by @flowatlas/extractor-react, and no frontend adapter recognises it, …
 web found at arm's length: nestjs-http (through @sibling-types/platform-types)
 ingest read with nestjs-kafka from devDependencies: kafkajs, imported by src/main.ts
+billing read receivers a client handed back by the package named in source, as it is not installed: kafkajs (1 call, from kafka.consumer()); amqplib (1 call, from connection.createChannel())
 imports the checker could not resolve: gateway (12) — check their tsconfig paths; what a missing type was going to say is missing from this graph
 ```
 
@@ -2274,6 +2275,23 @@ imports the checker could not resolve: gateway (12) — check their tsconfig pat
   devDependencies, and none of its source files imports it (tests and tool
   configuration aside)`. Nothing is said where `adapters.force.broker` or
   `adapters.auto: false` chooses the transports.
+- **`read receivers a client handed back`** names, once per service, the
+  broker clients read on a value another client of the same package handed
+  back while that package is not installed (R206): `kafka.consumer({ groupId
+  })` on `new Kafka(...)`, `connection.createChannel()` on what
+  `amqp.connect(url)` answered. With nothing installed the checker gives such
+  a value no type, so the reading follows it back - through `const`s, a field
+  one place sets (others only clearing it), `await`, a function of the
+  repository's own whose every `return` agrees, and a function of the package
+  called by its imported name, at most four calls - to a client the source
+  states, and takes the value as that client's package with no class. A
+  description matching a receiver by package and method reads it, its edges
+  `heuristic`; one that needs the exact class (a `FlowProducer`, a client
+  class of the AWS SDK) does not, and that call is a
+  `receiver-class-not-stated` row. A name that may be given another value, a
+  parameter, or returns that disagree stay unknown. The line stands for a
+  `receiver-handed-back` note per package (`fixtures/handed-back-clients`);
+  installing the dependencies reads the receivers by their types instead.
 - **`imports the checker could not resolve`** names the repositories where types
   went unresolved, and how many. Where one of them has no `node_modules` at all,
   the advice about `tsconfig` paths gives way to one sentence saying the read was
@@ -4872,7 +4890,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 | Components, layouts and route middleware by name (P255) | `component-unresolved` (info), `layout-unresolved`, `route-middleware-unresolved` |
 | Screens and templates | `route-config-unread`, `route-entries-unread` (info: entries of a list a route is written over that are not read, P320), `route-loader-unread`, `route-link-dynamic`, `route-screen-unread`, `route-target-unresolved`, `handler-not-found`, `handler-not-a-method`, `template-not-found`, `template-not-parsed`, `navigation-unresolved`, `navigation-external` (info), `navigation-locale-prefixed` (info, P291), `template-handler-not-found` (a binding naming a function the component neither declares nor imports) |
 | The data layer | `unknown-db-package`, `db-receiver-name-only`, `db-layer-unread`, `db-handover-unstated`, `db-package-unread`, `db-call-at-module-level`, `dynamic-table-name`, `sql-parse-failed`, `unknown-db-operation`, `dynamic-cache-key`, `query-in-loop` (a query, request or publish run once per item of a loop), `store-shared` (two services write one store) |
-| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a static member, a method of an object no walk names; R191, R198), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
+| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a static member, a method of an object no walk names; R191, R198), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `receiver-handed-back` (info, a note: calls read on values a client handed back, by the package the source names, with it not installed; one per package and service; R206), `receiver-class-not-stated` (a call only a description needing the exact class reads, on a value a client handed back with the package not installed; R206), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
 | Types of message on a channel | `message-type-unselected` (P358): a type published on a channel whose consumers choose by type, none choosing it |
 | Starting a workflow or a function by its deployed name | `start-from-environment`, `start-name-unread`, `starter-undescribed` |
 | Settings | `dynamic-config-key` |

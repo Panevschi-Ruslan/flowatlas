@@ -4,4 +4,4 @@
  * by the same reading a described bus is; re-exported here for the readers that
  * import it from this package.
  */
-export { importOf, statedOrigin, type StatedOrigin } from '@flowatlas/core';
+export { importOf, statedOrigin, type HandedBy, type StatedOrigin } from '@flowatlas/core';

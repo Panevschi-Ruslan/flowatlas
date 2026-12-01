@@ -84,6 +84,7 @@ import {
 import { noReaderNote } from '../stacks.js';
 import { deploymentFiles } from '../build/deployment-files.js';
 import { devOnlyTransportLine, devOnlyTransportsOf, type DevOnlyTransport } from '../build/dev-evidence.js';
+import { handedBackLine, handedBackOf, type HandedBackReceivers } from '../build/handed-back.js';
 import { settingNamesOfProject, settingsOfProject } from '../build/settings/index.js';
 import {
   hashGraphFile,
@@ -223,6 +224,8 @@ export interface BuildResult extends LinkResult {
   armsLength: readonly ArmsLength[];
   /** Transports each service has, or not, only through a package declared for its build (R205). */
   devOnly?: readonly DevOnlyTransport[];
+  /** Services whose receivers were read on values a client handed back, the package not installed (R206). */
+  handedBack?: readonly HandedBackReceivers[];
   /**
    * `.flowatlas` directories an earlier version of this command left inside the
    * repositories it read, absolute. Named, never removed (R166).
@@ -1469,6 +1472,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
     readNothing: silent,
     armsLength,
     devOnly,
+    handedBack: handedBackOf(extracted),
     leftovers,
     ...(editIndexError === undefined ? {} : { editIndexError }),
     plan,
@@ -1710,6 +1714,8 @@ export const summariseBuild = (result: BuildResult): string[] => {
   }
   // A transport switched on, or not, by a package declared only for the build (R205).
   for (const found of result.devOnly ?? []) lines.push(devOnlyTransportLine(found));
+  // Receivers read by the package a client of it handed them back from, not installed (R206).
+  for (const found of result.handedBack ?? []) lines.push(handedBackLine(found));
   if (!result.wrote) {
     lines.push(
       `a repository could not be read, so ${result.graphPath} was left as the last build wrote it` +

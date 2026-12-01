@@ -1,6 +1,6 @@
 import { fieldRead, fieldsRead } from './adapters/locator.js';
 import { packageOfSpecifier } from './adapters/manifest.js';
-import { Node, SyntaxKind, type Node as TsNode, type PropertyDeclaration } from 'ts-morph';
+import { Node, SyntaxKind, type CallExpression, type Node as TsNode, type PropertyDeclaration } from 'ts-morph';
 
 /**
  * Which package and which class the source says a receiver is, when the checker
@@ -27,7 +27,28 @@ import { Node, SyntaxKind, type Node as TsNode, type PropertyDeclaration } from 
  */
 export interface StatedOrigin {
   readonly package: string;
-  readonly typeName: string;
+  /**
+   * The class the source names. Absent for a value a client of the package
+   * handed back (`handedBy`): the package is the client's, and the class its
+   * method answers with is written nowhere a reader can see without the
+   * package (R206).
+   */
+  readonly typeName?: string;
+  /** The call a stated client handed the value back from, where it was one (R206). */
+  readonly handedBy?: HandedBy;
+}
+
+/**
+ * A value a client handed back: `bus.consumer({ group })` on `new
+ * StreamClient(...)`, `conn.createChannel()` on what `queues.connect(url)`
+ * answered, or what a function of the package, called by its imported name,
+ * answers (R206).
+ */
+export interface HandedBy {
+  /** The call that handed the value back, the one nearest the value. */
+  readonly call: CallExpression;
+  /** The method or the function it calls. */
+  readonly method: string;
 }
 
 /** How many bindings are followed back to the statement of a type. */
@@ -251,7 +272,12 @@ const statementOf = (receiver: TsNode): TsNode | undefined => {
   return undefined;
 };
 
-export const statedOrigin = (receiver: TsNode): StatedOrigin | undefined => {
+export const statedOrigin = (receiver: TsNode): StatedOrigin | undefined => originAt(receiver, 0);
+
+/** How many calls are followed back to the client or the package that handed a value back (R206). */
+const MOST_HANDS = 4;
+
+const originAt = (receiver: TsNode, hands: number): StatedOrigin | undefined => {
   const statement = statementOf(receiver);
   if (statement !== undefined) return originOf(statement);
   // A read that may be the field of either of several classes, each declaring
@@ -259,13 +285,162 @@ export const statedOrigin = (receiver: TsNode): StatedOrigin | undefined => {
   let read = receiver;
   while (Node.isParenthesizedExpression(read) || Node.isNonNullExpression(read)) read = read.getExpression();
   const fields = fieldsRead(read);
-  if (fields.length < 2) return undefined;
-  const origins = fields.map((field) => {
-    const stated = statedBy(field);
-    return stated === undefined ? undefined : originOf(stated);
+  if (fields.length >= 2) {
+    const origins = fields.map((field) => {
+      const stated = statedBy(field);
+      return stated === undefined ? undefined : originOf(stated);
+    });
+    const [first] = origins;
+    return first !== undefined && origins.every((each) => each?.package === first.package && each.typeName === first.typeName) ? first : undefined;
+  }
+  return hands < MOST_HANDS ? handedBack(receiver, hands) : undefined;
+};
+
+/**
+ * What a field declared with neither a type nor a value is given in its
+ * class, where one place gives it a value and the others, if any, only clear
+ * it: `this.consumer = this.bus.consumer(...)` in a `start` method beside
+ * `this.consumer = undefined` in `stop` (R206).
+ */
+const soleAssignment = (declaration: PropertyDeclaration): TsNode | undefined => {
+  const owner = declaration.getParent();
+  if (!Node.isClassDeclaration(owner) && !Node.isClassExpression(owner)) return undefined;
+  const name = declaration.getName();
+  const className = owner.getName();
+  const values: TsNode[] = [];
+  owner.forEachDescendant((node) => {
+    if (!Node.isBinaryExpression(node) || node.getOperatorToken().getKind() !== SyntaxKind.EqualsToken) return;
+    const left = node.getLeft();
+    if (!Node.isPropertyAccessExpression(left) || left.getName() !== name) return;
+    const object = left.getExpression();
+    const own = declaration.isStatic()
+      ? Node.isIdentifier(object) && className !== undefined && object.getText() === className
+      : Node.isThisExpression(object);
+    if (!own) return;
+    const right = node.getRight();
+    if (right.getKind() === SyntaxKind.NullKeyword || (Node.isIdentifier(right) && right.getText() === 'undefined')) return;
+    values.push(right);
   });
-  const [first] = origins;
-  return first !== undefined && origins.every((each) => each?.package === first.package && each.typeName === first.typeName) ? first : undefined;
+  return values.length === 1 ? values[0] : undefined;
+};
+
+/**
+ * The call that made a value, followed through the names it was kept under:
+ * a `const`, or a field one place gives a value (R206). A name that may be
+ * given another value, a parameter, or anything else stops it.
+ */
+const makerOf = (value: TsNode): CallExpression | undefined => {
+  let current = value;
+  for (let step = 0; step < MOST_STEPS; step += 1) {
+    if (Node.isParenthesizedExpression(current) || Node.isNonNullExpression(current) || Node.isAwaitExpression(current)) {
+      current = current.getExpression();
+      continue;
+    }
+    if (Node.isCallExpression(current)) return current;
+    if (!Node.isIdentifier(current) && !Node.isPropertyAccessExpression(current)) return undefined;
+    const symbol = current.getSymbol();
+    const declaration =
+      (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0] ?? (Node.isPropertyAccessExpression(current) ? fieldRead(current) : undefined);
+    if (declaration === undefined || declaration.getSourceFile().isDeclarationFile()) return undefined;
+    let next: TsNode | undefined;
+    if (Node.isVariableDeclaration(declaration)) {
+      const constant = declaration.getVariableStatement()?.getDeclarationKind() === 'const';
+      next = constant && declaration.getTypeNode() === undefined ? declaration.getInitializer() : undefined;
+    } else if (Node.isPropertyDeclaration(declaration) && declaration.getTypeNode() === undefined) {
+      next = declaration.getInitializer() ?? soleAssignment(declaration);
+    }
+    if (next === undefined) return undefined;
+    current = next;
+  }
+  return undefined;
+};
+
+/** The function of the repository a call calls, where it is one. */
+const functionCalled = (callee: TsNode): TsNode | undefined => {
+  const symbol = callee.getSymbol();
+  const declaration = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
+  if (declaration === undefined || declaration.getSourceFile().isDeclarationFile()) return undefined;
+  if (Node.isFunctionDeclaration(declaration) || Node.isMethodDeclaration(declaration)) return declaration;
+  if (Node.isVariableDeclaration(declaration) || Node.isPropertyDeclaration(declaration)) {
+    const value = declaration.getInitializer();
+    if (value !== undefined && (Node.isArrowFunction(value) || Node.isFunctionExpression(value))) return value;
+  }
+  return undefined;
+};
+
+/** What a function returns: its expression body, or every `return` of its own, none of them bare. */
+const returnsOf = (fn: TsNode): TsNode[] | undefined => {
+  if (Node.isArrowFunction(fn)) {
+    const body = fn.getBody();
+    if (!Node.isBlock(body)) return [body];
+  }
+  if (!Node.isFunctionDeclaration(fn) && !Node.isMethodDeclaration(fn) && !Node.isArrowFunction(fn) && !Node.isFunctionExpression(fn)) {
+    return undefined;
+  }
+  const body = fn.getBody();
+  if (body === undefined) return undefined;
+  const values: TsNode[] = [];
+  let bare = false;
+  body.forEachDescendant((node, traversal) => {
+    if (Node.isFunctionLikeDeclaration(node) || Node.isClassDeclaration(node) || Node.isClassExpression(node)) {
+      traversal.skip();
+      return;
+    }
+    if (!Node.isReturnStatement(node)) return;
+    const value = node.getExpression();
+    if (value === undefined) bare = true;
+    else values.push(value);
+  });
+  return bare || values.length === 0 ? undefined : values;
+};
+
+/** The package a binding was imported from, where the import resolves to nothing: the package is not installed. */
+const importedPackage = (binding: TsNode): string | undefined => {
+  const module = requiredModule(binding);
+  if (module !== undefined) return packageOfSpecifier(module);
+  if (!Node.isIdentifier(binding)) return undefined;
+  const symbol = binding.getSymbol();
+  if ((symbol?.getAliasedSymbol()?.getDeclarations().length ?? 0) > 0) return undefined;
+  const imported = importOf(binding);
+  return imported === undefined ? undefined : packageOfSpecifier(imported.module);
+};
+
+/**
+ * The origin of a value a stated client handed back (R206).
+ *
+ * A clone with nothing installed reads `new StreamClient(...)` as a client of
+ * `@acme/stream` from the import beside it, and read `bus.consumer({ group })`
+ * as nothing at all, so the consumer's `subscribe` and `run` matched no
+ * description. What a client's method answers with is stated as coming from
+ * the same package, with no class: a description matching a receiver by its
+ * package and its method reads it, and one that needs the exact class does
+ * not. Followed through `const`s, fields, `await`, a function of the
+ * repository's own (every `return` agreeing on the package) and a function of
+ * the package called by its imported name, `queues.connect(url)`, for at most
+ * `MOST_HANDS` calls; anything else stays unknown.
+ */
+const handedBack = (receiver: TsNode, hands: number): StatedOrigin | undefined => {
+  const call = makerOf(receiver);
+  if (call === undefined) return undefined;
+  const callee = call.getExpression();
+  const fn = functionCalled(callee);
+  if (fn !== undefined) {
+    const returned = (returnsOf(fn) ?? []).map((value) => originAt(value, hands + 1));
+    const [first] = returned;
+    if (first === undefined || !returned.every((each) => each !== undefined && each.package === first.package)) return undefined;
+    if (returned.every((each) => each?.typeName === first.typeName)) return first;
+    return { package: first.package, ...(first.handedBy === undefined ? {} : { handedBy: first.handedBy }) };
+  }
+  if (Node.isPropertyAccessExpression(callee)) {
+    const client = callee.getExpression();
+    const pkg = originAt(client, hands + 1)?.package ?? importedPackage(client);
+    return pkg === undefined ? undefined : { package: pkg, handedBy: { call, method: callee.getName() } };
+  }
+  if (Node.isIdentifier(callee)) {
+    const pkg = importedPackage(callee);
+    return pkg === undefined ? undefined : { package: pkg, handedBy: { call, method: importOf(callee)?.exported ?? callee.getText() } };
+  }
+  return undefined;
 };
 
 /** The class a statement names, as the package it is imported from exports it. */

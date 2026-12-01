@@ -106,6 +106,8 @@ const NOTES: readonly string[] = [
   'pattern-unmatched',
   // A described broker whose calls a reader built in reads already, read once by that reader (R203)
   'description-redundant',
+  // Calls read on values a client handed back, by the package the source names, with it not installed (R206)
+  'receiver-handed-back',
   // Joins made by a rule rather than read (linker)
   'base-url-from-files',
   'base-url-from-name',
@@ -362,6 +364,8 @@ const GAPS: readonly string[] = [
   'consumer-handler-unresolved',
   // A subscription a description matches, written where no body the broker reading holds it (R191)
   'subscription-unread',
+  // A call only a description needing the exact class reads, on a value a client handed back (R206)
+  'receiver-class-not-stated',
   // Whether an emitter a class makes is that class's own or shared, not read: read as the service's bus (R203)
   'bus-instance-unread',
   // The transport a framework client or handler is registered with, not read: read as TCP, the default (P410, R185)

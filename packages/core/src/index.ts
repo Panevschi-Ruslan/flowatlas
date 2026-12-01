@@ -1193,7 +1193,7 @@ export type { FrameworkCall, FrameworkCallTime } from './framework-calls.js';
 export { branchTestsOf, takenAlong, testsAVerb } from './parameter-branches.js';
 export type { BranchTest, Taken as BranchTaken } from './parameter-branches.js';
 export { importOf, statedOrigin } from './stated-origin.js';
-export type { StatedOrigin } from './stated-origin.js';
+export type { HandedBy, StatedOrigin } from './stated-origin.js';
 export { conditionsHold } from './adapters/conditions.js';
 export type { DescriptionCondition } from './adapters/conditions.js';
 export { describedRequestsAt, httpVerbOf } from './adapters/http-clients.js';

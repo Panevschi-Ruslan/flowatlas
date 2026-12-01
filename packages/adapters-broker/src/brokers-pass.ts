@@ -105,6 +105,7 @@ import { createStarterAdapter } from './adapters/starters.js';
 import {
   hasAcknowledgement,
   functionEvidence,
+  handedBackBy,
   methodMatches,
   moduleFunctionEvidence,
   receiverEvidence,
@@ -128,6 +129,7 @@ import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } fro
 import { compiledRegex, readWrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
 import { runnerOf, type RunnerReading } from './runner.js';
+import { HandedBackReads } from './handed-back.js';
 import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
 import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
 
@@ -512,6 +514,8 @@ export const extractBrokers = (ctx: PassContext): void => {
 
   /** Method and channel pairs the code itself already states. */
   const alreadyStatic = new Set<string>();
+  /** Calls read, or not, on receivers a client handed back with its package not installed (R206). */
+  const handedBack = new HandedBackReads((node) => ctx.fileOf(node));
 
   /** The brokers the configuration describes (`adapters.broker.custom`), by name. */
   const describedInConfig = new Set(ctx.config.adapters.broker.custom.map((each) => each.name));
@@ -2294,14 +2298,18 @@ export const extractBrokers = (ctx: PassContext): void => {
    * what the source states the receiver is, the way a described publish is,
    * so a bus from a package nobody installed is read at both ends (P121).
    * So is a library's pattern whose receiver is the channel itself - a
-   * queue's `process` - as the publish on the same receiver is (P271).
+   * queue's `process` - as the publish on the same receiver is (P271), and
+   * one on a value a client of the package handed back with the package not
+   * installed, `conn.createChannel()`'s `consume` (R206).
    */
   const subscribedOn = (receiver: TsNode, pattern: SubscriberPattern): ReceiverEvidence | undefined =>
     pattern.receiverPackages === undefined || pattern.channel !== undefined
       ? receiverEvidence(receiver, pattern)
       : receiverIsFrom(receiver, pattern)
         ? 'checked'
-        : undefined;
+        : handedBackBy(receiver) !== undefined && receiverEvidence(receiver, pattern) === 'stated'
+          ? 'stated'
+          : undefined;
   /** Every subscription a description matched and the reading below took up, for the row on the rest (R191). */
   const subscriptionsRead = new Set<CallExpression>();
 
@@ -2382,8 +2390,14 @@ export const extractBrokers = (ctx: PassContext): void => {
         if (found !== undefined) evidence.set(pattern, found);
         return found !== undefined;
       });
-      if (matches.some(({ pattern }) => evidence.get(pattern) === 'stated')) stated.add(call);
-      if (matches.length === 0) continue;
+      if (matches.some(({ pattern }) => evidence.get(pattern) === 'stated')) {
+        stated.add(call);
+        handedBack.read(call, callee.getExpression());
+      }
+      if (matches.length === 0) {
+        handedBack.unread(call, subscribing.map(({ pattern }) => pattern));
+        continue;
+      }
       const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
       const at = { file, line: lineColOf(call).line, symbol: `${symbolName} -> ${callee.getText().slice(0, 60)}` };
       for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
@@ -3806,6 +3820,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       evidenceFor(pattern, expression) !== undefined && transportAllows(spec, pattern, owner);
     const first = producing.findIndex(reads);
     if (first < 0) {
+      handedBack.unread(expression, producing.map(({ pattern }) => pattern));
       starts.notice(expression, scope);
       return;
     }
@@ -3816,6 +3831,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (chosen === undefined) return;
     const { spec, pattern } = chosen;
     const evidence = evidenceFor(pattern, expression) as NonNullable<ReturnType<typeof evidenceFor>>;
+    if (evidence === 'stated') handedBack.read(expression, receiverOf(expression));
     described.add(describedCallKey(scope.file, line, expression));
     // A start is read through the same pattern and address, and names an
     // entry rather than a channel.
@@ -3841,6 +3857,8 @@ export const extractBrokers = (ctx: PassContext): void => {
   readConstructions();
   // A binding of a queue not read that no consumer read takes (P417).
   reportLoneBindings();
+  // What was read, and not, on receivers a client handed back (R206).
+  for (const row of handedBack.rows()) ctx.report(row);
   // The exchanges and bindings, for the linker to read across services (R201).
   recordExchangeFacts();
 

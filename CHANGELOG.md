@@ -304,6 +304,24 @@ only one of them moved.
 
 ### Fixed
 
+- **A broker client another client hands back is read with nothing installed
+  (R206).** Where a broker package is not installed, a client constructed
+  from it (`new Kafka(...)`) was read from its import, but a value that
+  client hands back - `kafka.consumer({ groupId })`, `kafka.producer()`,
+  `connection.createChannel()` on what `amqp.connect(url)` answered - had no
+  package, so its `subscribe`, `run`, `send`, `sendToQueue` and `consume`
+  matched no description and the worker read nothing, silently. Such a value
+  is now taken as coming from the client's package, with no class, followed
+  through `const`s, a field one place sets (others only clearing it),
+  `await`, a function of the repository's own whose every `return` agrees,
+  and a function of the package called by its imported name, at most four
+  calls; a name that may hold another value, a parameter, or returns that
+  disagree stay unknown, and a receiver the checker resolves is never asked.
+  A description matching by package and method reads it, its edges
+  `heuristic`; one needing the exact class does not, and the call is a
+  `receiver-class-not-stated` row. Each service says so once: a
+  `receiver-handed-back` note per package, and a `build` line naming the
+  calls that handed the values back (`fixtures/handed-back-clients`).
 - **Five broker subscriptions read whole (R200).** A kafkajs `run` written
   in another method or function from its `subscribe` - on the same field, the
   same variable, or what the same factory answers called with nothing - now
