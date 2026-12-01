@@ -36,6 +36,14 @@ export const CONSUMED_QUEUE_META = 'queue';
  */
 export const EXCHANGE_UNDECLARED_META = 'exchangeUndeclared';
 
+/**
+ * On a `consumes` edge a guess on an undeclared exchange drew and another
+ * reading drew too (R208): the meta that other reading drew it with. Taking
+ * the guess back takes back only what the guess added - the edge stays, with
+ * this meta - rather than the edge another reading needs.
+ */
+export const EXCHANGE_UNDECLARED_BESIDE_META = 'exchangeUndeclaredBeside';
+
 /** What a binding's key is read as on an exchange of one type: a pattern, a name, nothing (every publish), a name the headers decide. */
 export type ExchangeRouteOf = 'pattern' | 'exact' | 'every' | 'headers';
 
@@ -88,11 +96,20 @@ export interface ExchangeFacts {
   readonly spellings?: readonly KeySpelling[];
 }
 
-/** One binding on an exchange its service declares nowhere: the key, and the queue where the binding is a queue's. */
+/**
+ * One binding on an exchange its service declares nowhere: the key, and the
+ * queue where the binding is a queue's. A key written and not read is null
+ * (R208): it joins nothing unless another service declares the exchange
+ * fanout, which routes every publish whatever the key.
+ */
 export interface UndeclaredBinding {
   readonly exchange: string;
-  readonly key: string;
+  readonly key: string | null;
   readonly queue?: string;
+  /** A key not read, as written, for a row (R208). */
+  readonly keyText?: string;
+  /** Where a binding whose key is not read is written, `file:line`: the reader's row about it carries the same `at` (R208). */
+  readonly at?: string;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -107,5 +124,7 @@ export const exchangeFactsOf = (meta: Record<string, unknown> | undefined): Exch
 export const undeclaredBindingsOf = (meta: Record<string, unknown> | undefined): UndeclaredBinding[] => {
   const list = meta?.[EXCHANGE_UNDECLARED_META];
   if (!Array.isArray(list)) return [];
-  return list.filter((each): each is UndeclaredBinding => isObject(each) && typeof each['exchange'] === 'string' && typeof each['key'] === 'string');
+  return list.filter(
+    (each): each is UndeclaredBinding => isObject(each) && typeof each['exchange'] === 'string' && (typeof each['key'] === 'string' || each['key'] === null),
+  );
 };

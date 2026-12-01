@@ -7833,7 +7833,18 @@ every channel's name:
   `exchange-type-in-another-service` row (a note) says which service declared
   it. Where the other services disagree, or one declares it with a type not
   read, it stays a guess, its reason naming them. A service's own declaration
-  always wins for its own bindings.
+  always wins for its own bindings. Taking a guess back takes back only what
+  the guess drew: `consume('feed')` with `bindQueue('feed', 'broadcasts',
+  'feed')` draws one edge from `feed` twice, and the queue's own name keeps
+  it (R208).
+- A binding whose key is not read - `bindQueue(queue, 'broadcasts',
+  settings.key)` - on an exchange its service declares nowhere is a
+  `queue-binding-unread` row in that service (R208). Where the other services
+  declare the exchange `fanout` the key does not matter: the consumer is
+  joined to every publish to it, as a fanout declared in its own service
+  joins it, and the row gives way to the `exchange-type-in-another-service`
+  note. On any other type the row stays, now saying the type and who declares
+  it; where they disagree, it says that.
 - A consumer whose exchange is written and not read - a `@RabbitSubscribe`
   with `exchange: settings.exchange`, a queue whose bindings name only such
   exchanges - carries `meta.exchange: null`, as a publish does (R195).

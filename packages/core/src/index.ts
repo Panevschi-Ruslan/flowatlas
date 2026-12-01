@@ -336,6 +336,7 @@ export type {
 export {
   CONSUMED_QUEUE_META,
   EXCHANGE_FACTS_META,
+  EXCHANGE_UNDECLARED_BESIDE_META,
   EXCHANGE_UNDECLARED_META,
   exchangeFactsOf,
   undeclaredBindingsOf,

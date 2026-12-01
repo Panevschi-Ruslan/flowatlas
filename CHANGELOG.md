@@ -28,6 +28,21 @@ only one of them moved.
   edge worker's callback handed to `listen` is a consumer of its own beside the
   route's relay; in `fixtures/sse-durable-objects` `BoardFeed.fetch`, which
   hands `listen` its channel, is a consumer of it beside the route's relay).
+- **A binding whose key is not read joins a fanout exchange another service
+  declares (R208).** `bindQueue(queue, 'broadcasts', settings.key)`, on an
+  exchange its service declares nowhere, was joined to nothing, its
+  `queue-binding-unread` row saying so, even where another service declares
+  `broadcasts` fanout and the queue receives every publish whatever the key.
+  The reader now keeps the binding on its consumer with the key unread, and
+  the link joins the consumer to every publish to the exchange where the
+  other services agree it is fanout, taking the row back for an
+  `exchange-type-in-another-service` note; on a topic or direct exchange the
+  row stays, now naming the type and who declares it. Taking back a guess on
+  an undeclared exchange now takes back only what the guess drew: an edge
+  another reading drew too - the queue's own name, bound by itself as its
+  key - stays as that reading drew it (`meta.exchangeUndeclaredBeside` keeps
+  that reading's meta while the guess stands), where it was removed with the guess
+  (`fixtures/rabbit-services`).
 - **A broker's bindings and exchange types are joined across services
   (R201).** P411 and P417 read an exchange's type and a queue's bindings
   inside one repository, so a worker consuming a queue that a setup service

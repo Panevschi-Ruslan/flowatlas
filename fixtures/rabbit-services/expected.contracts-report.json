@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-29T15:41:13.415Z",
+  "generatedAt": "2026-12-01T15:40:07.923Z",
   "edges": [],
   "findings": [],
   "ignored": [],
@@ -52,6 +52,30 @@
       "direction": "payload",
       "reason": "channel-without-producer",
       "message": "channel:billing.notices is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:billing.refunds",
+        "to": "consumer:billing#src/main.ts:FeedsWorker.onRefund",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:billing.refunds|consumes|consumer:billing#src/main.ts:FeedsWorker.onRefund",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:billing.refunds is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:billing.wire",
+        "to": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:billing.wire|consumes|consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:billing.wire is handled and nothing publishes to it",
       "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
     },
     {
@@ -125,6 +149,42 @@
       "reason": "body-already-serialised",
       "message": "shop#src/main.ts:auditLogin has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
       "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/main.ts:36:3",
+        "to": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/main.ts:36:3|emits|consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shop#src/main.ts:auditLogin has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/main.ts:36:3",
+        "to": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/main.ts:36:3|emits|consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shop#src/main.ts:auditLogin has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/main.ts:41:3",
+        "to": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/main.ts:41:3|emits|consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shop#src/main.ts:feedItem has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
     }
   ],
   "summary": {
@@ -132,7 +192,7 @@
     "shared": 0,
     "identical": 0,
     "hash_differs": 0,
-    "unchecked": 10,
+    "unchecked": 15,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

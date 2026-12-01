@@ -35,3 +35,8 @@ export const paymentSettled = (channel: Channel, event: OrderEvent): void => {
 export const auditLogin = (channel: Channel, event: OrderEvent): void => {
   channel.publish('broadcasts', 'audit.login', encode(event));
 };
+
+/** Sent to billing's feed queue by its name, through the default exchange. */
+export const feedItem = (channel: Channel, event: OrderEvent): void => {
+  channel.sendToQueue('billing.feed', encode(event));
+};

@@ -68,8 +68,10 @@ import {
   type SubscriptionPattern,
   CONSUMED_QUEUE_META,
   EXCHANGE_FACTS_META,
+  EXCHANGE_UNDECLARED_BESIDE_META,
   EXCHANGE_UNDECLARED_META,
   type DeclaredExchange,
+  type GraphEdge,
   type ExchangeFacts,
   type KeySpelling,
   type RecordedQueueBinding,
@@ -838,6 +840,27 @@ export const extractBrokers = (ctx: PassContext): void => {
   const joinedBindings = new Set<CallExpression>();
   /** The descriptions a binding was read as a guess for, on an exchange this repository declares nowhere (R201). */
   const undeclaredSpecs = new Set<BrokerSpec>();
+  /** Per `consumes` edge drawn below: the exchange of the guess that first drew it, and what every other reading drew it with (R208). */
+  const drawnBy = new Map<string, { guess?: string; beside?: Record<string, unknown> }>();
+  /**
+   * Draws a consumer's `consumes` edge, keeping apart what a guess on an
+   * exchange declared nowhere here drew it with and what any other reading
+   * did (R208): where both drew one edge, it carries the other readings' meta
+   * under `EXCHANGE_UNDECLARED_BESIDE_META`, so that the linker, taking the
+   * guess back, keeps the edge as they drew it.
+   */
+  const addConsumes = (edge: GraphEdge, guess: string | undefined): void => {
+    const stored = ctx.builder.addEdge(edge);
+    const key = `${edge.from} ${edge.to}`;
+    const known = drawnBy.get(key) ?? {};
+    const own = edge.meta ?? {};
+    const next =
+      guess !== undefined && (known.guess === undefined || known.guess === guess)
+        ? { ...known, guess }
+        : { ...known, beside: { ...own, ...known.beside } };
+    drawnBy.set(key, next);
+    if (next.guess !== undefined && next.beside !== undefined) stored.meta = { ...stored.meta, [EXCHANGE_UNDECLARED_BESIDE_META]: next.beside };
+  };
 
   /**
    * What this repository says of its exchanges and queue bindings, kept on its
@@ -915,7 +938,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     routing: ExchangeRouting,
     queue: QueueRead | undefined,
     queueText: string,
-    at: { file: string; line: number; symbol: string },
+    at: { file: string; line: number; symbol: string; consumer: string },
   ): {
     subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string; undeclared?: string }>;
     exchanges: string[];
@@ -928,7 +951,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const undeclared: UndeclaredBinding[] = [];
     let exchangeUnread = false;
     const said = queueSaid(queue, queueText);
-    const unread = (binding: QueueBinding, what: string): void =>
+    const unread = (binding: QueueBinding, what: string, meta?: Record<string, unknown>): void =>
       ctx.report({
         file: at.file,
         line: at.line,
@@ -938,6 +961,8 @@ export const extractBrokers = (ctx: PassContext): void => {
         hint: "Write the binding's exchange and key as literals or consts, so what the binding routes to the queue is read by the exchange's type.",
         symbol: at.symbol,
         adapter: spec.name,
+        // A row another service may answer stays one of its own, not folded with the rest, so the linker can find it (R208).
+        ...(meta === undefined ? {} : { meta, sites: 1 }),
       });
     for (const binding of bindingsOf(queueBindingsOf(routing), queue)) {
       joinedBindings.add(binding.call);
@@ -956,7 +981,19 @@ export const extractBrokers = (ctx: PassContext): void => {
       }
       const read = bindingOn(binding.exchange, exchangeTypesOf(spec, routing), routing);
       if (read.route !== 'every' && binding.key === undefined) {
-        unread(binding, `on the exchange ${binding.exchange} by the key ${binding.keyText}, which is not read: it is joined to nothing`);
+        // On an exchange this repository declares nowhere the key may not
+        // matter: another service may declare the exchange fanout (R208).
+        const guessOn = read.route === 'pattern' ? read.undeclared : undefined;
+        const place = bindingPlace(binding);
+        if (guessOn !== undefined) {
+          undeclaredSpecs.add(spec);
+          undeclared.push({ exchange: guessOn, key: null, keyText: binding.keyText, at: place, ...(queue !== undefined && 'name' in queue ? { queue: queue.name } : {}) });
+        }
+        unread(
+          binding,
+          `on the exchange ${binding.exchange} by the key ${binding.keyText}, which is not read: it is joined to nothing`,
+          guessOn === undefined ? undefined : { [EXCHANGE_UNDECLARED_META]: guessOn, at: place, consumer: at.consumer },
+        );
         continue;
       }
       exchanges.add(binding.exchange);
@@ -2039,15 +2076,18 @@ export const extractBrokers = (ctx: PassContext): void => {
       const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
       const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
       const meta = undeclared === undefined ? own : { ...own, [EXCHANGE_UNDECLARED_META]: undeclared };
-      ctx.builder.addEdge({
-        from: channel.id,
-        to: consumerId,
-        type: 'consumes',
-        confidence: drawn.doubt === undefined ? 'static' : 'heuristic',
-        file,
-        line,
-        ...(meta === undefined && drawn.doubt === undefined ? {} : { meta: { ...meta, ...(drawn.doubt === undefined ? {} : { because: [drawn.doubt] }) } }),
-      });
+      addConsumes(
+        {
+          from: channel.id,
+          to: consumerId,
+          type: 'consumes',
+          confidence: drawn.doubt === undefined ? 'static' : 'heuristic',
+          file,
+          line,
+          ...(meta === undefined && drawn.doubt === undefined ? {} : { meta: { ...meta, ...(drawn.doubt === undefined ? {} : { because: [drawn.doubt] }) } }),
+        },
+        undeclared,
+      );
     }
   };
 
@@ -2553,6 +2593,7 @@ export const extractBrokers = (ctx: PassContext): void => {
                   file,
                   line,
                   symbol: symbolName,
+                  consumer: consumerId,
                 });
           const boundNames = (bound?.subscribed ?? []).map((each) => each.subscribed.name);
           // Drawn before the consumer, because the consumer records which entry
@@ -2658,18 +2699,21 @@ export const extractBrokers = (ctx: PassContext): void => {
             const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META, ownBus) : undefined;
             const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
             const meta = binding === undefined ? own : { ...own, binding, ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: undeclared }) };
-            ctx.builder.addEdge({
-              from: channel.id,
-              to: consumerId,
-              type: 'consumes',
-              // A receiver known only from what the source states is what the
-              // author meant rather than what a compiler checked; a caller
-              // that may run another implementation, a guess (R158).
-              confidence: stated.has(call) || listened.doubt !== undefined || along?.undecided === true ? 'heuristic' : 'static',
-              file: edgeAt.file,
-              line: edgeAt.line,
-              ...(meta === undefined && listened.doubt === undefined ? {} : { meta: { ...meta, ...(listened.doubt === undefined ? {} : { because: [listened.doubt] }) } }),
-            });
+            addConsumes(
+              {
+                from: channel.id,
+                to: consumerId,
+                type: 'consumes',
+                // A receiver known only from what the source states is what the
+                // author meant rather than what a compiler checked; a caller
+                // that may run another implementation, a guess (R158).
+                confidence: stated.has(call) || listened.doubt !== undefined || along?.undecided === true ? 'heuristic' : 'static',
+                file: edgeAt.file,
+                line: edgeAt.line,
+                ...(meta === undefined && listened.doubt === undefined ? {} : { meta: { ...meta, ...(listened.doubt === undefined ? {} : { because: [listened.doubt] }) } }),
+              },
+              undeclared,
+            );
           }
           if (choice !== undefined) {
             drawTopicChoice(choice, {

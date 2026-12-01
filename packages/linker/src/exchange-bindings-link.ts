@@ -1,5 +1,6 @@
 import {
   CONSUMED_QUEUE_META,
+  EXCHANGE_UNDECLARED_BESIDE_META,
   EXCHANGE_UNDECLARED_META,
   exchangeFactsOf,
   FANOUT_VIA,
@@ -45,7 +46,13 @@ import { cmp, edgeKey } from './order.js';
  *   the exchange with one type, the guess is taken back and the key read by
  *   that type; where they disagree, or a type is not read, the guess stays,
  *   its reason now saying so. A service's own declaration always wins for its
- *   own bindings.
+ *   own bindings. Taking a guess back takes back what the guess drew alone:
+ *   an edge another reading drew too stays as that reading drew it (R208).
+ * - A queue's binding whose key is not read, on such an exchange, joined
+ *   nothing in its reader (R208). Where the other services declare the
+ *   exchange fanout the key does not matter: the consumer is joined to every
+ *   publish to it and the reader's row taken back; on any other type its row
+ *   stays, saying the type and who declares it.
  *
  * The same broker is assumed, as the linker assumes it for a channel's name;
  * each join says where the fact it rests on was read, in a note row.
@@ -63,6 +70,8 @@ interface Reading {
   readonly name: string;
   readonly pattern?: SegmentsPattern;
 }
+
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** The address a key names on its exchange: the key, or the exchange itself where the key is empty (P411). */
 const keyAddress = (key: string, exchange: string | null): string | undefined => {
@@ -143,7 +152,12 @@ const factsByService = (nodes: Map<string, GraphNode>): Map<string, ExchangeFact
   return facts;
 };
 
-export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<string, GraphEdge>): Unresolved[] => {
+/**
+ * `readerRows` are the readers' rows: a row about a key not read on an
+ * exchange declared nowhere in its service is taken back where the exchange
+ * is fanout, and says the type another service declares it with otherwise (R208).
+ */
+export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<string, GraphEdge>, readerRows: Unresolved[] = []): Unresolved[] => {
   const facts = factsByService(nodes);
   if (facts.size === 0) return [];
   const services = [...facts.keys()].sort(cmp);
@@ -212,8 +226,13 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
       hint: "Which messages reach the handler is decided by the headers a publish sets and the binding's arguments, not by the key; check them where the join matters.",
     });
 
-  /** Draws one reading of a binding onto a consumer: its channel, where none is, and the edge, where none is. */
-  const draw = (consumer: GraphNode, spelling: KeySpelling, reading: Reading, meta: Record<string, unknown>): boolean => {
+  /**
+   * Draws one reading of a binding onto a consumer: its channel, where none
+   * is, and the edge, where none is. With `merge`, an edge another reading
+   * drew already takes what this one says that it does not (R208), a guess
+   * on it kept apart as the reader keeps one.
+   */
+  const draw = (consumer: GraphNode, spelling: KeySpelling, reading: Reading, meta: Record<string, unknown>, merge = false): boolean => {
     let id: string;
     try {
       id = makeChannelId(reading.name);
@@ -249,7 +268,14 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
       ...(consumer.line === undefined ? {} : { line: consumer.line }),
       meta: { ...(reading.pattern === undefined ? {} : { [SUBSCRIBED_PATTERN_META]: reading.pattern }), ...meta },
     };
-    if (edges.has(edgeKey(edge))) return false;
+    const existing = edges.get(edgeKey(edge));
+    if (existing !== undefined) {
+      if (!merge) return false;
+      const before = existing.meta ?? {};
+      const guessOnly = edge.meta?.[EXCHANGE_UNDECLARED_META] !== undefined && before[EXCHANGE_UNDECLARED_META] === undefined;
+      existing.meta = { ...edge.meta, ...before, ...(guessOnly ? { [EXCHANGE_UNDECLARED_BESIDE_META]: before } : {}) };
+      return false;
+    }
     edges.set(edgeKey(edge), edge);
     return true;
   };
@@ -282,6 +308,35 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
     }
   };
 
+  /** A consumer's exchange or exchanges, with `exchanges` beside its own; null where none is read and one is not (P417, R201). */
+  const withExchanges = (consumer: GraphNode, exchanges: ReadonlySet<string>, exchangeUnread: boolean): void => {
+    const own = consumer.meta?.['exchange'];
+    const owned = Array.isArray(consumer.meta?.['exchanges']) ? (consumer.meta['exchanges'] as string[]) : typeof own === 'string' ? [own] : [];
+    const all = [...new Set([...owned, ...exchanges])].sort(cmp);
+    const { exchange: _one, exchanges: _many, ...meta } = consumer.meta ?? {};
+    consumer.meta =
+      all.length === 0
+        ? exchangeUnread || own === null
+          ? { ...meta, exchange: null }
+          : meta
+        : all.length === 1
+          ? { ...meta, exchange: all[0] }
+          : { ...meta, exchanges: all };
+  };
+
+  /** The reader's row about a binding it read no key of, on an exchange its service declares nowhere (R208): its index, or -1. */
+  const keyUnreadRowOf = (consumer: GraphNode, exchange: string, at: string | undefined): number =>
+    at === undefined
+      ? -1
+      : readerRows.findIndex(
+          (row) =>
+            row.reason === 'queue-binding-unread' &&
+            (row.service ?? consumer.repo) === consumer.repo &&
+            row.meta?.['consumer'] === consumer.id &&
+            row.meta[EXCHANGE_UNDECLARED_META] === exchange &&
+            row.meta['at'] === at,
+        );
+
   const consumers = [...nodes.values()].filter((node) => node.type === 'consumer' && typeof node.meta?.['adapter'] === 'string').sort((a, b) => cmp(a.id, b.id));
 
   // A binding read as a guess on an exchange its service declares nowhere,
@@ -293,29 +348,69 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
     const spelling = spellingOf(adapter);
     if (spelling === undefined) continue;
     const settled: string[] = [];
+    const fanned = new Set<string>();
     for (const exchange of [...new Set(guessed.map((each) => each.exchange))].sort(cmp)) {
       const read = othersType(adapter, exchange, new Set([consumer.repo]), consumer.repo);
       if (read === undefined) continue;
+      const every = 'route' in read && read.route === 'every';
+      // Only what the guess drew is taken back: an edge another reading drew
+      // too stays, as that reading drew it (R208).
       const left = new Set<string>();
       for (const [key, edge] of edges) {
-        if (edge.type === 'consumes' && edge.to === consumer.id && edge.meta?.[EXCHANGE_UNDECLARED_META] === exchange) {
+        if (edge.type !== 'consumes' || edge.to !== consumer.id || edge.meta?.[EXCHANGE_UNDECLARED_META] !== exchange) continue;
+        left.add(edge.from);
+        const beside = edge.meta[EXCHANGE_UNDECLARED_BESIDE_META];
+        if (!isObject(beside)) {
           edges.delete(key);
-          left.add(edge.from);
+          continue;
         }
+        const { meta: _guessed, ...rest } = edge;
+        edges.set(key, Object.keys(beside).length === 0 ? rest : { ...rest, meta: { ...beside } });
       }
       tidy(left);
+      let keyed = false;
       for (const binding of guessed.filter((each) => each.exchange === exchange)) {
+        // A key not read (R208): every publish where the exchange is fanout, else nothing, its row saying why.
+        if (binding.key === null) {
+          const index = keyUnreadRowOf(consumer, exchange, binding.at);
+          if (every) {
+            for (const reading of readingsOf(spelling, '', exchange, read)) {
+              draw(consumer, spelling, reading, { ...(binding.queue === undefined ? {} : { binding: { queue: binding.queue, exchange } }), exchangeDeclaredIn: read.services }, true);
+            }
+            fanned.add(exchange);
+            if (index >= 0) readerRows.splice(index, 1);
+            continue;
+          }
+          const row = readerRows[index];
+          if (row === undefined) continue;
+          readerRows[index] =
+            'route' in read
+              ? {
+                  ...row,
+                  message: `${row.message}; ${exchange} is a ${read.type} exchange, as ${listed(read.services)} declare${read.services.length === 1 ? 's' : ''} it, so the key decides what reaches the queue`,
+                  meta: { ...row.meta, type: read.type, declaredIn: [...read.services] },
+                }
+              : { ...row, message: `${row.message}; ${read.why}` };
+          continue;
+        }
+        keyed = true;
         for (const reading of readingsOf(spelling, binding.key, exchange, read)) {
-          draw(consumer, spelling, reading, {
-            ...(binding.queue === undefined
-              ? {}
-              : { binding: { queue: binding.queue, exchange, ...(('route' in read && read.route === 'every') ? {} : { key: binding.key }) } }),
-            ...('route' in read ? { exchangeDeclaredIn: read.services } : { [EXCHANGE_UNDECLARED_META]: exchange }),
-          });
+          draw(
+            consumer,
+            spelling,
+            reading,
+            {
+              ...(binding.queue === undefined ? {} : { binding: { queue: binding.queue, exchange, ...(every ? {} : { key: binding.key }) } }),
+              ...('route' in read ? { exchangeDeclaredIn: read.services } : { [EXCHANGE_UNDECLARED_META]: exchange }),
+            },
+            true,
+          );
         }
       }
       if (!('route' in read)) continue;
       settled.push(exchange);
+      // A key not read on an exchange whose key decides is said in its own row alone.
+      if (!keyed && !every) continue;
       if (read.route === 'headers') headersRow(consumer, exchange);
       rowAt(consumer, {
         reason: 'exchange-type-in-another-service',
@@ -331,6 +426,7 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
       const { [EXCHANGE_UNDECLARED_META]: _settled, ...meta } = consumer.meta ?? {};
       consumer.meta = rest.length === 0 ? meta : { ...meta, [EXCHANGE_UNDECLARED_META]: rest };
     }
+    if (fanned.size > 0) withExchanges(consumer, fanned, false);
   }
 
   // A consumer of a queue joined to the bindings of the queue read in other services.
@@ -399,19 +495,7 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
       }
       if (drew) joined.push({ service, place });
     }
-    // The exchanges its queue is bound on, its own beside them; null where none is read and one is not (P417, R201).
-    const own = consumer.meta?.['exchange'];
-    const owned = Array.isArray(consumer.meta?.['exchanges']) ? (consumer.meta['exchanges'] as string[]) : typeof own === 'string' ? [own] : [];
-    const all = [...new Set([...owned, ...exchanges])].sort(cmp);
-    const { exchange: _one, exchanges: _many, ...meta } = consumer.meta ?? {};
-    consumer.meta =
-      all.length === 0
-        ? exchangeUnread || own === null
-          ? { ...meta, exchange: null }
-          : meta
-        : all.length === 1
-          ? { ...meta, exchange: all[0] }
-          : { ...meta, exchanges: all };
+    withExchanges(consumer, exchanges, exchangeUnread);
     if (joined.length === 0) continue;
     const bound = [...new Set(joined.map((each) => each.service))];
     rowAt(consumer, {

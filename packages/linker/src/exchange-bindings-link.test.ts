@@ -1,5 +1,6 @@
 import {
   CONSUMED_QUEUE_META,
+  EXCHANGE_UNDECLARED_BESIDE_META,
   EXCHANGE_FACTS_META,
   EXCHANGE_UNDECLARED_META,
   SUBSCRIBED_PATTERN_META,
@@ -10,6 +11,7 @@ import {
   type KeySpelling,
   type RecordedQueueBinding,
   type SegmentsPattern,
+  type Unresolved,
 } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
 import { joinExchangeBindings, readingsOf } from './exchange-bindings-link.js';
@@ -82,10 +84,10 @@ const edge = (from: GraphNode, type: 'emits' | 'consumes', to: GraphNode, meta?:
   ...(meta === undefined ? {} : { meta }),
 });
 
-const run = (nodes: GraphNode[], given: GraphEdge[] = []) => {
+const run = (nodes: GraphNode[], given: GraphEdge[] = [], readerRows: Unresolved[] = []) => {
   const byId = new Map(nodes.map((node) => [node.id, node]));
   const edges = new Map(given.map((each) => [edgeKey(each), each]));
-  const rows = joinExchangeBindings(byId, edges);
+  const rows = joinExchangeBindings(byId, edges, readerRows);
   const into = (id: string) =>
     [...edges.values()]
       .filter((each) => each.type === 'consumes' && each.to === id)
@@ -242,6 +244,120 @@ describe('a binding on an exchange its service declares nowhere (R201)', () => {
     const { rows, edges } = run([repo('billing', {}), repo('shop', {}), worker, own], given);
     expect(rows).toEqual([]);
     expect(edges.get(`channel:order.* consumes ${worker.id}`)).toBe(given[0]);
+  });
+});
+
+describe('a key not read, on an exchange its service declares nowhere (R208)', () => {
+  /** What the reader keeps of `bindQueue('billing.wire', exchange, settings.key)` in billing: the binding with no key, and its row. */
+  const unreadKey = (exchange: string) => {
+    const worker = consumer('onWire', { [CONSUMED_QUEUE_META]: 'billing.wire', [EXCHANGE_UNDECLARED_META]: [{ exchange, key: null, keyText: 'settings.key', at: 'src/worker.ts:12', queue: 'billing.wire' }] });
+    const row: Unresolved = {
+      service: 'billing',
+      file: 'src/worker.ts',
+      line: 13,
+      level: 'info',
+      sites: 1,
+      symbol: 'Worker.start',
+      reason: 'queue-binding-unread',
+      message: `Worker.start consumes the queue billing.wire, which src/worker.ts:12 binds on the exchange ${exchange} by the key settings.key, which is not read: it is joined to nothing`,
+      meta: { [EXCHANGE_UNDECLARED_META]: exchange, at: 'src/worker.ts:12', consumer: worker.id },
+    };
+    // Another row of the same reason, about something else, which is left alone.
+    const other: Unresolved = { ...row, message: 'Worker.start consumes the queue billing.lost, which is bound elsewhere', meta: { [EXCHANGE_UNDECLARED_META]: exchange, at: 'src/worker.ts:30', consumer: worker.id } };
+    return { worker, readerRows: [other, row] };
+  };
+  const shop = repo('shop', { exchanges: [declared('broadcasts', 'fanout', 'every'), declared('orders', 'topic', 'pattern')] });
+
+  it('joins the consumer to every publish to an exchange another service declares fanout, and takes the row back', () => {
+    const { worker, readerRows } = unreadKey('broadcasts');
+    const login = channel('audit.login', 'shop');
+    const publish = producer('auditLogin', 'broadcasts');
+    const { byId, edges, rows, into } = run([repo('billing', {}), shop, worker, login, publish], [edge(publish, 'emits', login)], readerRows);
+    expect(into(worker.id)).toEqual(['channel:# (exchange broadcasts)']);
+    const joined = edges.get(`channel:# (exchange broadcasts) consumes ${worker.id}`);
+    expect(joined?.meta?.['binding']).toEqual({ queue: 'billing.wire', exchange: 'broadcasts' });
+    expect(joined?.meta?.['exchangeDeclaredIn']).toEqual(['shop']);
+    expect(byId.get(worker.id)?.meta?.['exchange']).toBe('broadcasts');
+    expect(byId.get(worker.id)?.meta?.[EXCHANGE_UNDECLARED_META]).toBeUndefined();
+    expect(readerRows.map((row) => row.message)).toEqual(['Worker.start consumes the queue billing.lost, which is bound elsewhere']);
+    expect(rows.map((row) => `${row.reason}: ${row.message}`)).toEqual([
+      'exchange-type-in-another-service: Worker.onWire is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed',
+    ]);
+    joinSubscribedPatterns(byId, edges);
+    expect(edges.get(`channel:audit.login consumes ${worker.id}`)?.meta?.['via']).toBe('fanout');
+  });
+
+  it('keeps the row on an exchange whose key decides, now saying the type and who declares it', () => {
+    const { worker, readerRows } = unreadKey('orders');
+    const { byId, rows, into } = run([repo('billing', {}), shop, worker], [], readerRows);
+    expect(into(worker.id)).toEqual([]);
+    expect(rows).toEqual([]);
+    expect(readerRows[1]?.message).toBe(
+      'Worker.start consumes the queue billing.wire, which src/worker.ts:12 binds on the exchange orders by the key settings.key, which is not read: it is joined to nothing; orders is a topic exchange, as shop declares it, so the key decides what reaches the queue',
+    );
+    expect(readerRows[1]?.meta).toMatchObject({ type: 'topic', declaredIn: ['shop'] });
+    expect(readerRows[0]?.message).toBe('Worker.start consumes the queue billing.lost, which is bound elsewhere');
+    expect(byId.get(worker.id)?.meta?.[EXCHANGE_UNDECLARED_META]).toBeUndefined();
+  });
+
+  it('keeps the row and the guess where the services disagree, and the row as it is where nobody declares the exchange', () => {
+    const disagreeing = unreadKey('broadcasts');
+    const stock = repo('stock', { exchanges: [declared('broadcasts', 'topic', 'pattern')] });
+    const { byId, into } = run([repo('billing', {}), shop, stock, disagreeing.worker], [], disagreeing.readerRows);
+    expect(into(disagreeing.worker.id)).toEqual([]);
+    expect(disagreeing.readerRows[1]?.message).toMatch(
+      /which is not read: it is joined to nothing; the type of the exchange broadcasts is not read: billing declares it nowhere, and it is declared as fanout in shop and topic in stock$/,
+    );
+    expect(byId.get(disagreeing.worker.id)?.meta?.[EXCHANGE_UNDECLARED_META]).toHaveLength(1);
+
+    const nobody = unreadKey('broadcasts');
+    const before = nobody.readerRows.map((row) => row.message);
+    run([repo('billing', {}), repo('shop', {}), nobody.worker], [], nobody.readerRows);
+    expect(nobody.readerRows.map((row) => row.message)).toEqual(before);
+  });
+});
+
+describe('taking a guess back takes back only what the guess drew (R208)', () => {
+  /** `consume('billing.feed')` and `bindQueue('billing.feed', 'broadcasts', 'billing.feed')`, `broadcasts` declared nowhere in billing: one edge, two readings. */
+  const shared = (beside: Record<string, unknown>) => {
+    const worker = consumer('onFeed', { [CONSUMED_QUEUE_META]: 'billing.feed', [EXCHANGE_UNDECLARED_META]: [{ exchange: 'broadcasts', key: 'billing.feed', queue: 'billing.feed' }] });
+    const queue = channel('billing.feed', 'billing');
+    const both = edge(queue, 'consumes', worker, {
+      binding: { queue: 'billing.feed', exchange: 'broadcasts', key: 'billing.feed' },
+      [EXCHANGE_UNDECLARED_META]: 'broadcasts',
+      [EXCHANGE_UNDECLARED_BESIDE_META]: beside,
+    });
+    return { worker, queue, both };
+  };
+
+  it("keeps an edge another reading drew too, as that reading drew it, beside the fan-out the guess becomes", () => {
+    const { worker, queue, both } = shared({});
+    const send = producer('feedItem', 'billing.feed');
+    const { byId, edges, into } = run([repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'fanout', 'every')] }), worker, queue, send], [both, edge(send, 'emits', queue)]);
+    expect(into(worker.id)).toEqual(['channel:# (exchange broadcasts)', 'channel:billing.feed']);
+    const kept = edges.get(`channel:billing.feed consumes ${worker.id}`);
+    expect(kept?.meta).toBeUndefined();
+    expect(kept?.confidence).toBe('static');
+    expect(byId.has(queue.id)).toBe(true);
+  });
+
+  it("keeps the other reading's meta, and adds what the key says once read by the type another service declares", () => {
+    const { worker, queue, both } = shared({ binding: { queue: 'billing.feed', exchange: 'payments', key: 'billing.feed' } });
+    const { edges, into } = run([repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'direct', 'exact')] }), worker, queue], [both]);
+    expect(into(worker.id)).toEqual(['channel:billing.feed']);
+    const kept = edges.get(`channel:billing.feed consumes ${worker.id}`);
+    expect(kept?.meta?.['binding']).toEqual({ queue: 'billing.feed', exchange: 'payments', key: 'billing.feed' });
+    expect(kept?.meta?.['exchangeDeclaredIn']).toEqual(['shop']);
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_META]).toBeUndefined();
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_BESIDE_META]).toBeUndefined();
+  });
+
+  it('still removes an edge only the guess drew', () => {
+    const { worker, queue } = shared({});
+    const alone = edge(queue, 'consumes', worker, { [EXCHANGE_UNDECLARED_META]: 'broadcasts' });
+    const { byId, into } = run([repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'fanout', 'every')] }), worker, queue], [alone]);
+    expect(into(worker.id)).toEqual(['channel:# (exchange broadcasts)']);
+    expect(byId.has(queue.id)).toBe(false);
   });
 });
 

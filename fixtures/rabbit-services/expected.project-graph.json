@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T15:41:11.857Z",
+  "builtAt": "2026-12-01T15:40:07.358Z",
   "services": [
     {
       "name": "setup",
@@ -146,12 +146,110 @@
       }
     },
     {
+      "id": "billing#src/main.ts:FeedsWorker",
+      "type": "provider",
+      "label": "FeedsWorker",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 64,
+      "kind": "injectable"
+    },
+    {
+      "id": "billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "method",
+      "label": "FeedsWorker.onFeed",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 100,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.routingKey",
+            "line": 102
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:FeedsWorker.onRefund",
+      "type": "method",
+      "label": "FeedsWorker.onRefund",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 94,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.routingKey",
+            "line": 96
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:FeedsWorker.onWire",
+      "type": "method",
+      "label": "FeedsWorker.onWire",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 88,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "type:amqplib#ConsumeMessage"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.exchange",
+            "line": 90
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:FeedsWorker.start",
+      "type": "method",
+      "label": "FeedsWorker.start",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 65,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "channel:# (exchange broadcasts)",
       "type": "channel",
       "label": "# (exchange broadcasts)",
       "repo": "billing",
       "file": "src/main.ts",
-      "line": 17,
+      "line": 84,
       "meta": {
         "channelKind": "exchange",
         "adapters": [
@@ -175,7 +273,7 @@
           "channel:audit.login"
         ],
         "producers": 0,
-        "consumers": 1
+        "consumers": 3
       }
     },
     {
@@ -191,7 +289,7 @@
           "nestjs-rabbitmq"
         ],
         "producers": 1,
-        "consumers": 1
+        "consumers": 3
       }
     },
     {
@@ -227,6 +325,22 @@
       }
     },
     {
+      "id": "channel:billing.feed",
+      "type": "channel",
+      "label": "billing.feed",
+      "repo": "shop",
+      "file": "src/main.ts",
+      "line": 41,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:billing.lost",
       "type": "channel",
       "label": "billing.lost",
@@ -249,6 +363,38 @@
       "repo": "billing",
       "file": "src/main.ts",
       "line": 22,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:billing.refunds",
+      "type": "channel",
+      "label": "billing.refunds",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 78,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:billing.wire",
+      "type": "channel",
+      "label": "billing.wire",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 73,
       "meta": {
         "channelKind": "exchange",
         "adapters": [
@@ -474,6 +620,56 @@
       }
     },
     {
+      "id": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "consumer",
+      "label": "FeedsWorker.onFeed",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 84,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:billing:event:billing.feed",
+        "exchange": "broadcasts",
+        "queue": "billing.feed"
+      }
+    },
+    {
+      "id": "consumer:billing#src/main.ts:FeedsWorker.onRefund",
+      "type": "consumer",
+      "label": "FeedsWorker.onRefund",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 78,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:billing:event:billing.refunds",
+        "queue": "billing.refunds"
+      }
+    },
+    {
+      "id": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "type": "consumer",
+      "label": "FeedsWorker.onWire",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 73,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:billing:event:billing.wire",
+        "queue": "billing.wire",
+        "exchange": "broadcasts"
+      }
+    },
+    {
       "id": "entry:billing:event:billing.audit",
       "type": "entry",
       "label": "event billing.audit",
@@ -500,6 +696,19 @@
       }
     },
     {
+      "id": "entry:billing:event:billing.feed",
+      "type": "entry",
+      "label": "event billing.feed",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 84,
+      "kind": "event",
+      "meta": {
+        "pattern": "billing.feed",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
       "id": "entry:billing:event:billing.lost",
       "type": "entry",
       "label": "event billing.lost",
@@ -522,6 +731,32 @@
       "kind": "event",
       "meta": {
         "pattern": "billing.notices",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:billing:event:billing.refunds",
+      "type": "entry",
+      "label": "event billing.refunds",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 78,
+      "kind": "event",
+      "meta": {
+        "pattern": "billing.refunds",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:billing:event:billing.wire",
+      "type": "entry",
+      "label": "event billing.wire",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 73,
+      "kind": "event",
+      "meta": {
+        "pattern": "billing.wire",
         "adapter": "nestjs-rabbitmq"
       }
     },
@@ -590,6 +825,21 @@
       }
     },
     {
+      "id": "producer:shop#src/main.ts:41:3",
+      "type": "producer",
+      "label": "message billing.feed",
+      "repo": "shop",
+      "file": "src/main.ts",
+      "line": 41,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "sendToQueue"
+      }
+    },
+    {
       "id": "repo:billing",
       "type": "repo",
       "label": "billing",
@@ -599,9 +849,9 @@
           "files": 1,
           "filesRead": 1,
           "filesUnreadable": 0,
-          "classes": 1,
+          "classes": 2,
           "skippedExternalCalls": {
-            "amqplib": 9
+            "amqplib": 19
           }
         },
         "bootstrap": "src/main.ts",
@@ -629,6 +879,36 @@
               "keyText": "'order.lost'",
               "file": "src/main.ts",
               "line": 26
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "billing.wire",
+              "exchange": "broadcasts",
+              "exchangeText": "'broadcasts'",
+              "key": null,
+              "keyText": "feedSettings.wireKey",
+              "file": "src/main.ts",
+              "line": 72
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "billing.refunds",
+              "exchange": "orders",
+              "exchangeText": "'orders'",
+              "key": null,
+              "keyText": "feedSettings.refundKey",
+              "file": "src/main.ts",
+              "line": 77
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "billing.feed",
+              "exchange": "broadcasts",
+              "exchangeText": "'broadcasts'",
+              "key": "billing.feed",
+              "keyText": "'billing.feed'",
+              "file": "src/main.ts",
+              "line": 83
             }
           ],
           "spellings": [
@@ -797,6 +1077,29 @@
       }
     },
     {
+      "id": "shop#src/main.ts:feedItem",
+      "type": "function",
+      "label": "feedItem",
+      "repo": "shop",
+      "file": "src/main.ts",
+      "line": 40,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            },
+            {
+              "name": "event",
+              "type": "type:shop#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "shop#src/main.ts:orderCreated",
       "type": "function",
       "label": "orderCreated",
@@ -916,6 +1219,42 @@
       "line": 22
     },
     {
+      "from": "billing#src/main.ts:FeedsWorker.start",
+      "to": "billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 84
+    },
+    {
+      "from": "billing#src/main.ts:FeedsWorker.start",
+      "to": "billing#src/main.ts:FeedsWorker.onRefund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 78
+    },
+    {
+      "from": "billing#src/main.ts:FeedsWorker.start",
+      "to": "billing#src/main.ts:FeedsWorker.onWire",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 73
+    },
+    {
       "from": "channel:# (exchange broadcasts)",
       "to": "consumer:billing#src/main.ts:BillingWorker.onAudit",
       "type": "consumes",
@@ -950,12 +1289,106 @@
       }
     },
     {
+      "from": "channel:# (exchange broadcasts)",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 84,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "broadcasts"
+          },
+          "via": "fanout"
+        },
+        "binding": {
+          "queue": "billing.feed",
+          "exchange": "broadcasts"
+        },
+        "exchangeDeclaredIn": [
+          "shop"
+        ]
+      }
+    },
+    {
+      "from": "channel:# (exchange broadcasts)",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 73,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "broadcasts"
+          },
+          "via": "fanout"
+        },
+        "binding": {
+          "queue": "billing.wire",
+          "exchange": "broadcasts"
+        },
+        "exchangeDeclaredIn": [
+          "shop"
+        ]
+      }
+    },
+    {
       "from": "channel:audit.login",
       "to": "consumer:billing#src/main.ts:BillingWorker.onAudit",
       "type": "consumes",
       "confidence": "static",
       "file": "src/main.ts",
       "line": 17,
+      "meta": {
+        "via": "fanout",
+        "pattern": "#",
+        "because": [
+          "every publish of nestjs-rabbitmq on exchange broadcasts reaches every binding of it, whatever its name"
+        ],
+        "patternChannel": "channel:# (exchange broadcasts)"
+      }
+    },
+    {
+      "from": "channel:audit.login",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 84,
+      "meta": {
+        "via": "fanout",
+        "pattern": "#",
+        "because": [
+          "every publish of nestjs-rabbitmq on exchange broadcasts reaches every binding of it, whatever its name"
+        ],
+        "patternChannel": "channel:# (exchange broadcasts)"
+      }
+    },
+    {
+      "from": "channel:audit.login",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 73,
       "meta": {
         "via": "fanout",
         "pattern": "#",
@@ -982,6 +1415,14 @@
       "line": 16
     },
     {
+      "from": "channel:billing.feed",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 84
+    },
+    {
       "from": "channel:billing.lost",
       "to": "consumer:billing#src/main.ts:BillingWorker.onLost",
       "type": "consumes",
@@ -996,6 +1437,22 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 22
+    },
+    {
+      "from": "channel:billing.refunds",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onRefund",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 78
+    },
+    {
+      "from": "channel:billing.wire",
+      "to": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 73
     },
     {
       "from": "channel:order.* (exchange orders)",
@@ -1192,6 +1649,42 @@
       "line": 22
     },
     {
+      "from": "consumer:billing#src/main.ts:FeedsWorker.onFeed",
+      "to": "billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 84
+    },
+    {
+      "from": "consumer:billing#src/main.ts:FeedsWorker.onRefund",
+      "to": "billing#src/main.ts:FeedsWorker.onRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 78
+    },
+    {
+      "from": "consumer:billing#src/main.ts:FeedsWorker.onWire",
+      "to": "billing#src/main.ts:FeedsWorker.onWire",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 73
+    },
+    {
       "from": "entry:billing:event:billing.audit",
       "to": "billing#src/main.ts:BillingWorker.onAudit",
       "type": "handles",
@@ -1216,6 +1709,18 @@
       "line": 16
     },
     {
+      "from": "entry:billing:event:billing.feed",
+      "to": "billing#src/main.ts:FeedsWorker.onFeed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 84
+    },
+    {
       "from": "entry:billing:event:billing.lost",
       "to": "billing#src/main.ts:BillingWorker.onLost",
       "type": "handles",
@@ -1238,6 +1743,30 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 22
+    },
+    {
+      "from": "entry:billing:event:billing.refunds",
+      "to": "billing#src/main.ts:FeedsWorker.onRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 78
+    },
+    {
+      "from": "entry:billing:event:billing.wire",
+      "to": "billing#src/main.ts:FeedsWorker.onWire",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:amqplib#ConsumeMessage"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 73
     },
     {
       "from": "producer:shop#src/main.ts:21:3",
@@ -1284,12 +1813,31 @@
       "line": 36
     },
     {
+      "from": "producer:shop#src/main.ts:41:3",
+      "to": "channel:billing.feed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 41
+    },
+    {
       "from": "shop#src/main.ts:auditLogin",
       "to": "producer:shop#src/main.ts:36:3",
       "type": "calls",
       "confidence": "static",
       "file": "src/main.ts",
       "line": 36
+    },
+    {
+      "from": "shop#src/main.ts:feedItem",
+      "to": "producer:shop#src/main.ts:41:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 41
     },
     {
       "from": "shop#src/main.ts:orderCreated",
@@ -1429,6 +1977,63 @@
       "symbol": "BillingWorker.start",
       "adapter": "nestjs-rabbitmq",
       "service": "billing"
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 73,
+      "level": "info",
+      "symbol": "FeedsWorker.onWire",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "FeedsWorker.onWire is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "broadcasts",
+        "type": "fanout",
+        "declaredIn": [
+          "shop"
+        ]
+      }
+    },
+    {
+      "file": "src/main.ts",
+      "line": 78,
+      "reason": "queue-binding-unread",
+      "level": "info",
+      "sites": 1,
+      "message": "FeedsWorker.start consumes the queue billing.refunds, which src/main.ts:77 binds on the exchange orders by the key feedSettings.refundKey, which is not read: it is joined to nothing; orders is a topic exchange, as shop declares it, so the key decides what reaches the queue",
+      "hint": "Write the binding's exchange and key as literals or consts, so what the binding routes to the queue is read by the exchange's type.",
+      "symbol": "FeedsWorker.start",
+      "adapter": "nestjs-rabbitmq",
+      "meta": {
+        "exchangeUndeclared": "orders",
+        "at": "src/main.ts:77",
+        "consumer": "consumer:billing#src/main.ts:FeedsWorker.onRefund",
+        "type": "topic",
+        "declaredIn": [
+          "shop"
+        ]
+      },
+      "service": "billing"
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 84,
+      "level": "info",
+      "symbol": "FeedsWorker.onFeed",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "FeedsWorker.onFeed is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "broadcasts",
+        "type": "fanout",
+        "declaredIn": [
+          "shop"
+        ]
+      }
     }
   ]
 }

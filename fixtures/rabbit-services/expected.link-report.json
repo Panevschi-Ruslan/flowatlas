@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T15:41:11.857Z",
+  "builtAt": "2026-12-01T15:40:07.358Z",
   "configHash": "2454b7a48b99",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./billing",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 21,
-      "edges": 18,
+      "nodes": 35,
+      "edges": 30,
       "types": 1,
-      "unresolved": 1,
-      "durationMs": 1379,
+      "unresolved": 3,
+      "durationMs": 881,
       "packages": {
         "name": "billing",
         "runtime": [
@@ -30,7 +30,7 @@
       "edges": 0,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1344,
+      "durationMs": 852,
       "packages": {
         "name": "setup",
         "runtime": [
@@ -44,11 +44,11 @@
       "repo": "./shop",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 13,
-      "edges": 8,
+      "nodes": 16,
+      "edges": 10,
       "types": 2,
       "unresolved": 0,
-      "durationMs": 1486,
+      "durationMs": 891,
       "packages": {
         "name": "shop",
         "runtime": [
@@ -75,8 +75,8 @@
     "byReason": {}
   },
   "channels": {
-    "total": 13,
-    "linked": 7,
+    "total": 16,
+    "linked": 8,
     "byPattern": 6,
     "noConsumers": [],
     "noProducers": [
@@ -84,6 +84,8 @@
       "channel:billing.events",
       "channel:billing.lost",
       "channel:billing.notices",
+      "channel:billing.refunds",
+      "channel:billing.wire",
       "channel:order.lost",
       "channel:refund.issued"
     ]
@@ -161,16 +163,52 @@
           "shop"
         ]
       }
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 73,
+      "level": "info",
+      "symbol": "FeedsWorker.onWire",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "FeedsWorker.onWire is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "broadcasts",
+        "type": "fanout",
+        "declaredIn": [
+          "shop"
+        ]
+      }
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 84,
+      "level": "info",
+      "symbol": "FeedsWorker.onFeed",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "FeedsWorker.onFeed is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "broadcasts",
+        "type": "fanout",
+        "declaredIn": [
+          "shop"
+        ]
+      }
     }
   ],
   "totals": {
-    "nodes": 38,
-    "edges": 33,
+    "nodes": 54,
+    "edges": 51,
     "types": 3,
-    "missed": 2,
-    "sites": 2,
-    "notes": 3,
+    "missed": 3,
+    "sites": 3,
+    "notes": 5,
     "findings": 0,
-    "unresolved": 2
+    "unresolved": 3
   }
 }
