@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-02T13:04:19.466Z",
+  "generatedAt": "2026-12-02T17:57:24.017Z",
   "edges": [
     {
       "edge": {
@@ -21,6 +21,28 @@
         "service": "catalog",
         "typeId": "number",
         "symbol": "catalog#src/bins/bin.ts:Bin.filled"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/bins/bins.ts:16:3",
+        "to": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/bins/bins.ts:16:3|emits|consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "catalog",
+        "typeId": "0",
+        "symbol": "catalog#src/bins/bins.ts:emptyLeft"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/bins/bin.ts:Bin.emptied"
       },
       "findings": [],
       "rulesApplied": []
@@ -463,10 +485,10 @@
     }
   ],
   "summary": {
-    "edges": 13,
+    "edges": 14,
     "shared": 0,
     "identical": 11,
-    "hash_differs": 2,
+    "hash_differs": 3,
     "unchecked": 9,
     "errors": 1,
     "warnings": 0,

@@ -38,4 +38,14 @@ export class Bin {
   filled(count: number): void {
     void count;
   }
+
+  // Called from outside only on a parameter, which tells no instance apart: the
+  // class's, every instance's, and its edge says why (R214).
+  watchEmptied(): void {
+    this.bus.on('emptied', (count: number) => this.emptied(count));
+  }
+
+  emptied(count: number): void {
+    void count;
+  }
 }

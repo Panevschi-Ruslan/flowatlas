@@ -51,7 +51,8 @@ nothing a caller hands in (R211): `watchAll()` registers an `onAny`
 only through `setup()` on `this`. `src/bins/bins.ts` calls `left.watchAll()`
 and `left.setup()`, posts `filled` through `right` and `emptied` through
 `left`, and `Rack.slot`, set once in `Rack`, is set again by `Yard` through
-`this.rack.slot = new Bin()`.
+`this.rack.slot = new Bin()`. `watchEmptied()` (`Bin.emptied`) is called only
+as `bin.watchEmptied()` on a parameter of `watchEmpties` (R214).
 
 | Call | Read as | On |
 |---|---|---|
@@ -59,6 +60,7 @@ and `left.setup()`, posts `filled` through `right` and `emptied` through
 | `this.bus.on('filled', …)` in `watchFilled`, through `this.watchFilled()` in `setup`, called as `left.setup()` | `left`'s | `filled@…:left` alone: `right.post('filled', 3)` does not reach it |
 | `fill`'s publish, which nothing read calls | the class's, every instance's | `filled@…:left` and `…:right`, `onEveryInstance` |
 | `this.slot.post('loaded', count)` in `Rack.load` | not told apart: the field is set again through another object | the class's `loaded`, `busInstanceUnread` naming `this.rack.slot = new Bin()` |
+| `this.bus.on('emptied', …)` in `watchEmptied`, called as `bin.watchEmptied()` on a parameter | not told apart: the class's, every instance's | `emptied@…:left`, `onEveryInstance`, `busInstanceUnread` saying `bin` is a parameter |
 
 ## Several values
 

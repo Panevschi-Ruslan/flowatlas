@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-02T13:10:34.045Z",
+  "generatedAt": "2026-12-02T17:57:21.828Z",
   "edges": [],
   "findings": [],
   "ignored": [],
@@ -261,10 +261,10 @@
     {
       "edge": {
         "from": "producer:inventory#src/main.ts:49:1",
-        "to": "consumer:alerts#src/counter.ts:<anonymous@6>.onCounted",
+        "to": "consumer:alerts#src/counter.ts:default.onCounted",
         "type": "emits"
       },
-      "edgeKey": "producer:inventory#src/main.ts:49:1|emits|consumer:alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "edgeKey": "producer:inventory#src/main.ts:49:1|emits|consumer:alerts#src/counter.ts:default.onCounted",
       "direction": "payload",
       "reason": "body-already-serialised",
       "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
@@ -277,6 +277,66 @@
         "type": "emits"
       },
       "edgeKey": "producer:inventory#src/main.ts:50:1|emits|consumer:alerts#src/sorter.ts:default.onSorted",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:inventory#src/main.ts:53:1",
+        "to": "consumer:alerts#src/archiver.ts:default.onArchived",
+        "type": "emits"
+      },
+      "edgeKey": "producer:inventory#src/main.ts:53:1|emits|consumer:alerts#src/archiver.ts:default.onArchived",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:inventory#src/main.ts:54:1",
+        "to": "consumer:alerts#src/pruners.ts:Pruner.onPruned",
+        "type": "emits"
+      },
+      "edgeKey": "producer:inventory#src/main.ts:54:1|emits|consumer:alerts#src/pruners.ts:Pruner.onPruned",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:inventory#src/main.ts:55:1",
+        "to": "consumer:alerts#src/pruners.ts:Mover.onMoved",
+        "type": "emits"
+      },
+      "edgeKey": "producer:inventory#src/main.ts:55:1|emits|consumer:alerts#src/pruners.ts:Mover.onMoved",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:inventory#src/main.ts:56:1",
+        "to": "consumer:alerts#src/keepers.ts:Keeper.onKept",
+        "type": "emits"
+      },
+      "edgeKey": "producer:inventory#src/main.ts:56:1|emits|consumer:alerts#src/keepers.ts:Keeper.onKept",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:inventory#src/main.ts:57:1",
+        "to": "consumer:alerts#src/menders.ts:default.Mender.onMended",
+        "type": "emits"
+      },
+      "edgeKey": "producer:inventory#src/main.ts:57:1|emits|consumer:alerts#src/menders.ts:default.Mender.onMended",
       "direction": "payload",
       "reason": "body-already-serialised",
       "message": "inventory#src/main.ts:main.ts:top has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
@@ -300,7 +360,7 @@
     "shared": 0,
     "identical": 0,
     "hash_differs": 0,
-    "unchecked": 24,
+    "unchecked": 29,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

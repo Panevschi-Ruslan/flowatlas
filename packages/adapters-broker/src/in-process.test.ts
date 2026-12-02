@@ -333,11 +333,23 @@ class Bin {
       expect(instancesOf("class Rack { slot = new Bin(); go() { this.slot.watchAll(); this.slot.setup(); } }")).toEqual({ instances: [`b${count}.ts:Rack.slot`] });
     });
 
-    it("keeps the class's where a call is in the constructor, nothing calls the method, or a caller does not tell its instance apart", () => {
+    it("keeps the class's where a call is in the constructor, nothing calls the method, or it is handed on", () => {
       expect(instancesOf("const left = new Bin();\nleft.watchAll();", 'opened')).toBeUndefined();
       expect(instancesOf('')).toBeUndefined();
-      expect(instancesOf("const left = new Bin();\nleft.watchAll();\nfunction wire(bin: Bin) { bin.setup(); }")).toBeUndefined();
       expect(instancesOf("const left = new Bin();\nleft.setup();\nconst handed = left.watchAll;")).toBeUndefined();
+    });
+
+    it("keeps the class's where a caller does not tell its instance apart, and says why (R214)", () => {
+      expect(instancesOf("const left = new Bin();\nleft.watchAll();\nfunction wire(bin: Bin) { bin.setup(); }")).toEqual({
+        instanceUnread: expect.stringMatching(/^the Bin it goes through, bin at b\d+\.ts:\d+, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart/),
+      });
+      expect(instancesOf("let spare = new Bin();\nspare.watchAll();\nspare.setup();")).toEqual({ instanceUnread: expect.stringContaining('is a variable that may be set again') });
+      expect(instancesOf("declare function make(): Bin;\nconst left = new Bin();\nleft.setup();\nmake().watchAll();")).toEqual({ instanceUnread: expect.stringContaining('is not a const, a field or a construction') });
+      // `setup`, through which `watchAll` is reached too, is called by nothing read: the class's, no mark.
+      expect(instancesOf("let spare = new Bin();\nspare.watchAll();")).toBeUndefined();
+      // Something else keeps it the class's as well - handed on, or called in a way not read: no mark, as it would be the class's anyway.
+      expect(instancesOf("function wire(bin: Bin) { bin.watchAll(); }\nconst handed = new Bin().setup;")).toBeUndefined();
+      expect(instancesOf("function wire(bin: Bin) { bin.watchAll(); }\ndeclare const loose: any;\nloose.setup();")).toBeUndefined();
     });
 
     it('keeps the class\'s where the method is called by its name on a shape it fits, or on a value not typed', () => {

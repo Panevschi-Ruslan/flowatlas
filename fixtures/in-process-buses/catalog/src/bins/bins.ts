@@ -32,3 +32,8 @@ export class Yard {
     this.rack.slot = new Bin();
   }
 }
+
+// A bin handed in, which tells no instance apart: `watchEmptied` stays the class's (R214).
+export function watchEmpties(bin: Bin): void {
+  bin.watchEmptied();
+}

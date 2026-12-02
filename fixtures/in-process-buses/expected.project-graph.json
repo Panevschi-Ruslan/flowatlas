@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T13:04:18.901Z",
+  "builtAt": "2026-12-02T17:57:23.111Z",
   "services": [
     {
       "name": "catalog",
@@ -65,6 +65,26 @@
       "file": "src/bins/bin.ts",
       "line": 8,
       "kind": "injectable"
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "method",
+      "label": "Bin.emptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 48,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
     },
     {
       "id": "catalog#src/bins/bin.ts:Bin.fill",
@@ -169,6 +189,20 @@
       "repo": "catalog",
       "file": "src/bins/bin.ts",
       "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.watchEmptied",
+      "type": "method",
+      "label": "Bin.watchEmptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 44,
       "meta": {
         "signature": {
           "params": [],
@@ -978,7 +1012,7 @@
           "instance": "src/bins/bins.ts:left"
         },
         "producers": 1,
-        "consumers": 1
+        "consumers": 2
       }
     },
     {
@@ -1254,6 +1288,22 @@
       }
     },
     {
+      "id": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "consumer",
+      "label": "Bin.emptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 45,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:emptied",
+        "bus": "src/bins/bin.ts:Bin"
+      }
+    },
+    {
       "id": "consumer:catalog#src/bins/bin.ts:Bin.filled",
       "type": "consumer",
       "label": "Bin.filled",
@@ -1491,6 +1541,19 @@
         "decorator": "on",
         "entryId": "entry:catalog:event:price.changed",
         "bus": "src/stock/stock.feed.ts:StockFeed"
+      }
+    },
+    {
+      "id": "entry:catalog:event:emptied",
+      "type": "entry",
+      "label": "event emptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 45,
+      "kind": "event",
+      "meta": {
+        "pattern": "emptied",
+        "adapter": "event-emitter"
       }
     },
     {
@@ -1787,7 +1850,7 @@
           "filesUnreadable": 0,
           "classes": 12,
           "skippedExternalCalls": {
-            "eventemitter2": 16
+            "eventemitter2": 17
           }
         },
         "bootstrap": "src/main.ts",
@@ -1847,6 +1910,18 @@
       "returns": "void",
       "file": "src/bins/bin.ts",
       "line": 13
+    },
+    {
+      "from": "catalog#src/bins/bin.ts:Bin.watchEmptied",
+      "to": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 45
     },
     {
       "from": "catalog#src/bins/bin.ts:Bin.watchFilled",
@@ -2109,6 +2184,18 @@
     },
     {
       "from": "channel:emptied@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "to": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 45,
+      "meta": {
+        "busInstanceUnread": "the Bin it goes through, bin at src/bins/bins.ts:38, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/bins/bin.ts:Bin that carries emptied: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:emptied@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
       "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
       "type": "consumes",
       "confidence": "static",
@@ -2334,6 +2421,18 @@
       "line": 16
     },
     {
+      "from": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "to": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 45
+    },
+    {
       "from": "consumer:catalog#src/bins/bin.ts:Bin.filled",
       "to": "catalog#src/bins/bin.ts:Bin.filled",
       "type": "handles",
@@ -2495,6 +2594,18 @@
       "returns": "void",
       "file": "src/stock/stock.feed.ts",
       "line": 14
+    },
+    {
+      "from": "entry:catalog:event:emptied",
+      "to": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 45
     },
     {
       "from": "entry:catalog:event:filled",
@@ -2891,7 +3002,7 @@
       "line": 18,
       "reason": "description-redundant",
       "level": "info",
-      "message": "the broker house-emitter described in adapters.broker.custom matches 18 calls and handlers that event-emitter, read built in, reads already (the first here); each is read once, by event-emitter",
+      "message": "the broker house-emitter described in adapters.broker.custom matches 19 calls and handlers that event-emitter, read built in, reads already (the first here); each is read once, by event-emitter",
       "hint": "Remove house-emitter from adapters.broker.custom, or narrow it to the calls nothing else reads: event-emitter reads these with no configuration, each service's events its own.",
       "symbol": "house-emitter",
       "meta": {

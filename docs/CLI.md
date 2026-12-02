@@ -394,7 +394,14 @@ and held other than by a `const` of its own is named by where it is held
 (`const crew = { Picker: class { … } }`: `crew.Picker.start`), the default
 export of its file as `default` (`export default (class { … })`), and one
 handed straight to a call by the call and its line (`register(class { … })`:
-`register(arg 0)@62.start`), a name the class gives itself going first. One
+`register(arg 0)@62.start`), a name the class gives itself going first. A
+class a CommonJS module exports is named by its export (R214):
+`module.exports = class { … }` as `default`, `exports.Pruner = class { … }`,
+`module.exports.Pruner = …` or `module.exports = { Pruner: class { … } }` as
+`Pruner` (an ES module's `export default { Pruner: class { … } }` is
+`default.Pruner`), as long as no `module` or `exports` of the code's own
+stands in for Node's. A class declared `export default class { … }` with no
+name is `default` too, in every id (it was `<anonymous@N>`). One
 written where no body is read still - a class nothing names (one in an array,
 one a function returns), a method of an object no walk names - is a
 `subscription-unread` row, never silence. A publish written in a module's own statements - `await
@@ -2257,7 +2264,10 @@ Written in a constructor, a field or a static member, in a method nothing in
 the code read calls (a framework's hook), one handed on by reference, called on
 an instance not told apart, or called by its name on a value the checker does
 not tie to the class (a shape it fits, `any`), it stays the class's, every
-instance's.
+instance's. Where a call from outside on an instance not told apart is what
+keeps it so (`bin.watchEmptied()` on a parameter `bin`), its edges, or the
+`onAny` consumer, say why under `busInstanceUnread`, as a call read at a
+caller does (R214); one simply the class's carries no mark.
 
 A publish with several values (`emit('order.placed', order, source)`) hands
 each to the listener as a parameter of its own: the emit edge carries every

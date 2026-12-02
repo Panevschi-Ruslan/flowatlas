@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T13:10:33.486Z",
+  "builtAt": "2026-12-02T17:57:20.812Z",
   "services": [
     {
       "name": "inventory",
@@ -17,18 +17,43 @@
   ],
   "nodes": [
     {
-      "id": "alerts#src/counter.ts:<anonymous@6>",
+      "id": "alerts#src/archiver.ts:default.onArchived",
+      "type": "function",
+      "label": "default.onArchived",
+      "repo": "alerts",
+      "file": "src/archiver.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/counter.ts:default",
       "type": "provider",
-      "label": "<anonymous@6>",
+      "label": "default",
       "repo": "alerts",
       "file": "src/counter.ts",
       "line": 6,
       "kind": "injectable"
     },
     {
-      "id": "alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "id": "alerts#src/counter.ts:default.onCounted",
       "type": "method",
-      "label": "<anonymous@6>.onCounted",
+      "label": "default.onCounted",
       "repo": "alerts",
       "file": "src/counter.ts",
       "line": 11,
@@ -51,9 +76,9 @@
       }
     },
     {
-      "id": "alerts#src/counter.ts:<anonymous@6>.start",
+      "id": "alerts#src/counter.ts:default.start",
       "type": "method",
-      "label": "<anonymous@6>.start",
+      "label": "default.start",
       "repo": "alerts",
       "file": "src/counter.ts",
       "line": 7,
@@ -93,6 +118,31 @@
           {
             "field": "message.value",
             "line": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/keepers.ts:Keeper.onKept",
+      "type": "function",
+      "label": "Keeper.onKept",
+      "repo": "alerts",
+      "file": "src/keepers.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 13
           }
         ]
       }
@@ -209,6 +259,81 @@
           {
             "field": "message.value",
             "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/menders.ts:default.Mender.onMended",
+      "type": "function",
+      "label": "default.Mender.onMended",
+      "repo": "alerts",
+      "file": "src/menders.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/pruners.ts:Mover.onMoved",
+      "type": "function",
+      "label": "Mover.onMoved",
+      "repo": "alerts",
+      "file": "src/pruners.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/pruners.ts:Pruner.onPruned",
+      "type": "function",
+      "label": "Pruner.onPruned",
+      "repo": "alerts",
+      "file": "src/pruners.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 12
           }
         ]
       }
@@ -714,6 +839,22 @@
       }
     },
     {
+      "id": "channel:stock.archived",
+      "type": "channel",
+      "label": "stock.archived",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 53,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:stock.audited",
       "type": "channel",
       "label": "stock.audited",
@@ -826,6 +967,22 @@
       }
     },
     {
+      "id": "channel:stock.kept",
+      "type": "channel",
+      "label": "stock.kept",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 56,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:stock.low",
       "type": "channel",
       "label": "stock.low",
@@ -836,6 +993,22 @@
         "channelKind": "topic",
         "adapters": [
           "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.mended",
+      "type": "channel",
+      "label": "stock.mended",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 57,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
         ],
         "producers": 1,
         "consumers": 1
@@ -864,6 +1037,22 @@
       "repo": "inventory",
       "file": "src/main.ts",
       "line": 48,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.pruned",
+      "type": "channel",
+      "label": "stock.pruned",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 54,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -912,6 +1101,22 @@
       "repo": "inventory",
       "file": "src/main.ts",
       "line": 49,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.relocated",
+      "type": "channel",
+      "label": "stock.relocated",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 55,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -1066,9 +1271,24 @@
       }
     },
     {
-      "id": "consumer:alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "id": "consumer:alerts#src/archiver.ts:default.onArchived",
       "type": "consumer",
-      "label": "<anonymous@6>.onCounted",
+      "label": "default.onArchived",
+      "repo": "alerts",
+      "file": "src/archiver.ts",
+      "line": 8,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.archived"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/counter.ts:default.onCounted",
+      "type": "consumer",
+      "label": "default.onCounted",
       "repo": "alerts",
       "file": "src/counter.ts",
       "line": 8,
@@ -1093,6 +1313,21 @@
         "adapter": "nestjs-kafka",
         "decorator": "subscribe",
         "entryId": "entry:alerts:event:/^stock\\.expired\\./"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/keepers.ts:Keeper.onKept",
+      "type": "consumer",
+      "label": "Keeper.onKept",
+      "repo": "alerts",
+      "file": "src/keepers.ts",
+      "line": 9,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.kept"
       }
     },
     {
@@ -1123,6 +1358,51 @@
         "adapter": "nestjs-kafka",
         "decorator": "subscribe",
         "entryId": "entry:alerts:event:stock.low"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/menders.ts:default.Mender.onMended",
+      "type": "consumer",
+      "label": "default.Mender.onMended",
+      "repo": "alerts",
+      "file": "src/menders.ts",
+      "line": 9,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.mended"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/pruners.ts:Mover.onMoved",
+      "type": "consumer",
+      "label": "Mover.onMoved",
+      "repo": "alerts",
+      "file": "src/pruners.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.relocated"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/pruners.ts:Pruner.onPruned",
+      "type": "consumer",
+      "label": "Pruner.onPruned",
+      "repo": "alerts",
+      "file": "src/pruners.ts",
+      "line": 8,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.pruned"
       }
     },
     {
@@ -1412,6 +1692,19 @@
       }
     },
     {
+      "id": "entry:alerts:event:stock.archived",
+      "type": "entry",
+      "label": "event stock.archived",
+      "repo": "alerts",
+      "file": "src/archiver.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.archived",
+        "adapter": "nats"
+      }
+    },
+    {
       "id": "entry:alerts:event:stock.audited",
       "type": "entry",
       "label": "event stock.audited",
@@ -1490,6 +1783,19 @@
       }
     },
     {
+      "id": "entry:alerts:event:stock.kept",
+      "type": "entry",
+      "label": "event stock.kept",
+      "repo": "alerts",
+      "file": "src/keepers.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.kept",
+        "adapter": "nats"
+      }
+    },
+    {
       "id": "entry:alerts:event:stock.low",
       "type": "entry",
       "label": "event stock.low",
@@ -1500,6 +1806,19 @@
       "meta": {
         "pattern": "stock.low",
         "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.mended",
+      "type": "entry",
+      "label": "event stock.mended",
+      "repo": "alerts",
+      "file": "src/menders.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.mended",
+        "adapter": "nats"
       }
     },
     {
@@ -1525,6 +1844,19 @@
       "kind": "event",
       "meta": {
         "pattern": "stock.picked",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.pruned",
+      "type": "entry",
+      "label": "event stock.pruned",
+      "repo": "alerts",
+      "file": "src/pruners.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.pruned",
         "adapter": "nats"
       }
     },
@@ -1564,6 +1896,19 @@
       "kind": "event",
       "meta": {
         "pattern": "stock.recounted.shelf",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.relocated",
+      "type": "entry",
+      "label": "event stock.relocated",
+      "repo": "alerts",
+      "file": "src/pruners.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.relocated",
         "adapter": "nats"
       }
     },
@@ -2044,6 +2389,81 @@
       }
     },
     {
+      "id": "producer:inventory#src/main.ts:53:1",
+      "type": "producer",
+      "label": "message stock.archived",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 53,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:54:1",
+      "type": "producer",
+      "label": "message stock.pruned",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 54,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:55:1",
+      "type": "producer",
+      "label": "message stock.relocated",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 55,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:56:1",
+      "type": "producer",
+      "label": "message stock.kept",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 56,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:57:1",
+      "type": "producer",
+      "label": "message stock.mended",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 57,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
       "id": "producer:inventory#src/restock.ts:8:9",
       "type": "producer",
       "label": "message stock.restocked",
@@ -2065,8 +2485,8 @@
       "repo": "alerts",
       "meta": {
         "stats": {
-          "files": 10,
-          "filesRead": 10,
+          "files": 14,
+          "filesRead": 14,
           "filesUnreadable": 0,
           "classes": 6,
           "skippedExternalCalls": {
@@ -2101,8 +2521,8 @@
   ],
   "edges": [
     {
-      "from": "alerts#src/counter.ts:<anonymous@6>.start",
-      "to": "alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "from": "alerts#src/counter.ts:default.start",
+      "to": "alerts#src/counter.ts:default.onCounted",
       "type": "calls",
       "confidence": "static",
       "params": [
@@ -2203,6 +2623,14 @@
       "line": 29
     },
     {
+      "from": "channel:stock.archived",
+      "to": "consumer:alerts#src/archiver.ts:default.onArchived",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/archiver.ts",
+      "line": 8
+    },
+    {
       "from": "channel:stock.audited",
       "to": "consumer:alerts#src/watchers.ts:StockWatcher.constructor",
       "type": "consumes",
@@ -2267,12 +2695,28 @@
       "line": 65
     },
     {
+      "from": "channel:stock.kept",
+      "to": "consumer:alerts#src/keepers.ts:Keeper.onKept",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/keepers.ts",
+      "line": 9
+    },
+    {
       "from": "channel:stock.low",
       "to": "consumer:alerts#src/main.ts:onLow",
       "type": "consumes",
       "confidence": "static",
       "file": "src/main.ts",
       "line": 14
+    },
+    {
+      "from": "channel:stock.mended",
+      "to": "consumer:alerts#src/menders.ts:default.Mender.onMended",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/menders.ts",
+      "line": 9
     },
     {
       "from": "channel:stock.moved",
@@ -2289,6 +2733,14 @@
       "confidence": "static",
       "file": "src/workers.ts",
       "line": 78
+    },
+    {
+      "from": "channel:stock.pruned",
+      "to": "consumer:alerts#src/pruners.ts:Pruner.onPruned",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/pruners.ts",
+      "line": 8
     },
     {
       "from": "channel:stock.received",
@@ -2308,11 +2760,19 @@
     },
     {
       "from": "channel:stock.recounted.shelf",
-      "to": "consumer:alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "to": "consumer:alerts#src/counter.ts:default.onCounted",
       "type": "consumes",
       "confidence": "static",
       "file": "src/counter.ts",
       "line": 8
+    },
+    {
+      "from": "channel:stock.relocated",
+      "to": "consumer:alerts#src/pruners.ts:Mover.onMoved",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/pruners.ts",
+      "line": 20
     },
     {
       "from": "channel:stock.reserved",
@@ -2371,8 +2831,16 @@
       "line": 42
     },
     {
-      "from": "consumer:alerts#src/counter.ts:<anonymous@6>.onCounted",
-      "to": "alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "from": "consumer:alerts#src/archiver.ts:default.onArchived",
+      "to": "alerts#src/archiver.ts:default.onArchived",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/archiver.ts",
+      "line": 8
+    },
+    {
+      "from": "consumer:alerts#src/counter.ts:default.onCounted",
+      "to": "alerts#src/counter.ts:default.onCounted",
       "type": "handles",
       "confidence": "static",
       "params": [
@@ -2391,6 +2859,14 @@
       "line": 16
     },
     {
+      "from": "consumer:alerts#src/keepers.ts:Keeper.onKept",
+      "to": "alerts#src/keepers.ts:Keeper.onKept",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/keepers.ts",
+      "line": 9
+    },
+    {
       "from": "consumer:alerts#src/main.ts:onLedger",
       "to": "alerts#src/main.ts:onLedger",
       "type": "handles",
@@ -2405,6 +2881,30 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 14
+    },
+    {
+      "from": "consumer:alerts#src/menders.ts:default.Mender.onMended",
+      "to": "alerts#src/menders.ts:default.Mender.onMended",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/menders.ts",
+      "line": 9
+    },
+    {
+      "from": "consumer:alerts#src/pruners.ts:Mover.onMoved",
+      "to": "alerts#src/pruners.ts:Mover.onMoved",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/pruners.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:alerts#src/pruners.ts:Pruner.onPruned",
+      "to": "alerts#src/pruners.ts:Pruner.onPruned",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/pruners.ts",
+      "line": 8
     },
     {
       "from": "consumer:alerts#src/reservations.ts:onRecounted",
@@ -2591,6 +3091,18 @@
       "line": 29
     },
     {
+      "from": "entry:alerts:event:stock.archived",
+      "to": "alerts#src/archiver.ts:default.onArchived",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/archiver.ts",
+      "line": 8
+    },
+    {
       "from": "entry:alerts:event:stock.audited",
       "to": "alerts#src/watchers.ts:StockWatcher.constructor",
       "type": "handles",
@@ -2659,6 +3171,18 @@
       "line": 65
     },
     {
+      "from": "entry:alerts:event:stock.kept",
+      "to": "alerts#src/keepers.ts:Keeper.onKept",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/keepers.ts",
+      "line": 9
+    },
+    {
       "from": "entry:alerts:event:stock.low",
       "to": "alerts#src/main.ts:onLow",
       "type": "handles",
@@ -2669,6 +3193,18 @@
       "returns": "void",
       "file": "src/main.ts",
       "line": 14
+    },
+    {
+      "from": "entry:alerts:event:stock.mended",
+      "to": "alerts#src/menders.ts:default.Mender.onMended",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/menders.ts",
+      "line": 9
     },
     {
       "from": "entry:alerts:event:stock.moved",
@@ -2693,6 +3229,18 @@
       "returns": "void",
       "file": "src/workers.ts",
       "line": 78
+    },
+    {
+      "from": "entry:alerts:event:stock.pruned",
+      "to": "alerts#src/pruners.ts:Pruner.onPruned",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/pruners.ts",
+      "line": 8
     },
     {
       "from": "entry:alerts:event:stock.received",
@@ -2720,7 +3268,7 @@
     },
     {
       "from": "entry:alerts:event:stock.recounted.shelf",
-      "to": "alerts#src/counter.ts:<anonymous@6>.onCounted",
+      "to": "alerts#src/counter.ts:default.onCounted",
       "type": "handles",
       "confidence": "static",
       "params": [
@@ -2729,6 +3277,18 @@
       "returns": "void",
       "file": "src/counter.ts",
       "line": 8
+    },
+    {
+      "from": "entry:alerts:event:stock.relocated",
+      "to": "alerts#src/pruners.ts:Mover.onMoved",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/pruners.ts",
+      "line": 20
     },
     {
       "from": "entry:alerts:event:stock.reserved",
@@ -2974,6 +3534,46 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 50
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:53:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 53
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:54:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 54
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:55:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 55
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:56:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 56
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:57:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 57
     },
     {
       "from": "inventory#src/restock.ts:(module)@6",
@@ -3235,6 +3835,61 @@
       ],
       "file": "src/main.ts",
       "line": 50
+    },
+    {
+      "from": "producer:inventory#src/main.ts:53:1",
+      "to": "channel:stock.archived",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 53
+    },
+    {
+      "from": "producer:inventory#src/main.ts:54:1",
+      "to": "channel:stock.pruned",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 54
+    },
+    {
+      "from": "producer:inventory#src/main.ts:55:1",
+      "to": "channel:stock.relocated",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 55
+    },
+    {
+      "from": "producer:inventory#src/main.ts:56:1",
+      "to": "channel:stock.kept",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 56
+    },
+    {
+      "from": "producer:inventory#src/main.ts:57:1",
+      "to": "channel:stock.mended",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 57
     },
     {
       "from": "producer:inventory#src/restock.ts:8:9",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T13:04:18.901Z",
+  "builtAt": "2026-12-02T17:57:23.111Z",
   "configHash": "6672dca7fd4a",
   "services": [
     {
@@ -8,8 +8,8 @@
       "repo": "./catalog",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 99,
-      "edges": 79,
+      "nodes": 104,
+      "edges": 83,
       "types": 4,
       "unresolved": 1,
       "durationMs": 0,
@@ -68,8 +68,8 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 97,
-    "edges": 89,
+    "nodes": 101,
+    "edges": 93,
     "types": 4,
     "missed": 1,
     "sites": 1,

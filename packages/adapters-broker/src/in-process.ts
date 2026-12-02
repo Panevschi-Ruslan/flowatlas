@@ -342,10 +342,13 @@ export type BusInstance = { readonly instance: string } | { readonly instanceUnr
 
 /**
  * The instances of a class's own emitter a call the class makes goes through,
- * where every call of its method from outside tells one apart (R211), or
- * `undefined`: the class's, every instance's.
+ * where every call of its method from outside tells one apart (R211); or the
+ * class's, every instance's, because a call from outside is on an instance
+ * not told apart, and why (`instanceUnread`, R214); or `undefined`: the
+ * class's, every instance's, as the method is simply the class's (a
+ * constructor, a framework's hook, a method handed on).
  */
-export type BusInstances = { readonly instances: readonly string[] } | undefined;
+export type BusInstances = { readonly instances: readonly string[] } | { readonly instanceUnread: string } | undefined;
 
 const SERVICE: BusOwnership = { service: true };
 
@@ -601,6 +604,9 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
   /** The instances of `instancesThrough`, from the member a call is written in (R211). */
   const readThrough = (own: Extract<BusOwnership, { owner: string }>, start: TsNode): BusInstances => {
     const instances = new Set<string>();
+    // The first call from outside on an instance not told apart, and why (R214):
+    // said only where nothing else keeps the method the class's.
+    let unread: string | undefined;
     const seen = new Set<TsNode>();
     const queue: Array<TsNode | undefined> = [start];
     while (queue.length > 0) {
@@ -633,10 +639,12 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
           continue;
         }
         const held = holderOf(receiver, own.declaration, own.className);
-        if (held === undefined || !('instance' in held)) return undefined;
-        instances.add(held.instance);
+        if (held === undefined) return undefined;
+        if ('instance' in held) instances.add(held.instance);
+        else unread ??= held.instanceUnread;
       }
     }
+    if (unread !== undefined) return { instanceUnread: unread };
     return instances.size === 0 ? undefined : { instances: [...instances].sort() };
   };
   /** Each member's instances, read once: `null` where it stays the class's. */
@@ -692,8 +700,10 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
      * instances each told apart, so what it subscribes or publishes is on
      * those instances' emitters alone. `undefined` where it stays the class's,
      * every instance's: written in a constructor, a field or a static member,
-     * a method nothing in the code read calls, or one also handed on, called
-     * by another name, or called on an instance not told apart.
+     * a method nothing in the code read calls, or one also handed on or
+     * called by another name. Called from outside on an instance not told
+     * apart, and nothing else keeping it the class's, it is the class's too,
+     * and says why (`instanceUnread`, R214).
      */
     instancesThrough: (own: Extract<BusOwnership, { owner: string }>, at: TsNode): BusInstances => {
       const start = memberOf(at);

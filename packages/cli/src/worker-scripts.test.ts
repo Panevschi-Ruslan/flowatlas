@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import type { RepoGraph } from '@flowatlas/core';
 import { extractRepo } from '@flowatlas/extractor-nestjs';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -50,6 +51,7 @@ const consumed = (service: string): Array<[string, string, string]> => {
 describe("publishes at a module's top (R198)", () => {
   it("draws each publish written in the module's own statements as a producer of <file>:top, its name followed through imports", () => {
     expect(emitted('inventory')).toEqual([
+      ['channel:stock.archived', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.audited', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.corrected', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.counted', 'inventory#src/main.ts:main.ts:top'],
@@ -57,12 +59,16 @@ describe("publishes at a module's top (R198)", () => {
       ['channel:stock.expired.daily', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.flagged', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.handed', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.kept', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.low', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.mended', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.moved', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.picked', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.pruned', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.received', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.recounted', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.recounted.shelf', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.relocated', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.reserved', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.restocked', 'inventory#src/restock.ts:(module)@6'],
       ['channel:stock.returned', 'inventory#src/main.ts:main.ts:top'],
@@ -174,11 +180,48 @@ describe('classes no index holds and static members (R207)', () => {
     expect(held.map(([channel, consumer]) => [channel, consumer])).toEqual([
       ['channel:stock.handed', 'consumer:alerts#src/workers.ts:register(arg 0)@62.onHanded'],
       ['channel:stock.picked', 'consumer:alerts#src/workers.ts:crew.Picker.onPicked'],
-      // A class declared as the default export is the index's, by its place.
-      ['channel:stock.recounted.shelf', 'consumer:alerts#src/counter.ts:<anonymous@6>.onCounted'],
+      // A class declared as the default export with no name is the index's, `default`, as the expression is (R214).
+      ['channel:stock.recounted.shelf', 'consumer:alerts#src/counter.ts:default.onCounted'],
       ['channel:stock.sorted', 'consumer:alerts#src/sorter.ts:default.onSorted'],
     ]);
   });
+
+  it("names a class a CommonJS module exports by its export: the whole export `default`, one by one or in an object by its name (R214)", () => {
+    const held = consumed('alerts').filter(([channel]) => ['channel:stock.archived', 'channel:stock.pruned', 'channel:stock.relocated', 'channel:stock.kept', 'channel:stock.mended'].includes(channel));
+    expect(held).toEqual([
+      ['channel:stock.archived', 'consumer:alerts#src/archiver.ts:default.onArchived', 'alerts#src/archiver.ts:default.onArchived'],
+      ['channel:stock.kept', 'consumer:alerts#src/keepers.ts:Keeper.onKept', 'alerts#src/keepers.ts:Keeper.onKept'],
+      // An ES module's default object is `default`, its member by its path.
+      ['channel:stock.mended', 'consumer:alerts#src/menders.ts:default.Mender.onMended', 'alerts#src/menders.ts:default.Mender.onMended'],
+      ['channel:stock.pruned', 'consumer:alerts#src/pruners.ts:Pruner.onPruned', 'alerts#src/pruners.ts:Pruner.onPruned'],
+      ['channel:stock.relocated', 'consumer:alerts#src/pruners.ts:Mover.onMoved', 'alerts#src/pruners.ts:Mover.onMoved'],
+    ]);
+  });
+
+  it('reads the CommonJS forms in a JavaScript repository, and not through a module or exports the code binds itself (R214)', async () => {
+    const scratch = mkdtempSync(join(FIXTURE, '..', '.scratch-commonjs-'));
+    try {
+      cpSync(resolve(FIXTURE, 'alerts', 'node_modules'), join(scratch, 'node_modules'), { recursive: true });
+      writeFileSync(join(scratch, 'package.json'), JSON.stringify({ name: 'shop', version: '0.0.0', dependencies: { nats: '^2.29.3' } }));
+      mkdirSync(join(scratch, 'src'));
+      const worker = (subject: string, handler: string): string =>
+        `class {\n  async start() {\n    const nc = await ready;\n    nc.subscribe('${subject}', { callback: (err, msg) => this.${handler}(msg) });\n  }\n\n  ${handler}(msg) {\n    return msg.subject;\n  }\n}`;
+      const head = "const { connect } = require('nats');\n\nconst ready = connect({ servers: 'localhost:4222' });\n\n";
+      writeFileSync(join(scratch, 'src', 'orders.js'), `${head}module.exports = ${worker('orders.placed', 'onPlaced')};\n\nmodule.exports.Refunds = ${worker('orders.refunded', 'onRefunded')};\n`);
+      writeFileSync(join(scratch, 'src', 'carts.js'), `${head}exports['Carts'] = ${worker('carts.opened', 'onOpened')};\n`);
+      // A local `exports` is not the module's: the class stays a row.
+      writeFileSync(join(scratch, 'src', 'local.js'), `${head}const exports = {};\nexports.Local = ${worker('carts.local', 'onLocal')};\n`);
+      const g = await extractRepo({ rootDir: scratch, repo: 'shop', registry: createRegistry(), extraPasses: EXTRA_PASSES, noTypes: true });
+      expect(g.edges.filter((edge) => edge.type === 'consumes').map((edge) => [edge.from, edge.to]).sort()).toEqual([
+        ['channel:carts.opened', 'consumer:shop#src/carts.js:Carts.onOpened'],
+        ['channel:orders.placed', 'consumer:shop#src/orders.js:default.onPlaced'],
+        ['channel:orders.refunded', 'consumer:shop#src/orders.js:Refunds.onRefunded'],
+      ]);
+      expect(g.unresolved.filter((row) => row.reason === 'subscription-unread').map((row) => row.file)).toEqual(['src/local.js']);
+    } finally {
+      rmSync(scratch, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it('keeps the row only for a class nothing names', () => {
     const rows = graph('alerts').unresolved.filter((row) => row.reason === 'subscription-unread');

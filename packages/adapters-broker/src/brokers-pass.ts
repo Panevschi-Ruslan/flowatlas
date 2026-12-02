@@ -144,6 +144,19 @@ import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, t
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
 
+/** The declarations that bind a name in a scope: a variable, parameter, function, class or import (R214). */
+const BINDINGS: ReadonlySet<SyntaxKind> = new Set([
+  SyntaxKind.VariableDeclaration,
+  SyntaxKind.Parameter,
+  SyntaxKind.BindingElement,
+  SyntaxKind.FunctionDeclaration,
+  SyntaxKind.ClassDeclaration,
+  SyntaxKind.ImportClause,
+  SyntaxKind.ImportSpecifier,
+  SyntaxKind.NamespaceImport,
+  SyntaxKind.ImportEqualsDeclaration,
+]);
+
 /**
  * A publish drawn at a caller of the function it is written in (P268): the
  * call that decides which member of a record the address is read from, the
@@ -1247,14 +1260,16 @@ export const extractBrokers = (ctx: PassContext): void => {
    * reads it; where that leaves it the class's, the instances the method it
    * is written in - or the one the outermost call it was followed out
    * through is written in - is called on from outside the class, where each
-   * is told apart. Otherwise the one.
+   * is told apart. Otherwise the one: the class's, saying why where a call
+   * from outside is on an instance not told apart (R214).
    */
   const onInstances = (spec: BrokerSpec, own: OwnBus | undefined, hops: readonly CallExpression[] | undefined, at: TsNode): ReadonlyArray<OwnBus | undefined> => {
     const one = onInstance(spec, own, hops);
     if (one === undefined || one.instance !== undefined || one.instanceUnread !== undefined) return [one];
     const from = hops === undefined || hops.length === 0 ? at : (hops[hops.length - 1] as CallExpression);
     const found = busReaderOf(spec)?.instancesThrough(one, from);
-    return found === undefined ? [one] : found.instances.map((instance) => ({ ...one, instance }));
+    if (found === undefined) return [one];
+    return 'instanceUnread' in found ? [{ ...one, instanceUnread: found.instanceUnread }] : found.instances.map((instance) => ({ ...one, instance }));
   };
   /** The meta an edge read through an instance not told apart carries (R209). */
   const instanceMeta = (own: OwnBus | undefined): Record<string, string> =>
@@ -2914,7 +2929,10 @@ export const extractBrokers = (ctx: PassContext): void => {
       const callee = call.getExpression();
       const own = spec.inProcess === undefined || !Node.isPropertyAccessExpression(callee) ? undefined : ownBusAt(spec, callee.getExpression(), file, line, `${className}.${handlerMethod.getName()}`);
       // Registered in a method called only on instances told apart, those instances' channels alone (R211).
-      const instances = own === undefined ? undefined : busReaderOf(spec)?.instancesThrough(own, call)?.instances;
+      const through = own === undefined ? undefined : busReaderOf(spec)?.instancesThrough(own, call);
+      const instances = through !== undefined && 'instances' in through ? through.instances : undefined;
+      // Called from outside on an instance not told apart: every instance's, and why (R214).
+      const unreadInstance = through !== undefined && 'instanceUnread' in through ? through.instanceUnread : undefined;
       const known = ctx.builder.getNode(consumerId);
       ctx.ensureMethodNode(handlerMethod);
       ctx.builder.addNode({
@@ -2933,6 +2951,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           [EVERY_CHANNEL_META]: spec.name,
           ...(own === undefined ? {} : { bus: own.owner }),
           ...(instances === undefined ? {} : { [BUS_INSTANCES_META]: instances }),
+          ...(unreadInstance === undefined ? {} : { [BUS_INSTANCE_UNREAD_META]: unreadInstance }),
         },
       });
       const node = ctx.builder.getNode(consumerId);
@@ -3825,14 +3844,16 @@ export const extractBrokers = (ctx: PassContext): void => {
    * by where it is held (R211): a property of a `const` object literal
    * (`workers.Mailer`), the default export of its file (`default`), an
    * argument of a call (`register(arg 0)@62`), a class expression's own name
-   * going before the argument. `undefined` for a class nothing names - one
-   * held anywhere else - which stays a row.
+   * going before the argument; a CommonJS module's export (R214),
+   * `module.exports = class …` as `default`, `exports.X = class …` as `X`.
+   * `undefined` for a class nothing names - one held anywhere else - which
+   * stays a row.
    */
   const madeOf = (cls: ClassLike): Made | undefined => {
     if (Node.isClassDeclaration(cls) && cls.getFirstAncestor(holdsOwnBody) === undefined) {
       const indexed = ctx.classes.get(cls);
       if (indexed !== undefined) return { cls, indexed: cls, name: indexed.name };
-      // `export default class { … }`: the default export of its file (R211).
+      // `export default class { … }` in a file the index does not hold: the default export of its file (R211), as the index names it (R214).
       return cls.getName() === undefined && cls.isDefaultExport() ? { cls, name: 'default' } : undefined;
     }
     let at: TsNode = cls;
@@ -3854,11 +3875,16 @@ export const extractBrokers = (ctx: PassContext): void => {
    * Where a class written as an expression is held other than by a `const`
    * of its own (R211): a property of a `const` object literal, by the path
    * from the `const` (`workers.Mailer`), and the default export of its file,
-   * `default`. `undefined` for anything else.
+   * `default`; a CommonJS module's export by the name it is exported as, a
+   * property of an object a module exports whole by its path (R214).
+   * `undefined` for anything else.
    */
   const heldAs = (at: TsNode, parent: TsNode | undefined): string | undefined => {
     // `export default (class { … })`, `export = class { … }`; a class declared `export default class { … }` the index holds.
     if (parent !== undefined && Node.isExportAssignment(parent)) return 'default';
+    // `module.exports = class { … }`, `exports.X = class { … }` (R214).
+    const exported = parent === undefined ? undefined : commonJsExport(at, parent);
+    if (exported !== undefined) return exported;
     const path: string[] = [];
     let value: TsNode = at;
     let property = parent;
@@ -3877,6 +3903,12 @@ export const extractBrokers = (ctx: PassContext): void => {
       if (holder !== undefined && Node.isVariableDeclaration(holder) && holder.getInitializer() === object && Node.isIdentifier(holder.getNameNode())) {
         return holder.getVariableStatement()?.getDeclarationKind() === VariableDeclarationKind.Const ? `${holder.getName()}.${path.join('.')}` : undefined;
       }
+      // An object a module exports whole (R214): an ES module's default, `export default { X: class … }`,
+      // is `default.X`; a CommonJS module's, `module.exports = { X: … }` or `export = { X: … }`, is what
+      // `require` hands back, so `X`, as `exports.X = class … ` is.
+      if (holder !== undefined && Node.isExportAssignment(holder)) return holder.isExportEquals() ? path.join('.') : `default.${path.join('.')}`;
+      const exported = holder === undefined ? undefined : commonJsExport(object, holder);
+      if (exported !== undefined) return exported === 'default' ? path.join('.') : `${exported}.${path.join('.')}`;
       value = object;
       property = holder;
     }
@@ -3889,6 +3921,56 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (index < 0) return undefined;
     const callee = call.getExpression().getText().replace(/\s+/g, '').slice(0, 40);
     return `${Node.isNewExpression(call) ? 'new ' : ''}${callee}(arg ${index})@${lineColOf(call).line}`;
+  };
+
+  /**
+   * What a CommonJS module exports a value as, where it is assigned to its
+   * exports (R214): `module.exports = …` is the module's whole export,
+   * `default`; `exports.X = …`, `module.exports.X = …` (or `['X']`) is `X`.
+   * `module` and `exports` must be the ones Node provides - no binding in
+   * the code read; `undefined` for anything else.
+   */
+  const commonJsExport = (value: TsNode, parent: TsNode): string | undefined => {
+    if (!Node.isBinaryExpression(parent) || parent.getOperatorToken().getKind() !== SyntaxKind.EqualsToken || parent.getRight() !== value) return undefined;
+    let left: TsNode = parent.getLeft();
+    while (Node.isParenthesizedExpression(left)) left = left.getExpression();
+    /** `module.exports`, or `exports`, as Node provides them. */
+    const isExports = (node: TsNode): boolean => {
+      let at = node;
+      while (Node.isParenthesizedExpression(at)) at = at.getExpression();
+      if (Node.isIdentifier(at)) return at.getText() === 'exports' && providedByNode(at);
+      return Node.isPropertyAccessExpression(at) && at.getName() === 'exports' && Node.isIdentifier(at.getExpression()) && at.getExpression().getText() === 'module' && providedByNode(at.getExpression());
+    };
+    if (Node.isPropertyAccessExpression(left) && left.getName() === 'exports' && Node.isIdentifier(left.getExpression()) && left.getExpression().getText() === 'module') {
+      return providedByNode(left.getExpression()) ? 'default' : undefined;
+    }
+    if (Node.isPropertyAccessExpression(left)) return isExports(left.getExpression()) ? left.getName() : undefined;
+    if (Node.isElementAccessExpression(left)) {
+      const key = left.getArgumentExpression();
+      const named = key !== undefined && (Node.isStringLiteral(key) || Node.isNoSubstitutionTemplateLiteral(key)) ? key.getLiteralText() : undefined;
+      return named !== undefined && isExports(left.getExpression()) ? named : undefined;
+    }
+    return undefined;
+  };
+
+  /**
+   * Whether a name is one Node gives a CommonJS module (`module`, `exports`):
+   * bound by no scope around it in the file - no variable, parameter,
+   * function, class or import of that name. Asked of the scopes, not of the
+   * checker's symbol: in JavaScript the checker takes `exports.X = …` for a
+   * CommonJS export even under a `const exports` of the file's own. (A
+   * JavaScript module's own `module`, which the checker adds to its names
+   * with no binding written, is Node's.)
+   */
+  const providedByNode = (name: TsNode): boolean => {
+    const text = name.getText();
+    // Bound once, so every scope's names are there to ask.
+    name.getSymbol();
+    for (let at = name.getParent(); at !== undefined; at = at.getParent()) {
+      const local = (at.compilerNode as { locals?: ReadonlyMap<string, { declarations?: readonly { kind: SyntaxKind }[] }> }).locals?.get(text);
+      if (local !== undefined && (local.declarations ?? []).some((declaration) => BINDINGS.has(declaration.kind))) return false;
+    }
+    return true;
   };
 
   /** Whether a node is a member of a class this reading can hold as a body. */

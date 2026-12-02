@@ -8,6 +8,21 @@ only one of them moved.
 
 ### Added
 
+- **A class a CommonJS module exports, one name for an unnamed default class,
+  and why a class's own listener is every instance's (R214).** A class written
+  as `module.exports = class { … }` is named `default`, and one written as
+  `exports.Pruner = class { … }`, `module.exports.Pruner = …` or in
+  `module.exports = { Pruner: class { … } }` is named `Pruner`, as R211 names
+  the ES module forms (`export default { Pruner: class { … } }` is
+  `default.Pruner`), where each was a `subscription-unread` row; a `module` or
+  `exports` the code binds itself is not taken for Node's. A class declared
+  `export default class { … }` with no name is `default` in every id, where it
+  was `<anonymous@N>`. A method of a class with its own emitter that stays
+  the class's because a call from outside is on an instance not told apart (a
+  parameter, a `let`, a call's result) now says why under
+  `busInstanceUnread` on its edges, or on its `onAny` consumer; one simply the
+  class's (a constructor, a framework's hook) carries no mark
+  (`fixtures/worker-scripts`, `fixtures/in-process-buses`).
 - **A kafkajs runner as far as functions hand the consumer on, and a class
   held other than by a `const` (R211).** A consumer handed on more than one
   step (`start(consumer)` -> `runAll(consumer)` -> `consumer.run(...)`), or

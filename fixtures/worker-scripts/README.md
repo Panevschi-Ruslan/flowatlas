@@ -66,8 +66,16 @@ Classes no index holds, static members and patterns handed in (R207):
   object `crew` by its path (`crew.Picker.onPicked`), and `sorter.ts`'s
   `export default (class { … })` as `default` (`default.onSorted`);
   `counter.ts`'s `export default class { … }`, a declaration, is held by the
-  index as `<anonymous@6>`. A class in an array, which nothing names, keeps
-  its `subscription-unread` row;
+  index as `default` too (`default.onCounted`, R214). A class in an array,
+  which nothing names, keeps its `subscription-unread` row;
+- classes a CommonJS module exports, named by the export (R214):
+  `archiver.ts`'s `module.exports = class { … }` as `default`
+  (`default.onArchived`), `pruners.ts`'s `exports.Pruner = class { … }` and
+  `module.exports.Mover = class { … }` as `Pruner` and `Mover`, and
+  `keepers.ts`'s `module.exports = { Keeper: class { … } }` as `Keeper`;
+  `menders.ts`'s ES `export default { Mender: class { … } }` is
+  `default.Mender`. `commonjs.d.ts` declares Node's `module` and `exports`
+  so the files type-check;
 - `alerts/src/expiries.ts` hands `consume` the regular expression
   `/^stock\.expired\./`: read at that call as a pattern, as one written in place
   is (P412), so `onExpired` takes `stock.expired.daily`.
@@ -107,7 +115,11 @@ hand-written stubs `fixtures/plain-workers` uses (committed).
 | `stock.handed` (NATS subject) | `inventory` `main.ts:top` | `alerts` `register(arg 0)@62.onHanded` |
 | `stock.picked` (NATS subject) | `inventory` `main.ts:top` | `alerts` `crew.Picker.onPicked` |
 | `stock.sorted` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default.onSorted` |
-| `stock.recounted.shelf` (NATS subject) | `inventory` `main.ts:top` | `alerts` `<anonymous@6>.onCounted` |
+| `stock.recounted.shelf` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default.onCounted` |
+| `stock.archived` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default.onArchived` (`archiver.ts`) |
+| `stock.pruned`, `stock.relocated` (NATS subjects) | `inventory` `main.ts:top` | `alerts` `Pruner.onPruned`, `Mover.onMoved` |
+| `stock.kept` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Keeper.onKept` |
+| `stock.mended` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default.Mender.onMended` |
 | `stock.reordered`, `stock.tally.opened` (NATS subjects) | `alerts` `Restocker.start`, `Tally.static` | nothing read |
 
 Every service is typed `worker` and read; none is skipped as `unknown`.

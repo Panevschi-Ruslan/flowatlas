@@ -48,3 +48,10 @@ nc.publish('stock.handed', codec.encode('A-1'));
 nc.publish('stock.picked', codec.encode('A-1'));
 nc.publish('stock.recounted.shelf', codec.encode('A-1'));
 nc.publish('stock.sorted', codec.encode('A-1'));
+
+// And in classes a CommonJS module exports (R214).
+nc.publish('stock.archived', codec.encode('A-1'));
+nc.publish('stock.pruned', codec.encode('A-1'));
+nc.publish('stock.relocated', codec.encode('A-1'));
+nc.publish('stock.kept', codec.encode('A-1'));
+nc.publish('stock.mended', codec.encode('A-1'));

@@ -114,6 +114,16 @@ describe('a method that listens with nothing handed in, called on instances told
     const loaded = graph.edges.find((edge) => edge.type === 'emits' && edge.to === on('loaded'));
     expect(loaded?.meta?.['busInstanceUnread']).toContain('is a field set again through this.rack.slot = new Bin() at src/bins/bins.ts:32');
   });
+
+  it('says why a listener in a method called on an instance not told apart is the class\'s, and marks nothing simply the class\'s (R214)', () => {
+    const emptied = graph.edges.filter((edge) => edge.type === 'consumes' && edge.to === `consumer:catalog#${BIN}.emptied`);
+    expect(emptied.map((edge) => edge.from)).toEqual([on('emptied', 'left')]);
+    expect(emptied[0]?.meta?.['busInstanceUnread']).toMatch(/^the Bin it goes through, bin at src\/bins\/bins\.ts:\d+, is a parameter, handed in by its callers/);
+    expect(emptied[0]?.meta?.['onEveryInstance']).toBeDefined();
+    // `fill`, called by nothing read, is the class's with no mark.
+    const fills = graph.edges.filter((edge) => edge.type === 'emits' && edge.from === 'producer:catalog#src/bins/bin.ts:31:5');
+    expect(fills.every((edge) => edge.meta?.['busInstanceUnread'] === undefined)).toBe(true);
+  });
 });
 
 describe('a publish with several values (R203)', () => {
