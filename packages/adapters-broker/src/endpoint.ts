@@ -1,5 +1,5 @@
 import { classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, resolveTypeOrigin, type Unresolved } from '@flowatlas/core';
-import type { ClassDeclaration, Node as TsNode, VariableDeclaration } from 'ts-morph';
+import type { ClassDeclaration, ClassExpression, Node as TsNode, VariableDeclaration } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import type { BrokerSpec, ChannelPrefix, EndpointCarrier } from './adapters/types.js';
 import { receiverMatches } from './call-site.js';
@@ -149,7 +149,7 @@ const MOST_STEPS = 12;
  * place, and a namespace kept as a field is how a server publishes to it from
  * anywhere else in the class.
  */
-const fieldValues = (owner: ClassDeclaration, name: string): TsNode[] => {
+const fieldValues = (owner: ClassDeclaration | ClassExpression, name: string): TsNode[] => {
   const values: TsNode[] = [];
   const initializer = classMembersOf(owner).property(name)?.getInitializer();
   if (initializer !== undefined) values.push(initializer);
@@ -247,7 +247,7 @@ const agreed = (endpoints: ReadonlyArray<Endpoint | undefined>, name: TsNode): E
  */
 const endpointOfValue = (
   value: TsNode,
-  owner: ClassDeclaration | undefined,
+  owner: ClassDeclaration | ClassExpression | undefined,
   carrier: EndpointCarrier,
   steps: number,
 ): Endpoint | undefined => {
@@ -340,7 +340,7 @@ const endpointOfValue = (
 
 /** The endpoint the class declares, when the description says where a class does. */
 const endpointOfClass = (
-  owner: ClassDeclaration | undefined,
+  owner: ClassDeclaration | ClassExpression | undefined,
   shape: ChannelPrefix,
 ): Endpoint | undefined => {
   if (owner === undefined) return undefined;
@@ -369,7 +369,7 @@ const endpointOfClass = (
  * it draws (`namespaceUnread`), and a join to a namespaced end is never made
  * on it, since the root's names are not the namespace's.
  */
-export const endpointUnstatedAt = (spec: BrokerSpec, owner: ClassDeclaration | undefined, receiver: TsNode): boolean => {
+export const endpointUnstatedAt = (spec: BrokerSpec, owner: ClassDeclaration | ClassExpression | undefined, receiver: TsNode): boolean => {
   const shape = spec.channelPrefix;
   if (shape === undefined) return false;
   if (shape.carriedBy !== undefined && endpointOfValue(receiver, owner, shape.carriedBy, 0) !== undefined) return false;
@@ -385,7 +385,7 @@ export const endpointUnstatedAt = (spec: BrokerSpec, owner: ClassDeclaration | u
  */
 export const endpointShapingAt = (
   spec: BrokerSpec,
-  owner: ClassDeclaration | undefined,
+  owner: ClassDeclaration | ClassExpression | undefined,
   receiver?: TsNode,
 ): EndpointShaping => {
   const reserved = spec.reservedChannels;

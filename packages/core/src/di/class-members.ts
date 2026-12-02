@@ -1,5 +1,6 @@
 import type {
   ClassDeclaration,
+  ClassExpression,
   GetAccessorDeclaration,
   MethodDeclaration,
   PropertyDeclaration,
@@ -39,7 +40,7 @@ const firstByName = <T extends { getName(): string }>(members: readonly T[]): Ma
   return out;
 };
 
-const build = (owner: ClassDeclaration): ClassMembers => {
+const build = (owner: ClassDeclaration | ClassExpression): ClassMembers => {
   const methods: MethodDeclaration[] = [];
   const properties: PropertyDeclaration[] = [];
   const getters: GetAccessorDeclaration[] = [];
@@ -69,7 +70,7 @@ const build = (owner: ClassDeclaration): ClassMembers => {
  */
 const INDEXES = new WeakMap<object, ClassMembers>();
 
-export const classMembersOf = (owner: ClassDeclaration): ClassMembers => {
+export const classMembersOf = (owner: ClassDeclaration | ClassExpression): ClassMembers => {
   const key = owner.compilerNode;
   let members = INDEXES.get(key);
   if (members === undefined) {

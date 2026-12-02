@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T13:00:00.539Z",
+  "builtAt": "2026-12-02T17:41:35.042Z",
   "services": [
     {
       "name": "live",
@@ -29,7 +29,7 @@
           "socketio"
         ],
         "producers": 1,
-        "consumers": 1
+        "consumers": 2
       }
     },
     {
@@ -124,7 +124,7 @@
         "adapters": [
           "socketio"
         ],
-        "producers": 1,
+        "producers": 2,
         "consumers": 1
       }
     },
@@ -141,7 +141,7 @@
           "socketio"
         ],
         "producers": 1,
-        "consumers": 0
+        "consumers": 1
       }
     },
     {
@@ -205,12 +205,44 @@
       }
     },
     {
+      "id": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "type": "consumer",
+      "label": "LatestComment.onPosted",
+      "repo": "web",
+      "file": "src/screens/latest-comment.tsx",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
       "id": "consumer:web#src/screens/post-likes.ts:watchPost",
       "type": "consumer",
       "label": "watchPost",
       "repo": "web",
       "file": "src/services/live-socket.ts",
       "line": 79,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "consumer:web#src/services/presence.ts:showTyping",
+      "type": "consumer",
+      "label": "showTyping",
+      "repo": "web",
+      "file": "src/services/presence.ts",
+      "line": 13,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -537,6 +569,22 @@
       }
     },
     {
+      "id": "producer:web#src/services/presence.ts:14:30",
+      "type": "producer",
+      "label": "event live/post_watch",
+      "repo": "web",
+      "file": "src/services/presence.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "const",
+        "method": "emit",
+        "receiverStated": true
+      }
+    },
+    {
       "id": "repo:live",
       "type": "repo",
       "label": "live",
@@ -563,10 +611,10 @@
       "repo": "web",
       "meta": {
         "stats": {
-          "files": 5,
-          "filesRead": 5,
+          "files": 7,
+          "filesRead": 7,
           "filesUnreadable": 0,
-          "functions": 5,
+          "functions": 7,
           "components": 1,
           "hooks": 0,
           "skippedExternalCalls": {}
@@ -580,12 +628,12 @@
       }
     },
     {
-      "id": "ui_action:web#src/main.tsx:20:15",
+      "id": "ui_action:web#src/main.tsx:21:15",
       "type": "ui_action",
       "label": "onClick={() => likePost('post-1')}",
       "repo": "web",
       "file": "src/main.tsx",
-      "line": 20,
+      "line": 21,
       "kind": "event",
       "meta": {
         "event": "onClick",
@@ -600,7 +648,7 @@
       "label": "App",
       "repo": "web",
       "file": "src/main.tsx",
-      "line": 6,
+      "line": 7,
       "kind": "function",
       "meta": {
         "signature": {
@@ -608,6 +656,14 @@
           "returns": "unknown"
         }
       }
+    },
+    {
+      "id": "web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "type": "function",
+      "label": "LatestComment.onPosted",
+      "repo": "web",
+      "file": "src/screens/latest-comment.tsx",
+      "line": 30
     },
     {
       "id": "web#src/screens/post-likes.ts:likePost",
@@ -705,9 +761,44 @@
       "repo": "web",
       "file": "src/services/live-socket.ts",
       "line": 74
+    },
+    {
+      "id": "web#src/services/presence.ts:presence.ts:top",
+      "type": "function",
+      "label": "presence.ts:top",
+      "repo": "web",
+      "file": "src/services/presence.ts",
+      "line": 13
+    },
+    {
+      "id": "web#src/services/presence.ts:showTyping",
+      "type": "function",
+      "label": "showTyping",
+      "repo": "web",
+      "file": "src/services/presence.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{postId:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
     }
   ],
   "edges": [
+    {
+      "from": "channel:live/comment_posted",
+      "to": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/screens/latest-comment.tsx",
+      "line": 23
+    },
     {
       "from": "channel:live/comment_posted",
       "to": "consumer:web#src/screens/post-likes.ts:watchPost",
@@ -765,6 +856,14 @@
       "line": 29
     },
     {
+      "from": "channel:live/user_typing",
+      "to": "consumer:web#src/services/presence.ts:showTyping",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/services/presence.ts",
+      "line": 13
+    },
+    {
       "from": "consumer:live#src/live.gateway.ts:LiveGateway.addLike",
       "to": "live#src/live.gateway.ts:LiveGateway.addLike",
       "type": "handles",
@@ -815,12 +914,28 @@
       "line": 29
     },
     {
+      "from": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "to": "web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/latest-comment.tsx",
+      "line": 23
+    },
+    {
       "from": "consumer:web#src/screens/post-likes.ts:watchPost",
       "to": "web#src/screens/post-likes.ts:watchPost",
       "type": "handles",
       "confidence": "static",
       "file": "src/services/live-socket.ts",
       "line": 79
+    },
+    {
+      "from": "consumer:web#src/services/presence.ts:showTyping",
+      "to": "web#src/services/presence.ts:showTyping",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/services/presence.ts",
+      "line": 13
     },
     {
       "from": "entry:live:event:live/comment_typing",
@@ -1005,12 +1120,23 @@
       "line": 75
     },
     {
-      "from": "ui_action:web#src/main.tsx:20:15",
+      "from": "producer:web#src/services/presence.ts:14:30",
+      "to": "channel:live/post_watch",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{postId:string}"
+      ],
+      "file": "src/services/presence.ts",
+      "line": 14
+    },
+    {
+      "from": "ui_action:web#src/main.tsx:21:15",
       "to": "web#src/main.tsx:App",
       "type": "handles",
       "confidence": "static",
       "file": "src/main.tsx",
-      "line": 20
+      "line": 21
     },
     {
       "from": "web#src/main.tsx:App",
@@ -1022,7 +1148,7 @@
       ],
       "returns": "void",
       "file": "src/main.tsx",
-      "line": 20
+      "line": 21
     },
     {
       "from": "web#src/main.tsx:App",
@@ -1034,7 +1160,7 @@
       ],
       "returns": "void",
       "file": "src/main.tsx",
-      "line": 21
+      "line": 22
     },
     {
       "from": "web#src/main.tsx:App",
@@ -1048,7 +1174,7 @@
       ],
       "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
       "file": "src/main.tsx",
-      "line": 11
+      "line": 12
     },
     {
       "from": "web#src/services/live-socket.ts:LiveSocket.addLike",
@@ -1081,6 +1207,14 @@
       "confidence": "heuristic",
       "file": "src/services/live-socket.ts",
       "line": 75
+    },
+    {
+      "from": "web#src/services/presence.ts:presence.ts:top",
+      "to": "producer:web#src/services/presence.ts:14:30",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/services/presence.ts",
+      "line": 14
     }
   ],
   "types": {
@@ -1208,19 +1342,19 @@
     },
     {
       "file": "src/main.tsx",
-      "line": 6,
+      "line": 7,
       "reason": "type-unresolved",
       "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
       "symbol": "any",
       "service": "web"
     },
     {
-      "file": "src/services/live-socket.ts",
-      "line": 28,
+      "file": "src/screens/latest-comment.tsx",
+      "line": 23,
       "reason": "receiver-type-stated",
       "level": "info",
-      "sites": 7,
-      "message": "7 calls are read on receivers whose declaration names Socket of socket.io-client (this.socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
+      "sites": 8,
+      "message": "8 calls are read on receivers whose declaration names Socket of socket.io-client (this.socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
       "hint": "Install the service's dependencies and build again to read them by their types.",
       "symbol": "socket.io-client",
       "meta": {
@@ -1240,6 +1374,23 @@
       "reason": "channel-const-unresolved",
       "hint": "The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end. Write it as a literal or a constant, or annotate LiveSocket.attachListeners with the channel it uses.",
       "symbol": "LiveSocket.attachListeners -> event",
+      "service": "web"
+    },
+    {
+      "file": "src/services/presence.ts",
+      "line": 13,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 3,
+      "message": "3 calls are read on values a client of socket.io-client handed back (io()), with socket.io-client not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "socket.io-client",
+      "meta": {
+        "package": "socket.io-client",
+        "handedBy": [
+          "io()"
+        ]
+      },
       "service": "web"
     }
   ]

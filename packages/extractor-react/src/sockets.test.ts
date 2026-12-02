@@ -1,7 +1,9 @@
 import { GraphBuilder, noAdapters, parseConfig, silentLogger, type ExtractContext, type RepoGraph } from '@flowatlas/core';
 import { Project } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
+import { plainBrowserAdapter } from './adapter.js';
 import { extractReact } from './extract-repo.js';
+import { PLAIN_BROWSER_TYPE } from './framework.js';
 
 /**
  * A browser's socket in a React application (R210): the same description the
@@ -166,5 +168,167 @@ describe('a browser socket held in a field, the package not installed (R210)', (
   it('reads nothing where the manifest names no socket client', () => {
     const graph = read({ '/src/events.ts': EVENTS, '/src/live.ts': LIVE }, { react: '^19.0.0' });
     expect(wires(graph)).toEqual([]);
+  });
+});
+
+/** Every edge drawn off or onto a socket call, as `<from> <type> <to>`, duplicates kept. */
+const allWires = (graph: RepoGraph): string[] =>
+  graph.edges
+    .filter((edge) => edge.type === 'emits' || edge.type === 'consumes' || edge.type === 'handles' || (edge.type === 'calls' && edge.to.startsWith('producer:')))
+    .map((edge) => `${edge.from.replace(/web#/g, '')} ${edge.type} ${edge.to.replace(/web#/g, '')}`)
+    .sort();
+
+describe("a browser socket at a module's top and in every class (R213)", () => {
+  it("draws what a module's own statements emit and listen for from <file>:top", () => {
+    const graph = read({
+      '/src/events.ts': EVENTS,
+      '/src/presence.ts': [
+        "import { io } from 'socket.io-client';",
+        "import { EVENTS } from './events';",
+        "export const socket = io('/live');",
+        'function countLike(event: unknown): void { void event; }',
+        'socket.on(EVENTS.LIKE.ADDED, countLike);',
+        "socket.on('like_removed', (event: unknown) => { void event; });",
+        "socket.on('connect', () => socket.emit(EVENTS.LIKE.ADD, { postId: 'feed' }));",
+        'export function later(): void {',
+        "  socket.emit('later', 1);",
+        '}',
+      ].join('\n'),
+    });
+    expect(allWires(graph)).toEqual([
+      'channel:live/like_added consumes consumer:src/presence.ts:countLike',
+      'channel:live/like_removed consumes consumer:src/presence.ts:presence.ts:top',
+      'consumer:src/presence.ts:countLike handles src/presence.ts:countLike',
+      'consumer:src/presence.ts:presence.ts:top handles src/presence.ts:presence.ts:top',
+      'producer:src/presence.ts:7:28 emits channel:live/like_add',
+      'producer:src/presence.ts:9:3 emits channel:live/later',
+      'src/presence.ts:later calls producer:src/presence.ts:9:3',
+      'src/presence.ts:presence.ts:top calls producer:src/presence.ts:7:28',
+    ]);
+    const top = graph.nodes.find((node) => node.id === 'web#src/presence.ts:presence.ts:top');
+    expect(top).toMatchObject({ type: 'function', label: 'presence.ts:top', line: 5 });
+    // A listener written in place at the top is the top's: no row says it is not read.
+    expect(reasons(graph).filter((row) => row.includes('consumer-handler-unresolved'))).toEqual([]);
+  });
+
+  it("reads a helper's event and listener at a caller written at a module's top", () => {
+    const graph = read({
+      '/src/socket.ts': [
+        "import { io } from 'socket.io-client';",
+        "const socket = io('/live');",
+        'export function send(event: string, data: unknown): void { socket.emit(event, data); }',
+        'export function listen(event: string, cb: (data: unknown) => void): void { socket.on(event, cb); }',
+      ].join('\n'),
+      '/src/boot.ts': [
+        "import { listen, send } from './socket';",
+        "send('like_add', 1);",
+        "listen('like_added', (data) => { void data; });",
+      ].join('\n'),
+    });
+    expect(allWires(graph)).toEqual([
+      'channel:live/like_added consumes consumer:src/boot.ts:boot.ts:top',
+      'consumer:src/boot.ts:boot.ts:top handles src/boot.ts:boot.ts:top',
+      'producer:src/boot.ts:2:1 emits channel:live/like_add',
+      'src/boot.ts:boot.ts:top calls producer:src/boot.ts:2:1',
+    ]);
+  });
+
+  it('reads a constructor, a field holding a listener, a class written as an expression and one declared inside a hook', () => {
+    const graph = read({
+      '/src/events.ts': EVENTS,
+      '/src/badge.tsx': [
+        "import { Component } from 'react';",
+        "import { io, Socket } from 'socket.io-client';",
+        "import { EVENTS } from './events';",
+        'export class LikeBadge extends Component {',
+        '  private readonly socket: Socket;',
+        '  constructor(props: object) {',
+        '    super(props);',
+        "    this.socket = io('/live');",
+        '    this.socket.on(EVENTS.LIKE.ADDED, this.onLike);',
+        '  }',
+        '  private onLike = (event: unknown): void => { void event; };',
+        '  render() { return <span />; }',
+        '}',
+        'export const Relay = class {',
+        "  private readonly socket = io('/live');",
+        "  like(): void { this.socket.emit('like_add', 1); }",
+        '};',
+        'export function useRelay(): void {',
+        '  class Inner {',
+        "    ping(): void { io('/live').emit('ping', 1); }",
+        '  }',
+        '  new Inner().ping();',
+        '}',
+      ].join('\n'),
+    });
+    expect(allWires(graph)).toEqual([
+      'channel:live/like_added consumes consumer:src/badge.tsx:LikeBadge.onLike',
+      'consumer:src/badge.tsx:LikeBadge.onLike handles src/badge.tsx:LikeBadge.onLike',
+      'producer:src/badge.tsx:16:18 emits channel:live/like_add',
+      'producer:src/badge.tsx:20:20 emits channel:live/ping',
+      'src/badge.tsx:Inner.ping calls producer:src/badge.tsx:20:20',
+      'src/badge.tsx:Relay.like calls producer:src/badge.tsx:16:18',
+    ]);
+  });
+
+  it("draws a call an exported value is built by once, from the export, not again from the module's top", () => {
+    const graph = read({
+      '/src/presence.ts': [
+        "import { io } from 'socket.io-client';",
+        "const socket = io('/live');",
+        "export const joined = socket.emit('post_watch', { postId: 'feed' });",
+        "socket.emit('like_add', 1);",
+      ].join('\n'),
+    });
+    expect(allWires(graph)).toEqual([
+      'producer:src/presence.ts:3:23 emits channel:live/post_watch',
+      'producer:src/presence.ts:4:1 emits channel:live/like_add',
+      'src/presence.ts:joined calls producer:src/presence.ts:3:23',
+      'src/presence.ts:presence.ts:top calls producer:src/presence.ts:4:1',
+    ]);
+  });
+
+  it('draws one edge per call where a body is read by both the index and the walk of the classes', () => {
+    // A plain script's `new` makes the class's constructor a function of the
+    // index (P349), and the walk of every class reads the same constructor.
+    const project = new Project({ useInMemoryFileSystem: true, compilerOptions: { allowJs: true, checkJs: false, strict: false } });
+    project.createSourceFile(
+      '/js/live.js',
+      [
+        "import { io } from 'socket.io-client';",
+        'function countLike(event) { void event; }',
+        "const socket = io('/live');",
+        'class Live {',
+        '  constructor() {',
+        "    socket.on('like_added', countLike);",
+        "    socket.emit('like_add', 1);",
+        '  }',
+        '}',
+        'function start() { return new Live(); }',
+        'start();',
+      ].join('\n'),
+    );
+    const builder = new GraphBuilder({ repo: 'web' });
+    const ctx: ExtractContext = {
+      repo: 'web',
+      repoDir: '/',
+      service: { name: 'web', repo: '/', type: PLAIN_BROWSER_TYPE },
+      config: parseConfig({}),
+      pkg: { dependencies: { 'socket.io-client': '^4.8.0' } },
+      project,
+      checker: project.getTypeChecker(),
+      builder,
+      adapters: { ...noAdapters, frontend: [plainBrowserAdapter] },
+      logger: silentLogger,
+    };
+    plainBrowserAdapter.extract(ctx, { noTypes: true });
+    const graph = builder.build();
+    expect(allWires(graph)).toEqual([
+      'channel:live/like_added consumes consumer:js/live.js:countLike',
+      'consumer:js/live.js:countLike handles js/live.js:countLike',
+      'js/live.js:Live.constructor calls producer:js/live.js:7:5',
+      'producer:js/live.js:7:5 emits channel:live/like_add',
+    ]);
   });
 });

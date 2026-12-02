@@ -42,9 +42,26 @@ describe('a browser socket held in a field, the package not installed (R210)', (
     const handlers = graph.edges
       .filter((edge) => edge.type === 'handles' && edge.from.startsWith('consumer:web'))
       .map((edge) => edge.to);
-    expect(handlers).toEqual(['web#src/screens/post-likes.ts:watchPost']);
-    // Nothing in the browser listens for it.
-    expect(ends('channel:live/user_typing')).toEqual({ from: ['live'], to: [] });
+    expect(handlers.sort()).toEqual([
+      'web#src/screens/latest-comment.tsx:LatestComment.onPosted',
+      'web#src/screens/post-likes.ts:watchPost',
+      'web#src/services/presence.ts:showTyping',
+    ]);
+  });
+
+  it("joins what a module's own statements and a class component's constructor listen for and emit (R213)", () => {
+    // Listened for at the top of the module that opens the socket.
+    expect(ends('channel:live/user_typing')).toEqual({ from: ['live'], to: ['web'] });
+    // Emitted from the top, in a listener the top hands its `connect`.
+    const top = graph.edges.filter((edge) => edge.type === 'calls' && edge.from === 'web#src/services/presence.ts:presence.ts:top').map((edge) => edge.to);
+    expect(top).toEqual(['producer:web#src/services/presence.ts:14:30']);
+    expect(graph.edges.filter((edge) => edge.type === 'emits' && edge.from === top[0]).map((edge) => edge.to)).toEqual(['channel:live/post_watch']);
+    // Listened for in a class component's constructor, by the field holding the listener.
+    const posted = graph.edges
+      .filter((edge) => edge.type === 'consumes' && edge.from === 'channel:live/comment_posted')
+      .map((edge) => edge.to)
+      .sort();
+    expect(posted).toEqual(['consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted', 'consumer:web#src/screens/post-likes.ts:watchPost']);
   });
 
   it('draws the browser end heuristic, and says so once for the service', () => {
@@ -54,7 +71,7 @@ describe('a browser socket held in a field, the package not installed (R210)', (
     expect(browser.length).toBeGreaterThan(0);
     expect(new Set(browser.map((edge) => edge.confidence))).toEqual(new Set(['heuristic']));
     expect(summariseBuild(built)).toContain(
-      'web read receivers by the class their declaration names, as its package is not installed: socket.io-client (7 calls, Socket in this.socket)',
+      'web read receivers by the class their declaration names, as its package is not installed: socket.io-client (8 calls, Socket in this.socket)',
     );
   });
 });

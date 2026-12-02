@@ -99,6 +99,8 @@ export interface ReactFunctionIndexOptions {
   repo: string;
   /** Absolute path of the repository root, which the paths in ids are relative to. */
   repoDir: string;
+  /** Which files this reading reads, by absolute path: every file when absent. */
+  reads?: (file: string) => boolean;
 }
 
 /**
@@ -141,6 +143,7 @@ export class ReactFunctionIndex {
   readonly #nested = new Map<string, Set<TsNode>>();
   readonly #repo: string;
   readonly #repoDir: string;
+  readonly #reads: (file: string) => boolean;
   /**
    * Whether this is a plain script's reading, whose members are functions
    * (P310) and whose getters and setters run where a property is read
@@ -152,6 +155,16 @@ export class ReactFunctionIndex {
   constructor(options: ReactFunctionIndexOptions) {
     this.#repo = options.repo;
     this.#repoDir = options.repoDir;
+    this.#reads = options.reads ?? (() => true);
+  }
+
+  /**
+   * Whether this reading reads a file: one of the repository's own, not a
+   * package's nor a declaration file, that the framework is supplied to
+   * (R145). What a module's top runs is read only here (R213).
+   */
+  readsFile(sourceFile: SourceFile): boolean {
+    return isRepoFile(sourceFile) && !sourceFile.isDeclarationFile() && this.#reads(sourceFile.getFilePath());
   }
 
   add(indexed: IndexedFunction): void {
@@ -457,7 +470,7 @@ export const buildReactFunctionIndex = (
   options: BuildFunctionIndexOptions,
 ): ReactFunctionIndex => {
   const { project, repo, repoDir, reads = () => true, skip = () => false, members = false } = options;
-  const index = new ReactFunctionIndex({ repo, repoDir });
+  const index = new ReactFunctionIndex({ repo, repoDir, reads });
   index.readsMembers = members;
 
   for (const sourceFile of project.getSourceFiles()) {

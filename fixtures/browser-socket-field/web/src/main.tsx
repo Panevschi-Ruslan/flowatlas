@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { LatestComment } from './screens/latest-comment';
 import { likePost, typeComment, watchPost } from './screens/post-likes';
 
 /** The app's one screen: a post, its likes and its comments, live. */
@@ -19,6 +20,7 @@ export default function App() {
     <main>
       <button onClick={() => likePost('post-1')}>Like ({likes})</button>
       <input onKeyDown={() => typeComment('post-1')} />
+      <LatestComment postId="post-1" />
       <ul>
         {comments.map((text) => (
           <li key={text}>{text}</li>

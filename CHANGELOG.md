@@ -25,6 +25,21 @@ only one of them moved.
   where it was a `subscription-unread` row; one in an array or returned from
   a function keeps the row (`fixtures/plain-workers`,
   `fixtures/worker-scripts`).
+- **A browser's socket used at a module's top, and in every member of every
+  class (R213).** The React reader's socket reading (R210) read components,
+  hooks, functions and the methods of a class no index holds. A socket opened
+  and used in a module's own statements (`export const socket = io('/live');
+  socket.on('user_typing', show);`) drew nothing; it is now read as a function
+  of its own, `<file>:top`, as the other readers name a module's top, a
+  listener written in place there being the top's, and a helper's event a
+  caller at the top hands in drawn there. Every member of every class is read
+  too, whoever indexes the class: a constructor (a class component opening its
+  socket there), an accessor, a field's value, a static block, a class
+  declared inside a function and one written as an expression (named by the
+  variable holding it, its field's namespace read as a declaration's is). A
+  call two of these hold - an exported value a call built at the top, a
+  constructor a plain script's `new` indexes - is drawn once, by the first
+  reading (`fixtures/browser-socket-field`).
 - **Five subscription readings R198-R200 left open (R207).** A regular
   expression a caller hands a kafkajs helper (`consume(consumer,
   /^stock\.expired\./, onExpired)`) is read at that call as a pattern, as one

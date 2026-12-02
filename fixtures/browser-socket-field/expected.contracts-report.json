@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-02T13:00:01.110Z",
+  "generatedAt": "2026-12-02T17:41:36.170Z",
   "edges": [
     {
       "edge": {
@@ -90,23 +90,33 @@
       },
       "findings": [],
       "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/presence.ts:14:30",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/presence.ts:14:30|emits|consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/presence.ts:presence.ts:top"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.watch"
+      },
+      "findings": [],
+      "rulesApplied": []
     }
   ],
   "findings": [],
   "ignored": [],
   "unchecked": [
-    {
-      "edge": {
-        "from": "producer:live#src/live.gateway.ts:26:5",
-        "to": "channel:live/user_typing",
-        "type": "emits"
-      },
-      "edgeKey": "channel:live/user_typing|emits|producer:live#src/live.gateway.ts:26:5",
-      "direction": "payload",
-      "reason": "channel-without-consumer",
-      "message": "channel:live/user_typing is published to and nothing handles it",
-      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
-    },
     {
       "edge": {
         "from": "producer:live#src/live.gateway.ts:16:5",
@@ -133,6 +143,30 @@
     },
     {
       "edge": {
+        "from": "producer:live#src/live.gateway.ts:26:5",
+        "to": "consumer:web#src/services/presence.ts:showTyping",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:26:5|emits|consumer:web#src/services/presence.ts:showTyping",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/services/presence.ts:showTyping declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:35:5",
+        "to": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:35:5|emits|consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
         "from": "producer:live#src/live.gateway.ts:35:5",
         "to": "consumer:web#src/screens/post-likes.ts:watchPost",
         "type": "emits"
@@ -145,11 +179,11 @@
     }
   ],
   "summary": {
-    "edges": 4,
+    "edges": 5,
     "shared": 0,
     "identical": 2,
-    "hash_differs": 2,
-    "unchecked": 4,
+    "hash_differs": 3,
+    "unchecked": 5,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

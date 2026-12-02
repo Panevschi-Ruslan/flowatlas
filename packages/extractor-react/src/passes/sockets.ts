@@ -1,4 +1,4 @@
-import { callSitesOf, lineAndColumnAt, makeChannelId, makeLeafId, type Forwarder, type GraphNode } from '@flowatlas/core';
+import { callSitesOf, lineAndColumnAt, makeChannelId, makeLeafId, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
 import {
   endpointShapingAt,
   endpointUnstatedAt,
@@ -19,11 +19,23 @@ import {
   type ReceiverEvidence,
   type RowSite,
 } from '@flowatlas/adapters-broker';
-import type { CallExpression, ClassDeclaration, Node as TsNode } from 'ts-morph';
-import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
+import type {
+  CallExpression,
+  ClassDeclaration,
+  ClassExpression,
+  ClassStaticBlockDeclaration,
+  ConstructorDeclaration,
+  GetAccessorDeclaration,
+  MethodDeclaration,
+  PropertyDeclaration,
+  SetAccessorDeclaration,
+  SourceFile,
+  Node as TsNode,
+} from 'ts-morph';
+import { Node, VariableDeclarationKind } from 'ts-morph';
 import type { ReactExtractContext } from '../context.js';
 import type { IndexedFunction } from '../index-functions.js';
-import { classMethods, enclosingIndexed, methodIndexed } from '../util/forward.js';
+import { enclosingIndexed, methodIndexed } from '../util/forward.js';
 import { definePass } from './types.js';
 
 /**
@@ -48,6 +60,13 @@ import { definePass } from './types.js';
  * - is taken from what the source states (its declared type, or the call of
  * the package it was given), its edges `heuristic`, and the service says so
  * once (`receiver-type-stated`, `receiver-handed-back`).
+ *
+ * Every body that runs is read, and each call once (R213): the functions the
+ * index holds first, then every member of every class - a method, a
+ * constructor, an accessor, a field's value, a static block, of a class
+ * declared anywhere or written as an expression - and last a module's own
+ * statements, `<file>:top`, as the other readers name a module's top. A call
+ * two of these hold is drawn by the first that reads it.
  */
 
 /** The transport's own description, read from the side that has no decorators. */
@@ -94,6 +113,70 @@ const holderOf = (fn: TsNode): Forwarder | undefined => {
   if (Node.isPropertyDeclaration(holder)) return holder;
   return Node.isVariableDeclaration(holder) && holder.getVariableStatement()?.getDeclarationKind() === VariableDeclarationKind.Const ? holder : undefined;
 };
+
+/** A member of a class whose code is a body of its own (R213). */
+type ClassMember = MethodDeclaration | ConstructorDeclaration | GetAccessorDeclaration | SetAccessorDeclaration | PropertyDeclaration | ClassStaticBlockDeclaration;
+
+type ClassLike = ClassDeclaration | ClassExpression;
+
+const isClassLike = (node: TsNode | undefined): node is ClassLike => node !== undefined && (Node.isClassDeclaration(node) || Node.isClassExpression(node));
+
+/** Whether a node is a member of a class, not of an object written in place. */
+const isClassMember = (node: TsNode): node is ClassMember =>
+  (Node.isMethodDeclaration(node) ||
+    Node.isConstructorDeclaration(node) ||
+    Node.isGetAccessorDeclaration(node) ||
+    Node.isSetAccessorDeclaration(node) ||
+    Node.isPropertyDeclaration(node) ||
+    Node.isClassStaticBlockDeclaration(node)) &&
+  isClassLike(node.getParent());
+
+/** The code a member holds: its body, the body of a function a field holds, or a field's value. */
+const memberBody = (member: ClassMember): TsNode | undefined => {
+  if (!Node.isPropertyDeclaration(member)) return member.getBody();
+  const value = member.getInitializer();
+  if (value === undefined) return undefined;
+  const written = bare(value);
+  return Node.isArrowFunction(written) || Node.isFunctionExpression(written) ? written.getBody() : value;
+};
+
+/**
+ * The name a class's members are named under (R213): its own; the variable a
+ * class written as an expression is held by; `default` for the default export
+ * of its file; else `class@<line>`, where it is written.
+ */
+const classNameOf = (cls: ClassLike): string => {
+  if (Node.isClassDeclaration(cls)) return cls.getName() ?? (cls.isDefaultExport() ? 'default' : `class@${startLineOf(cls)}`);
+  let at: TsNode = cls;
+  let parent = at.getParent();
+  while (parent !== undefined && (Node.isParenthesizedExpression(parent) || Node.isAsExpression(parent) || Node.isSatisfiesExpression(parent))) {
+    at = parent;
+    parent = parent.getParent();
+  }
+  if (parent !== undefined && Node.isVariableDeclaration(parent) && parent.getInitializer() === at && Node.isIdentifier(parent.getNameNode())) return parent.getName();
+  if (parent !== undefined && Node.isExportAssignment(parent)) return 'default';
+  return cls.getName() ?? `class@${startLineOf(cls)}`;
+};
+
+/** What a member is called within its class: `constructor`, `static` for a static block, `name=` for a setter (P311). */
+const memberNameOf = (member: ClassMember): string => {
+  if (Node.isConstructorDeclaration(member)) return 'constructor';
+  if (Node.isClassStaticBlockDeclaration(member)) return 'static';
+  return Node.isSetAccessorDeclaration(member) ? `${member.getName()}=` : member.getName();
+};
+
+/** Whether a node is a body of its own a module's top does not run where it is written: a function or a class. */
+const holdsOwnBody = (node: TsNode): boolean =>
+  Node.isFunctionDeclaration(node) ||
+  Node.isFunctionExpression(node) ||
+  Node.isArrowFunction(node) ||
+  Node.isMethodDeclaration(node) ||
+  Node.isConstructorDeclaration(node) ||
+  Node.isGetAccessorDeclaration(node) ||
+  Node.isSetAccessorDeclaration(node) ||
+  Node.isClassStaticBlockDeclaration(node) ||
+  Node.isClassDeclaration(node) ||
+  Node.isClassExpression(node);
 
 /** A value as read at one place: where it is written, or at the call of a helper that hands it in. */
 interface Handed {
@@ -174,6 +257,101 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
   if (!SPEC.detect(ctx.pkg)) return;
   const handedBack = new HandedBackReads((node) => ctx.fileOf(node));
 
+  /**
+   * A member of a class as the function it is read as (R213): a method, an
+   * accessor or a field holding a function of a named class declaration as
+   * P293 names it wherever it is met, `Class.method`; any other member -
+   * a constructor, a static block, a field's value, every member of a class
+   * written as an expression - by {@link classNameOf} and {@link memberNameOf}.
+   * Adopted as a caller only, so no other pass reads it as a function of the
+   * module.
+   */
+  const memberFunction = (member: ClassMember): IndexedFunction | undefined => {
+    const cls = member.getParent();
+    if (!isClassLike(cls) || member.getSourceFile().isInNodeModules() || member.getSourceFile().isDeclarationFile()) return undefined;
+    const named = methodIndexed(ctx, member);
+    if (named !== undefined) return named;
+    const body = memberBody(member);
+    if (body === undefined) return undefined;
+    const value = Node.isPropertyDeclaration(member) ? member.getInitializer() : undefined;
+    const written = value === undefined ? undefined : bare(value);
+    // A field holding a function is that function; any other member is held as itself.
+    const declaration = (written !== undefined && (Node.isArrowFunction(written) || Node.isFunctionExpression(written)) ? written : member) as unknown as NamedFunction['declaration'];
+    return ctx.functions.adoptCaller({ name: `${classNameOf(cls)}.${memberNameOf(member)}`, declaration, body, line: startLineOf(member) });
+  };
+
+  /** The member of a class a node is written in, the nearest, where it is in one. */
+  const memberAround = (node: TsNode): ClassMember | undefined => {
+    for (let at = node.getParent(); at !== undefined && !Node.isSourceFile(at); at = at.getParent()) if (isClassMember(at)) return at;
+    return undefined;
+  };
+
+  /**
+   * A function written in place that a module's top hands a subscription
+   * (R213): `socket.on('connect', () => socket.emit(…))` at the top, which the
+   * top stands for, as a function a subscription in a function is handed
+   * belongs to that function. No other function written at the top runs there.
+   */
+  const subscriberMethods = new Set((SPEC.subscriberPatterns ?? []).flatMap((pattern) => (typeof pattern.method === 'string' ? [pattern.method] : [...pattern.method])));
+  const handedToTop = (node: TsNode): boolean => {
+    if ((!Node.isArrowFunction(node) && !Node.isFunctionExpression(node)) || ctx.functions.get(node) !== undefined) return false;
+    let at: TsNode = node;
+    let parent = at.getParent();
+    while (parent !== undefined && (Node.isParenthesizedExpression(parent) || Node.isAsExpression(parent))) {
+      at = parent;
+      parent = parent.getParent();
+    }
+    if (parent === undefined || !Node.isCallExpression(parent) || !(parent.getArguments() as TsNode[]).includes(at)) return false;
+    const callee = parent.getExpression();
+    return Node.isPropertyAccessExpression(callee) && subscriberMethods.has(callee.getName());
+  };
+  const runsAtTop = (node: TsNode): boolean => node.getFirstAncestor((at) => holdsOwnBody(at) && !handedToTop(at)) === undefined;
+
+  /** The calls a module's own statements make, outside every function and class but those {@link handedToTop}, in the order they are written. */
+  const topCallsOf = (source: SourceFile): CallExpression[] => {
+    const out: CallExpression[] = [];
+    const visit = (node: TsNode): void => {
+      if (holdsOwnBody(node) && !handedToTop(node)) return;
+      if (Node.isCallExpression(node)) out.push(node);
+      node.forEachChild(visit);
+    };
+    source.forEachChild(visit);
+    return out;
+  };
+
+  /**
+   * A module's top as a function of its own (R213), `<file>:top`, as the other
+   * readers name it (P334, R198): starting where the call that first asks for
+   * it is, one per file. Only a file this reading reads has one. A plain
+   * script's top the index already holds is that one.
+   */
+  const tops = new Map<SourceFile, IndexedFunction>();
+  const topOf = (node: TsNode): IndexedFunction | undefined => {
+    const source = node.getSourceFile();
+    if (!runsAtTop(node)) return undefined;
+    const known = tops.get(source);
+    if (known !== undefined) return known;
+    if (!ctx.functions.readsFile(source)) return undefined;
+    const top = ctx.functions.adoptCaller({ name: `${source.getBaseName()}:top`, declaration: source as unknown as NamedFunction['declaration'], body: source, line: lineColOf(node).line });
+    tops.set(source, top);
+    return top;
+  };
+
+  /**
+   * The function a node is written in, as this reading draws it: the nearest
+   * of a function the index holds and a member of a class (R213), else the top
+   * of its module where it runs there.
+   */
+  const holderAt = (node: TsNode): IndexedFunction | undefined => {
+    const indexed = enclosingIndexed(ctx, node);
+    const member = memberAround(node);
+    if (member !== undefined && (indexed === undefined || !indexed.fn.declaration.getAncestors().includes(member))) {
+      const own = memberFunction(member);
+      if (own !== undefined) return own;
+    }
+    return indexed ?? topOf(node);
+  };
+
   const channelNodeOf = (name: string, file: string, line: number): GraphNode => {
     const id = makeChannelId(name);
     const existing = ctx.builder.getNode(id);
@@ -215,13 +393,13 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
 
   /** Where something read at `through`, or in place, is drawn from: the function it is written in. */
   const drawnIn = (through: CallExpression | undefined, written: IndexedFunction): IndexedFunction =>
-    through === undefined ? written : (enclosingIndexed(ctx, through) ?? written);
+    through === undefined ? written : (holderAt(through) ?? written);
 
   const emitProducer = (
     call: CallExpression,
     receiver: TsNode,
     pattern: (typeof SPEC.producerPatterns)[number],
-    owner: ClassDeclaration | undefined,
+    owner: ClassLike | undefined,
     written: IndexedFunction,
     evidence: ReceiverEvidence,
   ): void => {
@@ -291,7 +469,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
   /** The function a listener runs, where it is one this reader indexes. */
   const handlerOf = (listener: TsNode): IndexedFunction | undefined => {
     const value = bare(listener);
-    if (Node.isArrowFunction(value) || Node.isFunctionExpression(value)) return enclosingIndexed(ctx, value);
+    if (Node.isArrowFunction(value) || Node.isFunctionExpression(value)) return holderAt(value);
     // `this.onEvent`, or `this.onEvent.bind(this)`.
     const named = Node.isCallExpression(value) && Node.isPropertyAccessExpression(value.getExpression()) && value.getExpression().getText().endsWith('.bind')
       ? (value.getExpression() as unknown as { getExpression(): TsNode }).getExpression()
@@ -300,14 +478,19 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     const symbol = (Node.isIdentifier(named) ? named : named.getNameNode()).getSymbol();
     const declaration = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
     if (declaration === undefined || declaration.getSourceFile().isInNodeModules() || declaration.getSourceFile().isDeclarationFile()) return undefined;
-    if (Node.isMethodDeclaration(declaration) || Node.isPropertyDeclaration(declaration)) return methodIndexed(ctx, declaration);
+    if (isClassMember(declaration)) {
+      // A field is a listener where it holds a function written in place.
+      const value = Node.isPropertyDeclaration(declaration) ? declaration.getInitializer() : undefined;
+      if (Node.isPropertyDeclaration(declaration) && (value === undefined || !(Node.isArrowFunction(bare(value)) || Node.isFunctionExpression(bare(value))))) return undefined;
+      return memberFunction(declaration);
+    }
     const indexed = ctx.functions.get(declaration);
     if (indexed !== undefined) return indexed;
-    // A function written inside another one: that one stands for it.
-    if (Node.isFunctionDeclaration(declaration)) return enclosingIndexed(ctx, declaration);
+    // A function written inside another one, or inside a member of a class: that one stands for it.
+    if (Node.isFunctionDeclaration(declaration)) return holderAt(declaration);
     if (Node.isVariableDeclaration(declaration)) {
       const initializer = declaration.getInitializer();
-      return initializer !== undefined && (Node.isArrowFunction(bare(initializer)) || Node.isFunctionExpression(bare(initializer))) ? enclosingIndexed(ctx, declaration) : undefined;
+      return initializer !== undefined && (Node.isArrowFunction(bare(initializer)) || Node.isFunctionExpression(bare(initializer))) ? holderAt(declaration) : undefined;
     }
     return undefined;
   };
@@ -316,7 +499,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     call: CallExpression,
     receiver: TsNode,
     pattern: NonNullable<typeof SPEC.subscriberPatterns>[number],
-    owner: ClassDeclaration | undefined,
+    owner: ClassLike | undefined,
     written: IndexedFunction,
     evidence: ReceiverEvidence,
   ): void => {
@@ -397,10 +580,9 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     }
   };
 
-  for (const indexed of [...ctx.functions.all(), ...classMethods(ctx)]) {
-    const nested = ctx.functions.nestedIn(indexed);
+  /** The calls a body makes itself: a class written inside it, and a function of the index it holds, are read as their own. */
+  const callsIn = (body: TsNode, nested: ReadonlySet<TsNode> | undefined): CallExpression[] => {
     const calls: CallExpression[] = [];
-    const body = indexed.fn.body;
     if (Node.isCallExpression(body)) calls.push(body);
     body.forEachDescendant((node, traversal) => {
       if (Node.isClassDeclaration(node) || Node.isClassExpression(node) || nested?.has(node) === true) {
@@ -409,23 +591,58 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       }
       if (Node.isCallExpression(node)) calls.push(node);
     });
+    return calls;
+  };
+
+  /** The calls drawn already, so one two bodies hold is drawn by the first that reads it (R213). */
+  const drawn = new Set<CallExpression>();
+
+  /**
+   * Draws the socket calls among `calls` not drawn yet, from the function
+   * `holder` answers: asked with the first such call, so a member or a top
+   * holding none is never made a function.
+   */
+  const readCalls = (calls: readonly CallExpression[], holder: (first: CallExpression) => IndexedFunction | undefined): void => {
+    let written: IndexedFunction | undefined;
     for (const call of calls) {
+      if (drawn.has(call)) continue;
       const callee = call.getExpression();
       if (!Node.isPropertyAccessExpression(callee)) continue;
       const receiver = callee.getExpression();
       const name = callee.getName();
-      const owner = call.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
       const producing = SPEC.producerPatterns.find((pattern) => methodMatches(name, pattern.method));
-      if (producing !== undefined) {
-        const evidence = libraryEvidence(receiver, producing, false);
-        if (evidence !== undefined) emitProducer(call, receiver, producing, owner, indexed, evidence);
-        continue;
-      }
-      const subscribing = (SPEC.subscriberPatterns ?? []).find((pattern) => methodMatches(name, pattern.method));
-      if (subscribing === undefined) continue;
-      const evidence = libraryEvidence(receiver, subscribing, true);
-      if (evidence !== undefined) emitSubscriber(call, receiver, subscribing, owner, indexed, evidence);
+      const subscribing = producing === undefined ? (SPEC.subscriberPatterns ?? []).find((pattern) => methodMatches(name, pattern.method)) : undefined;
+      const evidence = producing !== undefined ? libraryEvidence(receiver, producing, false) : subscribing !== undefined ? libraryEvidence(receiver, subscribing, true) : undefined;
+      if (evidence === undefined) continue;
+      written ??= holder(call);
+      if (written === undefined) continue;
+      drawn.add(call);
+      const owner = call.getFirstAncestor(isClassLike) as ClassLike | undefined;
+      if (producing !== undefined) emitProducer(call, receiver, producing, owner, written, evidence);
+      else if (subscribing !== undefined) emitSubscriber(call, receiver, subscribing, owner, written, evidence);
     }
+  };
+
+  // The functions the index holds: components, hooks and the rest.
+  for (const indexed of [...ctx.functions.all()]) readCalls(callsIn(indexed.fn.body, ctx.functions.nestedIn(indexed)), () => indexed);
+  // Every member of every class, whoever indexes the class or none does (R213):
+  // a method, a constructor, an accessor, a field's value and a static block,
+  // of a class declared at a module's top, inside a function, or written as
+  // an expression.
+  for (const source of ctx.project.getSourceFiles()) {
+    if (source.isDeclarationFile() || source.isInNodeModules()) continue;
+    source.forEachDescendant((node) => {
+      if (!isClassLike(node)) return;
+      for (const member of node.getMembers()) {
+        if (!isClassMember(member)) continue;
+        const body = memberBody(member);
+        if (body !== undefined) readCalls(callsIn(body, undefined), () => memberFunction(member));
+      }
+    });
+  }
+  // What a module's own statements run when it is loaded, `<file>:top` (R213).
+  for (const source of ctx.project.getSourceFiles()) {
+    if (ctx.functions.readsFile(source)) readCalls(topCallsOf(source), (first) => topOf(first));
   }
   for (const row of handedBack.rows()) ctx.report(row);
 });

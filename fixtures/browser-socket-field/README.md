@@ -17,12 +17,20 @@ checker gives every socket below no type.
   `onCommentPosted` call with an event from a const object and the listener
   their caller hands them. A screen function, `watchPost`, hands in the
   listeners.
+- `web` also opens a second socket in a module's own statements,
+  `services/presence.ts` (R213): it listens for `user_typing` with a function
+  of the module and, in the listener it hands its `connect`, emits
+  `post_watch`. And a class component, `LatestComment`, opens a socket of its
+  own in its constructor and listens for `comment_posted` with a field holding
+  an arrow.
 
 | Expected | Why |
 |---|---|
 | `live/like_add`, `live/like_remove`, `live/comment_typing` and `live/post_watch` joined from `web` to `live` | the field's declared `Socket`, past `| null`, is `socket.io-client`'s, and the path of the URL handed to `io()` is the namespace |
 | `live/like_added`, `live/like_removed` and `live/comment_posted` joined from `live` to `web`, handled by `watchPost` | the event is read at each caller of the `on` helper, and the listener at the caller that hands it in |
-| `live/user_typing` with no handler | nothing in the browser listens for it |
+| `live/user_typing` joined from `live` to `web`, handled by `showTyping` | a module's own statements are read as `presence.ts:top` (R213) |
+| `live/post_watch` emitted from `presence.ts:top` too | a listener written in place at the top is the top's |
+| `live/comment_posted` handled by `LatestComment.onPosted` as well as `watchPost` | a class's constructor is read, and the field holding the listener is its handler (R213) |
 | every browser `emits` and `consumes` edge `heuristic` | the receiver is what the source states, not what a compiler checked |
 | a `receiver-type-stated` note and a build line for `web` | where the reading came from is said once, and installing the dependencies reads the socket by its type |
 | a `channel-const-unresolved` row in `attachListeners` | it re-registers every event its map holds, a name no reading can tell |
@@ -31,5 +39,7 @@ What is held by unit tests rather than here: a field opened on two namespaces
 (a row), a URL whose path is not written (a row), a `let` of the module opened
 later and a path kept in a `const`, `connect` and a default import as the
 opening function (`packages/adapters-broker/src/browser-socket-field.test.ts`),
-and the callers and listeners of the React reader
+and the callers and listeners of the React reader, a helper's event handed in
+at a module's top, a class written as an expression and one declared inside a
+hook, and a call two readings hold drawn once
 (`packages/extractor-react/src/sockets.test.ts`).
