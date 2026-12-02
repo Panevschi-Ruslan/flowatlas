@@ -1,8 +1,30 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-01T15:45:33.862Z",
+  "generatedAt": "2026-12-02T13:04:19.466Z",
   "edges": [
+    {
+      "edge": {
+        "from": "producer:catalog#src/bins/bin.ts:31:5",
+        "to": "consumer:catalog#src/bins/bin.ts:Bin.filled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/bins/bin.ts:31:5|emits|consumer:catalog#src/bins/bin.ts:Bin.filled",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/bins/bin.ts:Bin.fill"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/bins/bin.ts:Bin.filled"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
     {
       "edge": {
         "from": "producer:catalog#src/orders/orders.service.ts:16:5",
@@ -190,116 +212,6 @@
     {
       "edge": {
         "from": "producer:catalog#src/shelves/shelf.ts:32:5",
-        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
-        "type": "emits"
-      },
-      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
-      },
-      "receiver": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.count"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
-        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
-        "type": "emits"
-      },
-      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
-      },
-      "receiver": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.count"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
-        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
-        "type": "emits"
-      },
-      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
-      },
-      "receiver": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
-        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
-        "type": "emits"
-      },
-      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
-      },
-      "receiver": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelves.ts:Shelves.watched"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
-        "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
-        "type": "emits"
-      },
-      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
-      },
-      "receiver": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelves.ts:Shelves.watched"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
         "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
         "type": "emits"
       },
@@ -337,28 +249,6 @@
         "service": "catalog",
         "typeId": "number",
         "symbol": "catalog#src/shelves/shelves.ts:backRestocked"
-      },
-      "findings": [],
-      "rulesApplied": []
-    },
-    {
-      "edge": {
-        "from": "producer:catalog#src/shelves/shelf.ts:32:5",
-        "to": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
-        "type": "emits"
-      },
-      "edgeKey": "producer:catalog#src/shelves/shelf.ts:32:5|emits|consumer:catalog#src/shelves/shelves.ts:frontRestocked",
-      "direction": "payload",
-      "status": "identical",
-      "sender": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelf.ts:Shelf.restock"
-      },
-      "receiver": {
-        "service": "catalog",
-        "typeId": "number",
-        "symbol": "catalog#src/shelves/shelves.ts:frontRestocked"
       },
       "findings": [],
       "rulesApplied": []
@@ -465,6 +355,30 @@
   "unchecked": [
     {
       "edge": {
+        "from": "producer:catalog#src/bins/bin.ts:31:5",
+        "to": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right",
+        "type": "emits"
+      },
+      "edgeKey": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right|emits|producer:catalog#src/bins/bin.ts:31:5",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+        "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare|consumes|consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
         "from": "producer:catalog#src/tickers/ticker.ts:14:5",
         "to": "channel:tick@catalog",
         "type": "emits"
@@ -474,6 +388,42 @@
       "reason": "channel-without-consumer",
       "message": "channel:tick@catalog is published to and nothing handles it",
       "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/bins/bin.ts:31:5",
+        "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/bins/bin.ts:31:5|emits|consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:catalog#src/bins/bin.ts:Bin.trace declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/bins/bins.ts:16:3",
+        "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/bins/bins.ts:16:3|emits|consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:catalog#src/bins/bin.ts:Bin.trace declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:catalog#src/bins/bins.ts:24:5",
+        "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+        "type": "emits"
+      },
+      "edgeKey": "producer:catalog#src/bins/bins.ts:24:5|emits|consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:catalog#src/bins/bin.ts:Bin.trace declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
     },
     {
       "edge": {
@@ -513,11 +463,11 @@
     }
   ],
   "summary": {
-    "edges": 18,
+    "edges": 13,
     "shared": 0,
-    "identical": 16,
+    "identical": 11,
     "hash_differs": 2,
-    "unchecked": 4,
+    "unchecked": 9,
     "errors": 1,
     "warnings": 0,
     "infos": 0,

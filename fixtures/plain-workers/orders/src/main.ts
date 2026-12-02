@@ -51,6 +51,15 @@ export const failPayout = async (order: OrderPlaced): Promise<void> => {
   await producer.send({ topic: 'payout.failed', messages: [{ value: JSON.stringify(order) }] });
 };
 
+/** A payout held, and one reversed: billing's consumers are run two functions away from where they subscribe (R211). */
+export const holdPayout = async (order: OrderPlaced): Promise<void> => {
+  await producer.send({ topic: 'payout.held', messages: [{ value: JSON.stringify(order) }] });
+};
+
+export const reversePayout = async (order: OrderPlaced): Promise<void> => {
+  await producer.send({ topic: 'payout.reversed', messages: [{ value: JSON.stringify(order) }] });
+};
+
 const main = async (): Promise<void> => {
   await producer.connect();
   await placeOrder({ orderId: 'o-1', total: 1200 });

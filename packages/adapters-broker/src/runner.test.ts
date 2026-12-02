@@ -36,6 +36,7 @@ const readFor = (file: SourceFile, nth = 0, ownFunctionOf?: OwnFunctionOf): stri
   if (reading === undefined) return 'none';
   if ('several' in reading) return `several at ${reading.several.map((call) => call.getStartLineNumber()).join(', ')}`;
   if ('unread' in reading) return `unread at ${reading.unread.map((call) => call.getStartLineNumber()).join(', ')}`;
+  if ('stopped' in reading) return `stopped after ${reading.stopped.functions} functions`;
   return `${reading.found.property}: ${reading.found.handler.getText().slice(0, 30)} at ${reading.found.call.getStartLineNumber()}`;
 };
 
@@ -160,10 +161,94 @@ export async function refunds(): Promise<void> {
   await relay(consumer);
 }`);
     expect(readFor(file, 0, ownFunctionOf)).toBe('eachMessage: onPaid at 7');
-    // Two steps away is not followed: the row stays.
-    expect(readFor(file, 1, ownFunctionOf)).toBe('none');
+    // Two steps away is followed too (R211).
+    expect(readFor(file, 1, ownFunctionOf)).toBe('eachMessage: onPaid at 7');
     // Without a way to name the function, nothing is followed.
     expect(readFor(file, 0)).toBe('none');
+  });
+
+  it('follows a consumer as far as functions of the repository hand it on, and stops at a recursion (R211)', () => {
+    const file = fileOf(`async function runAll(c: Consumer): Promise<void> {
+  await c.run({ eachMessage: onPaid });
+}
+async function prepare(c: Consumer): Promise<void> { await runAll(c); }
+async function relay(c: Consumer, again: boolean): Promise<void> { if (again) await relay(c, false); await prepare(c); }
+async function onPaid(): Promise<void> {}
+async function loop(c: Consumer): Promise<void> { await spin(c); }
+async function spin(c: Consumer): Promise<void> { await loop(c); }
+export async function payments(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'a' });
+  await relay(consumer, true);
+}
+export async function refunds(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'b' });
+  await loop(consumer);
+}`);
+    expect(readFor(file, 0, ownFunctionOf)).toBe('eachMessage: onPaid at 7');
+    // Two functions handing it to each other: each read once, and nothing found.
+    expect(readFor(file, 1, ownFunctionOf)).toBe('none');
+  });
+
+  it('goes up through the callers of a subscription on a parameter, then down into what they hand it to, never back up a function it went down into (R211)', () => {
+    const file = fileOf(`async function subscribeTo(consumer: Consumer): Promise<void> {
+  await consumer.subscribe({ topic: 'a' });
+}
+async function wire(consumer: Consumer): Promise<void> { await subscribeTo(consumer); }
+async function runIt(c: Consumer): Promise<void> {
+  await c.run({ eachMessage: onA });
+}
+async function onA(): Promise<void> {}
+export async function start(): Promise<void> {
+  const consumer = makeConsumer();
+  await wire(consumer);
+  await runIt(consumer);
+}
+async function onB(): Promise<void> {}
+async function track(c: Consumer): Promise<void> { void c; }
+export async function listenOnly(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'b' });
+  await track(consumer);
+}
+export async function other(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.run({ eachMessage: onB });
+  await track(consumer);
+}`);
+    expect(readFor(file, 0, ownFunctionOf)).toBe('eachMessage: onA at 11');
+    // Down into track, never up to the consumer another caller hands it.
+    expect(readFor(file, 1, ownFunctionOf)).toBe('none');
+  });
+
+  it('keeps several runs found along the way as several (R211)', () => {
+    const file = fileOf(`async function first(c: Consumer): Promise<void> { await c.run({ eachMessage: onA }); }
+async function second(c: Consumer): Promise<void> { await c.run({ eachMessage: onB }); }
+async function both(c: Consumer): Promise<void> { await first(c); await second(c); }
+async function onA(): Promise<void> {}
+async function onB(): Promise<void> {}
+export async function start(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'a' });
+  await both(consumer);
+}`);
+    expect(readFor(file, 0, ownFunctionOf)).toBe('several at 6, 7');
+  });
+
+  it('says how far it looked where the walk stops at its bound (R211)', () => {
+    // Forty functions each holding two hundred calls, handing the consumer on: more than the walk reads.
+    const busy = Array.from({ length: 200 }, () => 'noop();').join(' ');
+    const chain = Array.from({ length: 40 }, (_, index) => `async function step${index}(c: Consumer): Promise<void> { ${busy} await step${index + 1}(c); }`).join('\n');
+    const file = fileOf(`declare function noop(): void;
+${chain}
+async function step40(c: Consumer): Promise<void> { await c.run({ eachMessage: async () => {} }); }
+export async function start(): Promise<void> {
+  const consumer = makeConsumer();
+  await consumer.subscribe({ topic: 'a' });
+  await step0(consumer);
+}`);
+    expect(readFor(file, 0, ownFunctionOf)).toMatch(/^stopped after 2\d functions$/);
   });
 
   it('follows a subscription on a parameter to the run its caller makes on what it hands in (R207)', () => {

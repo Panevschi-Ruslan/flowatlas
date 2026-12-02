@@ -27,7 +27,7 @@ export class Shelf {
     this.bus.emit(name, count);
   }
 
-  // The class's own publish: on every instance's emitter.
+  // The class's own publish, made only where `back.restock` calls it: on the back shelf's emitter (R211).
   restock(count: number): void {
     this.bus.emit('restocked', count);
   }

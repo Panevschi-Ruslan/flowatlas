@@ -34,3 +34,47 @@ export async function watchFailures(): Promise<void> {
   await subscribeFailures(consumer);
   await consumer.run({ eachMessage: onPayoutFailed });
 }
+
+async function onPayoutHeld({ message }: EachMessagePayload): Promise<void> {
+  void message.key;
+}
+
+async function onPayoutReversed({ message }: EachMessagePayload): Promise<void> {
+  void message.headers;
+}
+
+/** Runs the consumer two functions on from where it subscribes (R211). */
+async function runHolds(consumer: Consumer): Promise<void> {
+  await consumer.run({ eachMessage: onPayoutHeld });
+}
+
+/** Hands the consumer on again: followed through, as far as it goes. */
+async function startHolds(consumer: Consumer): Promise<void> {
+  await consumer.connect();
+  await runHolds(consumer);
+}
+
+export async function watchHolds(): Promise<void> {
+  const consumer = kafka.consumer({ groupId: 'payout-holds' });
+  await consumer.subscribe({ topic: 'payout.held' });
+  await startHolds(consumer);
+}
+
+/** Subscribes the consumer two callers in; the outer caller hands it to a runner of its own (R211). */
+async function subscribeReversals(consumer: Consumer): Promise<void> {
+  await consumer.subscribe({ topic: 'payout.reversed' });
+}
+
+async function wireReversals(consumer: Consumer): Promise<void> {
+  await subscribeReversals(consumer);
+}
+
+async function runReversals(consumer: Consumer): Promise<void> {
+  await consumer.run({ eachMessage: onPayoutReversed });
+}
+
+export async function watchReversals(): Promise<void> {
+  const consumer = kafka.consumer({ groupId: 'payout-reversals' });
+  await wireReversals(consumer);
+  await runReversals(consumer);
+}

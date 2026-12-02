@@ -56,14 +56,18 @@ describe("publishes at a module's top (R198)", () => {
       ['channel:stock.depleted', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.expired.daily', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.flagged', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.handed', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.low', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.moved', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.picked', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.received', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.recounted', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.recounted.shelf', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.reserved', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.restocked', 'inventory#src/restock.ts:(module)@6'],
       ['channel:stock.returned', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.shelved', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.sorted', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.stale', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.tallied', 'inventory#src/main.ts:main.ts:top'],
     ]);
@@ -156,7 +160,8 @@ describe('subscription helpers read at their callers (R199)', () => {
 
 describe('classes no index holds and static members (R207)', () => {
   it('reads a class written as an expression by its binding, one declared in a function by its name, and static members as bodies of their own', () => {
-    expect(consumed('alerts').filter(([, consumer]) => consumer.includes('workers.ts'))).toEqual([
+    // Those held other than by a const are R211's, below.
+    expect(consumed('alerts').filter(([channel, consumer]) => consumer.includes('workers.ts') && channel !== 'channel:stock.handed' && channel !== 'channel:stock.picked')).toEqual([
       ['channel:stock.corrected', 'consumer:alerts#src/workers.ts:Tally.onCorrected', 'alerts#src/workers.ts:Tally.onCorrected'],
       ['channel:stock.depleted', 'consumer:alerts#src/workers.ts:Restocker.onDepleted', 'alerts#src/workers.ts:Restocker.onDepleted'],
       ['channel:stock.stale', 'consumer:alerts#src/workers.ts:Sweeper.onStale', 'alerts#src/workers.ts:Sweeper.onStale'],
@@ -164,9 +169,20 @@ describe('classes no index holds and static members (R207)', () => {
     ]);
   });
 
+  it('names a class held other than by a const by where it is held: an argument, a property of a const object, a default export (R211)', () => {
+    const held = consumed('alerts').filter(([channel]) => ['channel:stock.handed', 'channel:stock.picked', 'channel:stock.sorted', 'channel:stock.recounted.shelf'].includes(channel));
+    expect(held.map(([channel, consumer]) => [channel, consumer])).toEqual([
+      ['channel:stock.handed', 'consumer:alerts#src/workers.ts:register(arg 0)@62.onHanded'],
+      ['channel:stock.picked', 'consumer:alerts#src/workers.ts:crew.Picker.onPicked'],
+      // A class declared as the default export is the index's, by its place.
+      ['channel:stock.recounted.shelf', 'consumer:alerts#src/counter.ts:<anonymous@6>.onCounted'],
+      ['channel:stock.sorted', 'consumer:alerts#src/sorter.ts:default.onSorted'],
+    ]);
+  });
+
   it('keeps the row only for a class nothing names', () => {
     const rows = graph('alerts').unresolved.filter((row) => row.reason === 'subscription-unread');
-    expect(rows.map((row) => [row.file, row.line])).toEqual([['src/workers.ts', 65]]);
+    expect(rows.map((row) => [row.file, row.line])).toEqual([['src/workers.ts', 91]]);
     expect(rows[0]?.message).toContain('a class nothing names');
   });
 });

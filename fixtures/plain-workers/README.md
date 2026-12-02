@@ -65,7 +65,12 @@ Read whole (R200):
   `payout.sent` to `startRun`, a function of the module whose `run` on its
   parameter hands over `onPayoutSent`: followed one step into it (R207); and
   subscribes to `payout.failed` in `subscribeFailures`, on the consumer its
-  caller hands in and then runs with `onPayoutFailed`;
+  caller hands in and then runs with `onPayoutFailed`; and, further away
+  (R211), hands the consumer that subscribes to `payout.held` to
+  `startHolds`, which hands it on to `runHolds`, whose `run` hands over
+  `onPayoutHeld`; and subscribes to `payout.reversed` in
+  `subscribeReversals`, two callers in, the outer caller handing the same
+  consumer to `runReversals`, whose `run` hands over `onPayoutReversed`;
 - `dispatch/src/returns.ts` consumes the queue `return.*.audit`, which
   `shipping` sends to by that name: the `*` is a character of the queue's
   name, never a key pattern.
@@ -105,6 +110,8 @@ Type-checked, never executed:
 | `chargeback.closed` (Kafka topic) | `orders` `closeChargeback` | `billing` `route`, and its branch `charge` |
 | `payout.sent` (Kafka topic) | `orders` `payOut` | `billing` `onPayoutSent`, run by `startRun` on its parameter |
 | `payout.failed` (Kafka topic) | `orders` `failPayout` | `billing` `onPayoutFailed`, run by the caller of `subscribeFailures` |
+| `payout.held` (Kafka topic) | `orders` `holdPayout` | `billing` `onPayoutHeld`, run by `runHolds` two functions on |
+| `payout.reversed` (Kafka topic) | `orders` `reversePayout` | `billing` `onPayoutReversed`, run by `runReversals`, which the outer caller of `wireReversals` hands it to |
 | `shipment.delayed` (NATS subject) | `dispatch` `announceDelay` | `notifier` `onDelayed` |
 | `shipment.stranded` (NATS subject) | `dispatch` `announceLoss` | `notifier` `callback@34`, queue group `notifiers` |
 | `shipment.returned` (NATS subject) | `dispatch` `announceReturn` | `notifier` `alerts.ts:top` |

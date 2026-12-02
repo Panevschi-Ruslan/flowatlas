@@ -55,14 +55,40 @@ export class Tally {
   }
 }
 
-/** A class nothing names, handed straight to a call: still a row. */
+/** A class handed straight to a call, named by the call and its place (R211): `register(arg 0)@62.onHanded`. */
 export const register = (make: new () => { start(): void }): void => {
   new make().start();
 };
 register(
   class {
     start(): void {
-      nc.subscribe('stock.unnamed', { callback: (err, msg) => void msg.data });
+      nc.subscribe('stock.handed', { callback: (err, msg) => this.onHanded(msg) });
+    }
+
+    onHanded(msg: Msg): void {
+      void msg.data;
     }
   },
 );
+
+/** A class held by a property of a const object, named by its path (R211): `crew.Picker.onPicked`. */
+export const crew = {
+  Picker: class {
+    start(): void {
+      nc.subscribe('stock.picked', { callback: (err, msg) => this.onPicked(msg) });
+    }
+
+    onPicked(msg: Msg): void {
+      void msg.subject;
+    }
+  },
+};
+
+/** A class in an array, which nothing names: still a row. */
+export const pool = [
+  class {
+    start(): void {
+      nc.subscribe('stock.pooled', { callback: (err, msg) => void msg.data });
+    }
+  },
+];

@@ -388,9 +388,16 @@ expression is read as a declaration is, named by the `const` it is bound to
 (`const Restocker = class { … }`: `Restocker.start`), and one declared inside a
 function by its own name; each of its members - methods too - is a function of
 its own, a handler reached by `this.<member>` or by the class's name followed to
-it, and what it publishes is a producer of it. One written where no body is read
-still - a class nothing names (one handed straight to a call), a method of an
-object no walk names - is a `subscription-unread` row, never silence. A publish written in a module's own statements - `await
+it, and what it publishes is a producer of it. A class written as an expression
+and held other than by a `const` of its own is named by where it is held
+(R211): a property of a `const` object literal by its path
+(`const crew = { Picker: class { … } }`: `crew.Picker.start`), the default
+export of its file as `default` (`export default (class { … })`), and one
+handed straight to a call by the call and its line (`register(class { … })`:
+`register(arg 0)@62.start`), a name the class gives itself going first. One
+written where no body is read still - a class nothing names (one in an array,
+one a function returns), a method of an object no walk names - is a
+`subscription-unread` row, never silence. A publish written in a module's own statements - `await
 producer.send(...)` or `nc.publish(...)` at the top of a script - is a producer
 of the module's top, `<file>:top`, read and joined as any other publish (R198),
 and so is a publish a helper makes whose channel the module's top hands it
@@ -2233,8 +2240,23 @@ instance's share a name, the linker moves the class's ends onto every
 instance's channel of that name (each edge says so under `onEveryInstance`),
 and the class's channel goes. A call through an instance not told apart - a
 parameter, a `let`, a value a function returns - is on the class's channel,
-every instance's, and its edge says why under `busInstanceUnread`. A pattern
-of one instance selects its own channels and the class's, never another
+every instance's, and its edge says why under `busInstanceUnread`; so is one
+through a field another object sets as well (`yard.rack.slot = new Bin()`, a
+value whose type is the holder's class or is not read), or a class extending
+the holder sets through `this` (R211). A pattern of one instance selects its
+own channels and the class's, never another instance's.
+
+A method of the class that listens or publishes with nothing handed in
+(`watchAll() { this.bus.onAny(…) }`, `watchFilled() { this.bus.on('filled', …) }`)
+is on the instances it is called on, where it is called only from outside the
+class, each instance told apart (`left.watchAll()`), or through methods of the
+class that call it on `this` and are themselves called so (R211): its ends are
+on those instances' channels, and an `onAny` registered there hears those
+instances' events and the class's own, carrying `busInstances` on the consumer.
+Written in a constructor, a field or a static member, in a method nothing in
+the code read calls (a framework's hook), one handed on by reference, called on
+an instance not told apart, or called by its name on a value the checker does
+not tie to the class (a shape it fits, `any`), it stays the class's, every
 instance's.
 
 A publish with several values (`emit('order.placed', order, source)`) hands
@@ -7805,11 +7827,17 @@ handler is the `eachMessage` (or `eachBatch`) of the `run` called on the same
 consumer: in the same method or function, or, where that holds none, anywhere
 the consumer is known to be the same one (R200) - the same field in another
 method of the class, the same variable in another function of the module, what
-the same factory answers called with nothing (`this.consumer()`) - or one step
-through a function of the repository's own (R207): a `run` on the parameter of
-a function the consumer is handed to (`startRun(consumer)`), or, where the
-subscription is made on a parameter, a `run` on what the caller hands in, in the
-caller's body. Where it only
+the same factory answers called with nothing (`this.consumer()`) - or
+through the functions of the repository's own (R207, R211): a `run` on the
+parameter of a function the consumer is handed to (`startRun(consumer)`), and
+on through whatever that function hands it to; or, where the subscription is
+made on a parameter, a `run` on what each caller hands in, where that value is
+the same, and on up through that caller's callers (and down into what they
+hand it to, never back up out of a function it went down into, so two callers'
+consumers are never mixed). A function met again is not read twice, and the
+walk reads at most 5000 calls, as a walk out from a publish does (P267); where
+it stops there with nothing found, the row says how many functions it was
+followed through. Where it only
 delegates, the method or function it calls; where it is written in place, the
 method that holds the `run`. Two `run`s elsewhere handing the same consumer a
 handler, or none read at all, take none: the body that subscribes stands for

@@ -340,7 +340,17 @@ export type BusOwnership =
  */
 export type BusInstance = { readonly instance: string } | { readonly instanceUnread: string } | undefined;
 
+/**
+ * The instances of a class's own emitter a call the class makes goes through,
+ * where every call of its method from outside tells one apart (R211), or
+ * `undefined`: the class's, every instance's.
+ */
+export type BusInstances = { readonly instances: readonly string[] } | undefined;
+
 const SERVICE: BusOwnership = { service: true };
+
+/** The operators that set what a field holds. */
+const ASSIGNMENTS = new Set<SyntaxKind>([SyntaxKind.EqualsToken, SyntaxKind.BarBarEqualsToken, SyntaxKind.QuestionQuestionEqualsToken, SyntaxKind.AmpersandAmpersandEqualsToken]);
 
 /** How many classes up a field is looked for, the class a call is written in first. */
 const MOST_BASES = 8;
@@ -353,6 +363,29 @@ const isOrExtends = (cls: ClassDeclaration | undefined, owner: ClassDeclaration)
     at = at.getBaseClass();
   }
   return false;
+};
+
+/** How many methods of a class one call is followed out through, to the calls from outside it (R211). */
+const MOST_METHODS = 16;
+
+/**
+ * The member of a class a node is written in - a callback in it included, as
+ * it runs on the same instance - or `undefined` where a function declared in
+ * between has a `this` of its own.
+ */
+const memberOf = (node: TsNode): TsNode | undefined => {
+  const member = node.getFirstAncestor(
+    (each) =>
+      Node.isMethodDeclaration(each) ||
+      Node.isConstructorDeclaration(each) ||
+      Node.isGetAccessorDeclaration(each) ||
+      Node.isSetAccessorDeclaration(each) ||
+      Node.isPropertyDeclaration(each) ||
+      Node.isClassStaticBlockDeclaration(each) ||
+      Node.isFunctionDeclaration(each) ||
+      Node.isFunctionExpression(each),
+  );
+  return member === undefined || Node.isFunctionDeclaration(member) || Node.isFunctionExpression(member) ? undefined : member;
 };
 
 /** The class a node is written in, a class expression's included. */
@@ -441,6 +474,77 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
   };
 
   /**
+   * Whether a method is called by its name anywhere the checker's references
+   * do not reach (R211): `<value>.<name>(…)` on a value whose type is not
+   * a class unrelated to the owner - an interface or a shape it fits, `any`,
+   * a value not typed. Such a call may be on any instance.
+   */
+  const calledLoosely = (name: string, references: readonly TsNode[], owner: ClassDeclaration): boolean => {
+    const known = new Set(references.map((reference) => reference.compilerNode));
+    for (const source of owner.getProject().getSourceFiles()) {
+      if (source.isInNodeModules() || source.isDeclarationFile() || !source.getFullText().includes(name)) continue;
+      let loose = false;
+      source.forEachDescendant((node, walk) => {
+        if (!Node.isPropertyAccessExpression(node) || node.getName() !== name || known.has(node.getNameNode().compilerNode)) return;
+        const call = node.getParent();
+        if (call === undefined || !Node.isCallExpression(call) || call.getExpression() !== node) return;
+        const type = node.getExpression().getType();
+        const classes = (type.isUnion() ? type.getUnionTypes() : [type]).map((each) => each.getSymbol()?.getDeclarations().find((one) => Node.isClassDeclaration(one)));
+        // On a class of its own that is not this one, nor extends it: another method of that name.
+        if (classes.every((cls) => cls !== undefined && Node.isClassDeclaration(cls) && !isOrExtends(cls, owner))) return;
+        loose = true;
+        walk.stop();
+      });
+      if (loose) return true;
+    }
+    return false;
+  };
+
+  /** Each field's write from outside its class, looked for once (R211). */
+  const writtenElsewhere = new Map<TsNode, TsNode | null>();
+
+  /**
+   * A write to a field of a holder made other than through `this` in the
+   * class that declares it (R211): `other.<field> = …` on a value whose type
+   * is that class or one extending it - or whose type is not read, which may
+   * be it - or `this.<field> = …` in a class extending it. The first found,
+   * or `undefined`.
+   */
+  const setElsewhere = (declaring: ClassDeclaration, declaration: TsNode, field: string): TsNode | undefined => {
+    const known = writtenElsewhere.get(declaration);
+    if (known !== undefined) return known ?? undefined;
+    let found: TsNode | undefined;
+    const mayBeHolder = (object: TsNode): boolean => {
+      if (Node.isThisExpression(object)) {
+        const around = classOf(object);
+        return around !== declaring && isOrExtends(around, declaring);
+      }
+      const type = object.getType();
+      if (type.isAny() || type.isUnknown()) return true;
+      return (type.isUnion() ? type.getUnionTypes() : [type]).some((each) => {
+        const cls = (each.getSymbol() ?? each.getAliasSymbol())?.getDeclarations().find((one) => Node.isClassDeclaration(one));
+        return cls !== undefined && Node.isClassDeclaration(cls) && isOrExtends(cls, declaring);
+      });
+    };
+    for (const source of declaring.getProject().getSourceFiles()) {
+      if (found !== undefined) break;
+      if (source.isInNodeModules() || source.isDeclarationFile() || !source.getFullText().includes(field)) continue;
+      source.forEachDescendant((node, walk) => {
+        if (!Node.isBinaryExpression(node) || !ASSIGNMENTS.has(node.getOperatorToken().getKind())) return;
+        const left = bare(node.getLeft());
+        const argument = Node.isElementAccessExpression(left) ? left.getArgumentExpression() : undefined;
+        const named = Node.isPropertyAccessExpression(left) ? left.getName() : argument !== undefined && Node.isStringLiteral(argument) ? argument.getLiteralText() : undefined;
+        if (named !== field || !(Node.isPropertyAccessExpression(left) || Node.isElementAccessExpression(left))) return;
+        if (!mayBeHolder(bare(left.getExpression()))) return;
+        found = node;
+        walk.stop();
+      });
+    }
+    writtenElsewhere.set(declaration, found ?? null);
+    return found;
+  };
+
+  /**
    * The holder a receiver is, where it tells one instance apart (R209): a
    * `const` made with `new Class()` - the module's, `file:name`, or a
    * function's, `file:name:line` - a field set once, to one, `file:Holder.field`,
@@ -487,10 +591,56 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
         }
       });
       if (writes.length !== 1 || !makesInstance(writes[0], owner)) return not(`is a field not set once, to a new ${className}()`);
+      const elsewhere = setElsewhere(declaringClass, declaration, field);
+      if (elsewhere !== undefined) return not(`is a field set again through ${elsewhere.getText().slice(0, 60)} at ${placeSaid(elsewhere, fileOf)}`);
       return { instance: `${fileOf(declaringClass)}:${declaringClass.getName() ?? 'the class'}.${field}` };
     }
     return not(`is not a const, a field or a construction`);
   };
+
+  /** The instances of `instancesThrough`, from the member a call is written in (R211). */
+  const readThrough = (own: Extract<BusOwnership, { owner: string }>, start: TsNode): BusInstances => {
+    const instances = new Set<string>();
+    const seen = new Set<TsNode>();
+    const queue: Array<TsNode | undefined> = [start];
+    while (queue.length > 0) {
+      const member = queue.shift();
+      if (member === undefined || !Node.isMethodDeclaration(member) || member.isStatic()) return undefined;
+      const cls = member.getParent();
+      if (!Node.isClassDeclaration(cls) || !isOrExtends(cls, own.declaration)) return undefined;
+      if (seen.has(member)) continue;
+      seen.add(member);
+      if (seen.size > MOST_METHODS) return undefined;
+      const name = member.getNameNode();
+      // A computed or private name: who calls it is not looked for.
+      if (!Node.isIdentifier(name)) return undefined;
+      const references = name.findReferencesAsNodes().filter((reference) => reference !== name && !reference.getSourceFile().isInNodeModules());
+      // Nothing in the code read calls it: the framework may, on any instance.
+      if (references.length === 0) return undefined;
+      // Called by its name on a value the checker does not tie to it - a
+      // shape it fits, a value not typed - which may be any instance.
+      if (calledLoosely(name.getText(), references, own.declaration)) return undefined;
+      for (const reference of references) {
+        const access = reference.getParent();
+        // Another declaration of it - an override, an interface's - may be called on anything.
+        if (access === undefined || !Node.isPropertyAccessExpression(access) || access.getNameNode() !== reference) return undefined;
+        const call = access.getParent();
+        if (call === undefined || !Node.isCallExpression(call) || call.getExpression() !== access) return undefined;
+        const receiver = bare(access.getExpression());
+        if (Node.isThisExpression(receiver)) {
+          if (!isOrExtends(classOf(call), own.declaration)) return undefined;
+          queue.push(memberOf(call));
+          continue;
+        }
+        const held = holderOf(receiver, own.declaration, own.className);
+        if (held === undefined || !('instance' in held)) return undefined;
+        instances.add(held.instance);
+      }
+    }
+    return instances.size === 0 ? undefined : { instances: [...instances].sort() };
+  };
+  /** Each member's instances, read once: `null` where it stays the class's. */
+  const through = new Map<TsNode, BusInstances | null>();
 
   return {
     /** The emitter a call on this receiver goes through. */
@@ -533,6 +683,26 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
         return holderOf(receiver, own.declaration, own.className);
       }
       return undefined;
+    },
+    /**
+     * The instances a call the class makes on its own emitter goes through,
+     * where nothing a caller hands in decides it (R211): the method it is
+     * written in - and any method of the class that calls that one through
+     * `this`, as far as they go - is called only from outside the class, on
+     * instances each told apart, so what it subscribes or publishes is on
+     * those instances' emitters alone. `undefined` where it stays the class's,
+     * every instance's: written in a constructor, a field or a static member,
+     * a method nothing in the code read calls, or one also handed on, called
+     * by another name, or called on an instance not told apart.
+     */
+    instancesThrough: (own: Extract<BusOwnership, { owner: string }>, at: TsNode): BusInstances => {
+      const start = memberOf(at);
+      if (start === undefined) return undefined;
+      const cached = through.get(start);
+      if (cached !== undefined) return cached ?? undefined;
+      const found = readThrough(own, start);
+      through.set(start, found ?? null);
+      return found;
     },
   };
 };

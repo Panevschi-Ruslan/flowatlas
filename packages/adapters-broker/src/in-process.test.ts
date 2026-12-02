@@ -293,5 +293,58 @@ class Narrow extends Shelf {}
       ).toContain('not set once');
       expect(said(instanceOf("declare function pick(): Shelf;\npick().listen('a', () => undefined);", "pick().listen('a', () => undefined)"))).toContain('not a const, a field or a construction');
     });
+
+    it('does not tell apart a field set again through another object, or in a class extending its holder (R211)', () => {
+      const said = (result: ReturnType<typeof instanceOf>): string => (result !== undefined && 'instanceUnread' in result ? result.instanceUnread : '');
+      const holder = "class Rack { slot = new Shelf(); go() { this.slot.listen('a', () => undefined); } }\n";
+      const listen = "this.slot.listen('a', () => undefined)";
+      expect(said(instanceOf(`${holder}class Yard { constructor(private rack: Rack) {} swap() { this.rack.slot = new Shelf(); } }`, listen))).toContain(
+        'is a field set again through this.rack.slot = new Shelf()',
+      );
+      expect(said(instanceOf(`${holder}declare const loose: any;\nloose['slot'] ??= new Shelf();`, listen))).toContain('set again through');
+      expect(said(instanceOf(`${holder}class Wide extends Rack { reset() { this.slot = new Shelf(); } }`, listen))).toContain('set again through this.slot');
+      // The same name on a class that is not the holder's: not its field.
+      expect(instanceOf(`${holder}class Other { slot = 1; bump(o: Other) { o.slot = 2; } }`, listen)).toEqual({ instance: `b${count}.ts:Rack.slot` });
+    });
+  });
+
+  describe('the instances a method the class makes calls on its own emitter is called on (R211)', () => {
+    const BIN = `
+class Bin {
+  private bus = new EventEmitter2();
+  watchAll() { this.bus.on('filled', () => undefined); }
+  setup() { this.watchAll(); }
+  constructor() { this.bus.on('opened', () => undefined); }
+}
+`;
+    /** The reader's answer for the `this.bus.on(...)` call whose name is `event`. */
+    const instancesOf = (text: string, event = 'filled') => {
+      const file = projectWith(`${BIN}${text}`);
+      const reader = busReader(bus, fileOf);
+      const receiver = file.getDescendantsOfKind(SyntaxKind.PropertyAccessExpression).find((each) => each.getText() === 'this.bus')!;
+      const own = reader.ofReceiver(receiver);
+      if (!('owner' in own)) throw new Error('read as the service bus');
+      const call = file.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getText().startsWith(`this.bus.on('${event}'`))!;
+      return reader.instancesThrough(own, call);
+    };
+
+    it('reads the instances a method is called on from outside, through methods of the class that call it on this', () => {
+      expect(instancesOf("const left = new Bin();\nconst right = new Bin();\nleft.watchAll();\nright.setup();")).toEqual({ instances: [`b${count}.ts:left`, `b${count}.ts:right`] });
+      expect(instancesOf("class Rack { slot = new Bin(); go() { this.slot.watchAll(); this.slot.setup(); } }")).toEqual({ instances: [`b${count}.ts:Rack.slot`] });
+    });
+
+    it("keeps the class's where a call is in the constructor, nothing calls the method, or a caller does not tell its instance apart", () => {
+      expect(instancesOf("const left = new Bin();\nleft.watchAll();", 'opened')).toBeUndefined();
+      expect(instancesOf('')).toBeUndefined();
+      expect(instancesOf("const left = new Bin();\nleft.watchAll();\nfunction wire(bin: Bin) { bin.setup(); }")).toBeUndefined();
+      expect(instancesOf("const left = new Bin();\nleft.setup();\nconst handed = left.watchAll;")).toBeUndefined();
+    });
+
+    it('keeps the class\'s where the method is called by its name on a shape it fits, or on a value not typed', () => {
+      expect(instancesOf("interface Watches { watchAll(): void }\nconst left = new Bin();\nleft.setup();\nconst all: Watches[] = [left];\nall[0].watchAll();")).toBeUndefined();
+      expect(instancesOf("const left = new Bin();\nleft.setup();\ndeclare const loose: any;\nloose.watchAll();")).toBeUndefined();
+      // Another class's method of the same name is another method.
+      expect(instancesOf("class Lamp { watchAll() {} }\nconst left = new Bin();\nleft.setup();\nnew Lamp().watchAll();")).toEqual({ instances: [`b${count}.ts:left`] });
+    });
   });
 });

@@ -8,6 +8,23 @@ only one of them moved.
 
 ### Added
 
+- **A kafkajs runner as far as functions hand the consumer on, and a class
+  held other than by a `const` (R211).** A consumer handed on more than one
+  step (`start(consumer)` -> `runAll(consumer)` -> `consumer.run(...)`), or
+  subscribed two callers in, kept the "no `consumer.run(…)` handing over a
+  handler is read" row. It is now followed through the repository's own
+  functions as far as they go: down into what each hands it to, and up
+  through the callers of a parameter and then down, never back up out of a
+  function it went down into, so two callers' consumers are never mixed. A
+  function met again is not read twice, and the walk reads at most P267's
+  5000 calls; where it stops there with nothing found, the row says how many
+  functions it was followed through. Several `run`s found stay several. A
+  class written as an expression and held by a property of a `const` object
+  (`crew.Picker`), as a file's default export (`default`), or handed straight
+  to a call (`register(arg 0)@62`) is read and named by where it is held,
+  where it was a `subscription-unread` row; one in an array or returned from
+  a function keeps the row (`fixtures/plain-workers`,
+  `fixtures/worker-scripts`).
 - **Five subscription readings R198-R200 left open (R207).** A regular
   expression a caller hands a kafkajs helper (`consume(consumer,
   /^stock\.expired\./, onExpired)`) is read at that call as a pattern, as one
@@ -347,6 +364,25 @@ only one of them moved.
   (`meta.exchangeUndeclaredMarks`), and taking one back - in either order -
   removes only its mark, where the second guess's take-back left the edge as
   the first drew it (`fixtures/settings-topics-handed-queries`).
+- **A method of a class with an emitter of its own is on the instances it is
+  called on, and a holder set elsewhere is not told apart (R211).** R209 kept
+  what the class listens to and publishes itself on every instance's emitter,
+  so `left.watchAll()`, where `watchAll() { this.bus.onAny(…) }`, heard
+  `right`'s events, and a listener `left.watchFilled()` registered heard
+  `right.post('filled', 3)`. A method of the class that listens or publishes
+  with nothing handed in, called only from outside the class on instances each
+  told apart - directly, or through methods of the class that call it on
+  `this` - is now on those instances' channels; an `onAny` there carries
+  `busInstances` and hears those instances' events and the class's own. A
+  constructor, a field, a static member, a method nothing in the code read
+  calls, one handed on by reference, one called on an instance not told
+  apart, or called by its name on a value the checker does not tie to the
+  class (a shape it fits, `any`) stays every instance's. A field holder set
+  once in its class was told apart even where another object set it too
+  (`this.rack.slot = new Bin()`): a write of the same field on a value whose
+  type is the holder's class, or is not read, or through `this` in a class
+  extending it, now makes it not told apart, with `busInstanceUnread` saying
+  where (`fixtures/in-process-buses`).
 - **A broker client another client hands back is read with nothing installed
   (R206).** Where a broker package is not installed, a client constructed
   from it (`new Kafka(...)`) was read from its import, but a value that

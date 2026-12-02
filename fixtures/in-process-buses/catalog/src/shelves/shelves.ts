@@ -34,7 +34,7 @@ export class Shelves {
     front.post('restocked', count);
   }
 
-  // Written in the class: on every shelf.
+  // Written in the class, called here on `back` alone: on the back shelf (R211).
   fillBack(count: number): void {
     back.restock(count);
   }

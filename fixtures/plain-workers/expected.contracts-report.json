@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-01T15:52:04.811Z",
+  "generatedAt": "2026-12-02T13:07:44.635Z",
   "edges": [
     {
       "edge": {
@@ -347,6 +347,30 @@
     },
     {
       "edge": {
+        "from": "producer:orders#src/main.ts:56:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutHeld",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:56:9|emits|consumer:billing#src/payouts.ts:onPayoutHeld",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:56:9|emits|consumer:billing#src/payouts.ts:onPayoutHeld came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:60:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutReversed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:60:9|emits|consumer:billing#src/payouts.ts:onPayoutReversed",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:60:9|emits|consumer:billing#src/payouts.ts:onPayoutReversed came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
         "from": "producer:shipping#src/main.ts:22:3",
         "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
         "type": "emits"
@@ -435,7 +459,7 @@
     "shared": 0,
     "identical": 3,
     "hash_differs": 2,
-    "unchecked": 21,
+    "unchecked": 23,
     "errors": 0,
     "warnings": 0,
     "infos": 1,

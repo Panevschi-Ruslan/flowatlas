@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-01T15:52:03.459Z",
+  "builtAt": "2026-12-02T13:07:43.790Z",
   "services": [
     {
       "name": "orders",
@@ -222,6 +222,64 @@
           {
             "field": "message.offset",
             "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/payouts.ts:onPayoutHeld",
+      "type": "function",
+      "label": "onPayoutHeld",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 38
+          },
+          {
+            "field": "message.key",
+            "line": 39
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/payouts.ts:onPayoutReversed",
+      "type": "function",
+      "label": "onPayoutReversed",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 42,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 42
+          },
+          {
+            "field": "message.headers",
+            "line": 43
           }
         ]
       }
@@ -477,6 +535,38 @@
       "repo": "orders",
       "file": "src/main.ts",
       "line": 51,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:payout.held",
+      "type": "channel",
+      "label": "payout.held",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 56,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:payout.reversed",
+      "type": "channel",
+      "label": "payout.reversed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 60,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -832,6 +922,36 @@
         "adapter": "nestjs-kafka",
         "decorator": "subscribe",
         "entryId": "entry:billing:event:payout.failed"
+      }
+    },
+    {
+      "id": "consumer:billing#src/payouts.ts:onPayoutHeld",
+      "type": "consumer",
+      "label": "onPayoutHeld",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 59,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:payout.held"
+      }
+    },
+    {
+      "id": "consumer:billing#src/payouts.ts:onPayoutReversed",
+      "type": "consumer",
+      "label": "onPayoutReversed",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 65,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:payout.reversed"
       }
     },
     {
@@ -1467,6 +1587,32 @@
       }
     },
     {
+      "id": "entry:billing:event:payout.held",
+      "type": "entry",
+      "label": "event payout.held",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 59,
+      "kind": "event",
+      "meta": {
+        "pattern": "payout.held",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:billing:event:payout.reversed",
+      "type": "entry",
+      "label": "event payout.reversed",
+      "repo": "billing",
+      "file": "src/payouts.ts",
+      "line": 65,
+      "kind": "event",
+      "meta": {
+        "pattern": "payout.reversed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
       "id": "entry:billing:event:payout.sent",
       "type": "entry",
       "label": "event payout.sent",
@@ -1894,12 +2040,31 @@
       }
     },
     {
+      "id": "orders#src/main.ts:holdPayout",
+      "type": "function",
+      "label": "holdPayout",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 55,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
       "id": "orders#src/main.ts:main",
       "type": "function",
       "label": "main",
       "repo": "orders",
       "file": "src/main.ts",
-      "line": 54,
+      "line": 63,
       "meta": {
         "signature": {
           "params": [],
@@ -1977,6 +2142,25 @@
             {
               "name": "refund",
               "type": "type:orders#OrderRefunded"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/main.ts:reversePayout",
+      "type": "function",
+      "label": "reversePayout",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 59,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderPlaced"
             }
           ],
           "returns": "void"
@@ -2186,6 +2370,36 @@
       "repo": "orders",
       "file": "src/main.ts",
       "line": 51,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/main.ts:56:9",
+      "type": "producer",
+      "label": "message payout.held",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 56,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/main.ts:60:9",
+      "type": "producer",
+      "label": "message payout.reversed",
+      "repo": "orders",
+      "file": "src/main.ts",
+      "line": 60,
       "kind": "message",
       "meta": {
         "kind": "message",
@@ -2871,6 +3085,22 @@
       "line": 28
     },
     {
+      "from": "channel:payout.held",
+      "to": "consumer:billing#src/payouts.ts:onPayoutHeld",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 59
+    },
+    {
+      "from": "channel:payout.reversed",
+      "to": "consumer:billing#src/payouts.ts:onPayoutReversed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 65
+    },
+    {
       "from": "channel:payout.sent",
       "to": "consumer:billing#src/payouts.ts:onPayoutSent",
       "type": "consumes",
@@ -3075,6 +3305,22 @@
       "confidence": "static",
       "file": "src/payouts.ts",
       "line": 28
+    },
+    {
+      "from": "consumer:billing#src/payouts.ts:onPayoutHeld",
+      "to": "billing#src/payouts.ts:onPayoutHeld",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 59
+    },
+    {
+      "from": "consumer:billing#src/payouts.ts:onPayoutReversed",
+      "to": "billing#src/payouts.ts:onPayoutReversed",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/payouts.ts",
+      "line": 65
     },
     {
       "from": "consumer:billing#src/payouts.ts:onPayoutSent",
@@ -3414,6 +3660,30 @@
       "line": 28
     },
     {
+      "from": "entry:billing:event:payout.held",
+      "to": "billing#src/payouts.ts:onPayoutHeld",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/payouts.ts",
+      "line": 59
+    },
+    {
+      "from": "entry:billing:event:payout.reversed",
+      "to": "billing#src/payouts.ts:onPayoutReversed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/payouts.ts",
+      "line": 65
+    },
+    {
       "from": "entry:billing:event:payout.sent",
       "to": "billing#src/payouts.ts:onPayoutSent",
       "type": "handles",
@@ -3655,6 +3925,14 @@
       "line": 51
     },
     {
+      "from": "orders#src/main.ts:holdPayout",
+      "to": "producer:orders#src/main.ts:56:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 56
+    },
+    {
       "from": "orders#src/main.ts:main",
       "to": "orders#src/main.ts:placeOrder",
       "type": "calls",
@@ -3664,7 +3942,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 56
+      "line": 65
     },
     {
       "from": "orders#src/main.ts:main",
@@ -3676,7 +3954,7 @@
       ],
       "returns": "void",
       "file": "src/main.ts",
-      "line": 57
+      "line": 66
     },
     {
       "from": "orders#src/main.ts:openChargeback",
@@ -3717,6 +3995,14 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 28
+    },
+    {
+      "from": "orders#src/main.ts:reversePayout",
+      "to": "producer:orders#src/main.ts:60:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 60
     },
     {
       "from": "producer:dispatch#src/main.ts:58:5",
@@ -3871,6 +4157,28 @@
       ],
       "file": "src/main.ts",
       "line": 51
+    },
+    {
+      "from": "producer:orders#src/main.ts:56:9",
+      "to": "channel:payout.held",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 56
+    },
+    {
+      "from": "producer:orders#src/main.ts:60:9",
+      "to": "channel:payout.reversed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/main.ts",
+      "line": 60
     },
     {
       "from": "producer:shipping#src/main.ts:22:3",

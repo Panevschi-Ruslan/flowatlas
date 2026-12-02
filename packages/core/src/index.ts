@@ -49,6 +49,7 @@ export {
   inProcessInstanceOf,
   BUS_INSTANCE_UNREAD_META,
   ON_EVERY_INSTANCE_META,
+  BUS_INSTANCES_META,
   inProcessServiceOf,
   CHOSEN_ON_META,
   IN_PROCESS_CHANNEL_META,

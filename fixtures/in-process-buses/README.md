@@ -37,10 +37,28 @@ set once.
 | `back.onRestocked(backRestocked)` | `back`'s | `…@src/shelves/shelves.ts:back` |
 | `this.spare.listen(…)` in `Shelves.start` | the field's | `…@src/shelves/shelves.ts:Shelves.spare` |
 | `front.post('restocked', count)` in `Shelves.fillFront` | `front`'s alone: `backRestocked` and `spareRestocked` never hear it | `…:front` |
-| the constructor's listener (`Shelf.count`) and `restock`'s publish | the class's own, every instance's | each of the three, `onEveryInstance` on the edge |
+| the constructor's listener (`Shelf.count`) | the class's own, every instance's | each of the three, `onEveryInstance` on the edge |
+| `restock`'s publish, called only as `back.restock(count)` in `Shelves.fillBack` | `back`'s (R211) | `…:back` |
 | `shelf.listen(…)` in `Shelves.watch(shelf: Shelf)` | a parameter: not told apart, the class's | each of the three, `busInstanceUnread` on the edge |
 
 The class's own `restocked` channel goes: its ends are on every instance's.
+
+## Methods that listen with nothing handed in, and a holder set elsewhere
+
+`Bin` (`src/bins/bin.ts`) keeps its emitter too, and its methods listen with
+nothing a caller hands in (R211): `watchAll()` registers an `onAny`
+(`Bin.trace`), `watchFilled()` a listener on `filled` (`Bin.filled`), reached
+only through `setup()` on `this`. `src/bins/bins.ts` calls `left.watchAll()`
+and `left.setup()`, posts `filled` through `right` and `emptied` through
+`left`, and `Rack.slot`, set once in `Rack`, is set again by `Yard` through
+`this.rack.slot = new Bin()`.
+
+| Call | Read as | On |
+|---|---|---|
+| `this.bus.onAny(…)` in `watchAll`, called as `left.watchAll()` | `left`'s: `busInstances: ['src/bins/bins.ts:left']` on `Bin.trace` | `emptied@…:left`, `filled@…:left` and the class's `loaded`; never `right`'s |
+| `this.bus.on('filled', …)` in `watchFilled`, through `this.watchFilled()` in `setup`, called as `left.setup()` | `left`'s | `filled@…:left` alone: `right.post('filled', 3)` does not reach it |
+| `fill`'s publish, which nothing read calls | the class's, every instance's | `filled@…:left` and `…:right`, `onEveryInstance` |
+| `this.slot.post('loaded', count)` in `Rack.load` | not told apart: the field is set again through another object | the class's `loaded`, `busInstanceUnread` naming `this.rack.slot = new Bin()` |
 
 ## Several values
 

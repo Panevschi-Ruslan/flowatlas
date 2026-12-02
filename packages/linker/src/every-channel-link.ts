@@ -1,4 +1,4 @@
-import { EVERY_CHANNEL_META, isMessageTypeNode, PUBLISHED_PATTERN_META, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { BUS_INSTANCES_META, EVERY_CHANNEL_META, inProcessInstanceOf, isMessageTypeNode, PUBLISHED_PATTERN_META, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
 import { cmp, edgeKey } from './order.js';
 
 /**
@@ -51,7 +51,17 @@ export const joinEveryChannel = (nodes: Map<string, GraphNode>, edges: Map<strin
   const rows: Unresolved[] = [];
   for (const subscriber of subscribers) {
     const bus = subscriber.meta?.[EVERY_CHANNEL_META] as string;
-    const channels = [...(carried.get(busKey(subscriber.repo, bus, subscriber.meta?.['bus'])) ?? [])].sort(cmp);
+    // Registered on some instances of a class's own emitter: their channels and the class's alone (R211).
+    const instances = subscriber.meta?.[BUS_INSTANCES_META];
+    const onInstances = Array.isArray(instances) ? new Set(instances as string[]) : undefined;
+    const channels = [...(carried.get(busKey(subscriber.repo, bus, subscriber.meta?.['bus'])) ?? [])]
+      .filter((id) => {
+        if (onInstances === undefined) return true;
+        const channel = nodes.get(id);
+        const instance = channel === undefined ? undefined : inProcessInstanceOf(channel);
+        return instance === undefined || onInstances.has(instance);
+      })
+      .sort(cmp);
     if (channels.length === 0) {
       rows.push({
         service: subscriber.repo,

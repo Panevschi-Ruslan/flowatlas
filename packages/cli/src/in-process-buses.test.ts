@@ -80,11 +80,39 @@ describe('the instances of a class with an emitter of its own (R209)', () => {
     for (const holder of ['front', 'back', 'Shelves.spare']) {
       expect(heard(on(holder))).toContain('Shelf.count');
       expect(heard(on(holder))).toContain('Shelves.watched');
-      expect(graph.edges.some((edge) => edge.type === 'emits' && edge.from === 'producer:catalog#src/shelves/shelf.ts:32:5' && edge.to === on(holder))).toBe(true);
     }
+    // `restock`, the class's own publish, is called on `back` alone: on the back shelf's (R211).
+    const restocks = graph.edges.filter((edge) => edge.type === 'emits' && edge.from === 'producer:catalog#src/shelves/shelf.ts:32:5').map((edge) => edge.to);
+    expect(restocks).toEqual([on('back')]);
     const watched = graph.edges.find((edge) => edge.type === 'consumes' && edge.from === on('back') && edge.to.endsWith('Shelves.watched'));
     expect(watched?.meta?.['busInstanceUnread']).toContain('is a parameter');
     expect(watched?.meta?.['onEveryInstance']).toContain('written in the class, or through an instance not told apart');
+  });
+});
+
+describe('a method that listens with nothing handed in, called on instances told apart (R211)', () => {
+  const BIN = 'src/bins/bin.ts:Bin';
+  const on = (name: string, holder?: string): string => `channel:${name}@catalog#${BIN}${holder === undefined ? '' : `@src/bins/bins.ts:${holder}`}`;
+
+  it("draws an onAny registered through left.watchAll() on the left bin's channels and the class's, never the right's", () => {
+    const trace = node(`consumer:catalog#${BIN}.trace`);
+    expect(trace?.meta?.[EVERY_CHANNEL_META]).toBe('event-emitter');
+    expect(trace?.meta?.['busInstances']).toEqual(['src/bins/bins.ts:left']);
+    const traced = graph.edges.filter((edge) => edge.type === 'consumes' && edge.to === `consumer:catalog#${BIN}.trace`).map((edge) => edge.from).sort();
+    expect(traced).toEqual([on('emptied', 'left'), on('filled', 'left'), on('loaded')]);
+  });
+
+  it('draws a listener reached through this.watchFilled() from left.setup() on the left bin alone', () => {
+    expect(heard(on('filled', 'left'))).toEqual(['Bin.filled', 'Bin.trace']);
+    expect(heard(on('filled', 'right'))).toEqual([]);
+    // `fill`, called by nothing read, is the class's, on every bin carrying `filled`.
+    const fills = graph.edges.filter((edge) => edge.type === 'emits' && edge.from === 'producer:catalog#src/bins/bin.ts:31:5').map((edge) => edge.to).sort();
+    expect(fills).toEqual([on('filled', 'left'), on('filled', 'right')]);
+  });
+
+  it('does not tell apart a field set again through another object, and says where', () => {
+    const loaded = graph.edges.find((edge) => edge.type === 'emits' && edge.to === on('loaded'));
+    expect(loaded?.meta?.['busInstanceUnread']).toContain('is a field set again through this.rack.slot = new Bin() at src/bins/bins.ts:32');
   });
 });
 

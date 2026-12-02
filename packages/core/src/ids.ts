@@ -707,6 +707,14 @@ export const BUS_INSTANCE_UNREAD_META = 'busInstanceUnread';
  */
 export const ON_EVERY_INSTANCE_META = 'onEveryInstance';
 
+/**
+ * On a consumer that takes every channel of a class's own emitter (R211):
+ * the instances it is registered on, where the method that registers it is
+ * called only on instances a caller tells apart. It takes the channels of
+ * those instances and the class's own; absent, every instance's.
+ */
+export const BUS_INSTANCES_META = 'busInstances';
+
 /** The class whose own emitter an in-process channel is on (R203), as `file:Class`, or `undefined`. */
 export const inProcessOwnerOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {
   const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { owner?: unknown } | undefined;

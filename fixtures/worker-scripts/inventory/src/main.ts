@@ -41,3 +41,10 @@ nc.publish('stock.stale', codec.encode('A-1'));
 nc.publish('stock.tallied', codec.encode('A-1'));
 nc.publish('stock.corrected', codec.encode('A-1'));
 await producer.send({ topic: 'stock.expired.daily', messages: [{ value: 'A-1' }] });
+
+// What it subscribes to in classes held by an argument, a property of an object
+// and a default export (R211).
+nc.publish('stock.handed', codec.encode('A-1'));
+nc.publish('stock.picked', codec.encode('A-1'));
+nc.publish('stock.recounted.shelf', codec.encode('A-1'));
+nc.publish('stock.sorted', codec.encode('A-1'));

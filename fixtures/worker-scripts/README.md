@@ -60,8 +60,14 @@ Classes no index holds, static members and patterns handed in (R207):
   (`Sweeper.onStale`); `Tally`'s static field `subscription` subscribes
   (`Tally.onTallied`, reached by the class's name) and its static block
   subscribes (`Tally.onCorrected`, by `this`) and publishes `stock.tally.opened`
-  (a producer of `Tally.static`). A class handed straight to a call, which
-  nothing names, keeps its `subscription-unread` row;
+  (a producer of `Tally.static`). Held other than by a `const` (R211): a
+  class handed straight to `register` is named by the call and its line
+  (`register(arg 0)@62.onHanded`), one held by a property of the `const`
+  object `crew` by its path (`crew.Picker.onPicked`), and `sorter.ts`'s
+  `export default (class { … })` as `default` (`default.onSorted`);
+  `counter.ts`'s `export default class { … }`, a declaration, is held by the
+  index as `<anonymous@6>`. A class in an array, which nothing names, keeps
+  its `subscription-unread` row;
 - `alerts/src/expiries.ts` hands `consume` the regular expression
   `/^stock\.expired\./`: read at that call as a pattern, as one written in place
   is (P412), so `onExpired` takes `stock.expired.daily`.
@@ -98,6 +104,10 @@ hand-written stubs `fixtures/plain-workers` uses (committed).
 | `stock.tallied` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Tally.onTallied` |
 | `stock.corrected` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Tally.onCorrected` |
 | `stock.expired.daily` (Kafka topic) | `inventory` `main.ts:top` | `alerts` `onExpired`, by `/^stock\.expired\./` through `consume` |
+| `stock.handed` (NATS subject) | `inventory` `main.ts:top` | `alerts` `register(arg 0)@62.onHanded` |
+| `stock.picked` (NATS subject) | `inventory` `main.ts:top` | `alerts` `crew.Picker.onPicked` |
+| `stock.sorted` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default.onSorted` |
+| `stock.recounted.shelf` (NATS subject) | `inventory` `main.ts:top` | `alerts` `<anonymous@6>.onCounted` |
 | `stock.reordered`, `stock.tally.opened` (NATS subjects) | `alerts` `Restocker.start`, `Tally.static` | nothing read |
 
 Every service is typed `worker` and read; none is skipped as `unknown`.

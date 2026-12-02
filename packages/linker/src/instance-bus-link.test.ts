@@ -1,4 +1,6 @@
 import {
+  BUS_INSTANCES_META,
+  EVERY_CHANNEL_META,
   IN_PROCESS_CHANNEL_META,
   makeInProcessChannelId,
   ON_EVERY_INSTANCE_META,
@@ -8,6 +10,7 @@ import {
   type SubscriptionPattern,
 } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
+import { joinEveryChannel } from './every-channel-link.js';
 import { spreadClassBuses } from './instance-bus-link.js';
 import { edgeKey } from './order.js';
 import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
@@ -108,5 +111,23 @@ describe('spreadClassBuses (R209)', () => {
     expect(selected).toContain(back.id);
     expect(selected).toContain(backChanged);
     expect(selected).not.toContain(front.id);
+  });
+
+  it("joins an every-channel listener registered on some instances to their channels and the class's alone (R211)", () => {
+    const front = channel('restocked', 'src/shelves.ts:front');
+    const back = channel('restocked', 'src/shelves.ts:back');
+    const counted = channel('counted');
+    const everyOf = (id: string, instances?: string[]): GraphNode => ({
+      ...end(id, 'consumer'),
+      meta: { adapter: 'event-emitter', bus: OWNER, [EVERY_CHANNEL_META]: 'event-emitter', ...(instances === undefined ? {} : { [BUS_INSTANCES_META]: instances }) },
+    });
+    const { nodes, edges } = graphOf(
+      [front, back, counted, end('p:front', 'producer'), end('p:back', 'producer'), end('p:class', 'producer'), everyOf('c:front', ['src/shelves.ts:front']), everyOf('c:every')],
+      [emits('p:front', front), emits('p:back', back), emits('p:class', counted)],
+    );
+    joinEveryChannel(nodes, edges);
+    expect(heard(edges, front.id)).toEqual(['c:every', 'c:front']);
+    expect(heard(edges, back.id)).toEqual(['c:every']);
+    expect(heard(edges, counted.id)).toEqual(['c:every', 'c:front']);
   });
 });

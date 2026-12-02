@@ -55,6 +55,7 @@ import {
   delegateOf,
   EVERY_CHANNEL_META,
   BUS_INSTANCE_UNREAD_META,
+  BUS_INSTANCES_META,
   isWrittenFunction,
   methodNamedOn,
   SUBSCRIPTIONS_META,
@@ -103,7 +104,7 @@ import type {
   SetAccessorDeclaration,
   SourceFile,
 } from 'ts-morph';
-import { Node, SyntaxKind } from 'ts-morph';
+import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
 import { brokerAdapters, createCustomBrokerAdapter, isSharedByTransports, type BrokerSpec, type ConsumerPattern, type SubscriberPattern } from './adapters/index.js';
 import type { ExchangeRouting } from './adapters/types.js';
 import { createStarterAdapter } from './adapters/starters.js';
@@ -1240,6 +1241,20 @@ export const extractBrokers = (ctx: PassContext): void => {
     const found = busReaderOf(spec)?.instanceAt(own, hops);
     return found === undefined ? own : { ...own, ...found };
   };
+  /**
+   * The emitters a call goes through, each its own (R211): as `onInstance`
+   * reads it; where that leaves it the class's, the instances the method it
+   * is written in - or the one the outermost call it was followed out
+   * through is written in - is called on from outside the class, where each
+   * is told apart. Otherwise the one.
+   */
+  const onInstances = (spec: BrokerSpec, own: OwnBus | undefined, hops: readonly CallExpression[] | undefined, at: TsNode): ReadonlyArray<OwnBus | undefined> => {
+    const one = onInstance(spec, own, hops);
+    if (one === undefined || one.instance !== undefined || one.instanceUnread !== undefined) return [one];
+    const from = hops === undefined || hops.length === 0 ? at : (hops[hops.length - 1] as CallExpression);
+    const found = busReaderOf(spec)?.instancesThrough(one, from);
+    return found === undefined ? [one] : found.instances.map((instance) => ({ ...one, instance }));
+  };
   /** The meta an edge read through an instance not told apart carries (R209). */
   const instanceMeta = (own: OwnBus | undefined): Record<string, string> =>
     own?.instanceUnread === undefined ? {} : { [BUS_INSTANCE_UNREAD_META]: own.instanceUnread };
@@ -1564,8 +1579,11 @@ export const extractBrokers = (ctx: PassContext): void => {
     // A list handed as an in-process event's name is one name (P408 D1).
     const nameArgument = caller === undefined && from === undefined && pattern.channel === undefined ? args[pattern.channelArg] : undefined;
     // The emitter it goes through, where that is a class's own (R203).
-    // Read at a caller, the instance that caller names (R209).
-    const own = spec.inProcess === undefined ? undefined : onInstance(spec, ownBusAt(spec, receiver, file, line, ctx.builder.getNode(methodId)?.label ?? methodId), from?.hops);
+    // Read at a caller, the instance that caller names (R209); written in a
+    // method called from outside the class, the instances it is called on (R211).
+    const ownBus = spec.inProcess === undefined ? undefined : ownBusAt(spec, receiver, file, line, ctx.builder.getNode(methodId)?.label ?? methodId);
+    const owns = caller === undefined ? onInstances(spec, ownBus, from?.hops, call) : [onInstance(spec, ownBus, from?.hops)];
+    const own = owns[0];
     const listed = listedName(spec, nameArgument, own);
     const elements = (
       listed !== undefined
@@ -1918,26 +1936,29 @@ export const extractBrokers = (ctx: PassContext): void => {
     let carriesAny = false;
     for (const [name, element] of reached) {
       const via = isResolved(element.resolution) ? element.resolution.via : undefined;
-      const channel = channelNodeOf(name, spec, file, line, via, own);
       alreadyStatic.add(pairKey(methodId, name));
       const payloadType = payloadOf(element);
       carriesAny ||= payloadType !== undefined;
-      // A publish sent to a pattern, on a bus that hands it to every listener the pattern selects (P408).
-      const published = patternMeta(channel, spec, name, via, PUBLISHED_PATTERN_META, own);
       const choice = isResolved(element.resolution) ? choiceSaid(element.resolution) : undefined;
       const because = [...(pattern.guessed === undefined ? [] : [pattern.guessed]), ...(choice === undefined ? [] : [choice])];
-      const edgeMeta = { ...(because.length === 0 ? {} : { because }), ...published, ...instanceMeta(own) };
-      ctx.builder.addEdge({
-        from: producerId,
-        to: channel.id,
-        type: 'emits',
-        confidence: because.length === 0 ? confidence : 'heuristic',
-        file,
-        line,
-        ...(Object.keys(edgeMeta).length === 0 ? {} : { meta: edgeMeta }),
-        ...(payloadType === undefined ? {} : { params: [payloadType, ...restPayload] }),
-        ...(replyType === undefined ? {} : { returns: replyType }),
-      });
+      // Each emitter it goes through: one, or each instance it is called on (R211).
+      for (const each of owns) {
+        const channel = channelNodeOf(name, spec, file, line, via, each);
+        // A publish sent to a pattern, on a bus that hands it to every listener the pattern selects (P408).
+        const published = patternMeta(channel, spec, name, via, PUBLISHED_PATTERN_META, each);
+        const edgeMeta = { ...(because.length === 0 ? {} : { because }), ...published, ...instanceMeta(each) };
+        ctx.builder.addEdge({
+          from: producerId,
+          to: channel.id,
+          type: 'emits',
+          confidence: because.length === 0 ? confidence : 'heuristic',
+          file,
+          line,
+          ...(Object.keys(edgeMeta).length === 0 ? {} : { meta: edgeMeta }),
+          ...(payloadType === undefined ? {} : { params: [payloadType, ...restPayload] }),
+          ...(replyType === undefined ? {} : { returns: replyType }),
+        });
+      }
     }
     // A call described as carrying nothing - an empty `payload` - has nothing to report.
     if (!carriesAny && pattern.payload?.length !== 0) {
@@ -2427,6 +2448,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const receiver = Node.isPropertyAccessExpression(callee) ? callee.getExpression().getText().slice(0, 40) : callee.getText().slice(0, 40);
     const several = reading !== undefined && 'several' in reading ? reading.several : undefined;
     const unread = reading !== undefined && 'unread' in reading ? reading.unread : undefined;
+    const stopped = reading !== undefined && 'stopped' in reading ? reading.stopped : undefined;
     const places = (calls: readonly CallExpression[]): string => calls.map((each) => `${ctx.fileOf(each)}:${lineColOf(each).line}`).join(', ');
     const annotate = `annotate the method that handles it with @Consumes('<channel>')`;
     ctx.report({
@@ -2438,7 +2460,9 @@ export const extractBrokers = (ctx: PassContext): void => {
           ? `${symbol} subscribes on ${receiver}, and ${several.length} calls of ${method} on it hand over a handler (${places(several)}); none is taken, so the chain stops at ${symbol}.`
           : unread !== undefined
             ? `${symbol} subscribes on ${receiver}, and the options ${receiver}.${method} is handed (${places(unread)}) are not written in place, so the chain stops at ${symbol}.`
-            : `${symbol} subscribes on ${receiver}, and no ${receiver}.${method}(…) handing over a handler is read, so the chain stops at ${symbol}.`,
+            : stopped !== undefined
+              ? `${symbol} subscribes on ${receiver}, and no ${method}(…) handing over a handler is read in the ${stopped.functions} functions of the repository's own it was followed through before the walk stopped at ${stopped.calls} calls read (it reads at most ${MOST_STEPS}), so the chain stops at ${symbol}.`
+              : `${symbol} subscribes on ${receiver}, and no ${receiver}.${method}(…) handing over a handler is read, so the chain stops at ${symbol}.`,
       hint:
         several !== undefined
           ? `Hand the handler over in one ${method}, or ${annotate}.`
@@ -2532,7 +2556,9 @@ export const extractBrokers = (ctx: PassContext): void => {
           // The emitter it listens on, where that is a class's own (R203): the
           // receiver is the subscription's, wherever it is drawn.
           // Read at a caller, the instance that caller names (R209).
-          const ownBus = spec.inProcess === undefined ? undefined : onInstance(spec, ownBusAt(spec, callee.getExpression(), site.file, lineColOf(call).line, site.name), along?.hops);
+          // Written in a method called from outside the class, each instance it is called on (R211).
+          const ownBuses = spec.inProcess === undefined ? [undefined] : onInstances(spec, ownBusAt(spec, callee.getExpression(), site.file, lineColOf(call).line, site.name), along?.hops, call);
+          const ownBus = ownBuses[0];
           const listed =
             along === undefined && pattern.channel === undefined && pattern.channelArg >= 0 ? listedName(spec, args[pattern.channelArg], ownBus) : undefined;
           // Each name or pattern an argument of its own (R200).
@@ -2814,34 +2840,37 @@ export const extractBrokers = (ctx: PassContext): void => {
             })),
           ];
           for (const { name, pattern: subscribedBy, binding, undeclared } of drawnOn) {
-            // A listener the in-process bus never registers is drawn on no channel (P408 D1).
-            const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, edgeAt.file, edgeAt.line, drawn.label, ownBus);
-            if (listened === undefined) continue;
-            const channel = channelNodeOf(name, spec, edgeAt.file, edgeAt.line, binding === undefined ? via : undefined, ownBus);
-            markPattern(channel, subscribedBy);
-            alreadyStatic.add(pairKey(handlerId, name));
-            const writtenAs = writtenKey(subscribedBy);
-            if (writtenAs !== undefined && writtenAs !== name) alreadyStatic.add(pairKey(handlerId, writtenAs));
-            const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META, ownBus) : undefined;
-            const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
-            const unreadInstance = instanceMeta(ownBus);
-            const plain = binding === undefined ? own : { ...own, binding, ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: undeclared }) };
-            const meta = Object.keys(unreadInstance).length === 0 ? plain : { ...plain, ...unreadInstance };
-            addConsumes(
-              {
-                from: channel.id,
-                to: consumerId,
-                type: 'consumes',
-                // A receiver known only from what the source states is what the
-                // author meant rather than what a compiler checked; a caller
-                // that may run another implementation, a guess (R158).
-                confidence: stated.has(call) || listened.doubt !== undefined || along?.undecided === true ? 'heuristic' : 'static',
-                file: edgeAt.file,
-                line: edgeAt.line,
-                ...(meta === undefined && listened.doubt === undefined ? {} : { meta: { ...meta, ...(listened.doubt === undefined ? {} : { because: [listened.doubt] }) } }),
-              },
-              undeclared,
-            );
+            // On each emitter it goes through: one, or each instance it is called on (R211).
+            for (const onBus of ownBuses) {
+              // A listener the in-process bus never registers is drawn on no channel (P408 D1).
+              const listened = listenerDrawn(spec, name, binding === undefined ? via : undefined, edgeAt.file, edgeAt.line, drawn.label, onBus);
+              if (listened === undefined) continue;
+              const channel = channelNodeOf(name, spec, edgeAt.file, edgeAt.line, binding === undefined ? via : undefined, onBus);
+              markPattern(channel, subscribedBy);
+              alreadyStatic.add(pairKey(handlerId, name));
+              const writtenAs = writtenKey(subscribedBy);
+              if (writtenAs !== undefined && writtenAs !== name) alreadyStatic.add(pairKey(handlerId, writtenAs));
+              const inProcessPattern = binding === undefined ? patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META, onBus) : undefined;
+              const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
+              const unreadInstance = instanceMeta(onBus);
+              const plain = binding === undefined ? own : { ...own, binding, ...(undeclared === undefined ? {} : { [EXCHANGE_UNDECLARED_META]: undeclared }) };
+              const meta = Object.keys(unreadInstance).length === 0 ? plain : { ...plain, ...unreadInstance };
+              addConsumes(
+                {
+                  from: channel.id,
+                  to: consumerId,
+                  type: 'consumes',
+                  // A receiver known only from what the source states is what the
+                  // author meant rather than what a compiler checked; a caller
+                  // that may run another implementation, a guess (R158).
+                  confidence: stated.has(call) || listened.doubt !== undefined || along?.undecided === true ? 'heuristic' : 'static',
+                  file: edgeAt.file,
+                  line: edgeAt.line,
+                  ...(meta === undefined && listened.doubt === undefined ? {} : { meta: { ...meta, ...(listened.doubt === undefined ? {} : { because: [listened.doubt] }) } }),
+                },
+                undeclared,
+              );
+            }
           }
           if (choice !== undefined) {
             drawTopicChoice(choice, {
@@ -2880,6 +2909,9 @@ export const extractBrokers = (ctx: PassContext): void => {
       // On a class's own emitter, every event of that emitter alone (R203).
       const callee = call.getExpression();
       const own = spec.inProcess === undefined || !Node.isPropertyAccessExpression(callee) ? undefined : ownBusAt(spec, callee.getExpression(), file, line, `${className}.${handlerMethod.getName()}`);
+      // Registered in a method called only on instances told apart, those instances' channels alone (R211).
+      const instances = own === undefined ? undefined : busReaderOf(spec)?.instancesThrough(own, call)?.instances;
+      const known = ctx.builder.getNode(consumerId);
       ctx.ensureMethodNode(handlerMethod);
       ctx.builder.addNode({
         id: consumerId,
@@ -2889,10 +2921,24 @@ export const extractBrokers = (ctx: PassContext): void => {
         file,
         line,
         kind: 'event',
-        meta: { kind: 'event', adapter: spec.name, decorator: spelling, entryId: null, [EVERY_CHANNEL_META]: spec.name, ...(own === undefined ? {} : { bus: own.owner }) },
+        meta: {
+          kind: 'event',
+          adapter: spec.name,
+          decorator: spelling,
+          entryId: null,
+          [EVERY_CHANNEL_META]: spec.name,
+          ...(own === undefined ? {} : { bus: own.owner }),
+          ...(instances === undefined ? {} : { [BUS_INSTANCES_META]: instances }),
+        },
       });
       const node = ctx.builder.getNode(consumerId);
       if (node !== undefined && node.meta?.[EVERY_CHANNEL_META] === undefined) node.meta = { ...node.meta, [EVERY_CHANNEL_META]: spec.name };
+      // The same handler read before: on every instance where either is, else on the instances of both.
+      const had = known?.meta?.[BUS_INSTANCES_META];
+      if (node !== undefined && known !== undefined) {
+        const { [BUS_INSTANCES_META]: _merged, ...rest } = node.meta ?? {};
+        node.meta = instances === undefined || !Array.isArray(had) ? rest : { ...rest, [BUS_INSTANCES_META]: [...new Set([...(had as string[]), ...instances])].sort() };
+      }
       // Read where it is written: the `subscribe` with the operators in front
       // of it, or the function handed to the call itself.
       if (subscribe !== undefined) recordSubscriptionAt(consumerId, subscribe, `${className}.${spelling}`);
@@ -3771,13 +3817,19 @@ export const extractBrokers = (ctx: PassContext): void => {
    * The class a member belongs to, as its members are named: one the index
    * holds, by its name; a class written as an expression, by the `const` it is
    * bound to, and one declared inside a function, by its own name, as a
-   * declaration is (R207). `undefined` for a class nothing names - an
-   * expression handed straight to a call - which stays a row.
+   * declaration is (R207); a class held other than by a `const` of its own,
+   * by where it is held (R211): a property of a `const` object literal
+   * (`workers.Mailer`), the default export of its file (`default`), an
+   * argument of a call (`register(arg 0)@62`), a class expression's own name
+   * going before the argument. `undefined` for a class nothing names - one
+   * held anywhere else - which stays a row.
    */
   const madeOf = (cls: ClassLike): Made | undefined => {
     if (Node.isClassDeclaration(cls) && cls.getFirstAncestor(holdsOwnBody) === undefined) {
       const indexed = ctx.classes.get(cls);
-      return indexed === undefined ? undefined : { cls, indexed: cls, name: indexed.name };
+      if (indexed !== undefined) return { cls, indexed: cls, name: indexed.name };
+      // `export default class { … }`: the default export of its file (R211).
+      return cls.getName() === undefined && cls.isDefaultExport() ? { cls, name: 'default' } : undefined;
     }
     let at: TsNode = cls;
     let parent = at.getParent();
@@ -3786,8 +3838,53 @@ export const extractBrokers = (ctx: PassContext): void => {
       parent = parent.getParent();
     }
     if (parent !== undefined && Node.isVariableDeclaration(parent) && parent.getInitializer() === at && Node.isIdentifier(parent.getNameNode())) return { cls, name: parent.getName() };
+    const held = heldAs(at, parent);
+    if (held !== undefined) return { cls, name: held };
     const own = cls.getName();
-    return own === undefined ? undefined : { cls, name: own };
+    if (own !== undefined) return { cls, name: own };
+    const handed = parent !== undefined && (Node.isCallExpression(parent) || Node.isNewExpression(parent)) ? argumentAs(at, parent) : undefined;
+    return handed === undefined ? undefined : { cls, name: handed };
+  };
+
+  /**
+   * Where a class written as an expression is held other than by a `const`
+   * of its own (R211): a property of a `const` object literal, by the path
+   * from the `const` (`workers.Mailer`), and the default export of its file,
+   * `default`. `undefined` for anything else.
+   */
+  const heldAs = (at: TsNode, parent: TsNode | undefined): string | undefined => {
+    // `export default (class { … })`, `export = class { … }`; a class declared `export default class { … }` the index holds.
+    if (parent !== undefined && Node.isExportAssignment(parent)) return 'default';
+    const path: string[] = [];
+    let value: TsNode = at;
+    let property = parent;
+    for (let depth = 0; depth < 8; depth += 1) {
+      if (property === undefined || !Node.isPropertyAssignment(property) || property.getInitializer() !== value) return undefined;
+      const key = property.getNameNode();
+      if (!(Node.isIdentifier(key) || Node.isStringLiteral(key) || Node.isNoSubstitutionTemplateLiteral(key))) return undefined;
+      path.unshift(Node.isIdentifier(key) ? key.getText() : key.getLiteralText());
+      let object: TsNode | undefined = property.getParent();
+      if (object === undefined || !Node.isObjectLiteralExpression(object)) return undefined;
+      let holder = object.getParent();
+      while (holder !== undefined && (Node.isParenthesizedExpression(holder) || Node.isAsExpression(holder) || Node.isSatisfiesExpression(holder))) {
+        object = holder;
+        holder = holder.getParent();
+      }
+      if (holder !== undefined && Node.isVariableDeclaration(holder) && holder.getInitializer() === object && Node.isIdentifier(holder.getNameNode())) {
+        return holder.getVariableStatement()?.getDeclarationKind() === VariableDeclarationKind.Const ? `${holder.getName()}.${path.join('.')}` : undefined;
+      }
+      value = object;
+      property = holder;
+    }
+    return undefined;
+  };
+
+  /** A class written as an expression and handed to a call, by the call and its place (R211): `register(arg 0)@62`. */
+  const argumentAs = (at: TsNode, call: CallExpression | NewExpression): string | undefined => {
+    const index = (call.getArguments() as TsNode[]).indexOf(at);
+    if (index < 0) return undefined;
+    const callee = call.getExpression().getText().replace(/\s+/g, '').slice(0, 40);
+    return `${Node.isNewExpression(call) ? 'new ' : ''}${callee}(arg ${index})@${lineColOf(call).line}`;
   };
 
   /** Whether a node is a member of a class this reading can hold as a body. */
@@ -4043,7 +4140,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           message: `\`${call.getExpression().getText().slice(0, 60)}\` subscribes in ${place}, which this reading does not hold, so no consumer is drawn for it.`,
           hint:
             unnamed !== undefined
-              ? "Bind the class to a const, or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>')."
+              ? "Bind the class to a const or a property of a const object, or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>')."
               : "Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
           symbol: call.getExpression().getText().slice(0, 60),
         });
