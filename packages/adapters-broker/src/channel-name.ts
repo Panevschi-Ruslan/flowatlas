@@ -258,6 +258,10 @@ export const resolveChannelName = (
       text,
       variable: read.variable,
       ...(otherwise === undefined ? {} : { otherwise }),
+      // A default the settings' schema writes deeper than is read (R215).
+      ...(read.defaultUnread === undefined
+        ? {}
+        : { why: `${text} is a key of settings whose ${read.defaultUnread}, so what the code uses where ${read.variable} is not set is not said.` }),
     };
   }
 

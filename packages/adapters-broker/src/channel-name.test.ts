@@ -515,3 +515,89 @@ describe('a name read through settings parsed from the environment once (R212)',
     expect(isResolved(read) ? '' : read.why).toContain('the key kafka.topic of s.settings, a settings object built from the environment');
   });
 });
+
+describe('a name read through settings a createEnv or an envalid helper builds (R215)', () => {
+  /** What `publish`'s first argument reads as, `settings.ts` holding the settings and `send.ts` the call. */
+  const resolvedIn = (settings: string, call: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile(
+      'settings.ts',
+      `declare const process: { env: Record<string, string | undefined> };\ndeclare const z: any;\ndeclare function createEnv(options: object): any;\ndeclare function cleanEnv(env: unknown, spec: object, options?: object): any;\ndeclare function str(o?: object): unknown;\n${settings}`,
+    );
+    const source = project.createSourceFile('send.ts', `import * as s from './settings';\ndeclare function publish(channel: string, message: unknown): void;\nexport function send() {\n${call}\n}`);
+    const found = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(found.getArguments()[0]!, config);
+  };
+
+  it('reads a key of createEnv handed process.env whole as the variable of the same name, the schema default the fallback', () => {
+    const settings = "export const env = createEnv({ server: { ORDERS_TOPIC: z.string().default('orders') }, client: { PUBLIC_TOPIC: z.string() }, runtimeEnv: process.env });";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toEqual({
+      unresolved: 'channel-from-environment',
+      text: 's.env.ORDERS_TOPIC',
+      variable: 'ORDERS_TOPIC',
+      otherwise: 'orders',
+    });
+    expect(resolvedIn(settings, 'publish(s.env.PUBLIC_TOPIC, {});')).toMatchObject({ variable: 'PUBLIC_TOPIC' });
+    // A key no schema writes is no variable.
+    expect(resolvedIn(settings, 'publish(s.env.OTHER_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads a key of createEnv as the variable its runtimeEnv object gives it', () => {
+    const settings = [
+      'const runtime = { ORDERS_TOPIC: process.env.SHOP_ORDERS_TOPIC, AUDIT_TOPIC: process.env.AUDIT_TOPIC ?? "audit", FIXED_TOPIC: "fixed" };',
+      'export const env = createEnv({ shared: { ORDERS_TOPIC: z.string(), AUDIT_TOPIC: z.string(), FIXED_TOPIC: z.string(), MISSING_TOPIC: z.string() }, runtimeEnvStrict: runtime });',
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'SHOP_ORDERS_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.env.AUDIT_TOPIC, {});')).toMatchObject({ variable: 'AUDIT_TOPIC', otherwise: 'audit' });
+    // A value that is not a variable, and a key the runtime environment does not write.
+    expect(resolvedIn(settings, 'publish(s.env.FIXED_TOPIC, {});')).not.toHaveProperty('variable');
+    expect(resolvedIn(settings, 'publish(s.env.MISSING_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads a key experimental__runtimeEnv leaves out as its own name, the library laying it over process.env', () => {
+    const settings =
+      'export const { ORDERS_TOPIC, PUBLIC_TOPIC } = createEnv({ server: { ORDERS_TOPIC: z.string() }, client: { PUBLIC_TOPIC: z.string() }, experimental__runtimeEnv: { PUBLIC_TOPIC: process.env.NEXT_PUBLIC_TOPIC } });';
+    expect(resolvedIn(settings, 'publish(s.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.PUBLIC_TOPIC, {});')).toMatchObject({ variable: 'NEXT_PUBLIC_TOPIC' });
+  });
+
+  it('reads nothing of a createEnv whose runtime environment is not process.env or an object of variables', () => {
+    const settings = 'declare const meta: { env: Record<string, string> };\nexport const env = createEnv({ server: { ORDERS_TOPIC: z.string() }, runtimeEnv: meta.env });';
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads the variables cleanEnv is handed in a const, and the keys a spread lays out', () => {
+    const settings = [
+      'declare const cached: boolean;',
+      "const validators = { ORDERS_TOPIC: str(), ...(cached ? { CACHE_TOPIC: str({ default: 'cache' }) } : {}) };",
+      'export const env = cleanEnv(process.env, validators, { reporter: null });',
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.env.CACHE_TOPIC, {});')).toMatchObject({ variable: 'CACHE_TOPIC', otherwise: 'cache' });
+    expect(resolvedIn(settings, 'publish(s.env.reporter, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads a default a function of the repository writes in the validator it builds, one call deep', () => {
+    const settings = [
+      "const described = () => str({ default: 'orders', desc: 'the orders topic' });",
+      "function withDefault(fallback: string, desc = 'a topic') { return str({ default: fallback, desc }); }",
+      "const optional = (fallback = 'later') => str({ default: fallback });",
+      "export const env = cleanEnv(process.env, { ORDERS_TOPIC: described(), AUDIT_TOPIC: withDefault('audit'), LATER_TOPIC: optional() });",
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    expect(resolvedIn(settings, 'publish(s.env.AUDIT_TOPIC, {});')).toMatchObject({ variable: 'AUDIT_TOPIC', otherwise: 'audit' });
+    expect(resolvedIn(settings, 'publish(s.env.LATER_TOPIC, {});')).toMatchObject({ variable: 'LATER_TOPIC', otherwise: 'later' });
+  });
+
+  it('says a default written two calls from the key is not read, and takes no fallback', () => {
+    const settings = [
+      'const withDefault = (fallback: string) => str({ default: fallback });',
+      "const archived = () => withDefault('archive');",
+      'export const env = cleanEnv(process.env, { ARCHIVE_TOPIC: archived() });',
+    ].join('\n');
+    const read = resolvedIn(settings, 'publish(s.env.ARCHIVE_TOPIC, {});');
+    expect(read).toMatchObject({ unresolved: 'channel-from-environment', variable: 'ARCHIVE_TOPIC' });
+    expect(read).not.toHaveProperty('otherwise');
+    expect(isResolved(read) ? '' : read.why).toContain('a key of settings whose default is written in withDefault, which archived calls');
+  });
+});

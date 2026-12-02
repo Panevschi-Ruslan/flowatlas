@@ -1363,7 +1363,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       reason: resolution.unresolved,
       hint:
         resolution.variable !== undefined
-          ? environmentHint(resolution.variable)
+          ? `${environmentHint(resolution.variable)}${resolution.why === undefined ? '' : ` ${resolution.why}`}`
           : decidedBy !== undefined
             ? `${decidedBy} Hand it a name the code states, or annotate ${site.named} with the channels it may use.`
             : lookup !== undefined

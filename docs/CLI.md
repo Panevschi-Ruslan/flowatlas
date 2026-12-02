@@ -2356,6 +2356,9 @@ imports the checker could not resolve: gateway (12) — check their tsconfig pat
   nothing the source states for the value itself reads it first; on such a
   value only the calls the library's description lists as touching data are
   queries (`client.release()` is not; `fixtures/settings-topics-handed-queries`).
+  On a `pg` pool or client however it is known, `connect`, `end`, `release`
+  and `on` manage the connection and are not queries either: nothing is
+  drawn and no `sql-parse-failed` row is written (R215).
 - **`read receivers by the class their declaration names`** names, once per
   service, the calls read on a receiver whose declaration writes a class of a
   package that is not installed, where that reading is new (R210): a browser's
@@ -8427,6 +8430,22 @@ written beside the read is. A schema that reshapes what it parses
 the value under a key of such a settings object is not a variable, the
 `channel-const-unresolved` (or `channel-dynamic`) row names the object and the
 key in `meta.settings` and its hint.
+
+The same holds for a t3-env style `createEnv` (R215): a function handed an
+object with `runtimeEnv`, `runtimeEnvStrict` or `experimental__runtimeEnv` and
+the schemas of its keys in `server`, `client` or `shared`. A key is the
+variable the runtime environment gives it - its own name for `process.env`
+whole, the variable read under it for an object (`REFUNDS_TOPIC:
+process.env.SHOP_REFUNDS_TOPIC`), its own name for a key
+`experimental__runtimeEnv` leaves to `process.env` - with the schema's default
+as the fallback; a key the runtime environment writes no variable for, or one
+it is not handed (`import.meta.env`), is none. `cleanEnv` is read with its
+validators kept in a `const` and with keys laid out by a spread of an object
+or of either branch of a condition. A default a function of the repository
+writes in the validator it builds is read one call deep (`TOPIC: topic('orders')`
+of `const topic = (fallback) => str({ default: fallback })`, the argument read
+at the call); one written a call deeper is not read, no fallback is taken, and
+the row's hint says where it is written.
 
 **A write through a repository's own class** (P289). A field a base class's
 write reads (`TableName: this.table`) is decided by the class extending it: the

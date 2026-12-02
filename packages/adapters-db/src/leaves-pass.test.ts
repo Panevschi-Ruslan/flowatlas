@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
-import { AdapterRegistry, type GraphNode, type RepoGraph } from '@flowatlas/core';
+import { AdapterRegistry, operationOf, type GraphNode, type RepoGraph } from '@flowatlas/core';
 import { registerEntryAdapters } from '@flowatlas/adapters-entry';
 import { extractRepo } from '@flowatlas/extractor-nestjs';
 import { describe, expect, it } from 'vitest';
-import { registerDbAdapters } from './index.js';
+import { dbAdapters, registerDbAdapters } from './index.js';
 import { explainedByEdge, leavesPass } from './leaves-pass.js';
 
 const FIXTURES = resolve(import.meta.dirname, '../../../fixtures');
@@ -259,6 +259,37 @@ describe('a pg statement that names no table', () => {
       .filter((row) => row.file === FILE)
       .map((row) => [row.line, row.reason]);
     expect(rows).toEqual([[31, 'sql-parse-failed']]);
+  });
+});
+
+/**
+ * A driver whose every query is a statement in its text (R215): what manages
+ * the connection - `pool.connect()`, `client.release()`, `pool.end()`,
+ * `pool.on('error', …)` - is not a query, where it was a `pg` call with no
+ * statement (`access ?`, `sql-parse-failed`).
+ */
+describe('a pg pool managing its connections', () => {
+  const FILE = 'src/store.ts';
+
+  it('draws the queries and nothing for connect, release, end or on', async () => {
+    const graph = await graphOf('settings-topics-handed-queries');
+    expect(queriesIn(graph, FILE).map((node) => [node.line, node.label, node.meta?.['method']])).toEqual([
+      [10, 'read orders', 'query'],
+      [17, 'read carts', 'find'],
+      [23, 'write items', 'insertOne'],
+    ]);
+    expect(graph.unresolved.filter((row) => row.file === FILE && row.reason === 'sql-parse-failed')).toEqual([]);
+  });
+
+  it('leaves the other SQL libraries as they were: none lists a connection call, and none reads every call as a statement', () => {
+    const managing = ['connect', 'end', 'release', 'on', 'close', 'destroy', 'initialize', 'authenticate'];
+    for (const { descriptor } of dbAdapters) {
+      if (descriptor.package === 'pg' || descriptor.package === 'local') continue;
+      expect(descriptor.tableOverride?.kind, descriptor.package).not.toBe('sql-parse');
+      // A model's `destroy` deletes its rows, and is the one listed.
+      const listed = managing.filter((method) => operationOf(descriptor, method) !== null);
+      expect(listed, descriptor.package).toEqual(descriptor.package === 'sequelize' ? ['destroy'] : []);
+    }
   });
 });
 

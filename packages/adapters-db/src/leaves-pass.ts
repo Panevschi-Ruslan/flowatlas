@@ -1179,6 +1179,19 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
       ctx.countExternalCall(`${origin?.package ?? descriptor?.package ?? 'unknown'}.${method}`);
       return true;
     }
+    // A driver whose every query is a statement in its text reads that text
+    // only off the calls its description lists: `pool.connect()`,
+    // `client.release()`, `pool.end()` and `pool.on('error', …)` manage the
+    // connection and touch no table, so they are counted rather than drawn as
+    // a query whose text could not be read (R215).
+    if (
+      statement === undefined &&
+      descriptor?.tableOverride?.kind === 'sql-parse' &&
+      operationOf(descriptor, method) === null
+    ) {
+      ctx.countExternalCall(`${origin?.package ?? descriptor.package}.${method}`);
+      return true;
+    }
 
     let parsedTables: string[] | undefined;
     let parsedOp: 'read' | 'write' | 'delete' | null | undefined;

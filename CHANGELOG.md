@@ -345,6 +345,20 @@ only one of them moved.
 
 ### Fixed
 
+- **A topic read through a t3-env style `createEnv` or an envalid helper, and
+  a `pg` pool managing its connections (R215).** `env.REFUNDS_TOPIC` of
+  `createEnv({ server: { … }, runtimeEnv: … })` was a
+  `channel-const-unresolved` row; a key of such settings is now the variable
+  the runtime environment gives it (its own name for `process.env` whole, the
+  variable read under it for an object, its own name where
+  `experimental__runtimeEnv` leaves it to `process.env`), the schema's default
+  the fallback. `cleanEnv` is read with its validators kept in a `const` and
+  keys laid out by a spread, and a default a function of the repository writes
+  in the validator it builds is read one call deep; one written deeper is not
+  read, no fallback is taken, and the row's hint says where it is. On a `pg`
+  pool or client, `connect`, `end`, `release` and `on` are no longer drawn as
+  an `access ?` query with a `sql-parse-failed` row; no other SQL library's
+  description read them (`fixtures/settings-topics-handed-queries`).
 - **A topic read through settings parsed once from the environment, a value a
   data-layer client hands back, and two guesses on one edge (R212).** A topic
   read as `env.kafka.topic`, where `env` is built from `Model.parse(process.env)`

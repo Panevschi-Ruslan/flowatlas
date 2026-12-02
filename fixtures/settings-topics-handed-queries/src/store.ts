@@ -22,3 +22,12 @@ export async function saveItem(item: { sku: string }) {
   const items = db.collection('items');
   return items.insertOne(item);
 }
+
+// Managing the connection is not a query: nothing drawn, no row.
+export async function watchPool() {
+  pool.on('error', (error: Error) => console.error(error));
+}
+
+export async function closePool() {
+  await pool.end();
+}

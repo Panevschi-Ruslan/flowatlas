@@ -45,7 +45,7 @@ const unwrapped = (node: TsNode, fallbacks: TsNode[] = []): TsNode => {
  * settings parsed from it (R212), when it does; a default written on the
  * element (`{ BUS = 'library' }`) is a fallback, and so is one the schema writes.
  */
-const destructuredVariable = (declaration: TsNode, fallbacks: TsNode[]): string | undefined => {
+const destructuredVariable = (declaration: TsNode, fallbacks: TsNode[]): KeyVariable | undefined => {
   if (!Node.isBindingElement(declaration)) return undefined;
   const pattern = declaration.getParent();
   const variable = pattern?.getParent();
@@ -55,11 +55,15 @@ const destructuredVariable = (declaration: TsNode, fallbacks: TsNode[]): string 
   const settings = settingsOf(source, 0);
   if (settings?.kind !== 'environment') return undefined;
   const name = declaration.getPropertyNameNode()?.getText() ?? declaration.getName();
-  if (!settings.declares(name)) return undefined;
+  const read = settings.keyOf(name);
+  if (read === undefined) return undefined;
   const fallback = declaration.getInitializer();
-  if (fallback !== undefined) fallbacks.push(fallback);
-  else fallbacks.push(...settings.defaultOf(name));
-  return name;
+  if (fallback !== undefined) {
+    fallbacks.push(fallback);
+    return { variable: read.variable, fallbacks: [] };
+  }
+  fallbacks.push(...read.fallbacks);
+  return read;
 };
 
 /**
@@ -68,19 +72,34 @@ const destructuredVariable = (declaration: TsNode, fallbacks: TsNode[]): string 
  * parsing it answers - or the result of a parse that says whether it passed,
  * whose `data` is the environment parsed.
  *
- * `declares` says whether a key is one the value has as a variable: always,
- * for `process.env`; where a schema or a list of variables is written beside
- * the parse, only the keys it writes. `defaultOf` is the value the schema
- * writes for a key that is not set - `.default('orders')`, `{ default:
- * 'orders' }` - read as a fallback written beside the read is.
+ * `keyOf` says which variable a key is, where the value has it as one: the
+ * key's own name, for `process.env` and a schema parsing it; where a schema or
+ * a list of variables is written beside the parse, only for the keys it
+ * writes; and where the settings say which variable stands behind each key
+ * (`runtimeEnv: { TOPIC: process.env.ORDERS_TOPIC }`, R215), that one.
  */
 interface Settings {
   readonly kind: 'environment' | 'parse-result';
-  readonly declares: (key: string) => boolean;
-  readonly defaultOf: (key: string) => TsNode[];
+  readonly keyOf: (key: string) => KeyVariable | undefined;
 }
 
-const ENVIRONMENT: Settings = { kind: 'environment', declares: () => true, defaultOf: () => [] };
+/**
+ * The variable a key of settings is, with the fallbacks met on the way - one
+ * written beside the variable where the settings say which it is, and the
+ * value the schema writes for a key that is not set (`.default('orders')`,
+ * `{ default: 'orders' }`), read as a fallback written beside the read is.
+ * `defaultUnread` says why a default the schema may write was not read (R215).
+ */
+interface KeyVariable {
+  readonly variable: string;
+  readonly fallbacks: readonly TsNode[];
+  readonly defaultUnread?: string;
+}
+
+/** Every key a variable of the same name, with nothing to fall back to. */
+const sameName = (key: string): KeyVariable => ({ variable: key, fallbacks: [] });
+
+const ENVIRONMENT: Settings = { kind: 'environment', keyOf: sameName };
 
 /** Methods a schema parses a value with, the first answering the value parsed, the second whether it passed and the value. */
 const PARSES: ReadonlySet<string> = new Set(['parse', 'parseAsync']);
@@ -157,39 +176,182 @@ const schemaObjects = (schema: TsNode, depth = 0): TsNode[] | undefined => {
   return found;
 };
 
-/** The values written for a key in a schema's objects. */
-const keyValues = (objects: readonly TsNode[], key: string): TsNode[] =>
-  objects.flatMap((object) =>
-    Node.isObjectLiteralExpression(object)
-      ? object.getProperties().flatMap((property) => (propertyName(property) === key && Node.isPropertyAssignment(property) ? [property.getInitializer()!] : []))
-      : [],
-  );
+/** An object the source writes, in place or in a `const`: `{ … }`, `spec` of `const spec = { … }`. */
+const objectWritten = (node: TsNode): TsNode | undefined => {
+  const value = bare(constValue(bare(node)) ?? node);
+  return Node.isObjectLiteralExpression(value) ? value : undefined;
+};
 
-/** The one default a key's schema writes: `.default(x)`, or `{ default: x }` handed to it. */
-const defaultsIn = (values: readonly TsNode[]): TsNode[] => {
+/**
+ * The objects a spread in a schema's object lays out (R215): an object
+ * written in place or in a `const`, both branches of a condition, and the
+ * object after `&&` - `...(cached ? { REDIS_URL: str() } : {})`. A spread of
+ * anything else lays out keys nobody reads, and none of them is declared.
+ */
+const spreadObjects = (spread: TsNode, depth = 0): TsNode[] => {
+  if (depth > MOST_STEPS) return [];
+  const node = bare(constValue(bare(spread)) ?? spread);
+  if (Node.isObjectLiteralExpression(node)) return [node];
+  if (Node.isConditionalExpression(node)) return [...spreadObjects(node.getWhenTrue(), depth + 1), ...spreadObjects(node.getWhenFalse(), depth + 1)];
+  if (Node.isBinaryExpression(node) && node.getOperatorToken().getKind() === SyntaxKind.AmpersandAmpersandToken) return spreadObjects(node.getRight(), depth + 1);
+  return [];
+};
+
+/** The values written for a key in a schema's objects, those its spreads lay out included. */
+const keyValues = (objects: readonly TsNode[], key: string, depth = 0): TsNode[] =>
+  depth > MOST_STEPS
+    ? []
+    : objects.flatMap((object) =>
+        Node.isObjectLiteralExpression(object)
+          ? object.getProperties().flatMap((property) => {
+              if (Node.isSpreadAssignment(property)) return keyValues(spreadObjects(property.getExpression()), key, depth + 1);
+              return propertyName(property) === key && Node.isPropertyAssignment(property) ? [property.getInitializer()!] : [];
+            })
+          : [],
+      );
+
+/** The defaults a schema writes in a value: `.default(x)`, or `{ default: x }` handed to a validator. */
+const defaultsWritten = (value: TsNode): TsNode[] => {
   const found: TsNode[] = [];
-  for (const value of values) {
-    for (const node of [value, ...value.getDescendants()]) {
-      if (Node.isCallExpression(node)) {
-        const callee = node.getExpression();
-        const [argument, ...rest] = node.getArguments();
-        if (Node.isPropertyAccessExpression(callee) && callee.getName() === 'default' && argument !== undefined && rest.length === 0) found.push(argument);
+  for (const node of [value, ...value.getDescendants()]) {
+    if (Node.isCallExpression(node)) {
+      const callee = node.getExpression();
+      const [argument, ...rest] = node.getArguments();
+      if (Node.isPropertyAccessExpression(callee) && callee.getName() === 'default' && argument !== undefined && rest.length === 0) found.push(argument);
+    }
+    if (Node.isPropertyAssignment(node) && propertyName(node) === 'default') found.push(node.getInitializer()!);
+  }
+  return found;
+};
+
+/**
+ * The defaults a validator a function of the repository builds writes, one
+ * call deep (R215): `TOPIC: topicSpec()` of `const topicSpec = () => str({
+ * default: 'orders', desc: … })`, and a default the caller hands the function
+ * (`withDefault('orders')` of `(fallback: string) => str({ default: fallback
+ * })`), read at the call. A default written one more call in is not read, and
+ * `unread` says so.
+ */
+const defaultsOneCallIn = (value: TsNode): { found: TsNode[]; unread?: string } => {
+  const found: TsNode[] = [];
+  let unread: string | undefined;
+  for (const call of [value, ...value.getDescendants()]) {
+    const fn = Node.isCallExpression(call) ? functionCalled(call) : undefined;
+    if (fn === undefined || !Node.isCallExpression(call)) continue;
+    const parameters: TsNode[] = fn.getParameters();
+    for (const returned of returnsOf(fn) ?? []) {
+      const built = bare(constValue(bare(returned)) ?? returned);
+      for (const written of defaultsWritten(built)) {
+        const name = bare(written);
+        const at = Node.isIdentifier(name) ? parameters.indexOf(name.getSymbol()?.getDeclarations()[0] as TsNode) : -1;
+        if (at < 0) {
+          found.push(written);
+          continue;
+        }
+        const parameter = fn.getParameters()[at];
+        const handed = call.getArguments()[at] ?? parameter?.getInitializer();
+        if (handed !== undefined) found.push(handed);
       }
-      if (Node.isPropertyAssignment(node) && propertyName(node) === 'default') found.push(node.getInitializer()!);
+      for (const deeper of [built, ...built.getDescendants()]) {
+        const inner = Node.isCallExpression(deeper) ? functionCalled(deeper) : undefined;
+        if (inner === undefined || defaultsWritten(inner).length === 0) continue;
+        unread ??= `default is written in ${functionName(inner)}, which ${functionName(fn)} calls: two calls from the key, deeper than a default is read`;
+      }
     }
   }
-  return found.length === 1 ? found : [];
+  return { found, ...(unread === undefined ? {} : { unread }) };
 };
+
+/**
+ * The one default a key's schema writes, in place or one call deep. None
+ * where two are written, or where one may be written deeper than is read.
+ */
+const defaultsIn = (values: readonly TsNode[]): { found: TsNode[]; unread?: string } => {
+  const found: TsNode[] = [];
+  let unread: string | undefined;
+  for (const value of values) {
+    found.push(...defaultsWritten(value));
+    const deeper = defaultsOneCallIn(value);
+    found.push(...deeper.found);
+    unread ??= deeper.unread;
+  }
+  if (unread !== undefined) return { found: [], unread };
+  return { found: found.length === 1 ? found : [] };
+};
+
+/**
+ * The keys a schema whose objects are `objects` declares, each the variable
+ * `variableOf` says stands behind it, with the default the schema writes for
+ * it after any fallback written beside that variable.
+ */
+const schemaKeyOf =
+  (objects: readonly TsNode[], variableOf: (key: string) => KeyVariable | undefined) =>
+  (key: string): KeyVariable | undefined => {
+    const values = keyValues(objects, key);
+    if (values.length === 0) return undefined;
+    const read = variableOf(key);
+    if (read === undefined) return undefined;
+    const schema = defaultsIn(values);
+    const fallbacks = [...read.fallbacks, ...schema.found];
+    return { variable: read.variable, fallbacks, ...(schema.unread === undefined ? {} : { defaultUnread: schema.unread }) };
+  };
 
 /** Settings read through a schema whose objects are `objects`, or any key where none is written. */
 const schemaSettings = (kind: Settings['kind'], objects: readonly TsNode[]): Settings =>
-  objects.length === 0
-    ? { ...ENVIRONMENT, kind }
-    : {
-        kind,
-        declares: (key) => keyValues(objects, key).length > 0,
-        defaultOf: (key) => defaultsIn(keyValues(objects, key)),
-      };
+  objects.length === 0 ? { ...ENVIRONMENT, kind } : { kind, keyOf: schemaKeyOf(objects, sameName) };
+
+/** Where a t3-env style `createEnv` is told which variable stands behind each key; the last is merged over `process.env`. */
+const RUNTIME_ENVIRONMENTS = ['runtimeEnv', 'runtimeEnvStrict', 'experimental__runtimeEnv'] as const;
+/** Where it writes the schema of each key. */
+const SCHEMA_SECTIONS = ['server', 'client', 'shared'] as const;
+
+/**
+ * Which variable a key of settings stands for, by the runtime environment a
+ * `createEnv` is handed (R215): `process.env` whole, each key its own name;
+ * an object, each key the variable its value reads (`TOPIC:
+ * process.env.ORDERS_TOPIC`) and a key it does not write none - unless
+ * `process.env` is spread into it, or it is the `experimental__runtimeEnv`
+ * the library lays over `process.env`, where such a key is its own name.
+ * Anything else (`import.meta.env`) says nothing here.
+ */
+const runtimeVariables = (runtime: TsNode, overProcessEnv: boolean): ((key: string) => KeyVariable | undefined) | undefined => {
+  const value = bare(constValue(bare(runtime)) ?? runtime);
+  if (isProcessEnv(value)) return sameName;
+  if (!Node.isObjectLiteralExpression(value)) return undefined;
+  const spreadsEnvironment = value.getProperties().some((property) => Node.isSpreadAssignment(property) && isProcessEnv(bare(property.getExpression())));
+  return (key) => {
+    const leaf = writtenProperty(value, key);
+    if (leaf === undefined) return overProcessEnv || spreadsEnvironment ? sameName(key) : undefined;
+    return environmentRead(leaf);
+  };
+};
+
+/**
+ * What a t3-env style `createEnv` answers (R215): a function handed an object
+ * that writes the runtime environment (`runtimeEnv`, `runtimeEnvStrict` or
+ * `experimental__runtimeEnv`) and the schema of each key in `server`,
+ * `client` or `shared`. Each key the schemas write is the variable the
+ * runtime environment gives it, with the schema's default as the fallback;
+ * a key no schema writes is none.
+ */
+const createdEnvironment = (call: TsNode): Settings | undefined => {
+  if (!Node.isCallExpression(call)) return undefined;
+  for (const argument of call.getArguments()) {
+    const options = objectWritten(argument);
+    if (options === undefined) continue;
+    const runtimeKey = RUNTIME_ENVIRONMENTS.find((name) => writtenProperty(options, name) !== undefined);
+    const sections = SCHEMA_SECTIONS.flatMap((name) => {
+      const section = writtenProperty(options, name);
+      return section === undefined ? [] : [section];
+    });
+    if (runtimeKey === undefined || sections.length === 0) continue;
+    const variableOf = runtimeVariables(writtenProperty(options, runtimeKey)!, runtimeKey === 'experimental__runtimeEnv');
+    if (variableOf === undefined) return undefined;
+    const objects = sections.flatMap((section) => schemaObjects(section) ?? []);
+    return { kind: 'environment', keyOf: schemaKeyOf(objects, variableOf) };
+  }
+  return undefined;
+};
 
 /**
  * What a call answers, where it parses the environment: a schema's
@@ -209,8 +371,13 @@ const parsedEnvironment = (call: TsNode): Settings | undefined => {
     if (objects === undefined) return undefined;
     return schemaSettings(SAFE_PARSES.has(callee.getName()) ? 'parse-result' : 'environment', objects);
   }
-  const spec = args.find((argument, index) => index !== at && Node.isObjectLiteralExpression(bare(argument)));
-  return spec === undefined ? undefined : schemaSettings('environment', [bare(spec)]);
+  // The variables it reads, written in place or kept in a `const` (R215):
+  // `cleanEnv(process.env, validators, { reporter })` reads `validators`.
+  const spec = args.flatMap((argument, index) => {
+    const object = index === at ? undefined : objectWritten(argument);
+    return object === undefined ? [] : [object];
+  })[0];
+  return spec === undefined ? undefined : schemaSettings('environment', [spec]);
 };
 
 /** The function of this repository a call calls, where it is one whose body is here. */
@@ -226,6 +393,13 @@ const functionCalled = (call: TsNode): FunctionDeclaration | ArrowFunction | Fun
     if (value !== undefined && (Node.isArrowFunction(value) || Node.isFunctionExpression(value))) return value;
   }
   return undefined;
+};
+
+/** A function's name as the source writes it: its own, or the `const` holding it. */
+const functionName = (fn: FunctionDeclaration | ArrowFunction | FunctionExpression): string => {
+  if (Node.isFunctionDeclaration(fn)) return fn.getName() ?? 'a function';
+  const holder = fn.getParent();
+  return holder !== undefined && Node.isVariableDeclaration(holder) ? holder.getName() : 'a function';
 };
 
 /** Every value a function returns, none of them bare; undefined where one is. */
@@ -306,7 +480,7 @@ const settingsOf = (node: TsNode, depth: number): Settings | undefined => {
   if (depth > MOST_STEPS) return undefined;
   const value = bare(node);
   if (isProcessEnv(value)) return ENVIRONMENT;
-  if (Node.isCallExpression(value)) return parsedEnvironment(value) ?? handedBackSettings(value, depth);
+  if (Node.isCallExpression(value)) return parsedEnvironment(value) ?? createdEnvironment(value) ?? handedBackSettings(value, depth);
   if (Node.isPropertyAccessExpression(value)) {
     if (value.getName() === 'data') {
       const result = settingsOf(value.getExpression(), depth + 1);
@@ -387,10 +561,19 @@ export interface EnvironmentRead {
    * are two, since which one stands in then depends on a second variable.
    */
   readonly otherwise?: TsNode;
+  /**
+   * Why a default the settings' schema may write for the variable was not
+   * read (R215): written deeper than one call from the key. No `otherwise`
+   * then, since which value stands in is not known.
+   */
+  readonly defaultUnread?: string;
 }
 
-const readOf = (variable: string, fallbacks: readonly TsNode[]): EnvironmentRead =>
-  fallbacks.length === 1 ? { variable, otherwise: fallbacks[0] as TsNode } : { variable };
+const readOf = (variable: string, fallbacks: readonly TsNode[], defaultUnread?: string): EnvironmentRead => ({
+  variable,
+  ...(fallbacks.length === 1 && defaultUnread === undefined ? { otherwise: fallbacks[0] as TsNode } : {}),
+  ...(defaultUnread === undefined ? {} : { defaultUnread }),
+});
 
 /**
  * Which environment variable an expression is the value of, when it is one.
@@ -415,26 +598,44 @@ const readOf = (variable: string, fallbacks: readonly TsNode[]): EnvironmentRead
  * Anything else is not the value of a variable, and the answer is nothing.
  */
 export const environmentReadOf = (expression: TsNode): EnvironmentRead | undefined => {
+  const read = environmentRead(expression);
+  return read === undefined ? undefined : readOf(read.variable, read.fallbacks, read.defaultUnread);
+};
+
+/** The expressions being read, so that settings whose runtime environment reads them back (R215) end. */
+const reading = new Set<TsNode>();
+
+/** `environmentReadOf`, with every fallback met on the way. */
+const environmentRead = (expression: TsNode): KeyVariable | undefined => {
+  if (reading.has(expression)) return undefined;
+  reading.add(expression);
+  try {
+    return environmentReadOnce(expression);
+  } finally {
+    reading.delete(expression);
+  }
+};
+
+const environmentReadOnce = (expression: TsNode): KeyVariable | undefined => {
   const fallbacks: TsNode[] = [];
   let current = expression;
   for (let step = 0; step < MOST_STEPS; step += 1) {
     const value = unwrapped(current, fallbacks);
     if (Node.isPropertyAccessExpression(value) && isProcessEnv(value.getExpression())) {
-      return readOf(value.getName(), fallbacks);
+      return { variable: value.getName(), fallbacks };
     }
     if (Node.isElementAccessExpression(value) && isProcessEnv(value.getExpression())) {
       const key = value.getArgumentExpression();
       return key !== undefined && (Node.isStringLiteral(key) || Node.isNoSubstitutionTemplateLiteral(key))
-        ? readOf(key.getLiteralValue(), fallbacks)
+        ? { variable: key.getLiteralValue(), fallbacks }
         : undefined;
     }
     // A key of settings parsed from the environment once, read where it is
     // used (R212): `env.TOPIC` of `const env = Model.parse(process.env)`.
     const read = keyRead(value);
     const settings = read === undefined ? undefined : settingsOf(read.object, 0);
-    if (read !== undefined && settings?.kind === 'environment' && settings.declares(read.key)) {
-      return readOf(read.key, [...fallbacks, ...settings.defaultOf(read.key)]);
-    }
+    const variable = read !== undefined && settings?.kind === 'environment' ? settings.keyOf(read.key) : undefined;
+    if (variable !== undefined) return { ...variable, fallbacks: [...fallbacks, ...variable.fallbacks] };
     const declaration = declarationOf(value);
     // A property of an object the source writes, where nothing resolves its
     // type: `settings.orders.topic` of a record holding parsed values.
@@ -445,7 +646,7 @@ export const environmentReadOf = (expression: TsNode): EnvironmentRead | undefin
     }
     if (declaration === undefined) return undefined;
     const destructured = destructuredVariable(declaration, fallbacks);
-    if (destructured !== undefined) return readOf(destructured, fallbacks);
+    if (destructured !== undefined) return { ...destructured, fallbacks };
     const bound = boundValue(declaration);
     if (bound === undefined) return undefined;
     current = bound;

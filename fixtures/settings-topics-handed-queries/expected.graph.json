@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "settings-topics-handed-queries",
-  "generatedAt": "2026-12-02T13:09:27.964Z",
+  "generatedAt": "2026-12-02T17:52:30.432Z",
   "nodes": [
     {
       "id": "channel:orders.feed",
@@ -27,6 +27,43 @@
       "meta": {
         "key": "ORDERS_TOPIC",
         "source": "process.env"
+      }
+    },
+    {
+      "id": "config_key:settings-topics-handed-queries#PAYMENTS_TOPIC",
+      "type": "config_key",
+      "label": "PAYMENTS_TOPIC",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 11,
+      "meta": {
+        "key": "PAYMENTS_TOPIC",
+        "source": "binding"
+      }
+    },
+    {
+      "id": "config_key:settings-topics-handed-queries#REFUNDS_TOPIC",
+      "type": "config_key",
+      "label": "REFUNDS_TOPIC",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 12,
+      "meta": {
+        "key": "REFUNDS_TOPIC",
+        "source": "binding"
+      }
+    },
+    {
+      "id": "config_key:settings-topics-handed-queries#SHOP_REFUNDS_TOPIC",
+      "type": "config_key",
+      "label": "SHOP_REFUNDS_TOPIC",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/env.ts",
+      "line": 12,
+      "meta": {
+        "key": "SHOP_REFUNDS_TOPIC",
+        "source": "process.env",
+        "moduleLevel": true
       }
     },
     {
@@ -59,6 +96,21 @@
             "queue": "orders.feed"
           }
         ]
+      }
+    },
+    {
+      "id": "consumer:settings-topics-handed-queries#src/stock.ts:watchArchive.eachMessage@24",
+      "type": "consumer",
+      "label": "watchArchive.eachMessage@24",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": null
       }
     },
     {
@@ -119,23 +171,6 @@
       }
     },
     {
-      "id": "db_query:settings-topics-handed-queries#src/store.ts:8:24",
-      "type": "db_query",
-      "label": "access ?",
-      "repo": "settings-topics-handed-queries",
-      "file": "src/store.ts",
-      "line": 8,
-      "meta": {
-        "op": null,
-        "table": null,
-        "tables": [],
-        "package": "pg",
-        "method": "connect",
-        "receiver": "pool",
-        "source": "sql-parse"
-      }
-    },
-    {
       "id": "entry:settings-topics-handed-queries:event:orders.feed",
       "type": "entry",
       "label": "event orders.feed",
@@ -146,6 +181,144 @@
       "meta": {
         "pattern": "orders.feed",
         "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/stock.ts:11:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "PAYMENTS_TOPIC",
+                "otherwise": "payments.settled"
+              }
+            ],
+            "payload": "string"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/stock.ts:12:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 12,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "SHOP_REFUNDS_TOPIC"
+              }
+            ],
+            "payload": "string"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/stock.ts:13:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 13,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "NOTICES_TOPIC"
+              }
+            ],
+            "payload": "string"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/stock.ts:15:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 15,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "RESTOCK_TOPIC",
+                "otherwise": "stock.restocked"
+              }
+            ],
+            "payload": "string"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/stock.ts:16:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "CHANGES_TOPIC",
+                "otherwise": "stock.changed"
+              }
+            ],
+            "payload": "string"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
       }
     },
     {
@@ -252,12 +425,15 @@
       "repo": "settings-topics-handed-queries",
       "meta": {
         "stats": {
-          "files": 4,
-          "filesRead": 4,
+          "files": 7,
+          "filesRead": 7,
           "filesUnreadable": 0,
           "classes": 1,
           "skippedExternalCalls": {
-            "mongodb.db": 2
+            "pg.connect": 1,
+            "mongodb.db": 2,
+            "pg.on": 1,
+            "pg.end": 1
           }
         },
         "adapters": {
@@ -346,6 +522,62 @@
           "params": [],
           "returns": "void"
         }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "type": "function",
+      "label": "publishStock",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/stock.ts:watchArchive.eachMessage@24",
+      "type": "function",
+      "label": "watchArchive.eachMessage@24",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/stock.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "object"
+            }
+          ],
+          "returns": "void"
+        },
+        "logs": [
+          {
+            "level": "log",
+            "at": 25
+          }
+        ],
+        "fieldsRead": [
+          {
+            "field": "message",
+            "in": "settings-topics-handed-queries#src/stock.ts:eachMessage",
+            "line": 24
+          },
+          {
+            "field": "message.value",
+            "in": "settings-topics-handed-queries#src/stock.ts:eachMessage",
+            "line": 25
+          }
+        ]
       }
     },
     {
@@ -488,6 +720,14 @@
       "returns": "void"
     },
     {
+      "from": "consumer:settings-topics-handed-queries#src/stock.ts:watchArchive.eachMessage@24",
+      "to": "settings-topics-handed-queries#src/stock.ts:watchArchive.eachMessage@24",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/stock.ts",
+      "line": 22
+    },
+    {
       "from": "db_query:settings-topics-handed-queries#src/store.ts:10:18",
       "to": "table:settings-topics-handed-queries#orders",
       "type": "queries",
@@ -545,6 +785,62 @@
       "returns": "void"
     },
     {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "config_key:settings-topics-handed-queries#PAYMENTS_TOPIC",
+      "type": "reads_config",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 11
+    },
+    {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "config_key:settings-topics-handed-queries#REFUNDS_TOPIC",
+      "type": "reads_config",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 12
+    },
+    {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "producer:settings-topics-handed-queries#src/stock.ts:11:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 11
+    },
+    {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "producer:settings-topics-handed-queries#src/stock.ts:12:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 12
+    },
+    {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "producer:settings-topics-handed-queries#src/stock.ts:13:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 13
+    },
+    {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "producer:settings-topics-handed-queries#src/stock.ts:15:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 15
+    },
+    {
+      "from": "settings-topics-handed-queries#src/stock.ts:publishStock",
+      "to": "producer:settings-topics-handed-queries#src/stock.ts:16:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stock.ts",
+      "line": 16
+    },
+    {
       "from": "settings-topics-handed-queries#src/store.ts:listCarts",
       "to": "db_query:settings-topics-handed-queries#src/store.ts:17:10",
       "type": "calls",
@@ -559,14 +855,6 @@
       "confidence": "heuristic",
       "file": "src/store.ts",
       "line": 10
-    },
-    {
-      "from": "settings-topics-handed-queries#src/store.ts:listOrders",
-      "to": "db_query:settings-topics-handed-queries#src/store.ts:8:24",
-      "type": "calls",
-      "confidence": "heuristic",
-      "file": "src/store.ts",
-      "line": 8
     },
     {
       "from": "settings-topics-handed-queries#src/store.ts:saveItem",
@@ -689,18 +977,93 @@
       "symbol": "any"
     },
     {
+      "file": "src/stock.ts",
+      "line": 11,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable PAYMENTS_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/stock.ts:11:9",
+      "message": "publishStock -> env.PAYMENTS_TOPIC",
+      "meta": {
+        "variable": "PAYMENTS_TOPIC"
+      }
+    },
+    {
+      "file": "src/stock.ts",
+      "line": 11,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 10,
+      "message": "10 calls are read on values a client of kafkajs handed back (kafka.producer(), kafka.consumer()), with kafkajs not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "kafkajs",
+      "meta": {
+        "package": "kafkajs",
+        "handedBy": [
+          "kafka.producer()",
+          "kafka.consumer()"
+        ]
+      }
+    },
+    {
+      "file": "src/stock.ts",
+      "line": 12,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable SHOP_REFUNDS_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/stock.ts:12:9",
+      "message": "publishStock -> env.REFUNDS_TOPIC",
+      "meta": {
+        "variable": "SHOP_REFUNDS_TOPIC"
+      }
+    },
+    {
+      "file": "src/stock.ts",
+      "line": 13,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable NOTICES_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/stock.ts:13:9",
+      "message": "publishStock -> notices.NOTICES_TOPIC",
+      "meta": {
+        "variable": "NOTICES_TOPIC"
+      }
+    },
+    {
+      "file": "src/stock.ts",
+      "line": 15,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable RESTOCK_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/stock.ts:15:9",
+      "message": "publishStock -> stockEnv.RESTOCK_TOPIC",
+      "meta": {
+        "variable": "RESTOCK_TOPIC"
+      }
+    },
+    {
+      "file": "src/stock.ts",
+      "line": 16,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable CHANGES_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/stock.ts:16:9",
+      "message": "publishStock -> stockEnv.CHANGES_TOPIC",
+      "meta": {
+        "variable": "CHANGES_TOPIC"
+      }
+    },
+    {
+      "file": "src/stock.ts",
+      "line": 22,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable ARCHIVE_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code. stockEnv.ARCHIVE_TOPIC is a key of settings whose default is written in topic, which archived calls: two calls from the key, deeper than a default is read, so what the code uses where ARCHIVE_TOPIC is not set is not said.",
+      "symbol": "watchArchive -> stockEnv.ARCHIVE_TOPIC",
+      "meta": {
+        "variable": "ARCHIVE_TOPIC"
+      }
+    },
+    {
       "file": "src/store.ts",
       "line": 7,
       "reason": "type-unresolved",
       "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
       "symbol": "any"
-    },
-    {
-      "file": "src/store.ts",
-      "line": 8,
-      "reason": "sql-parse-failed",
-      "hint": "The query is not a literal, so the tables it touches cannot be read. Use a literal, or annotate the call.",
-      "symbol": "pool.connect"
     },
     {
       "file": "src/store.ts",
@@ -725,22 +1088,6 @@
       "message": "publishPlaced -> process.env.ORDERS_TOPIC",
       "meta": {
         "variable": "ORDERS_TOPIC"
-      }
-    },
-    {
-      "file": "src/worker.ts",
-      "line": 10,
-      "reason": "receiver-handed-back",
-      "level": "info",
-      "sites": 4,
-      "message": "4 calls are read on values a client of kafkajs handed back (kafka.producer()), with kafkajs not installed: each by the package the source names, its class not known, drawn heuristic.",
-      "hint": "Install the service's dependencies and build again to read them by their types.",
-      "symbol": "kafkajs",
-      "meta": {
-        "package": "kafkajs",
-        "handedBy": [
-          "kafka.producer()"
-        ]
       }
     },
     {

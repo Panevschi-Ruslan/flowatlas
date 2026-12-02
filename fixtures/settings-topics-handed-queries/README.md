@@ -2,8 +2,8 @@
 
 A worker whose topics come from settings parsed once from the environment, and
 a store whose queries are made on values a client hands back, with nothing
-installed (R212). `kafkajs`, `zod`, `pg` and `mongodb` are named by their
-imports alone.
+installed (R212, R215). `kafkajs`, `zod`, `pg`, `mongodb`, `envalid` and
+`@t3-oss/env-core` are named by their imports alone.
 
 - `src/settings.ts` parses `process.env` with a schema's `safeParse`, keeps
   each result in a record, takes its `data` through a helper of its own
@@ -27,6 +27,18 @@ imports alone.
 | `client.release()` and `.collection(…)` are no queries | on a handed-back value only what the library's description lists as touching data is read |
 | the one edge from `orders.feed` to `FeedsWorker.onFeed` carries `exchangeUndeclaredMarks` for `alerts` and `broadcasts`, and `exchangeUndeclaredBeside` for the queue's own name | each guess keeps its own mark, so that the linker, taking one back, leaves the other's |
 
-`pool.connect()` reads as a `pg` call with no statement (`sql-parse-failed`),
-as it does wherever a `Pool` is known: that is the `pg` reading of a call
-with no statement, not this fixture's subject.
+R215 adds:
+
+- `src/env.ts` builds settings t3-env style: `createEnv` with a `runtimeEnv`
+  object (`REFUNDS_TOPIC` read from `SHOP_REFUNDS_TOPIC`, `PAYMENTS_TOPIC`
+  with a schema default), and one handed `process.env` whole.
+- `src/validators.ts` hands `cleanEnv` validators kept in a `const`, built by
+  helpers of the repository: a default one call deep, and one two calls deep.
+- `src/stock.ts` publishes on each and consumes `ARCHIVE_TOPIC`.
+- `src/store.ts` also listens for the pool's errors and ends it.
+
+| Expected | Why |
+|---|---|
+| `src/stock.ts` lines 11-16 wait on `PAYMENTS_TOPIC` (otherwise `payments.settled`), `SHOP_REFUNDS_TOPIC`, `NOTICES_TOPIC`, `RESTOCK_TOPIC` (otherwise `stock.restocked`) and `CHANGES_TOPIC` (otherwise `stock.changed`) | a key of `createEnv` settings is the variable its runtime environment gives it; a default a helper writes one call deep is the fallback |
+| the consumer at line 22 waits on `ARCHIVE_TOPIC` with no fallback, its row's hint saying the default is written in `topic`, which `archived` calls | a default two calls from the key is not read |
+| `pool.connect()`, `client.release()`, `pool.on(…)` and `pool.end()` draw nothing and write no row | they manage the connection; only the calls the `pg` description lists are statements |
