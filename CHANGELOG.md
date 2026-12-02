@@ -383,6 +383,29 @@ only one of them moved.
   type is the holder's class, or is not read, or through `this` in a class
   extending it, now makes it not told apart, with `busInstanceUnread` saying
   where (`fixtures/in-process-buses`).
+- **A browser's socket.io socket is read in a React application, held in a
+  field with nothing installed (R210).** A React service read no socket at
+  all: `socket.emit(...)` and `socket.on(...)` drew nothing, so every event a
+  gateway sends a browser was a channel with no handler and every
+  `@SubscribeMessage` one with no publisher. The React reader now reads both
+  ends of a socket by the same description and the same name and namespace
+  reading the Angular reader and the gateway use, in components, hooks,
+  functions and the methods of a class of its own; an event and its listener
+  handed to a helper of the class (`on(event, cb)`, `once`) are read at each
+  of its callers, up to three calls out, and a helper nothing calls is a row.
+  With `socket.io-client` not installed, a receiver is read from what the
+  source states: the class its declaration names past `| null`,
+  `| undefined` and `?:`, or, for a field or a `let` typed with nothing, the
+  function of the package every value it is given calls (`io(url)`,
+  `connect(url)`, a default import); its edges are `heuristic` and the
+  service says so once (a `receiver-type-stated` note and a `build` line).
+  The namespace is the path of the URL handed to `io()`, read through a
+  `const` and a `let` opened later as through a field; a path not written is
+  still a row, several namespaces on one name a row, and where nothing states
+  one the producer or consumer carries `namespaceUnread`. A library's listener
+  on a receiver whose declaration names its class is read with the package
+  not installed, as a handed-back one is since R206
+  (`fixtures/browser-socket-field`).
 - **A broker client another client hands back is read with nothing installed
   (R206).** Where a broker package is not installed, a client constructed
   from it (`new Kafka(...)`) was read from its import, but a value that

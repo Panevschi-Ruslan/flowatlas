@@ -36,6 +36,13 @@ export interface StatedOrigin {
   readonly typeName?: string;
   /** The call a stated client handed the value back from, where it was one (R206). */
   readonly handedBy?: HandedBy;
+  /**
+   * The class is the one a declaration's written type names - `socket:
+   * Socket | null`, `queues: Record<Name, Queue>`, `value as Queue` - rather
+   * than one constructed in place or handed back (R210). The author wrote
+   * what the value is wherever it came from.
+   */
+  readonly declared?: true;
 }
 
 /**
@@ -91,19 +98,48 @@ const constructorAssignment = (declaration: PropertyDeclaration): TsNode | undef
   return values.length === 1 && !elsewhere ? values[0] : undefined;
 };
 
+/** `null` or `undefined` written as a member of a union. */
+const isEmptyMember = (member: TsNode): boolean =>
+  member.getKind() === SyntaxKind.UndefinedKeyword ||
+  (Node.isLiteralTypeNode(member) && member.getLiteral().getKind() === SyntaxKind.NullKeyword);
+
+/**
+ * The type an annotation states, past the absence it allows: `Socket | null`,
+ * `Socket | undefined` and `(Socket | null)` state a `Socket`, as a field
+ * holding a client opened later is written (R210). A union of two classes
+ * states neither, and is returned as written for `namesOf` to read nothing in.
+ */
+const presentType = (annotation: TsNode | undefined): TsNode | undefined => {
+  if (annotation === undefined) return undefined;
+  if (Node.isParenthesizedTypeNode(annotation)) return presentType(annotation.getTypeNode());
+  if (!Node.isUnionTypeNode(annotation)) return annotation;
+  const present = annotation.getTypeNodes().filter((member) => !isEmptyMember(member));
+  return present.length === 1 ? presentType(present[0]) : annotation;
+};
+
+/** An annotation that says nothing of what is held: `any`, `unknown`. */
+const saysNothing = (annotation: TsNode): boolean =>
+  annotation.getKind() === SyntaxKind.AnyKeyword || annotation.getKind() === SyntaxKind.UnknownKeyword;
+
+/** The annotation a declaration states its value's class with, where it says something (R210). */
+const annotationOf = (declaration: { getTypeNode(): TsNode | undefined }): TsNode | undefined => {
+  const annotation = presentType(declaration.getTypeNode());
+  return annotation === undefined || saysNothing(annotation) ? undefined : annotation;
+};
+
 /**
  * Where a declaration states the class of what it holds: its annotation, or the
  * construction it was initialised with.
  */
 const statedBy = (declaration: TsNode): TsNode | undefined => {
   if (Node.isPropertyDeclaration(declaration)) {
-    return declaration.getTypeNode() ?? constructedBy(declaration.getInitializer() ?? constructorAssignment(declaration));
+    return annotationOf(declaration) ?? constructedBy(declaration.getInitializer() ?? constructorAssignment(declaration));
   }
   if (Node.isVariableDeclaration(declaration)) {
-    return declaration.getTypeNode() ?? constructedBy(declaration.getInitializer());
+    return annotationOf(declaration) ?? constructedBy(declaration.getInitializer());
   }
   if (Node.isParameterDeclaration(declaration) || Node.isPropertySignature(declaration)) {
-    return declaration.getTypeNode();
+    return annotationOf(declaration);
   }
   return undefined;
 };
@@ -279,7 +315,11 @@ const MOST_HANDS = 4;
 
 const originAt = (receiver: TsNode, hands: number): StatedOrigin | undefined => {
   const statement = statementOf(receiver);
-  if (statement !== undefined) return originOf(statement);
+  if (statement !== undefined) {
+    const origin = originOf(statement);
+    // A written type, not a construction: what any value it holds is (R210).
+    return origin !== undefined && Node.isTypeNode(statement) ? { ...origin, declared: true } : origin;
+  }
   // A read that may be the field of either of several classes, each declaring
   // its own, states the class every one of those fields states (P332).
   let read = receiver;
@@ -293,7 +333,8 @@ const originAt = (receiver: TsNode, hands: number): StatedOrigin | undefined => 
     const [first] = origins;
     return first !== undefined && origins.every((each) => each?.package === first.package && each.typeName === first.typeName) ? first : undefined;
   }
-  return hands < MOST_HANDS ? handedBack(receiver, hands) : undefined;
+  if (hands >= MOST_HANDS) return undefined;
+  return openedByValues(receiver) ?? handedBack(receiver, hands);
 };
 
 /**
@@ -324,6 +365,104 @@ const soleAssignment = (declaration: PropertyDeclaration): TsNode | undefined =>
   return values.length === 1 ? values[0] : undefined;
 };
 
+/** A value given, where it is one: `null` and `undefined` clear a name rather than give it one. */
+const givenValue = (value: TsNode | undefined): TsNode | undefined =>
+  value === undefined || value.getKind() === SyntaxKind.NullKeyword || (Node.isIdentifier(value) && value.getText() === 'undefined')
+    ? undefined
+    : value;
+
+/**
+ * Every value a field of a class or a `let` is given, where neither is
+ * annotated with anything that says what it holds: its initialiser and each
+ * assignment to it, the class's own for a field and the module's for a
+ * variable, past those only clearing it (R210). Undefined for anything else.
+ */
+const valuesGiven = (declaration: TsNode): TsNode[] | undefined => {
+  const values: TsNode[] = [];
+  const add = (value: TsNode | undefined): void => {
+    const given = givenValue(value);
+    if (given !== undefined) values.push(given);
+  };
+  if (Node.isPropertyDeclaration(declaration)) {
+    const owner = declaration.getParent();
+    if (annotationOf(declaration) !== undefined || (!Node.isClassDeclaration(owner) && !Node.isClassExpression(owner))) return undefined;
+    const name = declaration.getName();
+    const className = owner.getName();
+    add(declaration.getInitializer());
+    owner.forEachDescendant((node) => {
+      if (!Node.isBinaryExpression(node) || node.getOperatorToken().getKind() !== SyntaxKind.EqualsToken) return;
+      const left = node.getLeft();
+      if (!Node.isPropertyAccessExpression(left) || left.getName() !== name) return;
+      const object = left.getExpression();
+      const own = declaration.isStatic()
+        ? Node.isIdentifier(object) && className !== undefined && object.getText() === className
+        : Node.isThisExpression(object);
+      if (own) add(node.getRight());
+    });
+    return values;
+  }
+  if (Node.isVariableDeclaration(declaration)) {
+    if (declaration.getVariableStatement()?.getDeclarationKind() !== 'let' || annotationOf(declaration) !== undefined) return undefined;
+    const nameNode = declaration.getNameNode();
+    if (!Node.isIdentifier(nameNode)) return undefined;
+    const symbol = nameNode.getSymbol();
+    add(declaration.getInitializer());
+    declaration.getSourceFile().forEachDescendant((node) => {
+      if (!Node.isBinaryExpression(node) || node.getOperatorToken().getKind() !== SyntaxKind.EqualsToken) return;
+      const left = node.getLeft();
+      if (Node.isIdentifier(left) && symbol !== undefined && left.getSymbol() === symbol) add(node.getRight());
+    });
+    return values;
+  }
+  return undefined;
+};
+
+/**
+ * The package every value a field or a `let` is given is opened by, where
+ * each is a call of a function imported from it by name and it is not
+ * installed (R210): `this.socket = io(`${base}/live`)` in `connect` and again
+ * in `reconnect`, beside `this.socket = null` in `close`, is a value of the
+ * package `io` is imported from, whichever of them ran last. A value of any
+ * other kind - a client's method, a construction, a parameter - leaves the
+ * name unknown, as a name that may hold another value is (R206).
+ */
+const openedByValues = (receiver: TsNode): StatedOrigin | undefined => {
+  let read = receiver;
+  while (Node.isParenthesizedExpression(read) || Node.isNonNullExpression(read)) read = read.getExpression();
+  if (!Node.isIdentifier(read) && !Node.isPropertyAccessExpression(read)) return undefined;
+  const symbol = read.getSymbol();
+  const declaration =
+    (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0] ?? (Node.isPropertyAccessExpression(read) ? fieldRead(read) : undefined);
+  if (declaration === undefined || declaration.getSourceFile().isDeclarationFile()) return undefined;
+  const values = valuesGiven(declaration);
+  // A field given one value is the one `makerOf` follows; a `let` it does not.
+  if (values === undefined || values.length === 0 || (values.length === 1 && Node.isPropertyDeclaration(declaration))) return undefined;
+  const opened = values.map(openingCall);
+  const [first] = opened;
+  if (first === undefined || !opened.every((each) => each !== undefined && each.package === first.package)) return undefined;
+  return { package: first.package, handedBy: { call: first.call, method: first.method } };
+};
+
+/** A call of a function imported by name from a package that is not installed: `io(url)`, `kit.connect(url)`. */
+const openingCall = (value: TsNode): { readonly package: string; readonly call: CallExpression; readonly method: string } | undefined => {
+  let at = value;
+  while (Node.isParenthesizedExpression(at) || Node.isNonNullExpression(at) || Node.isAwaitExpression(at)) at = at.getExpression();
+  if (!Node.isCallExpression(at)) return undefined;
+  const callee = at.getExpression();
+  if (Node.isIdentifier(callee)) {
+    const pkg = importedPackage(callee);
+    return pkg === undefined ? undefined : { package: pkg, call: at, method: importOf(callee)?.exported ?? callee.getText() };
+  }
+  if (Node.isPropertyAccessExpression(callee) && Node.isIdentifier(callee.getExpression())) {
+    const space = callee.getExpression();
+    const imported = importOf(space);
+    if (imported === undefined || imported.exported !== undefined) return undefined;
+    const pkg = importedPackage(space);
+    return pkg === undefined ? undefined : { package: pkg, call: at, method: callee.getName() };
+  }
+  return undefined;
+};
+
 /**
  * The call that made a value, followed through the names it was kept under:
  * a `const`, or a field one place gives a value (R206). A name that may be
@@ -345,9 +484,9 @@ const makerOf = (value: TsNode): CallExpression | undefined => {
     let next: TsNode | undefined;
     if (Node.isVariableDeclaration(declaration)) {
       const constant = declaration.getVariableStatement()?.getDeclarationKind() === 'const';
-      next = constant && declaration.getTypeNode() === undefined ? declaration.getInitializer() : undefined;
-    } else if (Node.isPropertyDeclaration(declaration) && declaration.getTypeNode() === undefined) {
-      next = declaration.getInitializer() ?? soleAssignment(declaration);
+      next = constant && annotationOf(declaration) === undefined ? declaration.getInitializer() : undefined;
+    } else if (Node.isPropertyDeclaration(declaration) && annotationOf(declaration) === undefined) {
+      next = givenValue(declaration.getInitializer()) ?? soleAssignment(declaration);
     }
     if (next === undefined) return undefined;
     current = next;

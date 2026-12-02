@@ -1303,7 +1303,10 @@ prove, and the path is given so you can run it.
   `fixtures/untyped-callers-framework-held-outside-writes`). socket.io is read
   from both ends under the namespace each end is on, whether a gateway declares
   it or the server opens it with `io.of('/live')` (`fixtures/socket-channels`,
-  `fixtures/socket-namespaces`). An in-house bus is described in configuration,
+  `fixtures/socket-namespaces`), and in a React application too: a socket kept
+  in a field or a variable and opened later with `io(`${base}/live`)`, with
+  `socket.io-client` not installed, its events read at each caller of the
+  class's own `on(event, cb)` helper (`fixtures/browser-socket-field`). An in-house bus is described in configuration,
   with locators for a name written as an option or stated once on a class, and a
   payload path for a message inside an envelope (`fixtures/object-channels`,
   `fixtures/fn-broker`). A publish is read wherever it is written, and a channel

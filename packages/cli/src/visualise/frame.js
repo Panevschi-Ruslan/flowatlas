@@ -467,6 +467,7 @@ export const PAGE_WORDS = Object.freeze({
     'bus-instance-unread': 'emitter may be shared, read as the service bus',
     'description-redundant': 'broker description read built in already',
     'receiver-handed-back': 'read on a value a client handed back',
+    'receiver-type-stated': 'read by the class its declaration names',
     'receiver-class-not-stated': 'class of a handed back value not known',
     'message-type-differs': 'handler typed for another message',
     'procedure-ambiguous': 'procedure declared twice',

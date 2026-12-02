@@ -140,3 +140,64 @@ e.far();`);
     expect(statedOrigin(receiverOf(file, 'far'))).toBeUndefined();
   });
 });
+
+describe('a client a declaration or its every value states, with nothing installed (R210)', () => {
+  it('reads the class a field is declared with past `| null`, `| undefined` and parentheses, as declared', () => {
+    for (const annotation of ['Socket | null', 'Socket | undefined', '(Socket | null)', 'null | Socket | undefined']) {
+      const file = parse(`import { Socket } from 'socket-kit';
+class Live {
+  private socket: ${annotation} = null;
+  send(): void { this.socket?.emit('x'); }
+}`);
+      expect(statedOrigin(receiverOf(file, 'emit'))).toMatchObject({ package: 'socket-kit', typeName: 'Socket', declared: true });
+    }
+  });
+
+  it('reads nothing from a union of two classes', () => {
+    const file = parse(`import { Socket, Peer } from 'socket-kit';
+class Live {
+  private socket: Socket | Peer;
+  send(): void { this.socket.emit('x'); }
+}`);
+    expect(statedOrigin(receiverOf(file, 'emit'))).toBeUndefined();
+  });
+
+  it('marks a construction in place as not declared', () => {
+    const file = parse(`import { Socket } from 'socket-kit';
+const socket = new Socket();
+socket.emit('x');`);
+    expect(statedOrigin(receiverOf(file, 'emit'))?.declared).toBeUndefined();
+  });
+
+  it('reads a field typed `any` or with no type from every value it is given, past the clearing ones', () => {
+    const file = parse(`import { io } from 'socket-kit';
+class Live {
+  private socket: any = null;
+  open(): void { this.socket = io('/live'); }
+  reopen(): void { this.socket = io('/live'); }
+  close(): void { this.socket = undefined; }
+  send(): void { this.socket.emit('x'); }
+}`);
+    expect(said(receiverOf(file, 'emit'))).toMatchObject({ package: 'socket-kit', handedBy: 'io io' });
+  });
+
+  it('reads a `let` from every value it is given in its module', () => {
+    const file = parse(`import { io } from 'socket-kit';
+let socket = null;
+export function open(): void { socket = io('/live'); }
+export function send(): void { socket.emit('x'); }`);
+    expect(said(receiverOf(file, 'emit'))).toMatchObject({ package: 'socket-kit', handedBy: 'io io' });
+  });
+
+  it('reads nothing where the values disagree on the package', () => {
+    const file = parse(`import { io } from 'socket-kit';
+import { connect } from 'other-kit';
+class Live {
+  private socket;
+  open(): void { this.socket = io('/live'); }
+  other(): void { this.socket = connect('/live'); }
+  send(): void { this.socket.emit('x'); }
+}`);
+    expect(statedOrigin(receiverOf(file, 'emit'))).toBeUndefined();
+  });
+});

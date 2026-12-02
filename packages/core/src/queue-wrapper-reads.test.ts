@@ -58,7 +58,7 @@ class Driver {
   };
 
   it.each(['a', 'b', 'c', 'd'])('is the class the registry is annotated to hold (%s)', (method) => {
-    expect(statedOrigin(returned(method))).toEqual({ package: '@acme/jobs', typeName: 'Queue' });
+    expect(statedOrigin(returned(method))).toMatchObject({ package: '@acme/jobs', typeName: 'Queue' });
   });
 });
 
@@ -86,12 +86,12 @@ export const other = () => R.missing;`);
   };
 
   it.each(['a', 'b', 'c', 'e'])('is the class the field states (%s)', (name) => {
-    expect(statedOrigin(answered(name))).toEqual({ package: '@acme/jobs', typeName: 'Queue' });
+    expect(statedOrigin(answered(name))).toMatchObject({ package: '@acme/jobs', typeName: 'Queue' });
   });
 
   it('is the class through a parameter each caller hands the class, and nothing for a field it does not declare', () => {
     const pick = file.getVariableDeclarationOrThrow('pick').getInitializerIfKindOrThrow(SyntaxKind.ArrowFunction).getBody();
-    expect(statedOrigin(pick)).toEqual({ package: '@acme/jobs', typeName: 'Queue' });
+    expect(statedOrigin(pick)).toMatchObject({ package: '@acme/jobs', typeName: 'Queue' });
     expect(statedOrigin(answered('other'))).toBeUndefined();
   });
 });

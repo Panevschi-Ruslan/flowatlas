@@ -109,6 +109,7 @@ import { brokerAdapters, createCustomBrokerAdapter, isSharedByTransports, type B
 import type { ExchangeRouting } from './adapters/types.js';
 import { createStarterAdapter } from './adapters/starters.js';
 import {
+  declaredAs,
   hasAcknowledgement,
   functionEvidence,
   handedBackBy,
@@ -2407,14 +2408,17 @@ export const extractBrokers = (ctx: PassContext): void => {
    * So is a library's pattern whose receiver is the channel itself - a
    * queue's `process` - as the publish on the same receiver is (P271), and
    * one on a value a client of the package handed back with the package not
-   * installed, `conn.createChannel()`'s `consume` (R206).
+   * installed, `conn.createChannel()`'s `consume` (R206), and one whose
+   * declaration writes its class, `private socket: Socket | null` with the
+   * package not installed (R210). A receiver stated only by a `new X` in
+   * place stays the checker's.
    */
   const subscribedOn = (receiver: TsNode, pattern: SubscriberPattern): ReceiverEvidence | undefined =>
     pattern.receiverPackages === undefined || pattern.channel !== undefined
       ? receiverEvidence(receiver, pattern)
       : receiverIsFrom(receiver, pattern)
         ? 'checked'
-        : handedBackBy(receiver) !== undefined && receiverEvidence(receiver, pattern) === 'stated'
+        : (handedBackBy(receiver) !== undefined || declaredAs(receiver) !== undefined) && receiverEvidence(receiver, pattern) === 'stated'
           ? 'stated'
           : undefined;
   /** Every subscription a description matched and the reading below took up, for the row on the rest (R191). */
@@ -2502,7 +2506,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       });
       if (matches.some(({ pattern }) => evidence.get(pattern) === 'stated')) {
         stated.add(call);
-        handedBack.read(call, callee.getExpression());
+        handedBack.read(call, callee.getExpression(), true);
       }
       if (matches.length === 0) {
         handedBack.unread(call, subscribing.map(({ pattern }) => pattern));

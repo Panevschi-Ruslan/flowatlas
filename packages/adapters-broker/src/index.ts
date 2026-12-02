@@ -18,7 +18,8 @@ export type {
   EndpointCarrier,
   SubscriberPattern,
 } from './adapters/index.js';
-export { hasAcknowledgement, methodMatches, receiverIsFrom, replyAt, targetOfHandler } from './call-site.js';
+export { declaredAs, handedBackBy, hasAcknowledgement, libraryEvidence, methodMatches, receiverIsFrom, replyAt, targetOfHandler, type ReceiverEvidence } from './call-site.js';
+export { HandedBackReads } from './handed-back.js';
 export { isResolved, resolveChannelName, shapeChannelNames, trimEndpoint } from './channel-name.js';
 export type {
   ChannelResolution,
@@ -27,7 +28,7 @@ export type {
   ResolvedChannel,
   UnresolvedChannel,
 } from './channel-name.js';
-export { endpointShapingAt, isUnreadable, unreadableEndpointRow } from './endpoint.js';
+export { endpointShapingAt, endpointUnstatedAt, isUnreadable, unreadableEndpointRow } from './endpoint.js';
 export type { Endpoint, EndpointShaping } from './endpoint.js';
 export { pairKey, readBrokerMarkers } from './markers.js';
 export { rowAbout } from './row-site.js';

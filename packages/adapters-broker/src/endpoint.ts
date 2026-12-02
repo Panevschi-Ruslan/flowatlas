@@ -1,10 +1,11 @@
-import { classMembersOf, evaluateExpression, getDecorator, resolveTypeOrigin, type Unresolved } from '@flowatlas/core';
-import type { ClassDeclaration, Node as TsNode } from 'ts-morph';
-import { Node } from 'ts-morph';
+import { classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, resolveTypeOrigin, type Unresolved } from '@flowatlas/core';
+import type { ClassDeclaration, Node as TsNode, VariableDeclaration } from 'ts-morph';
+import { Node, VariableDeclarationKind } from 'ts-morph';
 import type { BrokerSpec, ChannelPrefix, EndpointCarrier } from './adapters/types.js';
 import { receiverMatches } from './call-site.js';
 import { trimEndpoint, type ChannelShaping } from './channel-name.js';
 import { rowAbout, type RowSite } from './row-site.js';
+import { importOf, statedOrigin } from './stated-origin.js';
 
 /**
  * Which endpoint a channel name is written under.
@@ -80,7 +81,7 @@ const endpointIn = (address: string): string => {
 };
 
 /** An address with its holes marked, so a reader can see whether a hole is in the path. */
-const skeletonOf = (address: TsNode): string => {
+const skeletonOf = (address: TsNode, depth = 0): string => {
   if (Node.isTemplateExpression(address)) {
     return (
       address.getHead().getLiteralText() +
@@ -96,7 +97,23 @@ const skeletonOf = (address: TsNode): string => {
   if (Node.isBinaryExpression(address) && address.getOperatorToken().getText() === '+') {
     return pieceOf(address.getLeft()) + pieceOf(address.getRight());
   }
+  // An address kept in a `const` first, `const url = base + '/live'`, is the
+  // address its value is (R210), followed a few names deep.
+  const kept = constantValue(address);
+  if (kept !== undefined && depth < MOST_NAMES) return skeletonOf(kept, depth + 1);
   return HOLE;
+};
+
+/** How many `const`s an address is followed through. */
+const MOST_NAMES = 3;
+
+/** The value a `const` without an annotation holds, where a name is one. */
+const constantValue = (name: TsNode): TsNode | undefined => {
+  if (!Node.isIdentifier(name)) return undefined;
+  const declaration = name.getSymbol()?.getDeclarations()[0];
+  if (declaration === undefined || !Node.isVariableDeclaration(declaration)) return undefined;
+  if (declaration.getVariableStatement()?.getDeclarationKind() !== VariableDeclarationKind.Const) return undefined;
+  return declaration.getInitializer();
 };
 
 const pieceOf = (part: TsNode): string => {
@@ -147,6 +164,80 @@ const fieldValues = (owner: ClassDeclaration, name: string): TsNode[] => {
   return values;
 };
 
+/** The package a binding is imported from, where it is the transport's and the import resolves to nothing. */
+const transportImport = (binding: TsNode, carrier: EndpointCarrier): { readonly package: string; readonly exported?: string } | undefined => {
+  if (!Node.isIdentifier(binding)) return undefined;
+  const symbol = binding.getSymbol();
+  if ((symbol?.getAliasedSymbol()?.getDeclarations().length ?? 0) > 0) return undefined;
+  const imported = importOf(binding);
+  if (imported === undefined) return undefined;
+  const pkg = packageOfSpecifier(imported.module);
+  return pkg !== undefined && carrier.packages.includes(pkg) ? { ...imported, package: pkg } : undefined;
+};
+
+/**
+ * What the source says a call or a property of the transport is, with its
+ * package not installed and so nothing for the checker to say (R210): a
+ * function imported from the package by name, `io(...)`, or called on a
+ * namespace or default import of it, `client.connect(...)`; or a method or a
+ * property of a receiver the source states is the transport's,
+ * `manager.socket('/live')`. `opens` says whether it opens an endpoint: a
+ * name `opens` lists, or for the first two one the package's `exports` do.
+ */
+const statedTransport = (
+  node: TsNode,
+  carrier: EndpointCarrier,
+): { readonly name: string; readonly opens: boolean } | undefined => {
+  const exported = (pkg: string, name: string): boolean => carrier.opens.includes(name) || (carrier.exports?.[pkg] ?? []).includes(name);
+  if (Node.isIdentifier(node)) {
+    const imported = transportImport(node, carrier);
+    if (imported === undefined) return undefined;
+    const name = imported.exported ?? 'default';
+    return { name, opens: exported(imported.package, name) };
+  }
+  if (!Node.isPropertyAccessExpression(node)) return undefined;
+  const subject = node.getExpression();
+  const space = transportImport(subject, carrier);
+  if (space !== undefined && space.exported === undefined) return { name: node.getName(), opens: exported(space.package, node.getName()) };
+  if (Node.isThisExpression(subject)) return undefined;
+  const stated = statedOrigin(subject);
+  return stated !== undefined && carrier.packages.includes(stated.package)
+    ? { name: node.getName(), opens: carrier.opens.includes(node.getName()) }
+    : undefined;
+};
+
+/**
+ * Every value a `let` is given in its module: its initialiser and each
+ * assignment to it (R210).
+ */
+const variableValues = (declaration: VariableDeclaration): TsNode[] => {
+  const values: TsNode[] = [];
+  const initializer = declaration.getInitializer();
+  if (initializer !== undefined) values.push(initializer);
+  const nameNode = declaration.getNameNode();
+  const symbol = Node.isIdentifier(nameNode) ? nameNode.getSymbol() : undefined;
+  if (symbol === undefined) return values;
+  declaration.getSourceFile().forEachDescendant((node) => {
+    if (!Node.isBinaryExpression(node) || node.getOperatorToken().getText() !== '=') return;
+    const left = node.getLeft();
+    if (Node.isIdentifier(left) && left.getSymbol() === symbol) values.push(node.getRight());
+  });
+  return values;
+};
+
+/**
+ * The endpoint every value of a name says, where those that say one agree; a
+ * value that says nothing - `null`, a clearing - is passed over. Values that
+ * disagree put the name on no one endpoint that can be named.
+ */
+const agreed = (endpoints: ReadonlyArray<Endpoint | undefined>, name: TsNode): Endpoint | undefined => {
+  const found = endpoints.filter((each): each is Endpoint => each !== undefined);
+  const [first] = found;
+  if (first === undefined) return undefined;
+  const same = found.every((each) => JSON.stringify(each) === JSON.stringify(first));
+  return same ? first : { unreadable: name.getText().slice(0, 60) };
+};
+
 /**
  * Follows a value back to where its endpoint is stated.
  *
@@ -163,8 +254,12 @@ const endpointOfValue = (
   if (steps > MOST_STEPS) return undefined;
   const next = (node: TsNode): Endpoint | undefined =>
     endpointOfValue(node, owner, carrier, steps + 1);
-  const isTransport = (node: TsNode): boolean =>
-    receiverMatches(resolveTypeOrigin(node), { receiverPackages: [...carrier.packages] });
+  const isTransport = (node: TsNode): boolean => {
+    const checked = resolveTypeOrigin(node);
+    return checked !== null
+      ? receiverMatches(checked, { receiverPackages: [...carrier.packages] })
+      : statedTransport(node, carrier) !== undefined;
+  };
 
   if (
     Node.isParenthesizedExpression(value) ||
@@ -180,8 +275,15 @@ const endpointOfValue = (
     if (!isTransport(callee)) return undefined;
     // By the name it was declared with, so an import renamed at the call site,
     // or a field holding the factory, is still the call that opens a socket.
-    const declared = resolveTypeOrigin(callee)?.typeName;
-    if (declared !== undefined && carrier.opens.includes(declared)) {
+    // With the package not installed, by the name the import or the stated
+    // receiver gives it (R210).
+    const checked = resolveTypeOrigin(callee);
+    const declared = checked === null ? undefined : checked.typeName;
+    const stated = checked === null ? statedTransport(callee, carrier) : undefined;
+    if (
+      (declared !== undefined && carrier.opens.includes(declared)) ||
+      stated?.opens === true
+    ) {
       return endpointOfAddress(value.getArguments()[0]);
     }
     // An audience, a modifier, a middleware or a registration that returns its
@@ -195,13 +297,7 @@ const endpointOfValue = (
       if (owner === undefined) return undefined;
       // Every value the field is given has to agree, or the field is on no one
       // endpoint that can be named.
-      const found = fieldValues(owner, value.getName())
-        .map(next)
-        .filter((each): each is Endpoint => each !== undefined);
-      const [first] = found;
-      if (first === undefined) return undefined;
-      const same = found.every((each) => JSON.stringify(each) === JSON.stringify(first));
-      return same ? first : { unreadable: value.getText().slice(0, 60) };
+      return agreed(fieldValues(owner, value.getName()).map(next), value);
     }
     // `socket.broadcast`, `io.sockets`: a property of the transport's is on the
     // endpoint of what it belongs to.
@@ -209,9 +305,16 @@ const endpointOfValue = (
   }
 
   if (Node.isIdentifier(value)) {
-    const declaration = value.getSymbol()?.getDeclarations()[0];
+    // A socket a module opens and another imports is the one it opened (R210).
+    const symbol = value.getSymbol();
+    const declaration = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
     if (declaration === undefined) return undefined;
     if (Node.isVariableDeclaration(declaration)) {
+      // A `let` opened later, `socket = io(url)` beside `let socket = null`,
+      // is on whatever every value it is given agrees on, as a field is (R210).
+      if (declaration.getVariableStatement()?.getDeclarationKind() === VariableDeclarationKind.Let) {
+        return agreed(variableValues(declaration).map(next), value);
+      }
       const initializer = declaration.getInitializer();
       return initializer === undefined ? undefined : next(initializer);
     }
@@ -256,6 +359,21 @@ const endpointOfClass = (
     return { endpoint: trimEndpoint(value.value) };
   }
   return undefined;
+};
+
+/**
+ * Whether neither the value a call is made on nor its class states an
+ * endpoint, on a transport whose channels have one (R210): the names are then
+ * read on the root, which is what a socket opened on no path is on, and what a
+ * socket whose opening was not followed may not be. A reader says so on what
+ * it draws (`namespaceUnread`), and a join to a namespaced end is never made
+ * on it, since the root's names are not the namespace's.
+ */
+export const endpointUnstatedAt = (spec: BrokerSpec, owner: ClassDeclaration | undefined, receiver: TsNode): boolean => {
+  const shape = spec.channelPrefix;
+  if (shape === undefined) return false;
+  if (shape.carriedBy !== undefined && endpointOfValue(receiver, owner, shape.carriedBy, 0) !== undefined) return false;
+  return endpointOfClass(owner, shape) === undefined;
 };
 
 /**

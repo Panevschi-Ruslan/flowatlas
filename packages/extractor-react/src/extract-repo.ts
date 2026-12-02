@@ -61,6 +61,7 @@ import { navigationsPass } from './passes/navigations.js';
 import { proceduresPass } from './passes/procedures.js';
 import { routesPass } from './passes/routes.js';
 import { signaturesPass } from './passes/signatures.js';
+import { socketsPass } from './passes/sockets.js';
 import { streamsPass } from './passes/streams.js';
 import type { ReactExtractorPass } from './passes/types.js';
 import { createReactProject, REACT_SOURCE_ROOTS } from './project.js';
@@ -159,6 +160,8 @@ export const BUILT_IN_PASSES: readonly ReactExtractorPass[] = [
   httpPass,
   // Streams of server-sent events and the functions their frames arrive at (P359).
   streamsPass,
+  // A socket's events at the browser's end, by the description the service half reads (R210).
+  socketsPass,
   // After the requests, so a `fetch` that sends an operation is one node (P232).
   graphqlPass,
   proceduresPass,

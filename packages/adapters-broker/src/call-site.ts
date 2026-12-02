@@ -86,6 +86,35 @@ export const handedBackBy = (receiver: TsNode): (HandedBy & { readonly package: 
 };
 
 /**
+ * The class a receiver's declaration writes, where the checker resolved
+ * nothing and the source states the receiver by a type it wrote rather than a
+ * construction (R210): `private socket: Socket | null` with `Socket` imported
+ * from a package that is not installed.
+ */
+export const declaredAs = (receiver: TsNode): { readonly package: string; readonly typeName: string } | undefined => {
+  if (resolveTypeOrigin(receiver) !== null) return undefined;
+  const stated = statedOrigin(receiver);
+  return stated?.declared === true && stated.typeName !== undefined ? { package: stated.package, typeName: stated.typeName } : undefined;
+};
+
+/**
+ * How a receiver is the one a library's pattern names, for a reader that is
+ * not the service reader (R210): the browser's socket. A publish takes what
+ * the source states, as `receiverEvidence` does; a subscription takes it only
+ * where the receiver was handed back (R206) or its declaration writes its
+ * class, as the service reader's subscriptions do, never on a bare `new X`.
+ */
+export const libraryEvidence = (
+  receiver: TsNode,
+  pattern: { receiverType?: string | readonly string[]; receiverPackages?: readonly string[] },
+  subscribes: boolean,
+): ReceiverEvidence | undefined => {
+  if (receiverIsFrom(receiver, pattern)) return 'checked';
+  if (subscribes && handedBackBy(receiver) === undefined && declaredAs(receiver) === undefined) return undefined;
+  return receiverEvidence(receiver, pattern) === 'stated' ? 'stated' : undefined;
+};
+
+/**
  * The classes the descriptions of a call's method and of its receiver's
  * package need, where its receiver was handed back by a client (R206) and so
  * has no class: what a description that reads only an exact class could not

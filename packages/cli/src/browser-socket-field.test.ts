@@ -1,0 +1,60 @@
+import { resolve } from 'node:path';
+import type { ProjectGraph } from '@flowatlas/core';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { buildProject, summariseBuild, type BuildResult } from './commands/build.js';
+
+/**
+ * `fixtures/browser-socket-field` (R210), built: a React browser keeping its
+ * socket.io socket in a class field, opened later on the `live` namespace,
+ * and a gateway on that namespace, neither with anything installed. Both
+ * directions join.
+ */
+const CONFIG = resolve(import.meta.dirname, '../../../fixtures/browser-socket-field/flowatlas.config.json');
+
+let built: BuildResult;
+let graph: ProjectGraph;
+
+beforeAll(async () => {
+  built = await buildProject({ config: CONFIG, builtAt: '2026-01-01T00:00:00.000Z' });
+  graph = built.project;
+}, 240_000);
+
+/** The services publishing and consuming on a channel. */
+const ends = (channel: string): { from: string[]; to: string[] } => {
+  const repoOf = (id: string): string => graph.nodes.find((node) => node.id === id)?.repo ?? '?';
+  return {
+    from: [...new Set(graph.edges.filter((edge) => edge.type === 'emits' && edge.to === channel).map((edge) => repoOf(edge.from)))].sort(),
+    to: [...new Set(graph.edges.filter((edge) => edge.type === 'consumes' && edge.from === channel).map((edge) => repoOf(edge.to)))].sort(),
+  };
+};
+
+describe('a browser socket held in a field, the package not installed (R210)', () => {
+  it('joins every browser emit to the gateway handler on the namespace the URL names', () => {
+    for (const event of ['like_add', 'like_remove', 'comment_typing', 'post_watch']) {
+      expect(ends(`channel:live/${event}`)).toEqual({ from: ['web'], to: ['live'] });
+    }
+  });
+
+  it('joins every gateway emit a listener is registered for, through the class helper, to the browser', () => {
+    for (const event of ['like_added', 'like_removed', 'comment_posted']) {
+      expect(ends(`channel:live/${event}`)).toEqual({ from: ['live'], to: ['web'] });
+    }
+    const handlers = graph.edges
+      .filter((edge) => edge.type === 'handles' && edge.from.startsWith('consumer:web'))
+      .map((edge) => edge.to);
+    expect(handlers).toEqual(['web#src/screens/post-likes.ts:watchPost']);
+    // Nothing in the browser listens for it.
+    expect(ends('channel:live/user_typing')).toEqual({ from: ['live'], to: [] });
+  });
+
+  it('draws the browser end heuristic, and says so once for the service', () => {
+    const browser = graph.edges.filter(
+      (edge) => (edge.type === 'emits' && edge.from.startsWith('producer:web')) || (edge.type === 'consumes' && edge.to.startsWith('consumer:web')),
+    );
+    expect(browser.length).toBeGreaterThan(0);
+    expect(new Set(browser.map((edge) => edge.confidence))).toEqual(new Set(['heuristic']));
+    expect(summariseBuild(built)).toContain(
+      'web read receivers by the class their declaration names, as its package is not installed: socket.io-client (7 calls, Socket in this.socket)',
+    );
+  });
+});

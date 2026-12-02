@@ -519,6 +519,9 @@ const socketio: BrokerSpec = {
     carriedBy: {
       packages: [...SOCKET_PACKAGES, '@socket.io/component-emitter'],
       opens: ['io', 'lookup', 'of', 'socket'],
+      // `socket.io-client` exports one opening function as `io`, `connect`
+      // and its default; read from the import with nothing installed (R210).
+      exports: { 'socket.io-client': ['io', 'connect', 'lookup', 'default'] },
       connection: ['connection', 'connect'],
     },
   },

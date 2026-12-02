@@ -108,6 +108,8 @@ const NOTES: readonly string[] = [
   'description-redundant',
   // Calls read on values a client handed back, by the package the source names, with it not installed (R206)
   'receiver-handed-back',
+  // Calls read on receivers whose declaration writes a class of a package not installed (R210)
+  'receiver-type-stated',
   // Joins made by a rule rather than read (linker)
   'base-url-from-files',
   'base-url-from-name',

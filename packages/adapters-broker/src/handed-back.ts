@@ -1,6 +1,6 @@
 import { lineAndColumnAt, type Unresolved } from '@flowatlas/core';
 import { Node, type CallExpression, type Node as TsNode } from 'ts-morph';
-import { classesNeeded, handedBackBy } from './call-site.js';
+import { classesNeeded, declaredAs, handedBackBy } from './call-site.js';
 
 /**
  * What a service read on receivers a client handed back, with the package
@@ -32,15 +32,30 @@ export class HandedBackReads {
   readonly #read = new Map<CallExpression, { readonly package: string; readonly by: CallExpression; readonly at: Place }>();
   /** Calls only a class-bound description would have read. */
   readonly #unread = new Map<CallExpression, Unresolved>();
+  /** Each call read on a receiver whose declaration writes its class, once, by package (R210). */
+  readonly #declared = new Map<CallExpression, { readonly package: string; readonly typeName: string; readonly holder: string; readonly at: Place }>();
 
   constructor(private readonly fileOf: (node: TsNode) => string) {}
 
-  /** A call a description read, on its receiver: kept where the receiver was handed back. */
-  read(call: CallExpression, receiver: TsNode): void {
-    if (this.#read.has(call)) return;
+  /**
+   * A call a description read, on its receiver: kept where the receiver was
+   * handed back, and, where `declared` is asked for, where its declaration
+   * writes its class (R210). Asked for by the readings that take such a
+   * receiver for the first time - the browser's socket reader, a library's
+   * subscription - and not for a publish on one, read before.
+   */
+  read(call: CallExpression, receiver: TsNode, declared = false): void {
+    if (this.#read.has(call) || this.#declared.has(call)) return;
     const by = handedBackBy(receiver);
-    if (by === undefined) return;
-    this.#read.set(call, { package: by.package, by: by.call, at: { file: this.fileOf(call), line: lineOf(call) } });
+    if (by !== undefined) {
+      this.#read.set(call, { package: by.package, by: by.call, at: { file: this.fileOf(call), line: lineOf(call) } });
+      return;
+    }
+    if (!declared) return;
+    const stated = declaredAs(receiver);
+    if (stated === undefined) return;
+    const holder = receiver.getText().replace(/\s+/g, '').replace(/[?!]+$/, '').slice(0, 50);
+    this.#declared.set(call, { ...stated, holder, at: { file: this.fileOf(call), line: lineOf(call) } });
   }
 
   /**
@@ -94,6 +109,31 @@ export class HandedBackReads {
         hint: `Install the service's dependencies and build again to read them by their types.`,
         symbol: pkg,
         meta: { package: pkg, handedBy: handing },
+      });
+    }
+    const declaredBy = new Map<string, Array<{ readonly typeName: string; readonly holder: string; readonly at: Place }>>();
+    for (const { package: pkg, ...read } of this.#declared.values()) {
+      const list = declaredBy.get(pkg) ?? [];
+      list.push(read);
+      declaredBy.set(pkg, list);
+    }
+    for (const [pkg, reads] of declaredBy) {
+      const ordered = [...reads].sort((a, b) => a.at.file.localeCompare(b.at.file) || a.at.line - b.at.line);
+      const [first] = ordered;
+      if (first === undefined) continue;
+      const classes = [...new Set(ordered.map((each) => each.typeName))];
+      const holders = [...new Set(ordered.map((each) => each.holder))];
+      const named = holders.length > 3 ? `${holders.slice(0, 3).join(', ')} and ${holders.length - 3} more` : holders.join(', ');
+      notes.push({
+        file: first.at.file,
+        line: first.at.line,
+        reason: 'receiver-type-stated',
+        level: 'info',
+        sites: ordered.length,
+        message: `${ordered.length} ${ordered.length === 1 ? 'call is' : 'calls are'} read on receivers whose declaration names ${classes.join(' or ')} of ${pkg} (${named}), with ${pkg} not installed: by the class the source writes, drawn heuristic.`,
+        hint: `Install the service's dependencies and build again to read them by their types.`,
+        symbol: pkg,
+        meta: { package: pkg, classes, holders },
       });
     }
     return [...notes, ...this.#unread.values()];

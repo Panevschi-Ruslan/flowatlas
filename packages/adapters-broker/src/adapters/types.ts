@@ -248,6 +248,14 @@ export interface EndpointCarrier {
    */
   readonly opens: readonly string[];
   /**
+   * The names each package exports a function that opens an endpoint under,
+   * read from its import where the package is not installed and the checker
+   * cannot say which declaration a name is (R210): `io`, `connect` and the
+   * default export of a browser client are one function. `default` stands for
+   * a default import.
+   */
+  readonly exports?: Readonly<Record<string, readonly string[]>>;
+  /**
    * Events whose listener is handed a connection on the endpoint of the value
    * the listener was registered on.
    */
