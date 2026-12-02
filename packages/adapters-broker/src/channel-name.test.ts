@@ -450,3 +450,68 @@ describe('a part not read (R183)', () => {
     }
   });
 });
+
+describe('a name read through settings parsed from the environment once (R212)', () => {
+  /** What `publish`'s first argument reads as, `settings.ts` holding the settings and `send.ts` the call. */
+  const resolvedIn = (settings: string, call: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile('settings.ts', `declare const process: { env: Record<string, string | undefined> };\ndeclare const z: any;\n${settings}`);
+    const source = project.createSourceFile('send.ts', `import * as s from './settings';\ndeclare function publish(channel: string, message: unknown): void;\nexport function send() {\n${call}\n}`);
+    const found = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(found.getArguments()[0]!, config);
+  };
+
+  it('reads a key of what a schema parses the environment into as the variable, as written in place', () => {
+    const settings = "const Model = z.object({ ORDERS_TOPIC: z.string() });\nexport const env = Model.parse(process.env);";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toEqual({
+      unresolved: 'channel-from-environment',
+      text: 's.env.ORDERS_TOPIC',
+      variable: 'ORDERS_TOPIC',
+    });
+  });
+
+  it('follows a record built from the parsed settings, and the data of a parse that says whether it passed', () => {
+    const settings = [
+      'const Model = z.object({ ORDERS_TOPIC: z.string() });',
+      'const configs = { orders: Model.safeParse(process.env) };',
+      'function extract<T>(result: { success: boolean; data?: T }): T { if (!result.success) throw new Error("bad"); return result.data as T; }',
+      'const orders = extract(configs.orders);',
+      'export const settings = { kafka: { topic: orders.ORDERS_TOPIC } } as const;',
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.settings.kafka.topic, {});')).toMatchObject({ unresolved: 'channel-from-environment', variable: 'ORDERS_TOPIC' });
+  });
+
+  it('keeps the one default the schema writes as the fallback, as one written beside the read', () => {
+    const settings = "const Model = z.object({ ORDERS_TOPIC: z.string().default('orders') });\nexport const env = Model.parse(process.env);";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    // Two fallbacks, the schema's and the call's, are no one fallback, as two variables are not.
+    expect(resolvedIn(settings, "publish(s.env.ORDERS_TOPIC ?? 'other', {});")).not.toHaveProperty('otherwise');
+  });
+
+  it('reads a key destructured out of the parsed settings', () => {
+    const settings = "const Model = z.object({ ORDERS_TOPIC: z.string() });\nexport const { ORDERS_TOPIC } = Model.parse(process.env);";
+    expect(resolvedIn(settings, 'publish(s.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC' });
+  });
+
+  it('reads a function handed the environment beside the variables it reads, and only those', () => {
+    const settings =
+      "declare function cleanEnv(env: unknown, spec: object): any;\ndeclare function str(o?: object): unknown;\nexport const env = cleanEnv(process.env, { ORDERS_TOPIC: str({ default: 'orders' }) });";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    expect(resolvedIn(settings, 'publish(s.env.OTHER_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads no variable where the schema reshapes what it parses, or a function is handed the environment alone', () => {
+    const reshaped =
+      "const Model = z.object({ ORDERS_TOPIC: z.string() }).transform((v: any) => ({ topic: v.ORDERS_TOPIC }));\nexport const env = Model.parse(process.env);";
+    expect(resolvedIn(reshaped, 'publish(s.env.topic, {});')).not.toHaveProperty('variable');
+    const loaded = 'declare function load(env: unknown): any;\nexport const env = load(process.env);';
+    expect(resolvedIn(loaded, 'publish(s.env.topic, {});')).not.toHaveProperty('variable');
+  });
+
+  it('names the settings object and the key where the value under it is not read', () => {
+    const settings = "declare function topicFor(region: string): string;\nexport const settings = { region: process.env.REGION, kafka: { topic: topicFor('eu') } };";
+    const read = resolvedIn(settings, 'publish(s.settings.kafka.topic, {});');
+    expect(read).toMatchObject({ settings: { object: 's.settings', key: 'kafka.topic' } });
+    expect(isResolved(read) ? '' : read.why).toContain('the key kafka.topic of s.settings, a settings object built from the environment');
+  });
+});

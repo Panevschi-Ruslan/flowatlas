@@ -1,0 +1,12 @@
+{
+  "name": "settings-topics-handed-queries",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "amqplib": "^0.10.4",
+    "kafkajs": "^2.2.4",
+    "mongodb": "^6.8.0",
+    "pg": "^8.12.0",
+    "zod": "^3.23.8"
+  }
+}

@@ -2,7 +2,9 @@ import {
   CONSUMED_QUEUE_META,
   EXCHANGE_UNDECLARED_BESIDE_META,
   EXCHANGE_FACTS_META,
+  EXCHANGE_UNDECLARED_MARKS_META,
   EXCHANGE_UNDECLARED_META,
+  guessMarksOf,
   SUBSCRIBED_PATTERN_META,
   type DeclaredExchange,
   type ExchangeFacts,
@@ -358,6 +360,94 @@ describe('taking a guess back takes back only what the guess drew (R208)', () =>
     const { byId, into } = run([repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'fanout', 'every')] }), worker, queue], [alone]);
     expect(into(worker.id)).toEqual(['channel:# (exchange broadcasts)']);
     expect(byId.has(queue.id)).toBe(false);
+  });
+});
+
+describe('several guesses on one edge each keep their own mark (R212)', () => {
+  /**
+   * `bindQueue('billing.feed', 'alerts', 'billing.feed')` and the same on
+   * `broadcasts`, neither declared in billing: one edge onto the queue's name,
+   * a mark per guess, `alerts` first. `beside` is what another reading drew it
+   * with, where one did.
+   */
+  const binding = (exchange: string) => ({ queue: 'billing.feed', exchange, key: 'billing.feed' });
+  const mark = (exchange: string) => ({ exchange, meta: { binding: binding(exchange), [EXCHANGE_UNDECLARED_META]: exchange } });
+  const twice = (beside?: Record<string, unknown>) => {
+    const worker = consumer('onFeed', {
+      [CONSUMED_QUEUE_META]: 'billing.feed',
+      [EXCHANGE_UNDECLARED_META]: [
+        { exchange: 'alerts', key: 'billing.feed', queue: 'billing.feed' },
+        { exchange: 'broadcasts', key: 'billing.feed', queue: 'billing.feed' },
+      ],
+    });
+    const queue = channel('billing.feed', 'billing');
+    const both = edge(queue, 'consumes', worker, {
+      binding: binding('alerts'),
+      [EXCHANGE_UNDECLARED_META]: 'alerts',
+      [EXCHANGE_UNDECLARED_MARKS_META]: [mark('alerts'), mark('broadcasts')],
+      ...(beside === undefined ? {} : { [EXCHANGE_UNDECLARED_BESIDE_META]: beside }),
+    });
+    return { worker, queue, both };
+  };
+  const keptOn = (edges: Map<string, GraphEdge>, worker: GraphNode) => edges.get(`channel:billing.feed consumes ${worker.id}`);
+
+  it('takes back the second guess first and keeps the first one’s mark, as it drew the edge', () => {
+    const { worker, queue, both } = twice();
+    const { edges, into, byId } = run([repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'fanout', 'every')] }), worker, queue], [both]);
+    expect(into(worker.id)).toEqual(['channel:# (exchange broadcasts)', 'channel:billing.feed']);
+    expect(keptOn(edges, worker)?.meta).toEqual({ binding: binding('alerts'), [EXCHANGE_UNDECLARED_META]: 'alerts' });
+    expect(byId.get(worker.id)?.meta?.[EXCHANGE_UNDECLARED_META]).toEqual([{ exchange: 'alerts', key: 'billing.feed', queue: 'billing.feed' }]);
+  });
+
+  it('takes back the first guess and keeps the second one’s mark', () => {
+    const { worker, queue, both } = twice();
+    const { edges, into } = run([repo('billing', {}), repo('shop', { exchanges: [declared('alerts', 'fanout', 'every')] }), worker, queue], [both]);
+    expect(into(worker.id)).toEqual(['channel:# (exchange alerts)', 'channel:billing.feed']);
+    expect(keptOn(edges, worker)?.meta).toEqual({ binding: binding('broadcasts'), [EXCHANGE_UNDECLARED_META]: 'broadcasts' });
+  });
+
+  it('removes the edge once every guess is taken back and nothing else drew it, and keeps it where something did', () => {
+    const declaredBoth = repo('shop', { exchanges: [declared('alerts', 'fanout', 'every'), declared('broadcasts', 'fanout', 'every')] });
+    const alone = twice();
+    const gone = run([repo('billing', {}), declaredBoth, alone.worker, alone.queue], [alone.both]);
+    expect(gone.into(alone.worker.id)).toEqual(['channel:# (exchange alerts)', 'channel:# (exchange broadcasts)']);
+    expect(gone.byId.has(alone.queue.id)).toBe(false);
+    const beside = twice({});
+    const kept = run([repo('billing', {}), declaredBoth, beside.worker, beside.queue], [beside.both]);
+    expect(kept.into(beside.worker.id)).toEqual(['channel:# (exchange alerts)', 'channel:# (exchange broadcasts)', 'channel:billing.feed']);
+    expect(keptOn(kept.edges, beside.worker)?.meta).toBeUndefined();
+  });
+
+  it('keeps a reading a guess settles onto the edge beside the other guess, so that taking that one back leaves the reading', () => {
+    // `broadcasts` is direct in shop: its key, `billing.feed`, is drawn again
+    // onto the same edge, which `alerts`'s guess still holds; `alerts` is
+    // fanout in stock and is taken back after.
+    const { worker, queue, both } = twice();
+    const { edges, into } = run(
+      [repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'direct', 'exact')] }), repo('stock', { exchanges: [declared('alerts', 'fanout', 'every')] }), worker, queue],
+      [both],
+    );
+    expect(into(worker.id)).toEqual(['channel:# (exchange alerts)', 'channel:billing.feed']);
+    const kept = keptOn(edges, worker);
+    expect(kept?.meta?.['binding']).toEqual(binding('broadcasts'));
+    expect(kept?.meta?.['exchangeDeclaredIn']).toEqual(['shop']);
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_META]).toBeUndefined();
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_MARKS_META]).toBeUndefined();
+  });
+
+  it('keeps a reading settled onto an edge another guess holds, where that guess stays', () => {
+    const { worker, queue, both } = twice();
+    const { edges } = run([repo('billing', {}), repo('shop', { exchanges: [declared('broadcasts', 'direct', 'exact')] }), worker, queue], [both]);
+    const kept = keptOn(edges, worker);
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_META]).toBe('alerts');
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_MARKS_META]).toBeUndefined();
+    expect(kept?.meta?.[EXCHANGE_UNDECLARED_BESIDE_META]).toEqual({ binding: binding('broadcasts'), exchangeDeclaredIn: ['shop'] });
+  });
+
+  it('reads the marks an edge carries, one where a single guess drew it', () => {
+    expect(guessMarksOf({ binding: binding('alerts'), [EXCHANGE_UNDECLARED_META]: 'alerts', [EXCHANGE_UNDECLARED_BESIDE_META]: {} })).toEqual([mark('alerts')]);
+    expect(guessMarksOf({ [EXCHANGE_UNDECLARED_MARKS_META]: [mark('alerts'), mark('broadcasts')] }).map((each) => each.exchange)).toEqual(['alerts', 'broadcasts']);
+    expect(guessMarksOf({ binding: binding('alerts') })).toEqual([]);
   });
 });
 

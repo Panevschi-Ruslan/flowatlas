@@ -1,4 +1,4 @@
-import { declarationOf, resolveTypeOrigin, type TypeOrigin } from '@flowatlas/core';
+import { declarationOf, resolveTypeOrigin, statedOrigin as statedClientOrigin, type TypeOrigin } from '@flowatlas/core';
 import { Node, SyntaxKind, type Node as TsNode } from 'ts-morph';
 import { isWithin, type Handover } from '../descriptors/index.js';
 import { moduleImportedFrom, statedTypeName } from './stated.js';
@@ -86,6 +86,26 @@ export const handedOverOrigin = (
   if (handover === undefined) return null;
   const { package: pkg, type } = handover.yields;
   return { package: pkg, typeName: type, typeArgs: [], isLocal: false };
+};
+
+/**
+ * The origin of a value a client of a library handed back, read by the core's
+ * stated origin as the brokers are (R206, R212): `client` of `const client =
+ * await pool.connect()` on `new Pool()` from `pg`, `mongo.db('shop')
+ * .collection('carts')` on `new MongoClient(url)`. The library is the
+ * client's, and the class its method answers with is written nowhere a reader
+ * can see without the library, so the origin names the package alone - which
+ * is all a description matched by its package needs - and says it was handed
+ * back, so that only the calls the description lists are read on it.
+ *
+ * Asked last, after every reading of what the source states for the value
+ * itself and after the described handovers: a value whose own type the
+ * source states is read by that statement.
+ */
+export const clientHandedBackOrigin = (receiver: TsNode): TypeOrigin | null => {
+  const stated = statedClientOrigin(receiver);
+  if (stated?.handedBy === undefined) return null;
+  return { package: stated.package, typeName: stated.typeName ?? '', typeArgs: [], isLocal: false };
 };
 
 /** How far down a receiver is walked: the longest chain a real query was seen to be. */

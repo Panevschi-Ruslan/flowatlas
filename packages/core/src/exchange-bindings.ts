@@ -44,6 +44,21 @@ export const EXCHANGE_UNDECLARED_META = 'exchangeUndeclared';
  */
 export const EXCHANGE_UNDECLARED_BESIDE_META = 'exchangeUndeclaredBeside';
 
+/**
+ * On a `consumes` edge guesses on two or more different undeclared exchanges
+ * drew (R212): every guess's own mark, a {@link GuessMark} each, in the order
+ * they drew it. `EXCHANGE_UNDECLARED_META` names the first. Taking one guess
+ * back removes only its mark; the edge goes only when no guess and no other
+ * reading holds it.
+ */
+export const EXCHANGE_UNDECLARED_MARKS_META = 'exchangeUndeclaredMarks';
+
+/** One guess's mark on an edge: the exchange guessed, and what the guess drew the edge with. */
+export interface GuessMark {
+  readonly exchange: string;
+  readonly meta: Record<string, unknown>;
+}
+
 /** What a binding's key is read as on an exchange of one type: a pattern, a name, nothing (every publish), a name the headers decide. */
 export type ExchangeRouteOf = 'pattern' | 'exact' | 'every' | 'headers';
 
@@ -118,6 +133,40 @@ const isObject = (value: unknown): value is Record<string, unknown> => value !==
 export const exchangeFactsOf = (meta: Record<string, unknown> | undefined): ExchangeFacts | undefined => {
   const facts = meta?.[EXCHANGE_FACTS_META];
   return isObject(facts) ? (facts as ExchangeFacts) : undefined;
+};
+
+/**
+ * The guesses that hold a `consumes` edge (R212): every mark where several
+ * drew it, else the one `EXCHANGE_UNDECLARED_META` names, with the edge's meta
+ * but for what is kept apart; none where no guess drew it.
+ */
+export const guessMarksOf = (meta: Record<string, unknown> | undefined): GuessMark[] => {
+  const marks = meta?.[EXCHANGE_UNDECLARED_MARKS_META];
+  if (Array.isArray(marks)) {
+    return marks.filter((each): each is GuessMark => isObject(each) && typeof each['exchange'] === 'string' && isObject(each['meta']));
+  }
+  const exchange = meta?.[EXCHANGE_UNDECLARED_META];
+  if (typeof exchange !== 'string') return [];
+  const { [EXCHANGE_UNDECLARED_BESIDE_META]: _beside, [EXCHANGE_UNDECLARED_MARKS_META]: _marks, ...own } = meta ?? {};
+  return [{ exchange, meta: own }];
+};
+
+/**
+ * The meta of an edge held by `marks` and, beside them, by readings that are
+ * no guess (`beside`): the first mark's meta over the later ones' over the
+ * others', as the readers merge an edge drawn twice (the first to draw a key
+ * keeps it), and what is kept apart said again. Undefined where nothing is left.
+ */
+export const metaOfMarks = (marks: readonly GuessMark[], beside: Record<string, unknown> | undefined): Record<string, unknown> | undefined => {
+  const [first] = marks;
+  if (first === undefined) return beside === undefined || Object.keys(beside).length === 0 ? undefined : { ...beside };
+  const merged: Record<string, unknown> = Object.assign({}, beside, ...[...marks].reverse().map((mark) => mark.meta));
+  return {
+    ...merged,
+    [EXCHANGE_UNDECLARED_META]: first.exchange,
+    ...(beside === undefined ? {} : { [EXCHANGE_UNDECLARED_BESIDE_META]: beside }),
+    ...(marks.length < 2 ? {} : { [EXCHANGE_UNDECLARED_MARKS_META]: marks.map((mark) => ({ exchange: mark.exchange, meta: mark.meta })) }),
+  };
 };
 
 /** The guessed bindings a consumer carries, where it carries any. */

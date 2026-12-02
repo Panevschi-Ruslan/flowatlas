@@ -13,7 +13,7 @@ import {
 import type { Node as TsNode } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import { lookupChoiceOf, type LookupChoice } from './chosen-name.js';
-import { environmentReadOf } from './environment.js';
+import { environmentReadOf, settingsKeyOf, type SettingsKey } from './environment.js';
 
 /**
  * Reading the name a call is addressed to.
@@ -100,6 +100,8 @@ export interface UnresolvedChannel {
    * the instance or the argument it could not read past (P267).
    */
   readonly why?: string;
+  /** The settings object and the key the name was read under, where the value there is not read (R212). */
+  readonly settings?: SettingsKey;
 }
 
 export type ChannelResolution = ResolvedChannel | UnresolvedChannel;
@@ -368,10 +370,20 @@ export const resolveChannelName = (
   // reporting one as an unreadable constant sent the reader off to move a
   // constant that does not exist (R140); which names hold a run-time value is
   // the core's answer, not this reader's.
-  if ((Node.isIdentifier(expr) || Node.isPropertyAccessExpression(expr)) && !isRunTimeValue(value)) {
-    return { unresolved: 'channel-const-unresolved', text };
-  }
-  return { unresolved: 'channel-dynamic', text };
+  const unread: UnresolvedChannel =
+    (Node.isIdentifier(expr) || Node.isPropertyAccessExpression(expr)) && !isRunTimeValue(value)
+      ? { unresolved: 'channel-const-unresolved', text }
+      : { unresolved: 'channel-dynamic', text };
+  // A key of a settings object built from the environment whose value is not
+  // a variable: the row names the object and the key, which is where to look (R212).
+  const settings = settingsKeyOf(expr);
+  return settings === undefined
+    ? unread
+    : {
+        ...unread,
+        settings,
+        why: `${text} is the key ${settings.key} of ${settings.object}, a settings object built from the environment, and the value written under that key is read neither as a variable nor as a name.`,
+      };
 };
 
 /**

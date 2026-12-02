@@ -2326,6 +2326,13 @@ imports the checker could not resolve: gateway (12) — check their tsconfig pat
   parameter, or returns that disagree stay unknown. The line stands for a
   `receiver-handed-back` note per package (`fixtures/handed-back-clients`);
   installing the dependencies reads the receivers by their types instead.
+  The data layer follows a handed-back value by the same reading (R212):
+  `client.query('select … from orders')` on the client `await pool.connect()`
+  hands back, `mongo.db('shop').collection('carts').find()`, and a collection
+  kept in a `const` are read as queries of their library, `heuristic`, where
+  nothing the source states for the value itself reads it first; on such a
+  value only the calls the library's description lists as touching data are
+  queries (`client.release()` is not; `fixtures/settings-topics-handed-queries`).
 - **`imports the checker could not resolve`** names the repositories where types
   went unresolved, and how many. Where one of them has no `node_modules` at all,
   the advice about `tsconfig` paths gives way to one sentence saying the read was
@@ -7892,7 +7899,10 @@ every channel's name:
   always wins for its own bindings. Taking a guess back takes back only what
   the guess drew: `consume('feed')` with `bindQueue('feed', 'broadcasts',
   'feed')` draws one edge from `feed` twice, and the queue's own name keeps
-  it (R208).
+  it (R208). Guesses on two such exchanges drawing one edge each keep their
+  own mark (`meta.exchangeUndeclaredMarks`, beside `meta.exchangeUndeclared`
+  naming the first): taking one back, in either order, removes only its mark,
+  and the edge goes only when no guess and no other reading holds it (R212).
 - A binding whose key is not read - `bindQueue(queue, 'broadcasts',
   settings.key)` - on an exchange its service declares nowhere is a
   `queue-binding-unread` row in that service (R208). Where the other services
@@ -8361,6 +8371,21 @@ runs the call, the linker completes the address from the value that function is
 deployed with and the row goes; where nothing deployed runs it, the row stays.
 Who receives — a rule, a subscription, a mapping from a queue to a function — is
 read from the deployment too (see *Subscribers declared in Terraform* below).
+
+The variable is read the same where the code parses its environment once and
+reads the settings where it uses them (R212): `env.ORDERS_TOPIC` of `const env
+= Model.parse(process.env)`, the `data` of a `safeParse` (directly or through
+a function of the repository returning it), a key destructured out of either,
+a function handed `process.env` beside the variables it reads
+(`cleanEnv(process.env, { ORDERS_TOPIC: str() })`), and a record of the
+repository built from any of these (`settings.kafka.topic`). Each draws what
+`process.env.ORDERS_TOPIC` written at the call draws; a default the schema
+writes (`.default('orders')`, `{ default: 'orders' }`) is the fallback, as one
+written beside the read is. A schema that reshapes what it parses
+(`.transform(…)`) and a function handed `process.env` alone are not read. Where
+the value under a key of such a settings object is not a variable, the
+`channel-const-unresolved` (or `channel-dynamic`) row names the object and the
+key in `meta.settings` and its hint.
 
 **A write through a repository's own class** (P289). A field a base class's
 write reads (`TableName: this.table`) is decided by the class extending it: the

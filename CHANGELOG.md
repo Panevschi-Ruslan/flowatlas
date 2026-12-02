@@ -328,6 +328,25 @@ only one of them moved.
 
 ### Fixed
 
+- **A topic read through settings parsed once from the environment, a value a
+  data-layer client hands back, and two guesses on one edge (R212).** A topic
+  read as `env.kafka.topic`, where `env` is built from `Model.parse(process.env)`
+  (or the `data` of a `safeParse`, through a function of the repository
+  returning it, a destructuring, or `cleanEnv(process.env, { … })`), was a
+  `channel-const-unresolved` row; it is now the variable it names, drawn
+  exactly as `process.env.ORDERS_TOPIC` written at the call is, a default the
+  schema writes kept as the fallback. A schema that reshapes what it parses and
+  a function handed `process.env` alone are not read, and where the value under
+  a key of such a settings object is not a variable the row names the object
+  and the key (`meta.settings`). The data layer now follows a value a client
+  hands back, with the library not installed, by the same stated origin the
+  brokers use (R206): `client.query(…)` on `await pool.connect()`,
+  `mongo.db('shop').collection('carts').find()`; only the calls the library's
+  description lists are queries on it. Guesses on two undeclared exchanges
+  drawing one `consumes` edge each keep their own mark
+  (`meta.exchangeUndeclaredMarks`), and taking one back - in either order -
+  removes only its mark, where the second guess's take-back left the edge as
+  the first drew it (`fixtures/settings-topics-handed-queries`).
 - **A broker client another client hands back is read with nothing installed
   (R206).** Where a broker package is not installed, a client constructed
   from it (`new Kafka(...)`) was read from its import, but a value that

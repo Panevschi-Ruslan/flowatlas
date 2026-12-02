@@ -1,0 +1,783 @@
+{
+  "schemaVersion": 8,
+  "repo": "settings-topics-handed-queries",
+  "generatedAt": "2026-12-02T13:09:27.964Z",
+  "nodes": [
+    {
+      "id": "channel:orders.feed",
+      "type": "channel",
+      "label": "orders.feed",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ]
+      }
+    },
+    {
+      "id": "config_key:settings-topics-handed-queries#ORDERS_TOPIC",
+      "type": "config_key",
+      "label": "ORDERS_TOPIC",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/worker.ts",
+      "line": 10,
+      "meta": {
+        "key": "ORDERS_TOPIC",
+        "source": "process.env"
+      }
+    },
+    {
+      "id": "consumer:settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "type": "consumer",
+      "label": "FeedsWorker.onFeed",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:settings-topics-handed-queries:event:orders.feed",
+        "exchanges": [
+          "alerts",
+          "broadcasts"
+        ],
+        "queue": "orders.feed",
+        "exchangeUndeclared": [
+          {
+            "exchange": "alerts",
+            "key": "orders.feed",
+            "queue": "orders.feed"
+          },
+          {
+            "exchange": "broadcasts",
+            "key": "orders.feed",
+            "queue": "orders.feed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "db_query:settings-topics-handed-queries#src/store.ts:10:18",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 10,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "client",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:settings-topics-handed-queries#src/store.ts:17:10",
+      "type": "db_query",
+      "label": "read carts",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 17,
+      "meta": {
+        "op": "read",
+        "table": "carts",
+        "tables": [
+          "carts"
+        ],
+        "package": "mongodb",
+        "method": "find",
+        "receiver": "mongo.db('shop').collection('carts')",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:settings-topics-handed-queries#src/store.ts:23:10",
+      "type": "db_query",
+      "label": "write items",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 23,
+      "meta": {
+        "op": "write",
+        "table": "items",
+        "tables": [
+          "items"
+        ],
+        "package": "mongodb",
+        "method": "insertOne",
+        "receiver": "items",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:settings-topics-handed-queries#src/store.ts:8:24",
+      "type": "db_query",
+      "label": "access ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 8,
+      "meta": {
+        "op": null,
+        "table": null,
+        "tables": [],
+        "package": "pg",
+        "method": "connect",
+        "receiver": "pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "entry:settings-topics-handed-queries:event:orders.feed",
+      "type": "entry",
+      "label": "event orders.feed",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.feed",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/worker.ts:10:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/worker.ts",
+      "line": 10,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "ORDERS_TOPIC"
+              }
+            ],
+            "payload": "{id:string}"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/worker.ts:11:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/worker.ts",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "ORDERS_TOPIC"
+              }
+            ],
+            "payload": "{id:string}"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/worker.ts:13:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/worker.ts",
+      "line": 13,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send",
+        "awaiting": [
+          {
+            "parts": [
+              {
+                "environment": "AUDIT_TOPIC",
+                "otherwise": "orders.audit"
+              }
+            ],
+            "payload": "string"
+          }
+        ],
+        "channelKind": "topic",
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "producer:settings-topics-handed-queries#src/worker.ts:15:9",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/worker.ts",
+      "line": 15,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "unresolved",
+        "method": "send"
+      }
+    },
+    {
+      "id": "repo:settings-topics-handed-queries",
+      "type": "repo",
+      "label": "settings-topics-handed-queries",
+      "repo": "settings-topics-handed-queries",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "mongodb.db": 2
+          }
+        },
+        "adapters": {
+          "entry": []
+        },
+        "exchangeFacts": {
+          "bindings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "orders.feed",
+              "exchange": "alerts",
+              "exchangeText": "'alerts'",
+              "key": "orders.feed",
+              "keyText": "'orders.feed'",
+              "file": "src/feeds.ts",
+              "line": 13
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "orders.feed",
+              "exchange": "broadcasts",
+              "exchangeText": "'broadcasts'",
+              "key": "orders.feed",
+              "keyText": "'orders.feed'",
+              "file": "src/feeds.ts",
+              "line": 14
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker",
+      "type": "provider",
+      "label": "FeedsWorker",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/feeds.ts",
+      "line": 8,
+      "kind": "injectable"
+    },
+    {
+      "id": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "type": "method",
+      "label": "FeedsWorker.onFeed",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/feeds.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.routingKey",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker.start",
+      "type": "method",
+      "label": "FeedsWorker.start",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/feeds.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/store.ts:listCarts",
+      "type": "function",
+      "label": "listCarts",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/store.ts:listOrders",
+      "type": "function",
+      "label": "listOrders",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/store.ts:saveItem",
+      "type": "function",
+      "label": "saveItem",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/store.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "item",
+              "type": "{sku:string}"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "settings-topics-handed-queries#src/worker.ts:publishPlaced",
+      "type": "function",
+      "label": "publishPlaced",
+      "repo": "settings-topics-handed-queries",
+      "file": "src/worker.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "{id:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "table:settings-topics-handed-queries#carts",
+      "type": "table",
+      "label": "carts",
+      "repo": "settings-topics-handed-queries"
+    },
+    {
+      "id": "table:settings-topics-handed-queries#items",
+      "type": "table",
+      "label": "items",
+      "repo": "settings-topics-handed-queries"
+    },
+    {
+      "id": "table:settings-topics-handed-queries#orders",
+      "type": "table",
+      "label": "orders",
+      "repo": "settings-topics-handed-queries"
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:orders.feed",
+      "to": "consumer:settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "meta": {
+        "binding": {
+          "queue": "orders.feed",
+          "exchange": "alerts",
+          "key": "orders.feed"
+        },
+        "exchangeUndeclared": "alerts",
+        "exchangeUndeclaredBeside": {},
+        "exchangeUndeclaredMarks": [
+          {
+            "exchange": "alerts",
+            "meta": {
+              "binding": {
+                "queue": "orders.feed",
+                "exchange": "alerts",
+                "key": "orders.feed"
+              },
+              "exchangeUndeclared": "alerts"
+            }
+          },
+          {
+            "exchange": "broadcasts",
+            "meta": {
+              "binding": {
+                "queue": "orders.feed",
+                "exchange": "broadcasts",
+                "key": "orders.feed"
+              },
+              "exchangeUndeclared": "broadcasts"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "from": "consumer:settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "to": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "params": [
+        "unknown"
+      ],
+      "returns": "void"
+    },
+    {
+      "from": "db_query:settings-topics-handed-queries#src/store.ts:10:18",
+      "to": "table:settings-topics-handed-queries#orders",
+      "type": "queries",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 10
+    },
+    {
+      "from": "db_query:settings-topics-handed-queries#src/store.ts:17:10",
+      "to": "table:settings-topics-handed-queries#carts",
+      "type": "queries",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 17
+    },
+    {
+      "from": "db_query:settings-topics-handed-queries#src/store.ts:23:10",
+      "to": "table:settings-topics-handed-queries#items",
+      "type": "queries",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 23
+    },
+    {
+      "from": "entry:settings-topics-handed-queries:event:orders.feed",
+      "to": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "signature": {
+        "params": [
+          {
+            "name": "message",
+            "type": "unknown"
+          }
+        ],
+        "returns": "void"
+      }
+    },
+    {
+      "from": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker.start",
+      "to": "settings-topics-handed-queries#src/feeds.ts:FeedsWorker.onFeed",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/feeds.ts",
+      "line": 15,
+      "params": [
+        "unknown"
+      ],
+      "returns": "void"
+    },
+    {
+      "from": "settings-topics-handed-queries#src/store.ts:listCarts",
+      "to": "db_query:settings-topics-handed-queries#src/store.ts:17:10",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 17
+    },
+    {
+      "from": "settings-topics-handed-queries#src/store.ts:listOrders",
+      "to": "db_query:settings-topics-handed-queries#src/store.ts:10:18",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 10
+    },
+    {
+      "from": "settings-topics-handed-queries#src/store.ts:listOrders",
+      "to": "db_query:settings-topics-handed-queries#src/store.ts:8:24",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 8
+    },
+    {
+      "from": "settings-topics-handed-queries#src/store.ts:saveItem",
+      "to": "db_query:settings-topics-handed-queries#src/store.ts:23:10",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/store.ts",
+      "line": 23
+    },
+    {
+      "from": "settings-topics-handed-queries#src/worker.ts:publishPlaced",
+      "to": "config_key:settings-topics-handed-queries#ORDERS_TOPIC",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/worker.ts",
+      "line": 10
+    },
+    {
+      "from": "settings-topics-handed-queries#src/worker.ts:publishPlaced",
+      "to": "producer:settings-topics-handed-queries#src/worker.ts:10:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/worker.ts",
+      "line": 10
+    },
+    {
+      "from": "settings-topics-handed-queries#src/worker.ts:publishPlaced",
+      "to": "producer:settings-topics-handed-queries#src/worker.ts:11:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/worker.ts",
+      "line": 11
+    },
+    {
+      "from": "settings-topics-handed-queries#src/worker.ts:publishPlaced",
+      "to": "producer:settings-topics-handed-queries#src/worker.ts:13:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/worker.ts",
+      "line": 13
+    },
+    {
+      "from": "settings-topics-handed-queries#src/worker.ts:publishPlaced",
+      "to": "producer:settings-topics-handed-queries#src/worker.ts:15:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/worker.ts",
+      "line": 15
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "src/feeds.ts",
+      "line": 11,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "FeedsWorker.start -> connection.createChannel",
+      "meta": {
+        "causes": [
+          {
+            "cause": "untyped-value",
+            "sites": 3,
+            "samples": [
+              {
+                "file": "src/feeds.ts",
+                "line": 12,
+                "symbol": "FeedsWorker.start -> channel.assertQueue"
+              },
+              {
+                "file": "src/feeds.ts",
+                "line": 13,
+                "symbol": "FeedsWorker.start -> channel.bindQueue"
+              },
+              {
+                "file": "src/feeds.ts",
+                "line": 14,
+                "symbol": "FeedsWorker.start -> channel.bindQueue"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "amqplib",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/feeds.ts",
+                "line": 11,
+                "symbol": "FeedsWorker.start -> connection.createChannel"
+              }
+            ]
+          }
+        ]
+      },
+      "sites": 4
+    },
+    {
+      "file": "src/feeds.ts",
+      "line": 15,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of amqplib handed back (connection.createChannel()), with amqplib not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "amqplib",
+      "meta": {
+        "package": "amqplib",
+        "handedBy": [
+          "connection.createChannel()"
+        ]
+      }
+    },
+    {
+      "file": "src/feeds.ts",
+      "line": 19,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any"
+    },
+    {
+      "file": "src/store.ts",
+      "line": 7,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any"
+    },
+    {
+      "file": "src/store.ts",
+      "line": 8,
+      "reason": "sql-parse-failed",
+      "hint": "The query is not a literal, so the tables it touches cannot be read. Use a literal, or annotate the call.",
+      "symbol": "pool.connect"
+    },
+    {
+      "file": "src/store.ts",
+      "line": 16,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any"
+    },
+    {
+      "file": "src/store.ts",
+      "line": 20,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any"
+    },
+    {
+      "file": "src/worker.ts",
+      "line": 10,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable ORDERS_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/worker.ts:10:9",
+      "message": "publishPlaced -> process.env.ORDERS_TOPIC",
+      "meta": {
+        "variable": "ORDERS_TOPIC"
+      }
+    },
+    {
+      "file": "src/worker.ts",
+      "line": 10,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 4,
+      "message": "4 calls are read on values a client of kafkajs handed back (kafka.producer()), with kafkajs not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "kafkajs",
+      "meta": {
+        "package": "kafkajs",
+        "handedBy": [
+          "kafka.producer()"
+        ]
+      }
+    },
+    {
+      "file": "src/worker.ts",
+      "line": 11,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable ORDERS_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/worker.ts:11:9",
+      "message": "publishPlaced -> settings.kafka.topic",
+      "meta": {
+        "variable": "ORDERS_TOPIC"
+      }
+    },
+    {
+      "file": "src/worker.ts",
+      "line": 13,
+      "reason": "channel-from-environment",
+      "hint": "The channel is the value of the environment variable AUDIT_TOPIC, which is set where this code is deployed and not in it. Where the code runs in a function whose deployment is read, the linker completes the channel from the value that function is deployed with, and this row goes; it stays when nothing deployed is known to run this code.",
+      "symbol": "producer:settings-topics-handed-queries#src/worker.ts:13:9",
+      "message": "publishPlaced -> settings.kafka.audit",
+      "meta": {
+        "variable": "AUDIT_TOPIC"
+      }
+    },
+    {
+      "file": "src/worker.ts",
+      "line": 15,
+      "reason": "channel-const-unresolved",
+      "hint": "settings.kafka.regional is the key kafka.regional of settings, a settings object built from the environment, and the value written under that key is read neither as a variable nor as a name. Annotate publishPlaced with the channel it uses.",
+      "symbol": "producer:settings-topics-handed-queries#src/worker.ts:15:9",
+      "message": "publishPlaced -> settings.kafka.regional",
+      "meta": {
+        "settings": {
+          "object": "settings",
+          "key": "kafka.regional"
+        }
+      }
+    }
+  ]
+}

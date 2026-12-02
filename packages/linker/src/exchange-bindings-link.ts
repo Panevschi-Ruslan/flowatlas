@@ -4,7 +4,9 @@ import {
   EXCHANGE_UNDECLARED_META,
   exchangeFactsOf,
   FANOUT_VIA,
+  guessMarksOf,
   makeChannelId,
+  metaOfMarks,
   SUBSCRIBED_PATTERN_META,
   undeclaredBindingsOf,
   UNREAD_PART,
@@ -272,8 +274,20 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
     if (existing !== undefined) {
       if (!merge) return false;
       const before = existing.meta ?? {};
-      const guessOnly = edge.meta?.[EXCHANGE_UNDECLARED_META] !== undefined && before[EXCHANGE_UNDECLARED_META] === undefined;
-      existing.meta = { ...edge.meta, ...before, ...(guessOnly ? { [EXCHANGE_UNDECLARED_BESIDE_META]: before } : {}) };
+      const marks = guessMarksOf(before);
+      const guess = edge.meta?.[EXCHANGE_UNDECLARED_META];
+      const kept = before[EXCHANGE_UNDECLARED_BESIDE_META];
+      const beside = isObject(kept) ? kept : undefined;
+      if (typeof guess === 'string') {
+        // A guess onto an edge another reading drew: that reading kept beside
+        // it (R208). Onto one another guess drew: a mark of its own (R212).
+        if (marks.length === 0) existing.meta = { ...edge.meta, ...before, [EXCHANGE_UNDECLARED_BESIDE_META]: before };
+        else if (!marks.some((mark) => mark.exchange === guess)) existing.meta = metaOfMarks([...marks, { exchange: guess, meta: edge.meta ?? {} }], beside);
+        return false;
+      }
+      // A reading that is no guess onto an edge a guess holds is kept beside
+      // it, so that taking the guess back leaves the edge as this drew it (R212).
+      existing.meta = marks.length === 0 ? { ...edge.meta, ...before } : metaOfMarks(marks, { ...edge.meta, ...beside });
       return false;
     }
     edges.set(edgeKey(edge), edge);
@@ -354,18 +368,24 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
       if (read === undefined) continue;
       const every = 'route' in read && read.route === 'every';
       // Only what the guess drew is taken back: an edge another reading drew
-      // too stays, as that reading drew it (R208).
+      // too stays, as that reading drew it (R208), and one another guess drew
+      // too keeps that guess's mark (R212).
       const left = new Set<string>();
       for (const [key, edge] of edges) {
-        if (edge.type !== 'consumes' || edge.to !== consumer.id || edge.meta?.[EXCHANGE_UNDECLARED_META] !== exchange) continue;
+        if (edge.type !== 'consumes' || edge.to !== consumer.id) continue;
+        const marks = guessMarksOf(edge.meta);
+        if (!marks.some((mark) => mark.exchange === exchange)) continue;
         left.add(edge.from);
-        const beside = edge.meta[EXCHANGE_UNDECLARED_BESIDE_META];
-        if (!isObject(beside)) {
+        const kept = edge.meta?.[EXCHANGE_UNDECLARED_BESIDE_META];
+        const beside = isObject(kept) ? kept : undefined;
+        const others = marks.filter((mark) => mark.exchange !== exchange);
+        if (others.length === 0 && beside === undefined) {
           edges.delete(key);
           continue;
         }
         const { meta: _guessed, ...rest } = edge;
-        edges.set(key, Object.keys(beside).length === 0 ? rest : { ...rest, meta: { ...beside } });
+        const meta = metaOfMarks(others, beside);
+        edges.set(key, meta === undefined ? rest : { ...rest, meta });
       }
       tidy(left);
       let keyed = false;

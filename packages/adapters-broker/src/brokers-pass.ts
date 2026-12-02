@@ -70,9 +70,11 @@ import {
   CONSUMED_QUEUE_META,
   EXCHANGE_FACTS_META,
   EXCHANGE_UNDECLARED_BESIDE_META,
+  EXCHANGE_UNDECLARED_MARKS_META,
   EXCHANGE_UNDECLARED_META,
   type DeclaredExchange,
   type GraphEdge,
+  type GuessMark,
   type ExchangeFacts,
   type KeySpelling,
   type RecordedQueueBinding,
@@ -876,26 +878,38 @@ export const extractBrokers = (ctx: PassContext): void => {
   const joinedBindings = new Set<CallExpression>();
   /** The descriptions a binding was read as a guess for, on an exchange this repository declares nowhere (R201). */
   const undeclaredSpecs = new Set<BrokerSpec>();
-  /** Per `consumes` edge drawn below: the exchange of the guess that first drew it, and what every other reading drew it with (R208). */
-  const drawnBy = new Map<string, { guess?: string; beside?: Record<string, unknown> }>();
+  /**
+   * Per `consumes` edge drawn below: each guess that drew it, by its exchange,
+   * with what it drew it with (R212), and what every other reading drew it
+   * with (R208).
+   */
+  const drawnBy = new Map<string, { guesses: Map<string, Record<string, unknown>>; beside?: Record<string, unknown> }>();
   /**
    * Draws a consumer's `consumes` edge, keeping apart what a guess on an
    * exchange declared nowhere here drew it with and what any other reading
    * did (R208): where both drew one edge, it carries the other readings' meta
    * under `EXCHANGE_UNDECLARED_BESIDE_META`, so that the linker, taking the
-   * guess back, keeps the edge as they drew it.
+   * guess back, keeps the edge as they drew it. Where guesses on two
+   * exchanges drew it, each keeps its own mark under
+   * `EXCHANGE_UNDECLARED_MARKS_META` (R212), so that taking one back leaves
+   * the other's.
    */
   const addConsumes = (edge: GraphEdge, guess: string | undefined): void => {
     const stored = ctx.builder.addEdge(edge);
     const key = `${edge.from} ${edge.to}`;
-    const known = drawnBy.get(key) ?? {};
+    const known = drawnBy.get(key) ?? { guesses: new Map<string, Record<string, unknown>>() };
     const own = edge.meta ?? {};
-    const next =
-      guess !== undefined && (known.guess === undefined || known.guess === guess)
-        ? { ...known, guess }
-        : { ...known, beside: { ...own, ...known.beside } };
-    drawnBy.set(key, next);
-    if (next.guess !== undefined && next.beside !== undefined) stored.meta = { ...stored.meta, [EXCHANGE_UNDECLARED_BESIDE_META]: next.beside };
+    if (guess === undefined) known.beside = { ...own, ...known.beside };
+    else if (!known.guesses.has(guess)) known.guesses.set(guess, own);
+    drawnBy.set(key, known);
+    if (known.guesses.size === 0) return;
+    stored.meta = {
+      ...stored.meta,
+      ...(known.beside === undefined ? {} : { [EXCHANGE_UNDECLARED_BESIDE_META]: known.beside }),
+      ...(known.guesses.size < 2
+        ? {}
+        : { [EXCHANGE_UNDECLARED_MARKS_META]: [...known.guesses].map(([exchange, meta]): GuessMark => ({ exchange, meta })) }),
+    };
   };
 
   /**
@@ -1343,7 +1357,14 @@ export const extractBrokers = (ctx: PassContext): void => {
             ? `${resolution.why} Annotate ${site.named} with the channel it uses.`
             : `The channel name cannot be read here. Annotate ${site.named} with the channel it uses.`,
       ...rowAbout(site, resolution.text),
-      ...(resolution.variable === undefined ? {} : { meta: { variable: resolution.variable } }),
+      ...(resolution.variable === undefined && resolution.settings === undefined
+        ? {}
+        : {
+            meta: {
+              ...(resolution.variable === undefined ? {} : { variable: resolution.variable }),
+              ...(resolution.settings === undefined ? {} : { settings: resolution.settings }),
+            },
+          }),
     });
   };
 
