@@ -5,11 +5,11 @@ import type { GraphEdge, GraphNode } from '@flowatlas/core';
 import { createFlowatlasServer } from '@flowatlas/mcp';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { afterAll, describe, expect, it } from 'vitest';
-import { renderCards } from './card-render.js';
+import { afterAll, describe, expect, it, vi } from 'vitest';
+import { MAX_ASKS, renderCards } from './card-render.js';
 import { promptHookCommand, withoutPromptHook, withPromptHook, withSearchHook } from '../commands/agents.js';
 import { cardNamesOf, readCardNamesAt, routeKey, type CardIndex } from './card-names.js';
-import { ageSaid, CARDS_SEEN_FILE, MAX_CARD_CHARS, planCards, promptCard, promptHookOutput, runPromptHook } from './prompt-hook.js';
+import { ageSaid, callSaid, CARDS_SEEN_FILE, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, promptCard, promptHookOutput, runPromptHook } from './prompt-hook.js';
 
 /**
  * Prompt cards (P386): the matching against a hand-made index, and the whole
@@ -182,21 +182,30 @@ const copyOfFixture = (name: string): string => {
   return join(dir, 'card-names.json');
 };
 
-/** What the graph server's `dead` answers beside a copied index, as an agent calling it gets it. */
-const deadSays = async (cards: string, args: Record<string, unknown>): Promise<string> => {
+/** What the graph server's tool answers beside a copied index, as an agent calling it gets it. */
+const toolSays = async (cards: string, tool: string, args: Record<string, unknown>): Promise<string> => {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   const server = createFlowatlasServer({ dbPath: join(cards, '..', 'graph.db'), toolsPollMs: 0 });
   const client = new Client({ name: 'test', version: '0' });
   try {
     await server.connect(serverSide);
     await client.connect(clientSide);
-    const response = await client.callTool({ name: 'dead', arguments: args });
+    const response = await client.callTool({ name: tool, arguments: args });
     return (response.content as Array<{ text?: string }>).map((part) => part.text ?? '').join('');
   } finally {
     await client.close();
     await server.close();
   }
 };
+
+/** A call as a card writes it above its answer. */
+const callLine = (call: CardCall): string => callSaid(call);
+
+/** The room an answer takes in a card's body: its call, the answer and the line's end. */
+const lineOf = (call: CardCall, answer: string): number => callLine(call).length + 2 + answer.length + 1;
+
+/** What `dead` answers beside a copied index. */
+const deadSays = (cards: string, args: Record<string, unknown>): Promise<string> => toolSays(cards, 'dead', args);
 
 describe('the card a prompt gets, from the built fixture (P386)', () => {
   it('holds the tool’s own compact answer under the graph’s age, within the size', async () => {
@@ -246,8 +255,10 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     const cards = copyOfFixture('dead-cut');
     const call = { tool: 'dead', args: { service: 'shop-api', kind: 'entries' } };
     const whole = await deadSays(cards, call.args);
-    const rendered = await renderCards(join(cards, '..', 'graph.db'), [{ key: 'dead:shop-api:entries', calls: [call] }], [], 900);
-    expect(rendered.body!.length).toBeLessThanOrEqual(900);
+    const two = await deadSays(cards, { ...call.args, detail: 0, maxNodes: 2 });
+    const room = lineOf(call, two) + 20;
+    const rendered = await renderCards(join(cards, '..', 'graph.db'), [{ key: 'dead:shop-api:entries', calls: [call] }], [], room);
+    expect(rendered.body!.length).toBeLessThanOrEqual(room);
     expect(rendered.body!.length).toBeLessThan(whole.length);
     const said = JSON.parse(rendered.body!.split('\n')[1]!) as { rows: unknown[]; total: number; complete: boolean; left: string[]; next: string[] };
     expect(said.rows).toHaveLength(2);
@@ -255,6 +266,102 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     expect(said.complete).toBe(false);
     expect(said.left).toEqual(['page: 2 more rows from offset 2']);
     expect(said.next[0]).toBe('dead({service: "shop-api", kind: "entries", maxNodes: 2, offset: 2})');
+  });
+
+  describe('a card’s size (P421)', () => {
+    const call = { tool: 'dead', args: { service: 'shop-api', kind: 'entries' } };
+    const card = { key: 'dead:shop-api:entries', calls: [call] };
+    const route = { tool: 'who_calls', args: { symbol: 'entry:shop-api:http:GET:/api/orders/:param' } };
+    const routeCard = { key: route.args.symbol, calls: [route] };
+    const dbOf = (cards: string): string => join(cards, '..', 'graph.db');
+    /** The tool calls the server is asked while `run` runs. */
+    const asking = async <T>(run: () => Promise<T>): Promise<{ result: T; asks: string[] }> => {
+      const spy = vi.spyOn(Client.prototype, 'callTool');
+      try {
+        const result = await run();
+        return { result, asks: spy.mock.calls.map(([params]) => params.name) };
+      } finally {
+        spy.mockRestore();
+      }
+    };
+
+    it('holds a whole answer past the card’s room, up to the room for a whole answer', async () => {
+      const cards = copyOfFixture('whole');
+      const whole = await deadSays(cards, call.args);
+      const room = lineOf(call, whole) - 100;
+      const rendered = await renderCards(dbOf(cards), [card], [], room, lineOf(call, whole));
+      expect(rendered.body).toBe(`${callLine(call)}:\n${whole}`);
+      expect((JSON.parse(whole) as { complete: boolean }).complete).toBe(true);
+      expect(rendered.calls).toEqual([callLine(call)]);
+      // Within the card's own room it is cut.
+      const cut = await renderCards(dbOf(cards), [card], [], room);
+      expect(cut.body!.length).toBeLessThanOrEqual(room);
+      expect((JSON.parse(cut.body!.split('\n')[1]!) as { complete: boolean }).complete).toBe(false);
+    });
+
+    it('cuts an answer past the room for a whole one to the most rows that fit, with the total, what is left and the call for it', async () => {
+      const cards = copyOfFixture('most-rows');
+      const whole = await deadSays(cards, call.args);
+      const three = await deadSays(cards, { ...call.args, detail: 0, maxNodes: 3 });
+      const room = lineOf(call, three) + 10;
+      expect(lineOf(call, whole)).toBeGreaterThan(room);
+      const { result: rendered, asks } = await asking(() => renderCards(dbOf(cards), [card], [], room, lineOf(call, whole) - 1));
+      expect(rendered.body).toBe(`${callLine(call)}:\n${three}`);
+      const said = JSON.parse(three) as { rows: unknown[]; total: number; complete: boolean; left: string[]; next: string[] };
+      expect(said.rows).toHaveLength(3);
+      expect(said.total).toBe(4);
+      expect(said.complete).toBe(false);
+      expect(said.left).toEqual(['page: 1 more rows from offset 3']);
+      expect(said.next[0]).toBe('dead({service: "shop-api", kind: "entries", maxNodes: 3, offset: 3})');
+      // Whole, ids only, three rows: the rows estimated from the sizes seen, not tried one by one.
+      expect(asks).toHaveLength(3);
+    });
+
+    it(`asks one call at most ${MAX_ASKS} times, and names it by its call where no size fits`, async () => {
+      const cards = copyOfFixture('bounded');
+      const { result: rendered, asks } = await asking(() => renderCards(dbOf(cards), [card], [], 120, 160));
+      expect(asks.length).toBeLessThanOrEqual(MAX_ASKS);
+      expect(rendered.body).toMatch(/^dead\(\{service: "shop-api", kind: "entries"\}\): \d+ characters, more than this note has room for; call it\.$/);
+      expect(rendered.calls).toEqual([]);
+      expect(rendered.keys).toEqual([]);
+    });
+
+    it('shares the room between cards: a whole answer takes only its own room past the card’s, never another card’s', async () => {
+      const cards = copyOfFixture('shared');
+      const whole = await deadSays(cards, call.args);
+      const routeWhole = await toolSays(cards, 'who_calls', route.args);
+      // Room for neither whole: each is cut within the card's room.
+      const room = lineOf(call, whole) + lineOf(route, routeWhole) - 300;
+      const plain = await renderCards(dbOf(cards), [card, routeCard], [], room);
+      const [, , routeHeader, routeSaid] = plain.body!.split('\n');
+      expect(routeHeader).toBe(`${callLine(route)}:`);
+      expect(plain.body!.length).toBeLessThanOrEqual(room);
+
+      // With room for the whole answer, it is whole and the other card says what it said within the card's room.
+      const wholeRoom = room + 600;
+      const rendered = await renderCards(dbOf(cards), [card, routeCard], [], room, wholeRoom);
+      const lines = rendered.body!.split('\n');
+      expect(lines[1]).toBe(whole);
+      expect(lines.slice(2, 4)).toEqual([routeHeader, routeSaid]);
+      expect(rendered.body!.length).toBeLessThanOrEqual(wholeRoom);
+
+      // Without room for it whole beside the other card, both are as within the card's room.
+      const tight = await renderCards(dbOf(cards), [card, routeCard], [], room, lineOf(call, whole) + lineOf(route, routeSaid!) - 1);
+      expect(tight.body).toBe(plain.body);
+    });
+
+    it('leaves an answer cut to ids only, still whole, as it is', async () => {
+      const cards = copyOfFixture('ids-only');
+      const routeWhole = await toolSays(cards, 'who_calls', route.args);
+      const ids = await toolSays(cards, 'who_calls', { ...route.args, detail: 0 });
+      expect((JSON.parse(ids) as { complete: boolean }).complete).toBe(true);
+      const rendered = await renderCards(dbOf(cards), [routeCard], [], lineOf(route, routeWhole) - 50, MAX_WHOLE_CARD_CHARS);
+      expect(rendered.body).toBe(`${callLine(route)}:\n${ids}`);
+    });
+
+    it('is the hook’s room for a whole answer, past the card’s', () => {
+      expect(MAX_WHOLE_CARD_CHARS).toBeGreaterThan(MAX_CARD_CHARS);
+    });
   });
 
   it('runs as a hook: a card once per session, the prompt never written, silence for the rest', async () => {

@@ -8,6 +8,18 @@ only one of them moved.
 
 ### Added
 
+- **A prompt card holds a whole answer somewhat over its size, and cuts the
+  rest to the most rows that fit (P421).** A card's answer that is whole
+  (`complete: true`, nothing `left`) but over the card's 2,000 characters is
+  now carried whole where the card stays within 5,000 (`MAX_WHOLE_CARD_CHARS`),
+  so "Which HTTP routes of the orders service does nothing call?" with 27 such
+  routes is answered by the card alone, where it held 5 rows and the offset
+  call and took a second request. The other cards of the prompt keep what they
+  had within 2,000 characters, and an answer cut to ids only, still whole,
+  stays so. An answer that does not fit whole keeps the most rows its share of
+  the room holds, estimated from the sizes already asked, where it kept 5 or 2
+  (11 of 59 rows where it kept 5), still saying the total, `left` and the call
+  for the rest; each call is asked at most six times (`docs/mcp.md`).
 - **A prompt card for what nothing calls in a service (P418).** A prompt that
   names one service and asks what in it is unused - "Which HTTP routes of the
   orders service does nothing in this project call?" - now gets `dead`'s

@@ -15,7 +15,8 @@ import { MEMBER, readCardNamesAt, routeKey, type CardIndex, type CardName } from
  * needs no call to ask it. Otherwise it says nothing.
  *
  * Bounded so it never costs more than it saves: at most `MAX_NAMES` names and
- * `MAX_CARD_CHARS` characters, each name once per session, a name only where
+ * `MAX_CARD_CHARS` characters (`MAX_WHOLE_CARD_CHARS` where that holds a whole
+ * answer it would cut), each name once per session, a name only where
  * it is spelled exactly as the graph holds it. Telling whether a prompt names
  * anything is one flat file read (`card-names.json`, written by `build`); the
  * graph server is loaded only when it does. The prompt is read here and
@@ -24,6 +25,15 @@ import { MEMBER, readCardNamesAt, routeKey, type CardIndex, type CardName } from
  */
 export const MAX_NAMES = 3;
 export const MAX_CARD_CHARS = 2000;
+/**
+ * The most a card runs to where the room past `MAX_CARD_CHARS` holds whole
+ * answers (`complete: true`, nothing left) it would otherwise cut (P421).
+ * A cut answer costs the agent a request for the rest, and a request re-sends
+ * the whole conversation (tens of thousands of tokens); 3,000 characters more
+ * is about 750 tokens. It holds about 35 of `dead`'s compact rows; the other
+ * answers keep what they get within `MAX_CARD_CHARS`.
+ */
+export const MAX_WHOLE_CARD_CHARS = 5000;
 /** Past this the hook gives up and says nothing; a prompt waits for it. */
 export const PROMPT_DEADLINE_MS = 5000;
 /** A prompt this long is read up to here. */
@@ -284,7 +294,7 @@ export const promptCard = async (
   if (cards.length === 0) return { keys: [], calls: [] };
   const { renderCards } = await import('./card-render.js');
   const header = headerOf(index.builtAt, options.now ?? Date.now());
-  const rendered = await renderCards(join(dirname(cardsPath), 'graph.db'), cards, more, MAX_CARD_CHARS - header.length - 1);
+  const rendered = await renderCards(join(dirname(cardsPath), 'graph.db'), cards, more, MAX_CARD_CHARS - header.length - 1, MAX_WHOLE_CARD_CHARS - header.length - 1);
   if (rendered.body === undefined) return { keys: [], calls: [] };
   return { text: `${header}\n${rendered.body}`, keys: rendered.keys, calls: rendered.calls };
 };

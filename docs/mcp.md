@@ -254,8 +254,17 @@ is answered with no call; one with more than the card holds gets the first
 rows, the total and the `dead` call for the rest. A service the prompt names
 picks among names several services hold. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
-with fewer rows (the tool cutting it and saying so), and at worst named by its
-call; names past three are named by their calls. Each name is answered once per
+with the most rows its share of the room holds (the tool cutting it and saying
+so: the total, what is `left` and the call for the rest), and at worst named by
+its call; names past three are named by their calls. An answer whose rows were
+cut, but which is whole (`complete: true`, nothing `left`), is put back whole
+where the card then stays within 5,000 characters: the call for the rest would
+cost a request, which re-sends the whole conversation, where the 3,000
+characters more are about 750 tokens (about 35 of `dead`'s rows). The other
+answers keep what they had within 2,000 characters, so a whole answer never
+crowds them out; an answer cut to ids only is still whole and stays so. Each
+call is asked at most six times: whole, ids only, then up to four row counts,
+each estimated from the sizes already seen. Each name is answered once per
 session (`<output>/cards-seen.json` keeps the ids, never the prompt). A prompt
 naming nothing gets no word and pays one process start and one file read,
 `<output>/card-names.json`, which `build` writes; only a prompt naming
