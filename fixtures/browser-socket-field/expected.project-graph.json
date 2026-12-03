@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T17:41:35.042Z",
+  "builtAt": "2026-12-03T11:23:38.736Z",
   "services": [
     {
       "name": "live",
@@ -92,7 +92,7 @@
         "adapters": [
           "socketio"
         ],
-        "producers": 1,
+        "producers": 2,
         "consumers": 1
       }
     },
@@ -109,7 +109,7 @@
           "socketio"
         ],
         "producers": 1,
-        "consumers": 1
+        "consumers": 2
       }
     },
     {
@@ -124,7 +124,7 @@
         "adapters": [
           "socketio"
         ],
-        "producers": 2,
+        "producers": 3,
         "consumers": 1
       }
     },
@@ -243,6 +243,22 @@
       "repo": "web",
       "file": "src/services/presence.ts",
       "line": 13,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "type": "consumer",
+      "label": "fallbacks[0].onRemoved",
+      "repo": "web",
+      "file": "src/services/relays.ts",
+      "line": 27,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -585,6 +601,38 @@
       }
     },
     {
+      "id": "producer:web#src/services/relays.ts:17:7",
+      "type": "producer",
+      "label": "event live/like_remove",
+      "repo": "web",
+      "file": "src/services/relays.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "const",
+        "method": "emit",
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "producer:web#src/services/relays.ts:41:7",
+      "type": "producer",
+      "label": "event live/post_watch",
+      "repo": "web",
+      "file": "src/services/relays.ts",
+      "line": 41,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "const",
+        "method": "emit",
+        "receiverStated": true
+      }
+    },
+    {
       "id": "repo:live",
       "type": "repo",
       "label": "live",
@@ -611,10 +659,10 @@
       "repo": "web",
       "meta": {
         "stats": {
-          "files": 7,
-          "filesRead": 7,
+          "files": 8,
+          "filesRead": 8,
           "filesUnreadable": 0,
-          "functions": 7,
+          "functions": 8,
           "components": 1,
           "hooks": 0,
           "skippedExternalCalls": {}
@@ -788,6 +836,30 @@
           "returns": "void"
         }
       }
+    },
+    {
+      "id": "web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "type": "function",
+      "label": "fallbacks[0].onRemoved",
+      "repo": "web",
+      "file": "src/services/relays.ts",
+      "line": 30
+    },
+    {
+      "id": "web#src/services/relays.ts:makeWatcher().watch",
+      "type": "function",
+      "label": "makeWatcher().watch",
+      "repo": "web",
+      "file": "src/services/relays.ts",
+      "line": 40
+    },
+    {
+      "id": "web#src/services/relays.ts:relays.Liker.unlike",
+      "type": "function",
+      "label": "relays.Liker.unlike",
+      "repo": "web",
+      "file": "src/services/relays.ts",
+      "line": 16
     }
   ],
   "edges": [
@@ -846,6 +918,14 @@
       "confidence": "heuristic",
       "file": "src/services/live-socket.ts",
       "line": 83
+    },
+    {
+      "from": "channel:live/like_removed",
+      "to": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/services/relays.ts",
+      "line": 27
     },
     {
       "from": "channel:live/post_watch",
@@ -936,6 +1016,14 @@
       "confidence": "static",
       "file": "src/services/presence.ts",
       "line": 13
+    },
+    {
+      "from": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "to": "web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/services/relays.ts",
+      "line": 27
     },
     {
       "from": "entry:live:event:live/comment_typing",
@@ -1131,6 +1219,28 @@
       "line": 14
     },
     {
+      "from": "producer:web#src/services/relays.ts:17:7",
+      "to": "channel:live/like_remove",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{postId:string}"
+      ],
+      "file": "src/services/relays.ts",
+      "line": 17
+    },
+    {
+      "from": "producer:web#src/services/relays.ts:41:7",
+      "to": "channel:live/post_watch",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{postId:string}"
+      ],
+      "file": "src/services/relays.ts",
+      "line": 41
+    },
+    {
       "from": "ui_action:web#src/main.tsx:21:15",
       "to": "web#src/main.tsx:App",
       "type": "handles",
@@ -1215,6 +1325,22 @@
       "confidence": "heuristic",
       "file": "src/services/presence.ts",
       "line": 14
+    },
+    {
+      "from": "web#src/services/relays.ts:makeWatcher().watch",
+      "to": "producer:web#src/services/relays.ts:41:7",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/services/relays.ts",
+      "line": 41
+    },
+    {
+      "from": "web#src/services/relays.ts:relays.Liker.unlike",
+      "to": "producer:web#src/services/relays.ts:17:7",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/services/relays.ts",
+      "line": 17
     }
   ],
   "types": {
@@ -1353,8 +1479,8 @@
       "line": 23,
       "reason": "receiver-type-stated",
       "level": "info",
-      "sites": 8,
-      "message": "8 calls are read on receivers whose declaration names Socket of socket.io-client (this.socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
+      "sites": 11,
+      "message": "11 calls are read on receivers whose declaration names Socket of socket.io-client (this.socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
       "hint": "Install the service's dependencies and build again to read them by their types.",
       "symbol": "socket.io-client",
       "meta": {

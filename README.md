@@ -1307,7 +1307,8 @@ prove, and the path is given so you can run it.
   in a field or a variable and opened later with `io(`${base}/live`)`, with
   `socket.io-client` not installed, its events read at each caller of the
   class's own `on(event, cb)` helper, at a module's top (`<file>:top`) and in
-  every member of every class, a class component's constructor included
+  every member of every class, a class component's constructor included, a
+  class named where it is held as the broker reader names it
   (`fixtures/browser-socket-field`). An in-house bus is described in configuration,
   with locators for a name written as an option or stated once on a class, and a
   payload path for a message inside an envelope (`fixtures/object-channels`,

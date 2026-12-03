@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T17:57:20.812Z",
+  "builtAt": "2026-12-03T11:41:25.967Z",
   "services": [
     {
       "name": "inventory",
@@ -162,6 +162,58 @@
       "repo": "alerts",
       "file": "src/ledger.ts",
       "line": 15
+    },
+    {
+      "id": "alerts#src/loaders.ts:makeLoader().onLoaded",
+      "type": "function",
+      "label": "makeLoader().onLoaded",
+      "repo": "alerts",
+      "file": "src/loaders.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "in": "alerts#src/loaders.ts:makeLoader",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/loaders.ts:makeShift()[0].onShifted",
+      "type": "function",
+      "label": "makeShift()[0].onShifted",
+      "repo": "alerts",
+      "file": "src/loaders.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "in": "alerts#src/loaders.ts:makeShift",
+            "line": 24
+          }
+        ]
+      }
     },
     {
       "id": "alerts#src/main.ts:callback@28",
@@ -498,6 +550,31 @@
       }
     },
     {
+      "id": "alerts#src/stackers.ts:default[0].onStacked",
+      "type": "function",
+      "label": "default[0].onStacked",
+      "repo": "alerts",
+      "file": "src/stackers.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 13
+          }
+        ]
+      }
+    },
+    {
       "id": "alerts#src/watchers.ts:ShelfFeed",
       "type": "provider",
       "label": "ShelfFeed",
@@ -755,6 +832,31 @@
       }
     },
     {
+      "id": "alerts#src/workers.ts:pool[0].onPooled",
+      "type": "function",
+      "label": "pool[0].onPooled",
+      "repo": "alerts",
+      "file": "src/workers.ts",
+      "line": 94,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 95
+          }
+        ]
+      }
+    },
+    {
       "id": "alerts#src/workers.ts:register(arg 0)@62.onHanded",
       "type": "function",
       "label": "register(arg 0)@62.onHanded",
@@ -983,6 +1085,22 @@
       }
     },
     {
+      "id": "channel:stock.loaded",
+      "type": "channel",
+      "label": "stock.loaded",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 61,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:stock.low",
       "type": "channel",
       "label": "stock.low",
@@ -1037,6 +1155,22 @@
       "repo": "inventory",
       "file": "src/main.ts",
       "line": 48,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.pooled",
+      "type": "channel",
+      "label": "stock.pooled",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 60,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -1207,12 +1341,44 @@
       }
     },
     {
+      "id": "channel:stock.shifted",
+      "type": "channel",
+      "label": "stock.shifted",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 62,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
       "id": "channel:stock.sorted",
       "type": "channel",
       "label": "stock.sorted",
       "repo": "inventory",
       "file": "src/main.ts",
       "line": 50,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.stacked",
+      "type": "channel",
+      "label": "stock.stacked",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 63,
       "meta": {
         "channelKind": "topic",
         "adapters": [
@@ -1328,6 +1494,36 @@
         "adapter": "nats",
         "decorator": "subscribe",
         "entryId": "entry:alerts:event:stock.kept"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/loaders.ts:makeLoader().onLoaded",
+      "type": "consumer",
+      "label": "makeLoader().onLoaded",
+      "repo": "alerts",
+      "file": "src/loaders.ts",
+      "line": 7,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.loaded"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/loaders.ts:makeShift()[0].onShifted",
+      "type": "consumer",
+      "label": "makeShift()[0].onShifted",
+      "repo": "alerts",
+      "file": "src/loaders.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.shifted"
       }
     },
     {
@@ -1496,6 +1692,21 @@
       }
     },
     {
+      "id": "consumer:alerts#src/stackers.ts:default[0].onStacked",
+      "type": "consumer",
+      "label": "default[0].onStacked",
+      "repo": "alerts",
+      "file": "src/stackers.ts",
+      "line": 9,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.stacked"
+      }
+    },
+    {
       "id": "consumer:alerts#src/watchers.ts:ShelfFeed.onMoved",
       "type": "consumer",
       "label": "ShelfFeed.onMoved",
@@ -1635,6 +1846,21 @@
         "adapter": "nats",
         "decorator": "subscribe",
         "entryId": "entry:alerts:event:stock.picked"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/workers.ts:pool[0].onPooled",
+      "type": "consumer",
+      "label": "pool[0].onPooled",
+      "repo": "alerts",
+      "file": "src/workers.ts",
+      "line": 91,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:stock.pooled"
       }
     },
     {
@@ -1796,6 +2022,19 @@
       }
     },
     {
+      "id": "entry:alerts:event:stock.loaded",
+      "type": "entry",
+      "label": "event stock.loaded",
+      "repo": "alerts",
+      "file": "src/loaders.ts",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.loaded",
+        "adapter": "nats"
+      }
+    },
+    {
       "id": "entry:alerts:event:stock.low",
       "type": "entry",
       "label": "event stock.low",
@@ -1844,6 +2083,19 @@
       "kind": "event",
       "meta": {
         "pattern": "stock.picked",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.pooled",
+      "type": "entry",
+      "label": "event stock.pooled",
+      "repo": "alerts",
+      "file": "src/workers.ts",
+      "line": 91,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.pooled",
         "adapter": "nats"
       }
     },
@@ -1965,6 +2217,19 @@
       }
     },
     {
+      "id": "entry:alerts:event:stock.shifted",
+      "type": "entry",
+      "label": "event stock.shifted",
+      "repo": "alerts",
+      "file": "src/loaders.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.shifted",
+        "adapter": "nats"
+      }
+    },
+    {
       "id": "entry:alerts:event:stock.sorted",
       "type": "entry",
       "label": "event stock.sorted",
@@ -1974,6 +2239,19 @@
       "kind": "event",
       "meta": {
         "pattern": "stock.sorted",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:alerts:event:stock.stacked",
+      "type": "entry",
+      "label": "event stock.stacked",
+      "repo": "alerts",
+      "file": "src/stackers.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.stacked",
         "adapter": "nats"
       }
     },
@@ -2464,6 +2742,66 @@
       }
     },
     {
+      "id": "producer:inventory#src/main.ts:60:1",
+      "type": "producer",
+      "label": "message stock.pooled",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 60,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:61:1",
+      "type": "producer",
+      "label": "message stock.loaded",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 61,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:62:1",
+      "type": "producer",
+      "label": "message stock.shifted",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 62,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:inventory#src/main.ts:63:1",
+      "type": "producer",
+      "label": "message stock.stacked",
+      "repo": "inventory",
+      "file": "src/main.ts",
+      "line": 63,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
       "id": "producer:inventory#src/restock.ts:8:9",
       "type": "producer",
       "label": "message stock.restocked",
@@ -2485,8 +2823,8 @@
       "repo": "alerts",
       "meta": {
         "stats": {
-          "files": 14,
-          "filesRead": 14,
+          "files": 16,
+          "filesRead": 16,
           "filesUnreadable": 0,
           "classes": 6,
           "skippedExternalCalls": {
@@ -2703,6 +3041,14 @@
       "line": 9
     },
     {
+      "from": "channel:stock.loaded",
+      "to": "consumer:alerts#src/loaders.ts:makeLoader().onLoaded",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/loaders.ts",
+      "line": 7
+    },
+    {
       "from": "channel:stock.low",
       "to": "consumer:alerts#src/main.ts:onLow",
       "type": "consumes",
@@ -2733,6 +3079,14 @@
       "confidence": "static",
       "file": "src/workers.ts",
       "line": 78
+    },
+    {
+      "from": "channel:stock.pooled",
+      "to": "consumer:alerts#src/workers.ts:pool[0].onPooled",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/workers.ts",
+      "line": 91
     },
     {
       "from": "channel:stock.pruned",
@@ -2807,12 +3161,28 @@
       "line": 23
     },
     {
+      "from": "channel:stock.shifted",
+      "to": "consumer:alerts#src/loaders.ts:makeShift()[0].onShifted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/loaders.ts",
+      "line": 20
+    },
+    {
       "from": "channel:stock.sorted",
       "to": "consumer:alerts#src/sorter.ts:default.onSorted",
       "type": "consumes",
       "confidence": "static",
       "file": "src/sorter.ts",
       "line": 8
+    },
+    {
+      "from": "channel:stock.stacked",
+      "to": "consumer:alerts#src/stackers.ts:default[0].onStacked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stackers.ts",
+      "line": 9
     },
     {
       "from": "channel:stock.stale",
@@ -2865,6 +3235,22 @@
       "confidence": "static",
       "file": "src/keepers.ts",
       "line": 9
+    },
+    {
+      "from": "consumer:alerts#src/loaders.ts:makeLoader().onLoaded",
+      "to": "alerts#src/loaders.ts:makeLoader().onLoaded",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/loaders.ts",
+      "line": 7
+    },
+    {
+      "from": "consumer:alerts#src/loaders.ts:makeShift()[0].onShifted",
+      "to": "alerts#src/loaders.ts:makeShift()[0].onShifted",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/loaders.ts",
+      "line": 20
     },
     {
       "from": "consumer:alerts#src/main.ts:onLedger",
@@ -2953,6 +3339,14 @@
       "confidence": "static",
       "file": "src/sorter.ts",
       "line": 8
+    },
+    {
+      "from": "consumer:alerts#src/stackers.ts:default[0].onStacked",
+      "to": "alerts#src/stackers.ts:default[0].onStacked",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/stackers.ts",
+      "line": 9
     },
     {
       "from": "consumer:alerts#src/watchers.ts:ShelfFeed.onMoved",
@@ -3045,6 +3439,14 @@
       "confidence": "static",
       "file": "src/workers.ts",
       "line": 78
+    },
+    {
+      "from": "consumer:alerts#src/workers.ts:pool[0].onPooled",
+      "to": "alerts#src/workers.ts:pool[0].onPooled",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/workers.ts",
+      "line": 91
     },
     {
       "from": "consumer:alerts#src/workers.ts:register(arg 0)@62.onHanded",
@@ -3183,6 +3585,18 @@
       "line": 9
     },
     {
+      "from": "entry:alerts:event:stock.loaded",
+      "to": "alerts#src/loaders.ts:makeLoader().onLoaded",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/loaders.ts",
+      "line": 7
+    },
+    {
       "from": "entry:alerts:event:stock.low",
       "to": "alerts#src/main.ts:onLow",
       "type": "handles",
@@ -3229,6 +3643,18 @@
       "returns": "void",
       "file": "src/workers.ts",
       "line": 78
+    },
+    {
+      "from": "entry:alerts:event:stock.pooled",
+      "to": "alerts#src/workers.ts:pool[0].onPooled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/workers.ts",
+      "line": 91
     },
     {
       "from": "entry:alerts:event:stock.pruned",
@@ -3340,6 +3766,18 @@
       "line": 23
     },
     {
+      "from": "entry:alerts:event:stock.shifted",
+      "to": "alerts#src/loaders.ts:makeShift()[0].onShifted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/loaders.ts",
+      "line": 20
+    },
+    {
       "from": "entry:alerts:event:stock.sorted",
       "to": "alerts#src/sorter.ts:default.onSorted",
       "type": "handles",
@@ -3350,6 +3788,18 @@
       "returns": "void",
       "file": "src/sorter.ts",
       "line": 8
+    },
+    {
+      "from": "entry:alerts:event:stock.stacked",
+      "to": "alerts#src/stackers.ts:default[0].onStacked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/stackers.ts",
+      "line": 9
     },
     {
       "from": "entry:alerts:event:stock.stale",
@@ -3574,6 +4024,38 @@
       "confidence": "static",
       "file": "src/main.ts",
       "line": 57
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:60:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 60
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:61:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 61
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:62:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 62
+    },
+    {
+      "from": "inventory#src/main.ts:main.ts:top",
+      "to": "producer:inventory#src/main.ts:63:1",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 63
     },
     {
       "from": "inventory#src/restock.ts:(module)@6",
@@ -3892,6 +4374,50 @@
       "line": 57
     },
     {
+      "from": "producer:inventory#src/main.ts:60:1",
+      "to": "channel:stock.pooled",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 60
+    },
+    {
+      "from": "producer:inventory#src/main.ts:61:1",
+      "to": "channel:stock.loaded",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 61
+    },
+    {
+      "from": "producer:inventory#src/main.ts:62:1",
+      "to": "channel:stock.shifted",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 62
+    },
+    {
+      "from": "producer:inventory#src/main.ts:63:1",
+      "to": "channel:stock.stacked",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/main.ts",
+      "line": 63
+    },
+    {
       "from": "producer:inventory#src/restock.ts:8:9",
       "to": "channel:stock.restocked",
       "type": "emits",
@@ -3937,6 +4463,24 @@
   },
   "unresolved": [
     {
+      "file": "src/loaders.ts",
+      "line": 34,
+      "reason": "subscription-unread",
+      "message": "`nc.subscribe` subscribes in a class nothing names, which this reading does not hold, so no consumer is drawn for it.",
+      "hint": "Name the class: bind it to a const, put it in a property of a const object or an element of a const array, export it (export default, export =, module.exports, exports.X), or return it as the one class a function returns; or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
+      "symbol": "nc.subscribe",
+      "service": "alerts"
+    },
+    {
+      "file": "src/loaders.ts",
+      "line": 40,
+      "reason": "subscription-unread",
+      "message": "`nc.subscribe` subscribes in a class nothing names, which this reading does not hold, so no consumer is drawn for it.",
+      "hint": "Name the class: bind it to a const, put it in a property of a const object or an element of a const array, export it (export default, export =, module.exports, exports.X), or return it as the one class a function returns; or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
+      "symbol": "nc.subscribe",
+      "service": "alerts"
+    },
+    {
       "file": "src/returns.ts",
       "line": 19,
       "reason": "channel-dynamic",
@@ -3959,15 +4503,6 @@
       "reason": "consumer-handler-unresolved",
       "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
       "symbol": "StockWatcher.constructor",
-      "service": "alerts"
-    },
-    {
-      "file": "src/workers.ts",
-      "line": 91,
-      "reason": "subscription-unread",
-      "message": "`nc.subscribe` subscribes in a class nothing names, which this reading does not hold, so no consumer is drawn for it.",
-      "hint": "Bind the class to a const or a property of a const object, or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
-      "symbol": "nc.subscribe",
       "service": "alerts"
     },
     {

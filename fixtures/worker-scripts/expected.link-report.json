@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T17:57:20.812Z",
+  "builtAt": "2026-12-03T11:41:25.967Z",
   "configHash": "51952bbc9f9a",
   "services": [
     {
@@ -8,10 +8,10 @@
       "repo": "./alerts",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 122,
-      "edges": 90,
+      "nodes": 138,
+      "edges": 102,
       "types": 3,
-      "unresolved": 4,
+      "unresolved": 5,
       "durationMs": 0,
       "packages": {
         "name": "alerts",
@@ -27,8 +27,8 @@
       "repo": "./inventory",
       "type": "worker",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 54,
-      "edges": 51,
+      "nodes": 62,
+      "edges": 59,
       "types": 0,
       "unresolved": 1,
       "durationMs": 0,
@@ -59,8 +59,8 @@
     "byReason": {}
   },
   "channels": {
-    "total": 30,
-    "linked": 28,
+    "total": 34,
+    "linked": 32,
     "byPattern": 2,
     "noConsumers": [
       "channel:stock.reordered",
@@ -80,13 +80,13 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 152,
-    "edges": 142,
+    "nodes": 172,
+    "edges": 162,
     "types": 3,
-    "missed": 5,
-    "sites": 5,
+    "missed": 6,
+    "sites": 6,
     "notes": 0,
     "findings": 0,
-    "unresolved": 5
+    "unresolved": 6
   }
 }

@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-02T17:41:36.170Z",
+  "generatedAt": "2026-12-03T11:23:39.458Z",
   "edges": [
     {
       "edge": {
@@ -112,6 +112,50 @@
       },
       "findings": [],
       "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/relays.ts:17:7",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.removeLike",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/relays.ts:17:7|emits|consumer:live#src/live.gateway.ts:LiveGateway.removeLike",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/relays.ts:relays.Liker.unlike"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.removeLike"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/relays.ts:41:7",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/relays.ts:41:7|emits|consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/relays.ts:makeWatcher().watch"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.watch"
+      },
+      "findings": [],
+      "rulesApplied": []
     }
   ],
   "findings": [],
@@ -139,6 +183,18 @@
       "direction": "payload",
       "reason": "no-type-on-receiver",
       "message": "consumer:web#src/screens/post-likes.ts:watchPost declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:21:5",
+        "to": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:21:5|emits|consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved declares no type for what it expects",
       "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
     },
     {
@@ -179,11 +235,11 @@
     }
   ],
   "summary": {
-    "edges": 5,
+    "edges": 7,
     "shared": 0,
     "identical": 2,
-    "hash_differs": 3,
-    "unchecked": 5,
+    "hash_differs": 5,
+    "unchecked": 6,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

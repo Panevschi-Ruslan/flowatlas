@@ -692,6 +692,7 @@ export { definePass } from './passes.js';
 export type { ExtractorPass } from './passes.js';
 
 export { buildClassIndex, ClassIndex } from './class-index.js';
+export { classHeldAs } from './class-held-as.js';
 export {
   factoryMembers,
   functionAt,

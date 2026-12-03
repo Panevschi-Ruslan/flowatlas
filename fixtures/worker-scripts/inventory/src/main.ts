@@ -55,3 +55,9 @@ nc.publish('stock.pruned', codec.encode('A-1'));
 nc.publish('stock.relocated', codec.encode('A-1'));
 nc.publish('stock.kept', codec.encode('A-1'));
 nc.publish('stock.mended', codec.encode('A-1'));
+
+// And in classes held in an array or returned from a function (R217).
+nc.publish('stock.pooled', codec.encode('A-1'));
+nc.publish('stock.loaded', codec.encode('A-1'));
+nc.publish('stock.shifted', codec.encode('A-1'));
+nc.publish('stock.stacked', codec.encode('A-1'));

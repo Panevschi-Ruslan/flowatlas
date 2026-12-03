@@ -60,10 +60,12 @@ describe("publishes at a module's top (R198)", () => {
       ['channel:stock.flagged', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.handed', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.kept', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.loaded', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.low', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.mended', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.moved', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.picked', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.pooled', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.pruned', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.received', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.recounted', 'inventory#src/main.ts:main.ts:top'],
@@ -73,7 +75,9 @@ describe("publishes at a module's top (R198)", () => {
       ['channel:stock.restocked', 'inventory#src/restock.ts:(module)@6'],
       ['channel:stock.returned', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.shelved', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.shifted', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.sorted', 'inventory#src/main.ts:main.ts:top'],
+      ['channel:stock.stacked', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.stale', 'inventory#src/main.ts:main.ts:top'],
       ['channel:stock.tallied', 'inventory#src/main.ts:main.ts:top'],
     ]);
@@ -113,8 +117,8 @@ describe('subscriptions made when a class is made (R198)', () => {
 
   it('stands the constructor for a callback that does more, with the usual row, and leaves no subscription-unread row', () => {
     const rows = graph('alerts').unresolved;
-    // The one left is R207's class nothing names, below.
-    expect(rows.filter((row) => row.reason === 'subscription-unread' && row.file !== 'src/workers.ts')).toEqual([]);
+    // The ones left are R217's classes nothing names, below.
+    expect(rows.filter((row) => row.reason === 'subscription-unread' && row.file !== 'src/loaders.ts')).toEqual([]);
     const unnamed = rows.filter((row) => row.reason === 'consumer-handler-unresolved');
     expect(unnamed.map((row) => [row.file, row.line, row.symbol])).toEqual([['src/watchers.ts', 20, 'StockWatcher.constructor']]);
   });
@@ -167,7 +171,7 @@ describe('subscription helpers read at their callers (R199)', () => {
 describe('classes no index holds and static members (R207)', () => {
   it('reads a class written as an expression by its binding, one declared in a function by its name, and static members as bodies of their own', () => {
     // Those held other than by a const are R211's, below.
-    expect(consumed('alerts').filter(([channel, consumer]) => consumer.includes('workers.ts') && channel !== 'channel:stock.handed' && channel !== 'channel:stock.picked')).toEqual([
+    expect(consumed('alerts').filter(([channel, consumer]) => consumer.includes('workers.ts') && !['channel:stock.handed', 'channel:stock.picked', 'channel:stock.pooled'].includes(channel))).toEqual([
       ['channel:stock.corrected', 'consumer:alerts#src/workers.ts:Tally.onCorrected', 'alerts#src/workers.ts:Tally.onCorrected'],
       ['channel:stock.depleted', 'consumer:alerts#src/workers.ts:Restocker.onDepleted', 'alerts#src/workers.ts:Restocker.onDepleted'],
       ['channel:stock.stale', 'consumer:alerts#src/workers.ts:Sweeper.onStale', 'alerts#src/workers.ts:Sweeper.onStale'],
@@ -223,9 +227,27 @@ describe('classes no index holds and static members (R207)', () => {
     }
   }, 60_000);
 
-  it('keeps the row only for a class nothing names', () => {
+  it('names a class in a const or exported array by its index and one a function returns by the function (R217)', () => {
+    const held = consumed('alerts').filter(([channel]) => ['channel:stock.pooled', 'channel:stock.stacked', 'channel:stock.loaded', 'channel:stock.shifted'].includes(channel));
+    expect(held).toEqual([
+      ['channel:stock.loaded', 'consumer:alerts#src/loaders.ts:makeLoader().onLoaded', 'alerts#src/loaders.ts:makeLoader().onLoaded'],
+      ['channel:stock.pooled', 'consumer:alerts#src/workers.ts:pool[0].onPooled', 'alerts#src/workers.ts:pool[0].onPooled'],
+      // An element of an array a const arrow returns: the function, then the index.
+      ['channel:stock.shifted', 'consumer:alerts#src/loaders.ts:makeShift()[0].onShifted', 'alerts#src/loaders.ts:makeShift()[0].onShifted'],
+      // A CommonJS module's whole export is an array: `default`, then the index.
+      ['channel:stock.stacked', 'consumer:alerts#src/stackers.ts:default[0].onStacked', 'alerts#src/stackers.ts:default[0].onStacked'],
+    ]);
+  });
+
+  it('keeps the row only for a class nothing names: one of two classes a function returns, with every way to name it in the hint', () => {
     const rows = graph('alerts').unresolved.filter((row) => row.reason === 'subscription-unread');
-    expect(rows.map((row) => [row.file, row.line])).toEqual([['src/workers.ts', 91]]);
+    expect(rows.map((row) => [row.file, row.line])).toEqual([
+      ['src/loaders.ts', 34],
+      ['src/loaders.ts', 40],
+    ]);
     expect(rows[0]?.message).toContain('a class nothing names');
+    for (const way of ['a const', 'a property of a const object', 'an element of a const array', 'module.exports', 'exports.X', 'export default', 'the one class a function returns']) {
+      expect(rows[0]?.hint).toContain(way);
+    }
   });
 });

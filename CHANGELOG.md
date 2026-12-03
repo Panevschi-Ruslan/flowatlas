@@ -8,6 +8,21 @@ only one of them moved.
 
 ### Added
 
+- **A class in an array or returned from a function, and one name for a class
+  in every reader (R217).** A class in an array a `const` holds or a module
+  exports is named by its index (`pool[0]`; `default[0]` for
+  `module.exports = [class { … }]` or `export default [class { … }]`; nested
+  as written, `crew.shifts[1]`), and one a function of the repository returns
+  by the function (`makeWorker()`, `factories.make()`, `Workers.make()` for a
+  method), where each was a `subscription-unread` row; a function returning
+  several classes keeps the row. The broker reader and the browser socket
+  reader now name a class by one rule in core (`classHeldAs`), so a class held
+  in a property or handed to a call is `relays.Liker` or
+  `register(arg 0)@13` in both, where the browser reader said `class@<line>`.
+  The `subscription-unread` row's hint and `doctor`'s list every way to name
+  the class: a const, a property of a const object, an element of a const
+  array, an export (ES or CommonJS), the one class a function returns
+  (`fixtures/worker-scripts`, `fixtures/browser-socket-field`).
 - **A class a CommonJS module exports, one name for an unnamed default class,
   and why a class's own listener is every instance's (R214).** A class written
   as `module.exports = class { … }` is named `default`, and one written as

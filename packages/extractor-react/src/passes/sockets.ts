@@ -1,4 +1,4 @@
-import { callSitesOf, lineAndColumnAt, makeChannelId, makeLeafId, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
+import { callSitesOf, classHeldAs, lineAndColumnAt, makeChannelId, makeLeafId, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
 import {
   endpointShapingAt,
   endpointUnstatedAt,
@@ -141,22 +141,13 @@ const memberBody = (member: ClassMember): TsNode | undefined => {
 };
 
 /**
- * The name a class's members are named under (R213): its own; the variable a
- * class written as an expression is held by; `default` for the default export
- * of its file; else `class@<line>`, where it is written.
+ * The name a class's members are named under (R213): core's
+ * {@link classHeldAs}, the naming the broker reader shares (R217), so a class
+ * gets one name from both - its own, the variable or `const` path holding
+ * it, an export, an array element, a function's return, a call's argument;
+ * else `class@<line>`, where it is written (this reading keeps no row for it).
  */
-const classNameOf = (cls: ClassLike): string => {
-  if (Node.isClassDeclaration(cls)) return cls.getName() ?? (cls.isDefaultExport() ? 'default' : `class@${startLineOf(cls)}`);
-  let at: TsNode = cls;
-  let parent = at.getParent();
-  while (parent !== undefined && (Node.isParenthesizedExpression(parent) || Node.isAsExpression(parent) || Node.isSatisfiesExpression(parent))) {
-    at = parent;
-    parent = parent.getParent();
-  }
-  if (parent !== undefined && Node.isVariableDeclaration(parent) && parent.getInitializer() === at && Node.isIdentifier(parent.getNameNode())) return parent.getName();
-  if (parent !== undefined && Node.isExportAssignment(parent)) return 'default';
-  return cls.getName() ?? `class@${startLineOf(cls)}`;
-};
+const classNameOf = (cls: ClassLike): string => classHeldAs(cls) ?? `class@${startLineOf(cls)}`;
 
 /** What a member is called within its class: `constructor`, `static` for a static block, `name=` for a setter (P311). */
 const memberNameOf = (member: ClassMember): string => {

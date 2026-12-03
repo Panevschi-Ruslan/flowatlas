@@ -401,10 +401,22 @@ class a CommonJS module exports is named by its export (R214):
 `Pruner` (an ES module's `export default { Pruner: class { … } }` is
 `default.Pruner`), as long as no `module` or `exports` of the code's own
 stands in for Node's. A class declared `export default class { … }` with no
-name is `default` too, in every id (it was `<anonymous@N>`). One
-written where no body is read still - a class nothing names (one in an array,
-one a function returns), a method of an object no walk names - is a
-`subscription-unread` row, never silence. A publish written in a module's own statements - `await
+name is `default` too, in every id (it was `<anonymous@N>`). An element of a
+`const` or exported array is named by its index (R217): `const pool = [class {
+… }]` as `pool[0]`, `module.exports = [class { … }]` or `export default [class
+{ … }]` as `default[0]`, `exports.pool = [ … ]` as `pool[0]`, nested as written
+(`crew.shifts[1]`); a class a function of the repository returns by the
+function, `makeWorker()` (`function makeWorker() { return class { … } }`,
+`const makeWorker = () => class { … }`, `Workers.make()` for a method), where it
+returns one class, object or array written in place. The broker reader and the
+browser socket reader name a class by the same rule (core's `classHeldAs`), so a
+class held in a property or handed to a call has one name in both; the browser
+reader names a class nothing names by its line, `class@<line>`. One written
+where no body is read still - a class nothing names (one held by a `let`,
+assigned to a property of another value, after a spread in an array, one of
+several classes a function returns), a method of an object no walk names - is a
+`subscription-unread` row, never silence; its hint lists every way to name the
+class. A publish written in a module's own statements - `await
 producer.send(...)` or `nc.publish(...)` at the top of a script - is a producer
 of the module's top, `<file>:top`, read and joined as any other publish (R198),
 and so is a publish a helper makes whose channel the module's top hands it

@@ -84,11 +84,15 @@ export const crew = {
   },
 };
 
-/** A class in an array, which nothing names: still a row. */
+/** A class in an exported const array, named by its index (R217): `pool[0].onPooled`. */
 export const pool = [
   class {
     start(): void {
-      nc.subscribe('stock.pooled', { callback: (err, msg) => void msg.data });
+      nc.subscribe('stock.pooled', { callback: (err, msg) => this.onPooled(msg) });
+    }
+
+    onPooled(msg: Msg): void {
+      void msg.data;
     }
   },
 ];

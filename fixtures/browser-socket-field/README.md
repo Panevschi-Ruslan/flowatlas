@@ -23,6 +23,12 @@ checker gives every socket below no type.
   `post_watch`. And a class component, `LatestComment`, opens a socket of its
   own in its constructor and listens for `comment_posted` with a field holding
   an arrow.
+- `web/src/services/relays.ts` holds classes only their place names (R217),
+  named as the broker reader names them: `relays.Liker` (a property of a
+  `const` object) emits `like_remove`, `fallbacks[0]` (an element of a `const`
+  array) listens for `like_removed` in its constructor with a field holding an
+  arrow, and the class `makeWatcher` returns, `makeWatcher()`, emits
+  `post_watch`.
 
 | Expected | Why |
 |---|---|
@@ -31,6 +37,7 @@ checker gives every socket below no type.
 | `live/user_typing` joined from `live` to `web`, handled by `showTyping` | a module's own statements are read as `presence.ts:top` (R213) |
 | `live/post_watch` emitted from `presence.ts:top` too | a listener written in place at the top is the top's |
 | `live/comment_posted` handled by `LatestComment.onPosted` as well as `watchPost` | a class's constructor is read, and the field holding the listener is its handler (R213) |
+| `live/like_remove` and `live/post_watch` emitted from `relays.Liker.unlike` and `makeWatcher().watch`, `live/like_removed` handled by `fallbacks[0].onRemoved` too | a class held in a property, an array or a function's return is named by core's `classHeldAs`, the naming the broker reader uses, not `class@<line>` (R217) |
 | every browser `emits` and `consumes` edge `heuristic` | the receiver is what the source states, not what a compiler checked |
 | a `receiver-type-stated` note and a build line for `web` | where the reading came from is said once, and installing the dependencies reads the socket by its type |
 | a `channel-const-unresolved` row in `attachListeners` | it re-registers every event its map holds, a name no reading can tell |

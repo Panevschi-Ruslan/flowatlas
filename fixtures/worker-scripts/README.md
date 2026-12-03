@@ -66,8 +66,8 @@ Classes no index holds, static members and patterns handed in (R207):
   object `crew` by its path (`crew.Picker.onPicked`), and `sorter.ts`'s
   `export default (class { … })` as `default` (`default.onSorted`);
   `counter.ts`'s `export default class { … }`, a declaration, is held by the
-  index as `default` too (`default.onCounted`, R214). A class in an array,
-  which nothing names, keeps its `subscription-unread` row;
+  index as `default` too (`default.onCounted`, R214). A class in the exported
+  `const` array `pool` is named by its index (`pool[0].onPooled`, R217);
 - classes a CommonJS module exports, named by the export (R214):
   `archiver.ts`'s `module.exports = class { … }` as `default`
   (`default.onArchived`), `pruners.ts`'s `exports.Pruner = class { … }` and
@@ -76,6 +76,14 @@ Classes no index holds, static members and patterns handed in (R207):
   `menders.ts`'s ES `export default { Mender: class { … } }` is
   `default.Mender`. `commonjs.d.ts` declares Node's `module` and `exports`
   so the files type-check;
+- classes held in an array or returned from a function (R217):
+  `stackers.ts`'s `module.exports = [class { … }]` as `default[0]`
+  (`default[0].onStacked`), `loaders.ts`'s `makeLoader`, which returns a class,
+  as `makeLoader()` (`makeLoader().onLoaded`), and the class in the array the
+  `const` arrow `makeShift` returns as `makeShift()[0]`
+  (`makeShift()[0].onShifted`). `pickCrew` returns one of two classes, which
+  nothing tells apart, so each keeps its `subscription-unread` row (the only
+  two in the fixture);
 - `alerts/src/expiries.ts` hands `consume` the regular expression
   `/^stock\.expired\./`: read at that call as a pattern, as one written in place
   is (P412), so `onExpired` takes `stock.expired.daily`.
@@ -120,6 +128,9 @@ hand-written stubs `fixtures/plain-workers` uses (committed).
 | `stock.pruned`, `stock.relocated` (NATS subjects) | `inventory` `main.ts:top` | `alerts` `Pruner.onPruned`, `Mover.onMoved` |
 | `stock.kept` (NATS subject) | `inventory` `main.ts:top` | `alerts` `Keeper.onKept` |
 | `stock.mended` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default.Mender.onMended` |
+| `stock.pooled` (NATS subject) | `inventory` `main.ts:top` | `alerts` `pool[0].onPooled` |
+| `stock.stacked` (NATS subject) | `inventory` `main.ts:top` | `alerts` `default[0].onStacked` (`stackers.ts`) |
+| `stock.loaded`, `stock.shifted` (NATS subjects) | `inventory` `main.ts:top` | `alerts` `makeLoader().onLoaded`, `makeShift()[0].onShifted` |
 | `stock.reordered`, `stock.tally.opened` (NATS subjects) | `alerts` `Restocker.start`, `Tally.static` | nothing read |
 
 Every service is typed `worker` and read; none is skipped as `unknown`.

@@ -332,3 +332,43 @@ describe("a browser socket at a module's top and in every class (R213)", () => {
     ]);
   });
 });
+
+describe('a class named where it is held, as the broker reader names it (R217)', () => {
+  it('names a class in a property of a const object, an element of a const array, a call and a function return by core naming', () => {
+    const graph = read({
+      '/src/relays.ts': [
+        "import { io } from 'socket.io-client';",
+        'export const relays = {',
+        '  Liker: class {',
+        "    like(): void { io('/live').emit('like_add', 1); }",
+        '  },',
+        '};',
+        'export const pool = [',
+        '  class {',
+        "    ping(): void { io('/live').emit('ping', 1); }",
+        '  },',
+        '];',
+        'export const register = (make: unknown): unknown => make;',
+        'register(',
+        '  class {',
+        "    watch(): void { io('/live').emit('post_watch', 1); }",
+        '  },',
+        ');',
+        'export function makeTyper() {',
+        '  return class {',
+        "    type(): void { io('/live').emit('comment_typing', 1); }",
+        '  };',
+        '}',
+        "export const choose = (fast: boolean) => (fast ? class { go(): void { io('/live').emit('fast', 1); } } : class {});",
+      ].join('\n'),
+    });
+    // Nothing names a class in a branch of a condition: this reading keeps no row, so it is named by its line.
+    expect(allWires(graph).filter((wire) => wire.includes(' calls '))).toEqual([
+      'src/relays.ts:class@23.go calls producer:src/relays.ts:23:71',
+      'src/relays.ts:makeTyper().type calls producer:src/relays.ts:20:20',
+      'src/relays.ts:pool[0].ping calls producer:src/relays.ts:9:20',
+      'src/relays.ts:register(arg 0)@13.watch calls producer:src/relays.ts:15:21',
+      'src/relays.ts:relays.Liker.like calls producer:src/relays.ts:4:20',
+    ]);
+  });
+});
