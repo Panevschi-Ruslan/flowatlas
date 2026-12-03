@@ -26,7 +26,9 @@ Type-checked, never executed. `web/node_modules` holds the hand-written stubs fo
 - A route said aloud with another parameter spelling (`GET /api/orders/{orderId}`) or as a bare path gets
   `who_calls`; a handler (`OrdersController.findOne`, with `stock-api` named) `impact` on that service's only; a
   client method `find_symbol` with where its requests land, and the client class `` `OrdersApiService` ``
-  `find_symbol` on the class, with where each of its three methods' requests land (P424); a message type
+  `find_symbol` on the class, with where each of its three methods' requests land (P424), and the plain class
+  `` `OrdersService` `` `find_symbol` on the class, each method's row (P426; named beside its method
+  `OrdersService.cancel`, the method's card only); a message type
   (`ORDER_CANCELLED`) and a channel `who_emits` and `who_consumes`; `shop-api` beside "unused" `dead({service})`,
   and "the HTTP routes of the shop-api service does nothing call" `dead({service, kind: "entries"})` (P418).
 - Silent: two services asked what one never calls of the other, a plain word (`audit`, `OrdersApiService`) unless

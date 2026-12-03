@@ -181,7 +181,7 @@ export const renderCards = async (
       answered.shown = asked !== undefined && asked.text.length < shown.text.length ? asked : undefined;
     };
 
-    const kept: Array<{ card: PlannedCard; answers: Answered[] }> = [];
+    let kept: Array<{ card: PlannedCard; answers: Answered[] }> = [];
     for (const card of cards) {
       const answers: Answered[] = [];
       for (const call of card.calls) {
@@ -192,6 +192,9 @@ export const renderCards = async (
       if (card.crossingOnly === true && !crossesRepository(answers[0]!.asked[0]!.text, String(card.calls[0]!.args['symbol'] ?? ''))) continue;
       kept.push({ card, answers });
     }
+    // A class's card beside the card of one of its methods (P426): the method's answers what was asked.
+    const keptKeys = new Set(kept.map((each) => each.card.key));
+    kept = kept.filter((each) => !(each.card.yieldsTo ?? []).some((key) => keptKeys.has(key)));
     if (kept.length === 0) return { keys: [], calls: [] };
 
     const all = kept.flatMap((each) => each.answers);

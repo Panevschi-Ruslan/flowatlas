@@ -69,6 +69,12 @@
       "verb": "GET"
     },
     {
+      "text": "Mails",
+      "kind": "client",
+      "id": "mailer#src/mail/mails.service.ts:Mails",
+      "service": "mailer"
+    },
+    {
       "text": "Mails.audit",
       "kind": "method",
       "id": "mailer#src/mail/mails.service.ts:Mails.audit",
@@ -91,6 +97,12 @@
       "kind": "type",
       "id": "channel:shop:${…}:orders#ORDER_CANCELLED",
       "service": null
+    },
+    {
+      "text": "OrderMailDispatcher",
+      "kind": "client",
+      "id": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher",
+      "service": "mailer"
     },
     {
       "text": "OrderMailDispatcher.dispatch",
@@ -129,6 +141,18 @@
       "service": "shop-web"
     },
     {
+      "text": "OrdersController",
+      "kind": "client",
+      "id": "shop-api#src/orders/orders.controller.ts:OrdersController",
+      "service": "shop-api"
+    },
+    {
+      "text": "OrdersController",
+      "kind": "client",
+      "id": "stock-api#src/orders/orders.controller.ts:OrdersController",
+      "service": "stock-api"
+    },
+    {
       "text": "OrdersController.cancel",
       "kind": "handler",
       "id": "shop-api#src/orders/orders.controller.ts:OrdersController.cancel",
@@ -147,6 +171,12 @@
       "service": "stock-api"
     },
     {
+      "text": "OrdersPageComponent",
+      "kind": "client",
+      "id": "shop-web#src/app/orders-page.component.ts:OrdersPageComponent",
+      "service": "shop-web"
+    },
+    {
       "text": "OrdersPageComponent.cancel",
       "kind": "method",
       "id": "shop-web#src/app/orders-page.component.ts:OrdersPageComponent.cancel",
@@ -159,6 +189,12 @@
       "service": "shop-web"
     },
     {
+      "text": "OrdersService",
+      "kind": "client",
+      "id": "shop-api#src/orders/orders.service.ts:OrdersService",
+      "service": "shop-api"
+    },
+    {
       "text": "OrdersService.cancel",
       "kind": "method",
       "id": "shop-api#src/orders/orders.service.ts:OrdersService.cancel",
@@ -168,6 +204,12 @@
       "text": "OrdersService.findOne",
       "kind": "method",
       "id": "shop-api#src/orders/orders.service.ts:OrdersService.findOne",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController",
+      "kind": "client",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController",
       "service": "shop-api"
     },
     {
@@ -192,6 +234,18 @@
       "text": "ReportsController.weekly",
       "kind": "handler",
       "id": "shop-api#src/reports/reports.controller.ts:ReportsController.weekly",
+      "service": "shop-api"
+    },
+    {
+      "text": "ShopBus",
+      "kind": "client",
+      "id": "mailer#src/bus/shop-bus.service.ts:ShopBus",
+      "service": "mailer"
+    },
+    {
+      "text": "ShopBus",
+      "kind": "client",
+      "id": "shop-api#src/bus/shop-bus.service.ts:ShopBus",
       "service": "shop-api"
     },
     {

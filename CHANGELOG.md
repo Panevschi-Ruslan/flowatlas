@@ -8,6 +8,18 @@ only one of them moved.
 
 ### Added
 
+- **A prompt card for any class named in backticks (P426).** A prompt that
+  names a class the graph draws with methods - an injectable, a controller, a
+  component, not only a client - "In the catalog service, which methods of
+  `CollectionsService` write to the database?" - now gets `find_symbol`'s
+  answer on the class before the first turn: each method's row with what it
+  writes, whether ways in reach it and from where, and where its requests
+  land, so the question takes no call where it took two to four.
+  `card-names.json` lists every such class as a `client` name by its own id
+  (format unchanged; an older hook asks the same tool about it), about a
+  tenth larger on the agent bench's project. A prompt naming the class and
+  one of its methods gets the method's card only, the class's where the
+  method has none (`fixtures/prompt-cards`, `docs/mcp.md`).
 - **A prompt card for a client class (P424).** A prompt that names, in
   backticks, a class whose methods send requests to another repository -
   "Which service answers the requests the gateway's `ShippingClient` sends?" -

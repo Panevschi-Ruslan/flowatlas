@@ -154,6 +154,29 @@ describe('which names a prompt card answers for (P386)', () => {
     ]);
   });
 
+  it('marks a class named beside one of its methods to yield to the method’s card, and no other card (P426)', () => {
+    const index: CardIndex = {
+      ...INDEX,
+      names: [
+        ...INDEX.names,
+        { text: 'OrdersService', kind: 'client', id: 'api#s.ts:OrdersService', service: 'shop-api' },
+        { text: 'OrdersService.cancel', kind: 'method', id: 'api#s.ts:OrdersService.cancel', service: 'shop-api' },
+        { text: 'OrdersServiceBase.run', kind: 'method', id: 'api#s.ts:OrdersServiceBase.run', service: 'shop-api' },
+      ],
+    };
+    const plan = (prompt: string): Array<[string, string[] | undefined]> => planCards(prompt, index).cards.map((card) => [card.key, card.yieldsTo]);
+    expect(plan('which methods of `OrdersService` write?')).toEqual([['api#s.ts:OrdersService', undefined]]);
+    expect(plan('does `OrdersService.cancel` write, and what else does `OrdersService` hold?')).toEqual([
+      ['api#s.ts:OrdersService.cancel', undefined],
+      ['api#s.ts:OrdersService', ['api#s.ts:OrdersService.cancel']],
+    ]);
+    // A class whose name another class's begins with is not its member.
+    expect(plan('`OrdersService` and OrdersServiceBase.run')).toEqual([
+      ['api#s.ts:OrdersService', undefined],
+      ['api#s.ts:OrdersServiceBase.run', undefined],
+    ]);
+  });
+
   it('says the graph’s age as a person does', () => {
     const built = Date.parse(INDEX.builtAt);
     expect(ageSaid(INDEX.builtAt, built + 30_000)).toBe('just now');
@@ -196,7 +219,7 @@ describe('the name index build writes (P386)', () => {
     ]);
   });
 
-  it('names a class whose methods send requests to another repository as a client, by its own id; not one that sends nothing, nor a controller (P424)', () => {
+  it('names every class the graph draws with methods by its own id, as find_symbol answers it: a client, a component, a controller (P424, P426)', () => {
     const node = (id: string, type: GraphNode['type'], label: string, repo: string, extra: Partial<GraphNode> = {}): GraphNode => ({ id, type, label, repo, ...extra }) as GraphNode;
     const nodes = [
       node('entry:api:http:GET:/orders/:param', 'entry', 'GET /orders/:param', 'api', { kind: 'http', meta: { method: 'GET', path: '/orders/:param' } }),
@@ -208,11 +231,16 @@ describe('the name index build writes (P386)', () => {
       node('web#b.ts:OrdersApi.format', 'method', 'OrdersApi.format', 'web'),
       node('web#c.ts:OrdersPage', 'ui_component', 'OrdersPage', 'web'),
       node('web#c.ts:OrdersPage.show', 'method', 'OrdersPage.show', 'web'),
-      // A gateway's controller handling a route and sending it on: a handler, never a client class.
+      // A gateway's controller handling a route and sending it on: its method a handler, its class a class.
       node('entry:gw:http:GET:/orders/:param', 'entry', 'GET /orders/:param', 'gw', { kind: 'http', meta: { method: 'GET', path: '/orders/:param' } }),
       node('gw#d.ts:ProxyController', 'provider', 'ProxyController', 'gw'),
       node('gw#d.ts:ProxyController.one', 'method', 'ProxyController.one', 'gw'),
       node('http_out:gw#d.ts:9', 'http_out', 'GET /orders/:param', 'gw'),
+      // A class with no method the graph holds; a method whose class has no node; one whose node is labelled otherwise.
+      node('api#e.ts:EmptyHolder', 'provider', 'EmptyHolder', 'api'),
+      node('api#f.ts:Unseen.run', 'method', 'Unseen.run', 'api'),
+      node('api#g.ts:Renamed', 'provider', 'Other', 'api'),
+      node('api#g.ts:Renamed.run', 'method', 'Renamed.run', 'api'),
     ];
     const edges: GraphEdge[] = [
       { from: 'entry:api:http:GET:/orders/:param', to: 'api#a.ts:OrdersController.one', type: 'handles' },
@@ -226,11 +254,13 @@ describe('the name index build writes (P386)', () => {
     expect(index.names.filter((name) => name.kind === 'client').map((name) => [name.text, name.id, name.service])).toEqual([
       ['OrdersApi', 'web#b.ts:OrdersApi', 'web'],
       ['OrdersApi.one', 'web#b.ts:OrdersApi.one', 'web'],
+      ['OrdersController', 'api#a.ts:OrdersController', 'api'],
+      ['OrdersPage', 'web#c.ts:OrdersPage', 'web'],
+      ['ProxyController', 'gw#d.ts:ProxyController', 'gw'],
     ]);
-    expect(index.names.map((name) => name.text)).not.toContain('OrdersPage');
-    expect(index.names.map((name) => name.text)).not.toContain('ProxyController');
-    expect(index.names.map((name) => name.text)).not.toContain('OrdersController');
-    // An older hook reads the file as it is: no new kind, no new format.
+    expect(index.names.find((name) => name.text === 'ProxyController.one')?.kind).toBe('handler');
+    for (const text of ['EmptyHolder', 'Unseen', 'Renamed', 'Other']) expect(index.names.map((name) => name.text)).not.toContain(text);
+    // An older hook reads the file as it is: no new kind (it asks find_symbol about a `client`), no new format.
     expect(index.cardNamesFormatVersion).toBe(1);
   });
 });
@@ -332,12 +362,41 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     expect((await promptCard('Which service answers the requests OrdersApiService sends?', cards)).text).toBeUndefined();
   });
 
-  it('keeps a client method’s own card beside its class’s, and gives a class that sends nothing none (P424)', async () => {
-    const cards = copyOfFixture('client-class-method');
+  it('gives a plain class named in backticks find_symbol’s own answer on the class: each method’s row (P426)', async () => {
+    const cards = copyOfFixture('plain-class');
+    const id = 'shop-api#src/orders/orders.service.ts:OrdersService';
+    const card = await promptCard('In shop-api, which methods of `OrdersService` do the routes reach?', cards);
+    expect(card.keys).toEqual([id]);
+    const [line, answer, ...rest] = card.text!.split('\n').slice(1);
+    expect(line).toBe(`find_symbol({query: "${id}"}):`);
+    expect(answer).toBe(await toolSays(cards, 'find_symbol', { query: id }));
+    expect(rest).toEqual([]);
+    const said = JSON.parse(answer!) as { matches: Array<{ id: string; from?: string }>; complete: boolean };
+    expect(said.matches.map((match) => [match.id.split(':').at(-1), match.from])).toEqual([
+      ['OrdersService', 'GET /api/orders/:param'],
+      ['OrdersService.cancel', 'POST /api/orders/:param/cancel'],
+      ['OrdersService.findOne', 'GET /api/orders/:param'],
+    ]);
+    expect(said.complete).toBe(true);
+    expect(card.text!.length).toBeLessThanOrEqual(MAX_CARD_CHARS);
+    expect((await promptCard('In shop-api, which methods of OrdersService do the routes reach?', cards)).text).toBeUndefined();
+  });
+
+  it('gives a prompt naming a class and one of its methods the method’s card only, the class’s where the method has none (P426)', async () => {
+    const cards = copyOfFixture('class-and-method');
     expect((await promptCard("where does OrdersApiService.cancelOrder's request land?", cards)).calls).toEqual([
       'find_symbol({query: "shop-web#src/app/orders-api.service.ts:OrdersApiService.cancelOrder"})',
     ]);
-    expect((await promptCard('what does `OrdersPageComponent` send, and where?', cards)).text).toBeUndefined();
+    expect((await promptCard('where do `OrdersApiService` and `OrdersApiService.cancelOrder` send?', cards)).calls).toEqual([
+      'find_symbol({query: "shop-web#src/app/orders-api.service.ts:OrdersApiService.cancelOrder"})',
+    ]);
+    const both = await promptCard('What breaks if I change `OrdersService.cancel`, and what else is in `OrdersService`?', cards);
+    expect(both.calls).toEqual(['impact({symbol: "shop-api#src/orders/orders.service.ts:OrdersService.cancel"})']);
+    expect(both.keys).toEqual(['shop-api#src/orders/orders.service.ts:OrdersService.cancel']);
+    // A method reached only inside its repository has no card of its own: the class's is kept.
+    expect((await promptCard('tidy up `OrdersPageComponent` and OrdersPageComponent.cancel', cards)).calls).toEqual([
+      'find_symbol({query: "shop-web#src/app/orders-page.component.ts:OrdersPageComponent"})',
+    ]);
   });
 
   it('cuts a service’s rows the card has no room for to the first ones, the count and the call for the rest (P418)', async () => {

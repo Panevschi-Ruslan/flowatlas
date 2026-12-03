@@ -55,6 +55,13 @@ export interface PlannedCard {
   calls: CardCall[];
   /** Kept only where its answer reaches another repository (a method nothing else marks as crossing one). */
   crossingOnly?: true;
+  /**
+   * Left out where a card of one of these keys is kept beside it (P426): a
+   * class's card where the prompt names one of its methods, whose own card
+   * answers the question asked; the class's card is kept where that method's
+   * card is not (a method reached only inside its repository).
+   */
+  yieldsTo?: string[];
 }
 
 /** A name as a prompt writes it. */
@@ -233,6 +240,12 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
       keys.add(name.id);
       planned.push(callsFor(name));
     }
+  }
+  // A class named beside one of its methods (P426): the method's card answers for the method; the class's only where
+  // that one is not kept, so the prompt does not pay for a second answer holding the first.
+  for (const card of planned) {
+    const members = planned.filter((other) => other.key.startsWith(`${card.key}.`)).map((other) => other.key);
+    if (members.length > 0) card.yieldsTo = members;
   }
   // A service asked about as a whole (P418): what nothing uses in it, the kinds the prompt names, only when the prompt
   // names exactly one service and nothing in it - no route or method the graph holds, no `Class.method` it does not.
