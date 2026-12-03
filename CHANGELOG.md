@@ -8,6 +8,21 @@ only one of them moved.
 
 ### Added
 
+- **A prompt card for what nothing calls in a service (P418).** A prompt that
+  names one service and asks what in it is unused - "Which HTTP routes of the
+  orders service does nothing in this project call?" - now gets `dead`'s
+  answer for that service before the first turn, for the kinds the prompt
+  names (`routes` asks `kind: "entries"`, `events` `channels`, `classes`
+  `providers`, `methods` `methods`), its `complete` flag and each row's
+  verdict, so the question takes no call where it took two. A service counts
+  named in prose when followed by "service", "repo" or "repository", and the
+  wording is a small English list (not, never or n't used or called; nothing,
+  no one or no code, a few words before, calls; no callers; dead, unused,
+  uncalled; safe to remove, ...); before, a plain service name and "does
+  nothing ... call" got no card. Two services named, none, a route or a
+  `Class.method` named: no service card. Over the card's 2,000 characters the
+  card holds the first rows, the total and the call for the rest
+  (`fixtures/prompt-cards`, `docs/mcp.md`).
 - **A class in an array or returned from a function, and one name for a class
   in every reader (R217).** A class in an array a `const` holds or a module
   exports is named by its index (`pool[0]`; `default[0]` for

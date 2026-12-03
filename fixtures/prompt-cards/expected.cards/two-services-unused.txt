@@ -1,0 +1,3 @@
+prompt: which routes of shop-api does stock-api never call?
+---
+(no card)

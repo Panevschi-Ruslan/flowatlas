@@ -12,7 +12,8 @@ Type-checked, never executed. `web/node_modules` holds the hand-written stubs fo
 
 - `shop-api` (Nest, `api/`), under the global prefix `api`: `OrdersController` serves `GET orders/:orderId` and
   `POST orders/:orderId/cancel`; the cancel publishes `ORDER_CANCELLED` on `shop:${id}:orders` and a line on the
-  plain-named channel `audit`. `ReportsController`'s `GET reports/daily` is called by nothing.
+  plain-named channel `audit`. `ReportsController`'s four routes (`GET reports/daily`, `GET reports/weekly`,
+  `GET reports/:reportId`, `POST reports/:reportId/export`) are called by nothing.
 - `stock-api` (Nest, `stock/`): an `OrdersController.findOne` spelled exactly as `shop-api`'s, serving
   `GET orders/:orderId/reserved`.
 - `mailer` (Nest, `mailer/`): takes `shop:${…}:orders`, choosing `ORDER_CANCELLED` in a switch, and `audit`.
@@ -25,6 +26,7 @@ Type-checked, never executed. `web/node_modules` holds the hand-written stubs fo
 - A route said aloud with another parameter spelling (`GET /api/orders/{orderId}`) or as a bare path gets
   `who_calls`; a handler (`OrdersController.findOne`, with `stock-api` named) `impact` on that service's only; a
   client method `find_symbol` with where its requests land; a message type (`ORDER_CANCELLED`) and a channel
-  `who_emits` and `who_consumes`; `shop-api` beside "unused" `dead({service})`.
-- Silent: a plain word (`audit`) unless backticked, code reached only inside its own repository, a prompt naming
-  nothing. Past three names the rest are named by their calls.
+  `who_emits` and `who_consumes`; `shop-api` beside "unused" `dead({service})`, and "the HTTP routes of the
+  shop-api service does nothing call" `dead({service, kind: "entries"})` (P418).
+- Silent: two services asked what one never calls of the other, a plain word (`audit`) unless backticked, code
+  reached only inside its own repository, a prompt naming nothing. Past three names the rest are named by their calls.

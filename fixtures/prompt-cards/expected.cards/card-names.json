@@ -34,9 +34,30 @@
       "verb": "POST"
     },
     {
+      "text": "/api/reports/:param",
+      "kind": "route",
+      "id": "entry:shop-api:http:GET:/api/reports/:param",
+      "service": "shop-api",
+      "verb": "GET"
+    },
+    {
+      "text": "/api/reports/:param/export",
+      "kind": "route",
+      "id": "entry:shop-api:http:POST:/api/reports/:param/export",
+      "service": "shop-api",
+      "verb": "POST"
+    },
+    {
       "text": "/api/reports/daily",
       "kind": "route",
       "id": "entry:shop-api:http:GET:/api/reports/daily",
+      "service": "shop-api",
+      "verb": "GET"
+    },
+    {
+      "text": "/api/reports/weekly",
+      "kind": "route",
+      "id": "entry:shop-api:http:GET:/api/reports/weekly",
       "service": "shop-api",
       "verb": "GET"
     },
@@ -147,6 +168,24 @@
       "text": "ReportsController.daily",
       "kind": "handler",
       "id": "shop-api#src/reports/reports.controller.ts:ReportsController.daily",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController.exportOne",
+      "kind": "handler",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.exportOne",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController.one",
+      "kind": "handler",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.one",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController.weekly",
+      "kind": "handler",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.weekly",
       "service": "shop-api"
     },
     {

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:49.962Z",
+  "builtAt": "2026-12-03T16:38:20.594Z",
   "services": [
     {
       "name": "shop-api",
@@ -181,6 +181,23 @@
       }
     },
     {
+      "id": "entry:shop-api:http:GET:/api/reports/:param",
+      "type": "entry",
+      "label": "GET /api/reports/:param",
+      "repo": "shop-api",
+      "file": "src/reports/reports.controller.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/reports/:param",
+        "rawPath": "/api/reports/:reportId",
+        "globalPrefix": "api",
+        "controller": "ReportsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
       "id": "entry:shop-api:http:GET:/api/reports/daily",
       "type": "entry",
       "label": "GET /api/reports/daily",
@@ -192,6 +209,23 @@
         "method": "GET",
         "path": "/api/reports/daily",
         "rawPath": "/api/reports/daily",
+        "globalPrefix": "api",
+        "controller": "ReportsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shop-api:http:GET:/api/reports/weekly",
+      "type": "entry",
+      "label": "GET /api/reports/weekly",
+      "repo": "shop-api",
+      "file": "src/reports/reports.controller.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/reports/weekly",
+        "rawPath": "/api/reports/weekly",
         "globalPrefix": "api",
         "controller": "ReportsController",
         "adapter": "nestjs-http"
@@ -211,6 +245,23 @@
         "rawPath": "/api/orders/:orderId/cancel",
         "globalPrefix": "api",
         "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shop-api:http:POST:/api/reports/:param/export",
+      "type": "entry",
+      "label": "POST /api/reports/:param/export",
+      "repo": "shop-api",
+      "file": "src/reports/reports.controller.ts",
+      "line": 21,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/api/reports/:param/export",
+        "rawPath": "/api/reports/:reportId/export",
+        "globalPrefix": "api",
+        "controller": "ReportsController",
         "adapter": "nestjs-http"
       }
     },
@@ -840,6 +891,61 @@
       }
     },
     {
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.exportOne",
+      "type": "method",
+      "label": "ReportsController.exportOne",
+      "repo": "shop-api",
+      "file": "src/reports/reports.controller.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reportId",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.one",
+      "type": "method",
+      "label": "ReportsController.one",
+      "repo": "shop-api",
+      "file": "src/reports/reports.controller.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reportId",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.weekly",
+      "type": "method",
+      "label": "ReportsController.weekly",
+      "repo": "shop-api",
+      "file": "src/reports/reports.controller.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
       "id": "shop-web#node_modules/@angular/common:HttpClient",
       "type": "provider",
       "label": "HttpClient",
@@ -1206,6 +1312,21 @@
       }
     },
     {
+      "from": "entry:shop-api:http:GET:/api/reports/:param",
+      "to": "shop-api#src/reports/reports.controller.ts:ReportsController.one",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/reports/reports.controller.ts",
+      "line": 16,
+      "meta": {
+        "params": "{reportId:string}"
+      }
+    },
+    {
       "from": "entry:shop-api:http:GET:/api/reports/daily",
       "to": "shop-api#src/reports/reports.controller.ts:ReportsController.daily",
       "type": "handles",
@@ -1214,6 +1335,16 @@
       "returns": "string[]",
       "file": "src/reports/reports.controller.ts",
       "line": 6
+    },
+    {
+      "from": "entry:shop-api:http:GET:/api/reports/weekly",
+      "to": "shop-api#src/reports/reports.controller.ts:ReportsController.weekly",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/reports/reports.controller.ts",
+      "line": 11
     },
     {
       "from": "entry:shop-api:http:POST:/api/orders/:param/cancel",
@@ -1230,6 +1361,21 @@
       "meta": {
         "params": "{orderId:string}",
         "body": "{reason:string}"
+      }
+    },
+    {
+      "from": "entry:shop-api:http:POST:/api/reports/:param/export",
+      "to": "shop-api#src/reports/reports.controller.ts:ReportsController.exportOne",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/reports/reports.controller.ts",
+      "line": 21,
+      "meta": {
+        "params": "{reportId:string}"
       }
     },
     {

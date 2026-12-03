@@ -230,10 +230,28 @@ who_consumes({channel: "channel:shop:*:orders#ORDER_CANCELLED"}):
 | any other method | `Mails.cancelled` | `impact`, only where its answer reaches another repository |
 | a channel or a message type | `shop:*:orders`, `ORDER_CANCELLED` | `who_emits` and `who_consumes` |
 | a deployed function | its deployed name | `who_calls`: what starts it |
-| a service, beside "dead", "unused", "nothing calls", "still used" | `shop-api`, or its repository's folder | `dead({service})`, when nothing in it is named |
+| one service, asked what in it nothing uses | `shop-api`, `` `orders` ``, "the orders service", or its repository's folder | `dead({service})`, with `kind` for each kind the prompt names, when nothing in it is named |
 
 A name counts only spelled exactly as the graph holds it; a plain word
-(`audit`, `PAID`, `fetchOrders`) only in backticks. A service the prompt names
+(`audit`, `PAID`, `fetchOrders`) only in backticks. A service counts as asked
+about as a whole spelled like a name, in backticks, or followed by "service",
+"repo" or "repository" ("Which HTTP routes of the orders service does nothing
+in this project call?"), and only when the prompt names exactly one service
+and no route or `Class.method`: two services named ask what one does not call
+of the other, which no card guesses at. What nothing uses is said in English:
+dead, unused, uncalled, unreferenced, orphaned; not, never or n't used, called,
+referenced, invoked or hit; nothing, no one, nobody, no code or no caller, up
+to five words before, calls, uses, hits, reaches, invokes or requests it; no
+callers; still used, called or needed; used, called or referenced anywhere;
+called or used by anything; safe to remove, delete or drop. The kinds asked for
+are `dead`'s: routes, endpoints, entry points, ways in or handlers
+(`entries`); channels, events, topics, queues or messages (`channels`);
+providers, injectables or classes (`providers`); methods or functions
+(`methods`), each written in lower case or with a capital (`METHOD /path` is a
+placeholder, not a kind); none named, `dead`'s own default. The card is
+`dead`'s answer, its `complete` included, so a service with few unused routes
+is answered with no call; one with more than the card holds gets the first
+rows, the total and the `dead` call for the rest. A service the prompt names
 picks among names several services hold. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
 with fewer rows (the tool cutting it and saying so), and at worst named by its

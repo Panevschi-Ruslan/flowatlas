@@ -32,6 +32,8 @@ const CASES = [
   ['plain-word-channel', 'who reads the audit channel?'],
   ['backticked-channel', 'who reads `audit`?'],
   ['service-unused', 'what in shop-api is unused?'],
+  ['service-routes-nothing-calls', 'Which HTTP routes of the shop-api service does nothing in this project call? List each as METHOD /path.'],
+  ['two-services-unused', 'which routes of shop-api does stock-api never call?'],
   ['method-across-channel', 'what reaches Mails.cancelled?'],
   ['method-inside-repository', 'tidy up OrdersPageComponent.cancel'],
   ['names-nothing', 'write a haiku about orders'],

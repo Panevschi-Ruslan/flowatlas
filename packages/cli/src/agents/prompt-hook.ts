@@ -55,9 +55,54 @@ interface Spelled {
 }
 
 const VERBS = 'GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS';
-/** Words that make a service named beside them a question about what nothing uses. */
-const UNUSED =
-  /\b(?:dead|unused|not used|never (?:called|used)|uncalled|orphan(?:ed)?|(?:nothing|no ?one|nobody) (?:calls?|uses?)|still (?:used|called)|used anywhere|safe to (?:remove|delete))\b/i;
+/**
+ * Words that make a service named beside them a question about what nothing
+ * uses (English only, P418): dead, unused, uncalled, unreferenced, orphaned;
+ * not, never or n't (a word between allowed) used, called, referenced, invoked
+ * or hit; nothing, no one, nobody, no code, no caller or no client, up to five
+ * words before, calls, uses, hits, reaches, invokes or requests; no callers;
+ * still used, called or needed; used, called or referenced anywhere; called or
+ * used by anything; safe to remove, delete or drop. Listed in docs/mcp.md.
+ */
+export const UNUSED = new RegExp(
+  [
+    'dead',
+    'unused',
+    'uncalled',
+    'unreferenced',
+    'orphan(?:ed)?',
+    "(?:not|never|\\w+n[’']t)(?: \\w+)? (?:used|called|referenced|invoked|hit)",
+    "(?:nothing|no ?one|nobody|no (?:code|caller|client|service|repo(?:sitory)?|app|frontend))(?: [\\w'’-]+){0,5}? (?:calls?|uses?|hits?|reach(?:es)?|invokes?|requests?)",
+    '(?:no|zero|without(?: any)?) callers',
+    'still (?:used|called|needed)',
+    '(?:used|called|referenced) anywhere',
+    '(?:called|used) by (?:anything|anyone|anybody)',
+    'safe to (?:remove|delete|drop)',
+  ]
+    .map((words) => `\\b${words}\\b`)
+    .join('|'),
+  'i',
+);
+
+/** What of a service a question about what nothing uses asks for, by `dead`'s kinds: the words for each, written in lower case or with a capital (P418). */
+const DEAD_KIND_WORDS: ReadonlyArray<readonly [kind: string, words: RegExp]> = [
+  ['entries', /\b(?:[Rr]outes?|[Ee]ndpoints?|[Ww]ays in|[Ee]ntry points?|[Ee]ntries|[Hh]andlers?)\b/],
+  ['channels', /\b(?:[Cc]hannels?|[Ee]vents?|[Tt]opics?|[Qq]ueues?|[Mm]essages?)\b/],
+  ['providers', /\b(?:[Pp]roviders?|[Ii]njectables?|[Cc]lasses)\b/],
+  ['methods', /\b(?:[Mm]ethods?|[Ff]unctions?)\b/],
+];
+
+/** `Class.method` as a question about one method writes it; not a file (`Main.ts`) or a runtime (`Node.js`). */
+const CLASS_MEMBER = /^[A-Z][\w$]*\.(?!(?:js|ts|jsx|tsx|mjs|cjs|json)$)[a-z_$][\w$]*$/;
+
+/** A word naming a service as one in prose: `the orders service`, `the shop repo`. */
+const SERVICE_NOUN = /^['’]?s?\s+(?:service|repo|repository)\b/i;
+
+/** The calls that answer what nothing uses in a service: `dead` once for each kind the prompt names, or with its own default. */
+export const deadCallsFor = (service: string, prompt: string): CardCall[] => {
+  const kinds = DEAD_KIND_WORDS.filter(([, words]) => words.test(prompt)).map(([kind]) => kind);
+  return kinds.length === 0 ? [{ tool: 'dead', args: { service } }] : kinds.map((kind) => ({ tool: 'dead', args: { service, kind } }));
+};
 
 /** Trailing punctuation a sentence puts after a name, and a call's empty brackets. */
 const trimmed = (word: string): string => word.replace(/\(\)$/, '').replace(/[.,:;!?]+$/, '').replace(/\(\)$/, '');
@@ -141,15 +186,17 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   const { routes, words } = spellingsOf(text);
 
   // A service a prompt names, by its name or its repository's folder: it picks among names several services hold.
-  // Asked about as a whole only where it is spelled like a name (`shop-api`, `` `web` ``): "the web app" is prose.
+  // Asked about as a whole only where it is spelled like a name (`shop-api`, `` `web` ``) or called a service or a
+  // repository (`the orders service`, P418): "the web app" is prose.
   const services = new Set<string>();
   const asked = new Set<string>();
   for (const word of words) {
-    const lower = word.text.toLowerCase();
+    // `the catalog's routes`: the service, not a word of its own.
+    const lower = word.text.toLowerCase().replace(/['’]s$/, '');
     for (const service of index.services) {
       if (service.name.toLowerCase() !== lower && service.folder.toLowerCase() !== lower) continue;
       services.add(service.name);
-      if (word.quoted || spelledLikeName(word.text)) asked.add(service.name);
+      if (word.quoted || spelledLikeName(word.text) || SERVICE_NOUN.test(text.slice(word.at + word.text.length))) asked.add(service.name);
     }
   }
 
@@ -177,9 +224,15 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
       planned.push(callsFor(name));
     }
   }
-  // A service asked about as a whole: what nothing uses in it, only when nothing in it is named.
-  if (planned.length === 0 && UNUSED.test(text)) {
-    for (const service of [...asked].sort()) planned.push({ key: `dead:${service}`, calls: [{ tool: 'dead', args: { service } }] });
+  // A service asked about as a whole (P418): what nothing uses in it, the kinds the prompt names, only when the prompt
+  // names exactly one service and nothing in it - no route or method the graph holds, no `Class.method` it does not.
+  // Two services named ask something else (what one does not call of the other), never guessed at.
+  const memberSaid = words.some((word) => CLASS_MEMBER.test(word.text));
+  if (planned.length === 0 && !memberSaid && services.size === 1 && asked.size === 1 && UNUSED.test(text)) {
+    const [service] = [...asked] as [string];
+    const calls = deadCallsFor(service, text);
+    const kinds = calls.flatMap((call) => (typeof call.args['kind'] === 'string' ? [call.args['kind']] : []));
+    planned.push({ key: kinds.length === 0 ? `dead:${service}` : `dead:${service}:${kinds.join('+')}`, calls });
   }
   const fresh = planned.filter((card) => !seen.has(card.key));
   return { cards: fresh.slice(0, MAX_NAMES), more: fresh.slice(MAX_NAMES) };

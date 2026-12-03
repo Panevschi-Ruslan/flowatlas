@@ -2,7 +2,11 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { GraphEdge, GraphNode } from '@flowatlas/core';
+import { createFlowatlasServer } from '@flowatlas/mcp';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, describe, expect, it } from 'vitest';
+import { renderCards } from './card-render.js';
 import { promptHookCommand, withoutPromptHook, withPromptHook, withSearchHook } from '../commands/agents.js';
 import { cardNamesOf, readCardNamesAt, routeKey, type CardIndex } from './card-names.js';
 import { ageSaid, CARDS_SEEN_FILE, MAX_CARD_CHARS, planCards, promptCard, promptHookOutput, runPromptHook } from './prompt-hook.js';
@@ -72,6 +76,46 @@ describe('which names a prompt card answers for (P386)', () => {
     expect(keysOf('is `stock` still used?')).toEqual(['dead:stock-api']);
   });
 
+  it('asks what nothing uses in one service, said in any of the words for it, for the kinds the prompt names (P418)', () => {
+    const SERVICES: CardIndex = { ...INDEX, services: [...INDEX.services, { name: 'catalog', folder: 'catalog' }, { name: 'billing', folder: 'billing' }] };
+    const plan = (prompt: string) => planCards(prompt, SERVICES).cards;
+    for (const asked of [
+      'Which HTTP routes of the catalog service does nothing in this project call? List each as METHOD /path.',
+      'what in the catalog service is unused?',
+      'which routes of the catalog repo are never called?',
+      'which endpoints of `catalog` are not called by anything?',
+      "which routes of the catalog service aren't used?",
+      'which routes of the `catalog` service have no callers?',
+      'is anything in the catalog service safe to remove?',
+      'which routes of the catalog service are dead?',
+      'which routes of the catalog service does no code call?',
+      'which routes of the catalog service are uncalled or orphaned?',
+      "which of the catalog's repo routes isn't hit by any client?",
+    ]) {
+      expect(plan(asked).map((card) => card.key), asked).toEqual([asked.includes('routes') || asked.includes('endpoints') ? 'dead:catalog:entries' : 'dead:catalog']);
+    }
+    expect(plan('which routes of the catalog service does nothing call?')[0]!.calls).toEqual([{ tool: 'dead', args: { service: 'catalog', kind: 'entries' } }]);
+    expect(plan('what in the catalog service is unused?')[0]!.calls).toEqual([{ tool: 'dead', args: { service: 'catalog' } }]);
+    // Each kind named, in dead's order; a placeholder in capitals (`METHOD /path`) is not a kind.
+    expect(plan('which events and Methods of the catalog service are unused? Give METHOD /path')[0]!.calls.map((call) => call.args['kind'])).toEqual(['channels', 'methods']);
+    expect(plan('which classes in the catalog service are unused')[0]!.calls.map((call) => call.args['kind'])).toEqual(['providers']);
+  });
+
+  it('gives no service card for two services, none, a plain word, a route or a method, or without the words (P418)', () => {
+    const SERVICES: CardIndex = { ...INDEX, services: [...INDEX.services, { name: 'catalog', folder: 'catalog' }, { name: 'billing', folder: 'billing' }] };
+    const keys = (prompt: string): string[] => planCards(prompt, SERVICES).cards.map((card) => card.key);
+    expect(keys('which routes of the catalog service does the billing service never call?')).toEqual([]);
+    expect(keys('which routes of `catalog` does `shop-api` never call?')).toEqual([]);
+    expect(keys('which routes does nothing in this project call?')).toEqual([]);
+    expect(keys('is the catalog still used?')).toEqual([]);
+    expect(keys('what does the catalog service do?')).toEqual([]);
+    // One route or method: its own card, or none, never the service's.
+    expect(keys('is GET /api/orders/:id in shop-api dead?')).toEqual(['route-get']);
+    expect(keys('is CatalogController.archive in the catalog service dead?')).toEqual([]);
+    // A file or a runtime written like a member is not one.
+    expect(keys('which routes of the catalog service, a Node.js app, are never called?')).toEqual(['dead:catalog:entries']);
+  });
+
   it('answers at most three names, each once per session, and holds the rest back', () => {
     const plan = planCards('GET /api/orders/:id, OrdersApi.cancel, ORDER_PAID and shop:${…}:orders', INDEX);
     expect(plan.cards.map((card) => card.key)).toEqual(['route-get', 'client', 'type-paid']);
@@ -138,6 +182,22 @@ const copyOfFixture = (name: string): string => {
   return join(dir, 'card-names.json');
 };
 
+/** What the graph server's `dead` answers beside a copied index, as an agent calling it gets it. */
+const deadSays = async (cards: string, args: Record<string, unknown>): Promise<string> => {
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  const server = createFlowatlasServer({ dbPath: join(cards, '..', 'graph.db'), toolsPollMs: 0 });
+  const client = new Client({ name: 'test', version: '0' });
+  try {
+    await server.connect(serverSide);
+    await client.connect(clientSide);
+    const response = await client.callTool({ name: 'dead', arguments: args });
+    return (response.content as Array<{ text?: string }>).map((part) => part.text ?? '').join('');
+  } finally {
+    await client.close();
+    await server.close();
+  }
+};
+
 describe('the card a prompt gets, from the built fixture (P386)', () => {
   it('holds the tool’s own compact answer under the graph’s age, within the size', async () => {
     const cards = copyOfFixture('answer');
@@ -162,6 +222,39 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     const card = await promptCard('compare GET /api/orders/:id, POST /api/orders/:id/cancel, OrdersApiService.getOrder and ORDER_CANCELLED', cards);
     expect(card.text!.length).toBeLessThanOrEqual(MAX_CARD_CHARS);
     expect(card.text).toContain('Also named here, not answered: who_emits({channel: "channel:shop:${…}:orders#ORDER_CANCELLED"})');
+  });
+
+  it('holds dead’s own answer for the one service a prompt asks what nothing calls in, said whole (P418)', async () => {
+    const cards = copyOfFixture('dead');
+    const card = await promptCard('Which routes of the shop-api service does nothing in this project call?', cards);
+    expect(card.keys).toEqual(['dead:shop-api:entries']);
+    const [line, answer] = card.text!.split('\n').slice(1);
+    expect(line).toBe('dead({service: "shop-api", kind: "entries"}):');
+    expect(answer).toBe(await deadSays(cards, { service: 'shop-api', kind: 'entries' }));
+    const said = JSON.parse(answer!) as { rows: Array<{ id: string; verdict: string }>; total: number; complete: boolean };
+    expect(said.rows.map((row) => [row.id, row.verdict])).toEqual([
+      ['entry:shop-api:http:GET:/api/reports/:param', 'dead'],
+      ['entry:shop-api:http:GET:/api/reports/daily', 'dead'],
+      ['entry:shop-api:http:GET:/api/reports/weekly', 'dead'],
+      ['entry:shop-api:http:POST:/api/reports/:param/export', 'dead'],
+    ]);
+    expect(said.complete).toBe(true);
+    expect(card.text!.length).toBeLessThanOrEqual(MAX_CARD_CHARS);
+  });
+
+  it('cuts a service’s rows the card has no room for to the first ones, the count and the call for the rest (P418)', async () => {
+    const cards = copyOfFixture('dead-cut');
+    const call = { tool: 'dead', args: { service: 'shop-api', kind: 'entries' } };
+    const whole = await deadSays(cards, call.args);
+    const rendered = await renderCards(join(cards, '..', 'graph.db'), [{ key: 'dead:shop-api:entries', calls: [call] }], [], 900);
+    expect(rendered.body!.length).toBeLessThanOrEqual(900);
+    expect(rendered.body!.length).toBeLessThan(whole.length);
+    const said = JSON.parse(rendered.body!.split('\n')[1]!) as { rows: unknown[]; total: number; complete: boolean; left: string[]; next: string[] };
+    expect(said.rows).toHaveLength(2);
+    expect(said.total).toBe(4);
+    expect(said.complete).toBe(false);
+    expect(said.left).toEqual(['page: 2 more rows from offset 2']);
+    expect(said.next[0]).toBe('dead({service: "shop-api", kind: "entries", maxNodes: 2, offset: 2})');
   });
 
   it('runs as a hook: a card once per session, the prompt never written, silence for the rest', async () => {
