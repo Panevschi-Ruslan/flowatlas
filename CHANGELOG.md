@@ -460,6 +460,17 @@ only one of them moved.
   per checkout, kept while HEAD, the fetch and the refs stay as they were:
   flowatlas never fetches. No git, no checkout, a detached HEAD, no upstream,
   a shallow clone or a pulled team graph says nothing. Answers do not grow.
+- **`dead`'s list says how many it judged, and each fact once (P419).** A
+  compact `dead` list says how many it judged and its rows' verdicts, the
+  ways in by the kind each is (`judged: {"http": {"of": 60, "dead": 27},
+  "event": {"of": 12}, "providers": {"of": 11}}`), in place of `counts`, so
+  "27 of 60 routes" needs no `list_entries` call beside it; the tool's
+  description says the list is whole. The reason
+  most rows of a verdict share is said once under `reasons` and left off
+  those rows, a row whose reason differs keeping its own, in a list and in
+  the ways in a class or file declares (`waysIn`). A route's label stays only
+  where it names the path's parameters (P406). `verbose: true` answers as
+  before. The new counts are `deadJudgedCounts` in `@flowatlas/linker`.
 
 ### Fixed
 

@@ -993,6 +993,34 @@ answer missed one fact.
   lists it in `readsNothing` (settled, never "not read for the fields it
   reads"), and its row says `readsNothing: true` where reads are said.
 
+#### `dead`'s list, whole and lean (P419)
+
+On a pilot's `dead` question the agent listed every route of the service
+before asking `dead` for its rows, only to say "27 of the 60 routes": one
+more call, and a list twice the size of the answer. A compact `dead` list
+now says the total, and each fact once.
+
+- **How many it judged.** `judged` says how many it judged and its rows'
+  verdicts, the ways in by the kind each is and the rest by the kind asked:
+  `{"http": {"of": 60, "dead": 27, "unknown": 3}, "event": {"of": 12},
+  "providers": {"of": 11}}`, so a message's handler is never counted as a
+  route. Those judged and not listed are reached (a class not listed may be
+  reached from outside: a library's, or one its module exports). It counts
+  the whole list, not the page, and says what `counts` summed, which a
+  compact answer then leaves out.
+- **A shared reason said once.** The reason most rows of a verdict give is
+  said once in `reasons` (`{"dead": "no http_calls/hits from any repo (may
+  be a public API)"}`) and left off those rows; a row whose reason differs
+  keeps its own. The ways in a class or file declares (`waysIn`) say theirs
+  the same way.
+- **A label only where it names the parameters.** A route's label goes where
+  it is the id said aloud, and stays where it names the path's parameters
+  (`DELETE /prices/:id` beside `…:DELETE:/prices/:param`): the names the
+  service declares, which an agent was making a list call for (P406).
+
+`verbose: true` answers as before: `counts`, every row's `reason`, no
+`judged`.
+
 #### Answers never falsely complete (P381)
 
 An answer that says `complete: true` is the whole answer to what was asked;
@@ -1209,7 +1237,7 @@ pages, cursors, retries, literal lists, batch calls, migrations) are not rows;
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `dead` | whether one node is dead, with what could make that wrong; on a class or a file, each way in it declares, judged (`waysIn`); or, without `id`, every row `flowatlas dead` lists, verdict first | `id` (or `ids`), or `service` and `kind` (`entries`, `channels`, `providers`, `methods`), `maxNodes`, `offset` |
+| `dead` | whether one node is dead, with what could make that wrong; on a class or a file, each way in it declares, judged (`waysIn`); or, without `id`, every row `flowatlas dead` lists, verdict first, with how many of each kind it judged (`judged`) | `id` (or `ids`), or `service` and `kind` (`entries`, `channels`, `providers`, `methods`), `maxNodes`, `offset` |
 | `findings` | what looks broken between the services first, then every other finding, counted by kind with the top three of each, each with its precision, contract breaks at warning counted under `warnings`; with `kind`, one kind ranked by reach | `severity` (`error` or `warning`: only rows at it, the warnings listed), `kind` (`call-to-missing-route`, `field-never-sent`, `answer-field-never-returned`, `type-never-published`, `contract-break`, `unguarded-among-guarded`, `annotation-to-missing-route`, `env-not-set`, the protocol, settings, status and CORS kinds of P388 below, `n-plus-one`, `unguarded`, `one-ended-channel`, `rule`, or a finding's reason), `service`, `maxNodes`, `offset` |
 | `check_rules` | the architecture rules of the configuration (P114), checked over the graph: each rule's status (`held`, `broken`, `unchecked`), each violation with its two ends, where it crosses (`loc`), the edge kind, the weakest confidence, `heuristic` for a guess, the rule's note and `next` (`get_flow` on the way in it starts behind, `get_source` on the crossing), the rules that could not be checked (`rule-matches-nothing`) and how many an accept excused | `rule`, `service`, `maxNodes`, `offset` |
 
@@ -1270,7 +1298,11 @@ file (`src/reports/reports.controller.ts`, or the end of its path) answers the
 same for the ways in written in it or handled by code written in it, as
 `{file, waysIn, uncalled, complete}`. Without `id` it lists entries, channels and
 classes (methods only with `kind: "methods"`), dead first, counted under
-`counts`; `excludedEntryKinds` names the kinds never listed.
+`counts`; `excludedEntryKinds` names the kinds never listed. The list is the
+whole list: a compact answer says how many of each kind it judged under
+`judged` (`{"http": {"of": 60, "dead": 27}, "event": {"of": 12}}`) in place of
+`counts`, and the reason most rows of a verdict share once under `reasons`
+(P419).
 
 `findings` gathers the rows the graph classes a finding (P81) that nobody
 accepted, the channels with one end, and the contract errors and warnings the

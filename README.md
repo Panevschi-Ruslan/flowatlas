@@ -662,7 +662,7 @@ channel and type tools once the graph holds one, without restarting anything
 | `get_source` | the code of one symbol, and the only tool returning code |
 | `describe_for_prompt` | an entry, channel, symbol or gap, or a whole class, file or service, as bounded Markdown to paste into a prompt; the page's *Copy as prompt* writes the same text |
 | `cant_follow` | why the reading stopped: every step it could not follow, by cause and by package |
-| `dead` | whether a node is dead, with what could make that wrong, or a service's dead rows, verdict first |
+| `dead` | whether a node is dead, with what could make that wrong, or a service's dead rows, verdict first, with how many it judged |
 | `findings` | what looks broken between the services first (missing routes, fields never sent or returned, types never published, contract breaks, settings not set, CORS, …), each with its precision and nearest fix, then likely N+1 loops, unguarded routes and one-ended channels |
 | `check_rules` | the architecture rules in the configuration: each violation and where it crosses |
 | `test_pattern` | a draft extraction pattern run over code by the build's own reader: what it draws, or why it is refused |

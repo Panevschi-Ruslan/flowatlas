@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compactAnswer, compactNext, compactOutputSchema, EDGE_TYPE_LIMIT, isIdTail, listNote, locBeside, serviceOfId, typeSaid, TYPES_NOTE } from './compact.js';
+import { compactAnswer, compactNext, compactOutputSchema, EDGE_TYPE_LIMIT, isIdTail, listNote, locBeside, serviceOfId, typeSaid, TYPES_NOTE, verboseAnswer } from './compact.js';
 
 describe('compact answers (P365)', () => {
   it('reads the service an id names by the id grammar, and none from a channel', () => {
@@ -353,5 +353,69 @@ describe('a long type written inline is said by its size, and a screen by its co
         { id: 'entry:api:http:GET:/products', line: 13, by: 'api#src/products.controller.ts:ProductsController.list' },
       ],
     });
+  });
+});
+
+describe("a judged list's reasons and totals (P419)", () => {
+  const SHARED = 'no http_calls/hits from any repo (may be a public API)';
+  const list = {
+    rows: [
+      { id: 'entry:shop:http:DELETE:/prices/:param', type: 'entry', verdict: 'dead', reason: SHARED, service: 'shop', loc: 'src/prices.controller.ts:30', label: 'DELETE /prices/:param', rawPath: '/prices/:id' },
+      { id: 'entry:shop:http:POST:/prices', type: 'entry', verdict: 'dead', reason: SHARED, service: 'shop', loc: 'src/prices.controller.ts:20', label: 'POST /prices' },
+      { id: 'channel:price.archived', type: 'channel', verdict: 'dead', reason: 'no consumer in any repo', service: 'shop' },
+      { id: 'entry:shop:http:GET:/prices/latest', type: 'entry', verdict: 'unknown', reason: `${SHARED}; a request that found no route is one segment off it`, service: 'shop', loc: 'src/prices.controller.ts:12', label: 'GET /prices/latest' },
+    ],
+    total: 4,
+    counts: { dead: 3, unknown: 1 },
+    judged: { entries: { of: 9, dead: 2, unknown: 1 }, channels: { of: 2, dead: 1 } },
+    complete: true,
+  };
+
+  it('says the reason most rows of a verdict share once, and keeps a reason that differs or that one row alone gives', () => {
+    const said = compactAnswer(list, { tool: 'dead' }) as Record<string, unknown>;
+    expect(said.reasons).toEqual({ dead: SHARED });
+    expect(Object.keys(said)[0]).toBe('reasons');
+    expect(said.rows).toEqual([
+      // The label names the path's parameters, which the id does not (P406): it stays, in place of rawPath.
+      { id: 'entry:shop:http:DELETE:/prices/:param', verdict: 'dead', loc: 'src/prices.controller.ts:30', label: 'DELETE /prices/:id' },
+      // The id said aloud: the label goes.
+      { id: 'entry:shop:http:POST:/prices', verdict: 'dead', loc: 'src/prices.controller.ts:20' },
+      { id: 'channel:price.archived', verdict: 'dead', reason: 'no consumer in any repo', service: 'shop' },
+      { id: 'entry:shop:http:GET:/prices/latest', verdict: 'unknown', reason: `${SHARED}; a request that found no route is one segment off it`, loc: 'src/prices.controller.ts:12' },
+    ]);
+  });
+
+  it('says judged in place of counts where it holds the same counts by kind, and counts where it does not', () => {
+    const said = compactAnswer(list, { tool: 'dead' }) as Record<string, unknown>;
+    expect(said.counts).toBeUndefined();
+    expect(said.judged).toEqual(list.judged);
+    const differs = compactAnswer({ ...list, counts: { dead: 4 } }, { tool: 'dead' }) as Record<string, unknown>;
+    expect(differs.counts).toEqual({ dead: 4 });
+  });
+
+  it('says each answer of a call asked several things its own reasons', () => {
+    const one = { id: 'shop#src/prices.controller.ts:PricesController', waysIn: list.rows.slice(0, 2).map(({ id, verdict, reason }) => ({ id, verdict, reason, callers: 0 })) };
+    const said = compactAnswer({ answers: [one] }) as { answers: Array<Record<string, unknown>> };
+    expect(said.answers[0]!.reasons).toEqual({ dead: SHARED });
+    expect(said.answers[0]!.waysIn).toEqual(list.rows.slice(0, 2).map(({ id, verdict }) => ({ id, verdict, callers: 0 })));
+  });
+
+  it('never takes the answers of a call asked several things for rows: each keeps its own reason', () => {
+    const answers = [
+      { id: 'shop#src/a.ts:A.run', verdict: 'alive', reason: 'called' },
+      { id: 'shop#src/b.ts:B.run', verdict: 'alive', reason: 'called' },
+    ];
+    const said = compactAnswer({ answers }) as Record<string, unknown>;
+    expect(said.reasons).toBeUndefined();
+    expect(said.answers).toEqual(answers.map(({ id, verdict, reason }) => ({ id, verdict, reason })));
+  });
+
+  it('leaves a verbose answer as the tool wrote it but for the fields only a compact one says', () => {
+    expect(verboseAnswer('dead', list)).toEqual(Object.fromEntries(Object.entries(list).filter(([key]) => key !== 'judged')));
+    expect(Object.keys(verboseAnswer('dead', list))).toEqual(['rows', 'total', 'counts', 'complete']);
+    // Another tool's field of the same name, and an answer with none, are handed on as they are.
+    expect(verboseAnswer('impact', list)).toBe(list);
+    const one = { id: 'x', verdict: 'dead', reason: SHARED };
+    expect(verboseAnswer('dead', one)).toBe(one);
   });
 });

@@ -7,7 +7,7 @@ import { withInputAliases } from './input-aliases.js';
 import { listedTools } from './listed-schema.js';
 import { plainTextOf } from './plain-text.js';
 import { cappedAnswer, MAX_ANSWER_CHARS } from './capped.js';
-import { compactAnswer, compactOutputSchema, FULL_ANSWER_TOOLS } from './compact.js';
+import { COMPACT_ONLY_ANSWER, compactAnswer, compactOutputSchema, FULL_ANSWER_TOOLS, verboseAnswer } from './compact.js';
 import { nextWithoutRepeats, SETTLING_TOOLS, settledAnswer } from './settled.js';
 import { offeredOnly, offeredText, type Offer } from './offered.js';
 import type { DbHandle } from './query/db.js';
@@ -505,8 +505,9 @@ export class ToolListing {
     const answer = result as { content?: Array<{ type: string; text?: string }>; structuredContent?: Record<string, unknown> } | undefined;
     const first = answer?.content?.[0];
     if (answer === undefined || first?.type !== 'text' || typeof first.text !== 'string') return result;
-    // A verbose answer within its size, with nothing to keep from it, is handed on as written.
-    if (offer === undefined && !compact && first.text.length <= MAX_ANSWER_CHARS) return result;
+    // A verbose answer within its size, with nothing to keep from it, is handed on as written; one that may hold a
+    // field only compact answers say is read first (P419).
+    if (offer === undefined && !compact && first.text.length <= MAX_ANSWER_CHARS && COMPACT_ONLY_ANSWER[tool] === undefined) return result;
     let document: unknown;
     try {
       document = answer.structuredContent ?? JSON.parse(first.text);
@@ -519,7 +520,7 @@ export class ToolListing {
     const plain = compact ? plainTextOf(tool, offered) : undefined;
     if (plain !== undefined) return { content: [{ type: 'text' as const, text: plain }] };
     const asked = { tool, args, paged: this.#paged.has(tool) };
-    const kept = compact ? settledAnswer(tool, cappedAnswer(compactAnswer(nextWithoutRepeats(tool, offered), { tool }), asked)) : cappedAnswer(offered, asked);
+    const kept = compact ? settledAnswer(tool, cappedAnswer(compactAnswer(nextWithoutRepeats(tool, offered), { tool }), asked)) : cappedAnswer(verboseAnswer(tool, offered), asked);
     if (kept === document) return result;
     const text = JSON.stringify(kept);
     return {

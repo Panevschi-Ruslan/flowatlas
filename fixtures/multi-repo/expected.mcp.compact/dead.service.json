@@ -1,15 +1,16 @@
 {
+  "reasons": {
+    "dead": "no http_calls/hits from any repo (may be a public API)"
+  },
   "rows": [
     {
       "id": "entry:gateway:http:POST:/orders/charge",
       "verdict": "dead",
-      "reason": "no http_calls/hits from any repo (may be a public API)",
       "loc": "src/orders/orders.controller.ts:50"
     },
     {
       "id": "entry:gateway:http:POST:/orders/pay",
       "verdict": "dead",
-      "reason": "no http_calls/hits from any repo (may be a public API)",
       "loc": "src/orders/orders.controller.ts:45"
     },
     {
@@ -31,9 +32,18 @@
     }
   ],
   "total": 3,
-  "counts": {
-    "dead": 2,
-    "unknown": 1
+  "judged": {
+    "http": {
+      "of": 8,
+      "dead": 2,
+      "unknown": 1
+    },
+    "channels": {
+      "of": 0
+    },
+    "providers": {
+      "of": 6
+    }
   },
   "excludedEntryKinds": [
     "cron",

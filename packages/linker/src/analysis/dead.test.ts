@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deadChannels, deadEntries, deadJudge, deadMethods, deadProviders, deadVerdict, JUDGED_TYPES, unresolvedInjectCount } from './dead.js';
+import { deadChannels, deadEntries, deadJudge, deadJudgedCounts, deadMethods, deadProviders, deadVerdict, JUDGED_TYPES, unresolvedInjectCount } from './dead.js';
 import { buildTestDb, edge, node } from './__fixtures__/test-db.js';
 
 const route = (id: string, over = {}) =>
@@ -839,5 +839,56 @@ describe("a route nothing calls that hands its request to a bot's code (P400)", 
     const [row] = deadEntries(db, db.report());
     db.close();
     expect(row).toMatchObject({ class: 'actionable', verdict: 'dead' });
+  });
+});
+
+describe('how many each list judged (P419)', () => {
+  it('counts the routes, fields and handlers the entries list reads, by kind, in the service, and none an outside trigger pulls', () => {
+    const db = buildTestDb({
+      nodes: [
+        route('entry:orders:http:GET:/a'),
+        route('entry:orders:http:GET:/b'),
+        node('entry:orders:graphql:Query.orders', { type: 'entry', kind: 'graphql' }),
+        node('entry:orders:cron:Job.hourly', { type: 'entry', kind: 'cron' }),
+        node('entry:orders:ws:prices', { type: 'entry', kind: 'ws' }),
+        route('entry:gateway:http:GET:/c', { repo: 'gateway' }),
+        node('channel:orders.in', { type: 'channel', label: 'orders.in' }),
+        node('consumer:orders#c:C.on', { type: 'consumer', meta: { entryId: 'entry:orders:event:orders.in' } }),
+        node('entry:orders:event:orders.in', { type: 'entry', kind: 'event' }),
+      ],
+      edges: [edge('channel:orders.in', 'consumer:orders#c:C.on', { type: 'consumes' })],
+      report: { routes: { total: 3, called: 2, uncalled: ['entry:orders:http:GET:/b'], duplicated: [] } },
+    });
+    // Two routes, the field and the handler, each by its kind; the cron job and a socket message are never judged.
+    expect(deadJudgedCounts(db, db.report(), 'entries', { service: 'orders' })).toEqual({ http: 2, graphql: 1, event: 1 });
+    expect(deadJudgedCounts(db, db.report(), 'entries')).toEqual({ http: 3, graphql: 1, event: 1 });
+    // Without a report no handler is judged, as the list reads none.
+    expect(deadJudgedCounts(db, undefined, 'entries', { service: 'orders' })).toEqual({ http: 2, graphql: 1 });
+    db.close();
+  });
+
+  it('counts the channels with an end in the service, and the classes but the controllers', () => {
+    const db = buildTestDb({
+      nodes: [
+        node('channel:audit.log', { type: 'channel', label: 'audit.log' }),
+        node('producer:orders#a:1:1', { type: 'producer' }),
+        node('channel:billing.in', { type: 'channel', label: 'billing.in' }),
+        node('consumer:billing#b:B.on', { type: 'consumer', repo: 'billing' }),
+        node('orders#src/p.ts:Used', { type: 'provider', kind: 'injectable' }),
+        node('orders#src/c.ts:OrdersController', { type: 'provider', kind: 'controller' }),
+        node('orders#src/p.ts:Used.run'),
+      ],
+      edges: [
+        edge('producer:orders#a:1:1', 'channel:audit.log', { type: 'emits' }),
+        edge('channel:billing.in', 'consumer:billing#b:B.on', { type: 'consumes' }),
+      ],
+      report: { channels: { total: 2, linked: 0, noConsumers: ['channel:audit.log'], noProducers: ['channel:billing.in'] } },
+    });
+    expect(deadJudgedCounts(db, db.report(), 'channels', { service: 'orders' })).toEqual({ channels: 1 });
+    expect(deadJudgedCounts(db, db.report(), 'channels')).toEqual({ channels: 2 });
+    expect(deadJudgedCounts(db, undefined, 'channels')).toEqual({ channels: 0 });
+    expect(deadJudgedCounts(db, db.report(), 'providers', { service: 'orders' })).toEqual({ providers: 1 });
+    expect(deadJudgedCounts(db, db.report(), 'methods', { service: 'orders' })).toEqual({ methods: 1 });
+    db.close();
   });
 });

@@ -60,6 +60,16 @@
  * gives them. A list asked at `detail: 2` was paying for every exception any
  * code under each route can throw, on every row.
  *
+ * Rows that say a `verdict` and a `reason` say the reason most rows of their
+ * verdict share once, in the answer's `reasons` (P419), and keep only one
+ * that differs. An answer's `counts` goes where its `judged` says the same
+ * counts by kind, with how many of each kind were judged; `judged` is said
+ * by compact answers only (`COMPACT_ONLY_ANSWER`), so a verbose answer is as
+ * it was. A way in's `label` goes where it is the id said aloud, and stays
+ * where it names the path's parameters (`DELETE /prices/:id` beside
+ * `…:DELETE:/prices/:param`, P406): the names the service declares, which a
+ * pilot ran a list call beside `dead` for.
+ *
  * A field it does not know is kept, so a field a later tool adds is handed on
  * whole. `verbose: true` on any tool skips this and answers as before.
  * `get_source` and `describe_for_prompt` answer compact as plain text instead
@@ -113,6 +123,90 @@ export const VERBOSE_ONLY: ReadonlySet<string> = new Set(['confirm']);
  * a list of every one read as a to-do list, and an agent read each file.
  */
 export const VERBOSE_ONLY_ANSWER: ReadonlySet<string> = new Set(['selectionUnread']);
+
+/**
+ * An answer's own fields only a compact answer says (P419), by tool: `dead`'s
+ * `judged`, how many of each kind its list judged, which says by kind what
+ * `counts` sums. A verbose answer stays the answer as it was (`counts`), and a
+ * compact one says `judged` in its place.
+ */
+export const COMPACT_ONLY_ANSWER: Readonly<Record<string, ReadonlySet<string>>> = { dead: new Set(['judged']) };
+
+/** The answer a tool wrote as a verbose answer says it: without the fields only a compact one says (P419). */
+export const verboseAnswer = <T>(tool: string, answer: T): T => {
+  const only = COMPACT_ONLY_ANSWER[tool];
+  if (only === undefined || !isPlain(answer) || !Object.keys(answer).some((key) => only.has(key))) return answer;
+  return Object.fromEntries(Object.entries(answer).filter(([key]) => !only.has(key))) as T;
+};
+
+/**
+ * Whether an answer's `counts`, its rows by verdict, is what its `judged`
+ * says by kind (P419): then `judged` says it, with how many were judged.
+ */
+const countsSaidByJudged = (answer: Plain): boolean => {
+  const { counts, judged } = answer;
+  if (!isPlain(counts) || !isPlain(judged)) return false;
+  const summed: Record<string, number> = {};
+  for (const byKind of Object.values(judged)) {
+    if (!isPlain(byKind)) return false;
+    for (const [verdict, count] of Object.entries(byKind)) if (verdict !== 'of' && typeof count === 'number') summed[verdict] = (summed[verdict] ?? 0) + count;
+  }
+  const keys = new Set([...Object.keys(counts), ...Object.keys(summed)]);
+  return [...keys].every((verdict) => counts[verdict] === summed[verdict]);
+};
+
+/** The list a call asked several things answers under, each an answer of its own. */
+const SEVERAL = 'answers';
+
+/**
+ * The answer with the reason most rows of a verdict share said once (P419),
+ * in `reasons` before the first list it is said for, and left out of each
+ * row giving it: `dead`'s rows, and the ways in a class declares, said "no
+ * http_calls/hits from any repo (may be a public API)" on every route. A row
+ * whose reason differs keeps its own; a reason one row alone gives stays on
+ * it, where saying it at the top would cost more. A row of the answer's own
+ * lists is judged where it says a `verdict` and a `reason`; the answers of a
+ * call asked several things are no rows: each says its own.
+ */
+const reasonsOnce = (answer: Plain): Plain => {
+  if ('reasons' in answer) return answer;
+  const judged = (row: unknown): row is Plain & { verdict: string; reason: string } =>
+    isPlain(row) && typeof row.verdict === 'string' && typeof row.reason === 'string';
+  const tally = new Map<string, Map<string, number>>();
+  for (const [key, value] of Object.entries(answer)) {
+    if (!Array.isArray(value) || key === SEVERAL) continue;
+    for (const row of value) {
+      if (!judged(row)) continue;
+      const byReason = tally.get(row.verdict) ?? new Map<string, number>();
+      byReason.set(row.reason, (byReason.get(row.reason) ?? 0) + 1);
+      tally.set(row.verdict, byReason);
+    }
+  }
+  const reasons: Record<string, string> = {};
+  for (const [verdict, byReason] of tally) {
+    let most = 1;
+    for (const [reason, count] of byReason) {
+      if (count <= most) continue;
+      most = count;
+      reasons[verdict] = reason;
+    }
+  }
+  if (Object.keys(reasons).length === 0) return answer;
+  const out: Plain = {};
+  for (const [key, value] of Object.entries(answer)) {
+    if (!Array.isArray(value) || key === SEVERAL || !value.some((row) => judged(row) && reasons[row.verdict] === row.reason)) {
+      out[key] = value;
+      continue;
+    }
+    if (!('reasons' in out)) out.reasons = reasons;
+    out[key] = value.map((row) => {
+      if (!judged(row) || reasons[row.verdict] !== row.reason) return row;
+      const { reason: _reason, ...rest } = row;
+      return rest;
+    });
+  }
+  return out;
+};
 
 /**
  * The tools whose compact rows keep where a declaration ends (P396), said in
@@ -502,6 +596,7 @@ const compactObject = (given: Plain, depth: number, under: readonly string[], pa
     if (key === 'endLine' && (endSaid || !pass.ranges)) continue;
     if (depth > 0 && VERBOSE_ONLY.has(key)) continue;
     if (depth === 0 && VERBOSE_ONLY_ANSWER.has(key)) continue;
+    if (depth === 0 && key === 'counts' && countsSaidByJudged(row)) continue;
     if (KEPT.has(key)) {
       out[key] = compactValue(value, depth + 1, inside, pass);
       continue;
@@ -562,8 +657,12 @@ const targetIdOf = (answer: unknown): string[] =>
 export const compactAnswer = <T>(answer: T, options: { tool?: string } = {}): T => {
   const ranges = options.tool === undefined || RANGE_TOOLS.has(options.tool);
   const pass: Pass = { leftOut: new Set(), typesCut: false, ranges };
-  const out = compactValue(answer, 0, targetIdOf(answer), pass);
-  if (!isPlain(out)) return out as T;
+  const compacted = compactValue(answer, 0, targetIdOf(answer), pass);
+  if (!isPlain(compacted)) return compacted as T;
+  // Each answer of a call asked several things says its own rows' reasons (P419).
+  const once = reasonsOnce(compacted);
+  const several = once[SEVERAL];
+  const out = Array.isArray(several) ? { ...once, [SEVERAL]: several.map((each) => (isPlain(each) ? reasonsOnce(each) : each)) } : once;
   const notes = [
     ...(pass.leftOut.size === 0 ? [] : [listNote([...pass.leftOut])]),
     ...(pass.typesCut ? [TYPES_NOTE] : []),
