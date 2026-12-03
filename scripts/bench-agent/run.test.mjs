@@ -103,7 +103,9 @@ describe('the runner (P238), with a stand-in for the assistant', () => {
     assert.match(guide('graph-cards', '.claude/settings.local.json'), /prompt-hook/);
     // The base graph, which the first pilot prepared, keeps no prompt hook.
     if (existsSync(join(work, 'graph'))) assert.doesNotMatch(guide('graph', '.claude/settings.local.json'), /prompt-hook/);
-    assert.match(guide('graph-upfront', 'AGENTS.md'), /who_calls, impact, search and get_flow are loaded already/);
+    // P427: which core tools are upfront is the skill's to say; the block leaves loading the rest to the instructions.
+    assert.match(guide('graph-upfront', '.claude/skills/flowatlas/SKILL.md'), /who_calls, impact, search and get_flow are loaded already/);
+    assert.doesNotMatch(guide('graph-upfront', 'AGENTS.md'), /ToolSearch/);
     const recorded = JSON.parse(readFileSync(join(run.dir, 'run.json'), 'utf8'));
     assert.deepEqual(recorded.kinds, ['find-the-bug']);
     assert.equal(recorded.armSetups.E.graph, 'terminal');
