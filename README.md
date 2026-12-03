@@ -1309,7 +1309,12 @@ prove, and the path is given so you can run it.
   class's own `on(event, cb)` helper, at a module's top (`<file>:top`) and in
   every member of every class, a class component's constructor included, a
   class named where it is held as the broker reader names it
-  (`fixtures/browser-socket-field`). An in-house bus is described in configuration,
+  (`fixtures/browser-socket-field`); the same in a Svelte, SvelteKit, Vue or
+  plain browser application, a component's script included, a socket opened
+  with its options alone (`io({ path })`) on the root namespace and each call
+  of a chain (`socket.on(a, f).on(b, g)`) on the socket it starts from; and a
+  server's `serverSideEmit` to the other servers of its cluster joins the `on`
+  of their server (`fixtures/sveltekit-browser-socket`). An in-house bus is described in configuration,
   with locators for a name written as an option or stated once on a class, and a
   payload path for a message inside an envelope (`fixtures/object-channels`,
   `fixtures/fn-broker`). A publish is read wherever it is written, and a channel

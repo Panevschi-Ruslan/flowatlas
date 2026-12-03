@@ -23,6 +23,24 @@ only one of them moved.
   the class: a const, a property of a const object, an element of a const
   array, an export (ES or CommonJS), the one class a function returns
   (`fixtures/worker-scripts`, `fixtures/browser-socket-field`).
+- **A Svelte, SvelteKit, Vue or plain browser socket opened with its options
+  alone, listened on in a chain, and an event between a cluster's servers
+  (R220).** The browser socket reading of R210 and R213 already ran for every
+  framework the browser reader reads; what a SvelteKit store wrote was not
+  read: `const socket: Socket<Events> = io({ path: '/api/socket.io', … })`
+  leaves the address out, and was a `channel-dynamic` row where it is the
+  page's own origin and the root namespace (`path` is where the transport's
+  requests go, not a namespace; options kept in a `const` too). Each call of
+  a chain, `socket.on('a', f).on('b', g).emit('c')`, is now read on the socket
+  the chain starts from, by its declared type, at most four deep before; each
+  is placed at its own line where the chain is written over several. A `.vue`
+  or `.svelte` component's script is the component, not `<file>:top`. In a
+  full-stack directory (SvelteKit, Nuxt, Next) the server half no longer
+  reads a browser client's call the browser half drew: one consumer per
+  subscription, none a way in of the browser's service. A server's
+  `serverSideEmit(event)` is read as a publish, heard on each other server's
+  `server.on(event)`, a list of such events subscribed in a loop included
+  (`fixtures/sveltekit-browser-socket`).
 - **A class a CommonJS module exports, one name for an unnamed default class,
   and why a class's own listener is every instance's (R214).** A class written
   as `module.exports = class { … }` is named `default`, and one written as

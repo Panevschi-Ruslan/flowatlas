@@ -489,6 +489,11 @@ const socketio: BrokerSpec = {
   detect: (pkg) => hasAnyDependency(pkg, ['@nestjs/websockets', 'socket.io', 'socket.io-client']),
   producerPatterns: [
     { method: 'emit', channelArg: 0, payloadArg: 1, kind: 'event', receiverPackages: SOCKET_PACKAGES },
+    // An event one server sends the other servers of its cluster, through the
+    // adapter between them (R220): `io.serverSideEmit('config_reload')`, heard
+    // on each other server's `io.on('config_reload', …)` - a server's `on`,
+    // which the subscription below already reads. A server's call only.
+    { method: 'serverSideEmit', channelArg: 0, payloadArg: 1, kind: 'event', receiverPackages: ['socket.io'] },
   ],
   consumerDecorators: ['SubscribeMessage'],
   consumerPatterns: [

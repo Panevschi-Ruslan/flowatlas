@@ -20,6 +20,7 @@ export type {
 } from './adapters/index.js';
 export { declaredAs, handedBackBy, hasAcknowledgement, libraryEvidence, methodMatches, receiverIsFrom, replyAt, targetOfHandler, type ReceiverEvidence } from './call-site.js';
 export { HandedBackReads } from './handed-back.js';
+export { isBrowserDrawn, markBrowserDrawn } from './browser-drawn.js';
 export { isResolved, resolveChannelName, shapeChannelNames, trimEndpoint } from './channel-name.js';
 export type {
   ChannelResolution,

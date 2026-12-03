@@ -7,6 +7,7 @@ import {
   isResolved,
   isUnreadable,
   libraryEvidence,
+  markBrowserDrawn,
   methodMatches,
   replyAt,
   resolveChannelName,
@@ -72,10 +73,31 @@ import { definePass } from './types.js';
 /** The transport's own description, read from the side that has no decorators. */
 const SPEC = socketio;
 
+/**
+ * The browser's own client and the emitter its socket inherits `on` from: a
+ * call on a receiver of these is the browser's, which the server half of a
+ * full-stack directory then leaves to this reading (R220). A server's socket
+ * written in the same directory is not.
+ */
+const BROWSER_CLIENT = { receiverPackages: ['socket.io-client', '@socket.io/component-emitter'] } as const;
+
 /** How many calls out an event or a listener handed to a helper is followed. */
 const CALLER_DEPTH = 3;
 
 const lineColOf = (node: TsNode): { line: number; column: number } => lineAndColumnAt(node.getSourceFile(), node.getStart());
+
+/**
+ * Where a call is said to be (R220): where it starts, unless its method is
+ * written on a later line - a chain, `socket\n  .on('a', …)\n  .on('b', …)`,
+ * each of whose calls starts at `socket` - and then at the method's name, so
+ * each listener of a chain has its own line and each emit its own place.
+ */
+const siteOf = (call: CallExpression): TsNode => {
+  const callee = call.getExpression();
+  if (!Node.isPropertyAccessExpression(callee)) return call;
+  const name = callee.getNameNode();
+  return lineColOf(name).line === lineColOf(call).line ? call : name;
+};
 
 /** An expression past the parentheses, assertions and `!` written around it. */
 const bare = (node: TsNode): TsNode => {
@@ -296,6 +318,23 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     const callee = parent.getExpression();
     return Node.isPropertyAccessExpression(callee) && subscriberMethods.has(callee.getName());
   };
+  /**
+   * The socket a chain of its own calls is made on (R220): `socket.on('a', …)
+   * .on('b', …).emit('c')` is three calls on `socket`, as each of them hands
+   * back the socket it is called on. Followed through the transport's own
+   * subscriptions and emits only; any other call stays the receiver.
+   */
+  const chainMethods = new Set([...subscriberMethods, ...SPEC.producerPatterns.flatMap((pattern) => (typeof pattern.method === 'string' ? [pattern.method] : [...pattern.method]))]);
+  const chainedFrom = (receiver: TsNode): TsNode => {
+    let at = receiver;
+    for (;;) {
+      const inner = bare(at);
+      if (!Node.isCallExpression(inner)) return at;
+      const callee = inner.getExpression();
+      if (!Node.isPropertyAccessExpression(callee) || !chainMethods.has(callee.getName())) return at;
+      at = callee.getExpression();
+    }
+  };
   const runsAtTop = (node: TsNode): boolean => node.getFirstAncestor((at) => holdsOwnBody(at) && !handedToTop(at)) === undefined;
 
   /** The calls a module's own statements make, outside every function and class but those {@link handedToTop}, in the order they are written. */
@@ -317,10 +356,17 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
    * script's top the index already holds is that one.
    */
   const tops = new Map<SourceFile, IndexedFunction>();
+  /**
+   * A function the index holds whose body is a whole file: a `.vue` or
+   * `.svelte` component, whose script runs for each instance (P233). Its
+   * script's statements are the component's, not a module top's (R220).
+   */
+  const wholeFile = new Map<TsNode, IndexedFunction>();
+  for (const indexed of ctx.functions.all()) if (Node.isSourceFile(indexed.fn.body) && !wholeFile.has(indexed.fn.body)) wholeFile.set(indexed.fn.body, indexed);
   const topOf = (node: TsNode): IndexedFunction | undefined => {
     const source = node.getSourceFile();
     if (!runsAtTop(node)) return undefined;
-    const known = tops.get(source);
+    const known = tops.get(source) ?? wholeFile.get(source);
     if (known !== undefined) return known;
     if (!ctx.functions.readsFile(source)) return undefined;
     const top = ctx.functions.adoptCaller({ name: `${source.getBaseName()}:top`, declaration: source as unknown as NamedFunction['declaration'], body: source, line: lineColOf(node).line });
@@ -414,7 +460,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       // Everything this call names belongs to the library, not the application.
       if (isResolved(resolution) && !isUnreadable(shaping) && names.length === 0) continue;
       const holder = drawnIn(through, written);
-      const at = through ?? call;
+      const at = through ?? siteOf(call);
       const file = ctx.fileOf(at);
       const { line, column } = lineColOf(at);
       ctx.ensureFunctionNode(holder.fn);
@@ -509,7 +555,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       // `socket.on('connect', …)` listens to the library, not to a service.
       if (isResolved(resolution) && !isUnreadable(shaping) && names.length === 0) continue;
       const holder = drawnIn(through, written);
-      const at = through ?? call;
+      const at = through ?? siteOf(call);
       const file = ctx.fileOf(at);
       const { line } = lineColOf(at);
       // The listener as handed in where the event is read, followed on out
@@ -599,7 +645,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       if (drawn.has(call)) continue;
       const callee = call.getExpression();
       if (!Node.isPropertyAccessExpression(callee)) continue;
-      const receiver = callee.getExpression();
+      const receiver = chainedFrom(callee.getExpression());
       const name = callee.getName();
       const producing = SPEC.producerPatterns.find((pattern) => methodMatches(name, pattern.method));
       const subscribing = producing === undefined ? (SPEC.subscriberPatterns ?? []).find((pattern) => methodMatches(name, pattern.method)) : undefined;
@@ -608,6 +654,8 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       written ??= holder(call);
       if (written === undefined) continue;
       drawn.add(call);
+      // The server half of a full-stack directory leaves a browser client's call to this reading (R220).
+      if (libraryEvidence(receiver, BROWSER_CLIENT, subscribing !== undefined) !== undefined) markBrowserDrawn(ctx.meta, call);
       const owner = call.getFirstAncestor(isClassLike) as ClassLike | undefined;
       if (producing !== undefined) emitProducer(call, receiver, producing, owner, written, evidence);
       else if (subscribing !== undefined) emitSubscriber(call, receiver, subscribing, owner, written, evidence);

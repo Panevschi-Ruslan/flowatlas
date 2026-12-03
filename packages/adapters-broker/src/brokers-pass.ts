@@ -138,6 +138,7 @@ import { compiledRegex, readRegex, readWrittenTopics, type WrittenTopics } from 
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
 import { runnerOf, type OwnFunctionOf, type RunnerReading } from './runner.js';
 import { HandedBackReads } from './handed-back.js';
+import { isBrowserDrawn } from './browser-drawn.js';
 import { statedOrigin } from './stated-origin.js';
 import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
 import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
@@ -2500,6 +2501,11 @@ export const extractBrokers = (ctx: PassContext): void => {
     for (const call of calls) {
       const callee = call.getExpression();
       if (!Node.isPropertyAccessExpression(callee)) continue;
+      // A browser's socket the browser half of this directory drew (R220).
+      if (isBrowserDrawn(ctx.meta, call)) {
+        subscriptionsRead.add(call);
+        continue;
+      }
       const evidence = new Map<SubscriberPattern, ReceiverEvidence>();
       const matches = subscribing.filter(({ pattern }) => {
         if (!methodMatches(callee.getName(), pattern.method) || !conditionsHold(call, pattern.where)) return false;
@@ -4132,6 +4138,8 @@ export const extractBrokers = (ctx: PassContext): void => {
    * reads it so: a method, a function, or the top of a module (R198).
    */
   const readPublishAt = (expression: CallExpression, scope: Scope): void => {
+    // A browser's socket the browser half of this directory drew (R220).
+    if (isBrowserDrawn(ctx.meta, expression)) return;
     // The first description that matches is read, as it always was; a
     // compiled pattern only where nothing written matches, and only where
     // it is the one pattern that does (P121). Every match is asked for only

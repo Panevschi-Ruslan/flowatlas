@@ -122,6 +122,21 @@ const pieceOf = (part: TsNode): string => {
 };
 
 /**
+ * Whether what an opening call is handed first is its options, not an
+ * address (R220): `io({ path: '/api/socket.io', transports: [...] })`, or a
+ * `const` holding such an object. The address is then left out, so the
+ * socket is on the page's own origin and on the root namespace; `path` is
+ * where the transport's HTTP requests go, not a namespace.
+ */
+const isOptionsOnly = (address: TsNode): boolean => {
+  let at = address;
+  while (Node.isParenthesizedExpression(at) || Node.isAsExpression(at) || Node.isSatisfiesExpression(at)) at = at.getExpression();
+  if (Node.isObjectLiteralExpression(at)) return true;
+  const kept = constantValue(at);
+  return kept !== undefined && Node.isObjectLiteralExpression(kept);
+};
+
+/**
  * The endpoint an address names.
  *
  * The address is usually a settings key and a path written beside it, so the
@@ -131,7 +146,7 @@ const pieceOf = (part: TsNode): string => {
  * stated, and no address at all is the root.
  */
 const endpointOfAddress = (address: TsNode | undefined): Endpoint => {
-  if (address === undefined) return { endpoint: '' };
+  if (address === undefined || isOptionsOnly(address)) return { endpoint: '' };
   const value = evaluateExpression(address);
   if (value.resolved && typeof value.value === 'string') return { endpoint: endpointIn(value.value) };
   const path = endpointIn(skeletonOf(address));
