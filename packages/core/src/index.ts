@@ -48,6 +48,7 @@ export {
   inProcessOwnerOf,
   inProcessInstanceOf,
   BUS_INSTANCE_UNREAD_META,
+  DECORATED_VIA_META,
   ON_EVERY_INSTANCE_META,
   BUS_INSTANCES_META,
   inProcessServiceOf,

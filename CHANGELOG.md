@@ -56,6 +56,31 @@ only one of them moved.
   the caller cannot read (a parameter of its own), a socket handed two, or a
   factory whose returns disagree is a `channel-dynamic` row; an address the
   factory leaves unread by itself reads as before (`fixtures/browser-socket-field`).
+- **A listener marked by a decorator of the repository's own round
+  `@OnEvent`, and an event name a helper of its own computes (R221).** A
+  service that writes `function OnBatchEvent(event) { return (target, key,
+  descriptor) => { OnEvent(event)(target, key, descriptor); }; }` and marks
+  its listeners `@OnBatchEvent(ACCOUNT_BILLED)` had none of them read, so each
+  channel had a publisher and no handler. A decorator of the repository's own
+  is now followed into its body for a call of a decorator a description knows
+  - applied there and then, handed to `applyDecorators(...)`, answered, or
+  kept in a `const`, through up to three of the repository's own - and read
+  as that decorator with what the listener's use hands it, a name the
+  decorator builds out of its parameters included; the consumer and its edges
+  carry `meta.via`, the decorator written on the listener. Any decorator on the
+  method a description knows reads the same way (`@EventPattern`,
+  `@MessagePattern`), not one whose channel is above the class or that needs
+  another argument read. And a publish's name built out of parts - a template,
+  a `+` of text, or what a helper of the repository answers with
+  (`emit(eventName(entity, action))`) - is read through the helper with its
+  parameters bound, a destructured one key by key; a part that is a parameter
+  of the function the publish is in is read at each call of it, as P267 reads
+  a name handed in whole: a name none of which is read where it is written at
+  each caller that reads some of it, one read in part only on an in-process
+  bus and where every caller reads all of it; a subscription's name a helper
+  answers is read through it where it is written, so the two meet. Both were
+  a `channel-const-unresolved` or `channel-dynamic` row
+  (`fixtures/own-decorator-listeners`).
 - **A class a CommonJS module exports, one name for an unnamed default class,
   and why a class's own listener is every instance's (R214).** A class written
   as `module.exports = class { … }` is named `default`, and one written as

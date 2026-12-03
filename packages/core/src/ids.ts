@@ -701,6 +701,13 @@ export const inProcessInstanceOf = (node: { readonly meta?: Readonly<Record<stri
 export const BUS_INSTANCE_UNREAD_META = 'busInstanceUnread';
 
 /**
+ * On a consumer marked by a decorator of the repository's own that applies
+ * one a description knows, and on its edges (R221): that decorator's name, as
+ * written on the handler; a list where several different ones mark it.
+ */
+export const DECORATED_VIA_META = 'via';
+
+/**
  * On an edge the linker moved from a class's own channel onto each channel of
  * an instance of it (R209): written in the class, or through an instance not
  * told apart, so it is on every instance's.

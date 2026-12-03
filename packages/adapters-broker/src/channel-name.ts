@@ -231,7 +231,7 @@ const isAddress = (value: object): boolean => {
 };
 
 /** Why a template none of whose parts is read is no channel (R183). */
-const NO_PART_READ = 'No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one.';
+export const NO_PART_READ = 'No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one.';
 
 /**
  * Works out which channel a call is addressed to.

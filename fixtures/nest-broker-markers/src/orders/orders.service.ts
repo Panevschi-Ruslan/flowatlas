@@ -108,6 +108,6 @@ export class OrdersService {
 
   /** Builds a channel name at run time, which is what makes `archive` blind. */
   private channelFor(suffix: string): string {
-    return `order.${suffix}`;
+    return ['order', suffix].join('.');
   }
 }

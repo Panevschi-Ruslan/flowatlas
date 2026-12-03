@@ -1252,7 +1252,10 @@ prove, and the path is given so you can run it.
   on, joins every channel its glob selects (`fixtures/redis-patterns`). Events emitted in
   one process (`@nestjs/event-emitter`, `eventemitter2`) are each service's
   own channels, and with the emitter's `wildcard` on, `@OnEvent('order.*')`
-  is joined to every event it selects (`fixtures/nest-event-emitter`). A NestJS client or
+  is joined to every event it selects (`fixtures/nest-event-emitter`); a
+  listener marked by a decorator of the repository's own that applies
+  `@OnEvent`, and an event name a helper of its own computes, are read too
+  (`fixtures/own-decorator-listeners`). A NestJS client or
   handler is read under the transport it is registered with - TCP, the
   framework's default, where none is written, its message patterns drawn as
   channels and never as Kafka topics (`fixtures/nest-tcp`) - and a NATS

@@ -2289,6 +2289,39 @@ source: string)`), one comparison per position, keyed `<edge>#2`, `#3`. A
 value the listener takes no parameter for is one it ignores, and a parameter
 no value fills is left to the code; one value is compared as before.
 
+A listener marked by a decorator of the repository's own that applies
+`@OnEvent` is read as `@OnEvent` (R221): `function OnBatchEvent(event) {
+return (target, key, descriptor) => { OnEvent(event)(target, key, descriptor);
+}; }`, one handing it to `applyDecorators(OnEvent(event), …)`, one answering
+`OnEvent(event, options)`, a `const` holding `OnEvent('stock.counted')`, and
+one of the repository's own calling another (up to three deep). The name is
+read where the listener writes it, `@OnBatchEvent(ACCOUNT_BILLED)`, each
+parameter on the way bound to what its call hands it - a name the decorator
+builds (`` const event = `${entity}.${action}` ``) included - and the consumer
+and its edges name the decorator written on the listener under `meta.via`. The
+same holds for any decorator a description knows on the method itself
+(`@EventPattern`, `@MessagePattern`, a custom `consumers` entry), not for one
+whose channel is above the class, whose job or exchange another argument
+names, or that needs values written on it. A decorator of the repository's own
+that applies nothing a description knows marks nothing.
+
+On any transport, a publish's name built out of parts - a template, a `+` of
+text, or what a helper of the repository's own answers with (`emit(eventName(entity, action), batch)` with
+`` const eventName = (entity, action) => `${entity}.${action}` ``) - is read
+through the helper, its parameters (a destructured one key by key) bound to
+what the call hands it (R221). A part that is a parameter of the function the
+publish is written in is read at each call of that function, as a name handed
+in whole is (P267): `emitRecordBatch({ entity: 'invoice', action:
+RecordAction.Created })` publishes `invoice.created` there. A name none of
+which is read where it is written is drawn at each caller that reads some of
+it, a part the caller works out when the code runs being `${…}`; one read in
+part where it is written (`` `account.${event}` ``) moves to its callers only
+on a bus inside one process, and only where every caller reads all of it -
+across services `shop:${…}:events` stays the one channel the other end,
+written the same way, joins. A subscription whose name a helper answers
+(`on(stockEventName('north'), …)`, `subscribe(settledKey(runId))`) is read
+through it where it is written, so it meets the publish built the same way.
+
 A `broker.custom` entry written for the emitter before it was read built in -
 an `emit`, an `on` on `EventEmitter2`, `consumers: ["OnEvent"]` - matches the
 same calls: each is read once, by `event-emitter`, its channels the service's

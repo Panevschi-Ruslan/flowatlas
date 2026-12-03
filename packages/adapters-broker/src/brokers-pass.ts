@@ -33,6 +33,7 @@ import {
   makeLeafId,
   makeSymbolId,
   resolveTypeOrigin,
+  type AddressPart,
   type AwaitedAddress,
   type CallPattern,
   type ClassMethod,
@@ -56,6 +57,7 @@ import {
   delegateOf,
   EVERY_CHANNEL_META,
   BUS_INSTANCE_UNREAD_META,
+  DECORATED_VIA_META,
   BUS_INSTANCES_META,
   isWrittenFunction,
   methodNamedOn,
@@ -126,6 +128,8 @@ import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
 import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type Bound, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
+import { composedName, computedNameOf, heldParts, unreadIn, type ComputedName } from './computed-name.js';
+import { ownDecoratorUses, useArgumentAt, type OwnDecoratorUse } from './own-decorators.js';
 import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia, type ResolvedChannel } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
 import { pairKey, readBrokerMarkers, type TransportConsumer } from './markers.js';
@@ -1449,6 +1453,56 @@ export const extractBrokers = (ctx: PassContext): void => {
   };
 
   /**
+   * The name a publish's one-part address is built as, where it is built of
+   * parts and is not read in full where it is written (R221): a template, a
+   * `+` of text, or what a helper of the repository's own answers with.
+   */
+  const computedOf = (call: CallExpression, pattern: CallPattern, elements: readonly AddressedElement[]): ComputedName | undefined => {
+    const [element, ...more] = elements;
+    if (element === undefined || more.length > 0 || unreadIn(element.resolution) === 0) return undefined;
+    const parts = addressOf(pattern);
+    const [part, ...others] = parts;
+    if (part === undefined || others.length > 0 || 'literal' in part) return undefined;
+    const locator = part.at.find((each) => each.kind === 'argument');
+    const written = locator?.kind === 'argument' ? call.getArguments()[locator.index] : undefined;
+    return written === undefined ? undefined : computedNameOf(written);
+  };
+
+  /**
+   * A computed name read where it is written, where that reads more of it
+   * than the plain reading did (R221). Only a name a helper answers, or one
+   * waiting on a caller: a template kept in a `const` whose holes nothing
+   * hands in reads as it always did.
+   */
+  const composedAt = (site: TsNode, built: ComputedName, plain: ChannelResolution): ChannelResolution | undefined => {
+    const holes = heldParts(built, site);
+    if (built.through.length === 0 && !holes.some((each) => waits(each))) return undefined;
+    const composed = composedName(built, holes, ctx.config);
+    return unreadIn(composed) < unreadIn(plain) ? composed : undefined;
+  };
+
+  /**
+   * A name a caller writes for a helper's parameter (P267, R199), read as
+   * written there and, where it is one part a helper of the repository
+   * answers, through that helper (R221).
+   */
+  const writtenAt = (expression: TsNode, parts: readonly AddressPart[]): AddressedElement => {
+    const element = readWritten(expression, parts, ctx.config);
+    const [part, ...others] = parts;
+    if (part === undefined || others.length > 0 || 'literal' in part || unreadIn(element.resolution) === 0) return element;
+    const built = computedNameOf(expression);
+    const composed = built === undefined ? undefined : composedAt(expression, built, element.resolution);
+    return composed === undefined ? element : { ...element, resolution: composed };
+  };
+
+  /** A subscription's name read through the helpers that answer it, where that reads more of it (R221). */
+  const throughHelpers = (call: CallExpression, written: TsNode | undefined, plain: ChannelResolution): ChannelResolution => {
+    if (written === undefined || unreadIn(plain) === 0) return plain;
+    const built = computedNameOf(written);
+    return (built === undefined ? undefined : composedAt(call, built, plain)) ?? plain;
+  };
+
+  /**
    * The callers a publish's queue is decided at, each read, where the queue is
    * a parameter of the function the broker's call is written in or a field its
    * instance was built with (P267).
@@ -1477,6 +1531,46 @@ export const extractBrokers = (ctx: PassContext): void => {
     const open = parts.filter((each) => !('literal' in each));
     const [part] = open;
     const addresses = part === undefined || open.length !== 1 || 'literal' in part ? undefined : addressesWaiting(call, part.at, elements, context);
+    // A name built of parts some of which the callers decide (R221).
+    const built = addresses === undefined ? computedOf(call, pattern, elements) : undefined;
+    const holes = built === undefined ? undefined : heldParts(built, call);
+    if (built !== undefined && holes !== undefined && holes.some((each) => waits(each))) {
+      const here = composedName(built, holes, ctx.config);
+      const count = holes.length;
+      const walked = forwardedPublish([...holes, job, message], ctx.di, count, count);
+      const readings = walked.sites.map((site): ForwardedReading => {
+        const [decided, handed] = site.values.slice(count);
+        return {
+          site: site.site,
+          elements: [{ resolution: nameForKind(composedName(built, site.values.slice(0, count), ctx.config), spec.channelKind) }],
+          ...(!namesJobs(pattern)
+            ? { jobName: undefined }
+            : named === undefined && namedAt.length > 0
+              ? jobsNamed(namedAt)
+              : jobsHeld(decided)),
+          payload: handed === undefined || handed.kind === 'unread' || severalOf(handed) ? undefined : messageValue(handed.expression),
+          undecided: site.undecided,
+          through: site.through,
+          hops: site.hops,
+          writtenIn: undefined,
+        };
+      });
+      // A name none of which is read where it is written is drawn at each
+      // caller that reads some of it - one that reads none says nothing the
+      // one row here does not. A name read in part where it is written moves
+      // only on a bus inside one process, and only where every caller reads
+      // all of it: there the service's own listeners name the events, while
+      // across services `shop:${…}:events` is one channel, joined to the
+      // other end written the same way, which a caller's `shop:main:events`
+      // would no longer meet.
+      const read = readings.map((reading) => unreadIn(reading.elements[0]?.resolution ?? here));
+      const kept = Number.isFinite(unreadIn(here))
+        ? spec.inProcess !== undefined && read.length > 0 && read.every((unread) => unread === 0)
+          ? readings
+          : []
+        : readings.filter((_, index) => Number.isFinite(read[index]));
+      return { readings: kept, here: walked.here || kept.length < readings.length };
+    }
     if (addresses === undefined) {
       // The queue read here and the job decided further out (P271): drawn
       // where each caller names the job, on the queue read here.
@@ -1509,7 +1603,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           resolution: { unresolved: 'channel-dynamic', text: (queue.expression ?? site.site).getText().slice(0, 60), why },
         });
         if (queue.kind === 'written' && part !== undefined) {
-          const read = (queue.choices ?? [queue.expression]).map((each) => readWritten(each, parts, ctx.config));
+          const read = (queue.choices ?? [queue.expression]).map((each) => writtenAt(each, parts));
           // The elements of a list read where they are written, and a row for those that are not (P290).
           return queue.partial === undefined ? read : [...read, dynamic(queue.partial)];
         }
@@ -1590,11 +1684,18 @@ export const extractBrokers = (ctx: PassContext): void => {
     const owns = caller === undefined ? onInstances(spec, ownBus, from?.hops, call) : [onInstance(spec, ownBus, from?.hops)];
     const own = owns[0];
     const listed = listedName(spec, nameArgument, own);
-    const elements = (
+    const read = (
       listed !== undefined
         ? [{ resolution: listed, written: nameArgument!.getText() }]
         : (caller?.elements ?? from?.elements ?? readAddress(call, addressOf(pattern), pattern.payload, context, ctx.config, fallback))
     ).map((element) => ({ ...element, resolution: nameForKind(element.resolution, spec.channelKind) }));
+    // A name built of parts, read through the helpers that answer it with what
+    // the call hands them, where that reads more of it (R221).
+    const built = caller === undefined && from === undefined && listed === undefined ? computedOf(call, pattern, read) : undefined;
+    // Only a name a helper answers, or one waiting on a caller: a template
+    // kept in a `const` whose holes nothing hands in reads as it always did.
+    const composed = built === undefined || read[0] === undefined ? undefined : composedAt(call, built, read[0].resolution);
+    const elements = composed !== undefined && read[0] !== undefined ? [{ ...read[0], resolution: nameForKind(composed, spec.channelKind) }] : read;
 
     // A queue its callers decide is drawn where each of them decides it, and
     // here only where nothing calls this or the walk out stopped short (P267).
@@ -1982,6 +2083,50 @@ export const extractBrokers = (ctx: PassContext): void => {
   };
 
   /**
+   * The argument of the decorator written on a handler that its pattern's
+   * decorator is handed as it is, where a decorator of the repository's own
+   * applies it (R221): what a list or a symbol is read from.
+   */
+  const wrappedArgument = (pattern: ConsumerPattern, wrapped: readonly OwnDecoratorUse[]): TsNode | undefined => {
+    const [first, ...more] = wrapped;
+    const locator = pattern.channel.find((each) => each.kind === 'argument');
+    if (first === undefined || more.length > 0 || locator === undefined || locator.kind !== 'argument') return undefined;
+    const at = useArgumentAt(first, locator.index);
+    return at === undefined ? undefined : first.use.getArguments()[at];
+  };
+
+  /**
+   * The channel a handler receives from where a decorator of the repository's
+   * own applies its pattern's decorator (R221). Where every place the pattern
+   * reads is an argument the use hands on as it is, it is read at the use,
+   * each locator moved to that argument; a name the decorator builds out of
+   * what it is handed (`` `${entity}.${action}` ``) is read with its parameters
+   * bound to the use's arguments; anything else is read where the known
+   * decorator is called. Several calls of it are each a channel.
+   */
+  const wrappedChannel = (pattern: ConsumerPattern, wrapped: readonly OwnDecoratorUse[]): ChannelResolution => {
+    const readings = wrapped.map((application): ChannelResolution => {
+      const moved = pattern.channel.map((locator) => {
+        if (!('index' in locator) || typeof locator.index !== 'number') return undefined;
+        const at = useArgumentAt(application, locator.index);
+        return at === undefined ? undefined : ({ ...locator, index: at } as NameLocator);
+      });
+      if (moved.length > 0 && moved.every((each) => each !== undefined)) {
+        return channelAt(application.use, { channel: moved as NameLocator[], channelArg: -1 }, {}, ctx.config, application.use.getText().slice(0, 60));
+      }
+      const locator = pattern.channel.find((each) => each.kind === 'argument');
+      const argument = locator?.kind === 'argument' ? application.applied.getArguments()[locator.index] : undefined;
+      const computed = argument === undefined ? undefined : computedNameOf(argument, application.bound);
+      if (computed !== undefined) return composedName(computed, heldParts(computed, application.use), ctx.config);
+      return channelAt(application.applied, { channel: pattern.channel, channelArg: -1 }, {}, ctx.config, application.applied.getText().slice(0, 60));
+    });
+    const resolved = readings.filter(isResolved);
+    const [first] = resolved;
+    if (first === undefined) return readings[0] ?? { unresolved: 'channel-dynamic', text: pattern.decorator };
+    return { ...first, names: [...new Set(resolved.flatMap((each) => each.names))] };
+  };
+
+  /**
    * The channel a decorated handler receives from.
    *
    * One decorator and one list of locators, whichever shape the transport uses.
@@ -1996,7 +2141,9 @@ export const extractBrokers = (ctx: PassContext): void => {
     method: MethodDeclaration,
     owner: ClassDeclaration,
     channelKind: string,
+    wrapped: readonly OwnDecoratorUse[] = [],
   ): { resolution: ChannelResolution; jobName?: string | null } => {
+    if (wrapped.length > 0) return { resolution: nameForKind(wrappedChannel(pattern, wrapped), channelKind) };
     const site =
       pattern.classDecorator === undefined
         ? getDecorator(method, pattern.decorator)
@@ -2053,14 +2200,22 @@ export const extractBrokers = (ctx: PassContext): void => {
     className: string,
     group?: string,
     patternsAt?: PatternsAt,
+    wrapped: readonly OwnDecoratorUse[] = [],
   ): void => {
     const methodId = ctx.methodIdOf(method);
     if (methodId === undefined) return;
     const { line } = lineColOf(method);
-    const read = consumerChannel(pattern, method, owner, spec.channelKind);
+    const read = consumerChannel(pattern, method, owner, spec.channelKind, wrapped);
     const { jobName } = read;
+    // The decorator of the repository's own the handler is marked with, where one applies the pattern's (R221).
+    // Several of them on one handler are each named.
+    const wrappers = [...new Set(wrapped.map((each) => each.through[0]))];
+    const wrapper = wrappers.length === 0 ? undefined : wrappers.length === 1 ? wrappers[0] : wrappers;
+    const viaMeta = wrapper === undefined ? {} : { [DECORATED_VIA_META]: wrapper };
+    // What the decorator is handed, as written on the handler.
+    const writtenArgument = wrapped.length > 0 ? wrappedArgument(pattern, wrapped) : getDecorator(method, pattern.decorator)?.getArguments()[0];
     // A list handed as an in-process event's name is one name (P408 D1).
-    const listed = pattern.classDecorator === undefined ? listedName(spec, getDecorator(method, pattern.decorator)?.getArguments()[0]) : undefined;
+    const listed = pattern.classDecorator === undefined ? listedName(spec, writtenArgument) : undefined;
     const resolution = listed ?? read.resolution;
     const shaping = endpointShapingAt(spec, owner);
     // How the binding reads its key, where the transport binds on exchanges (P411).
@@ -2108,7 +2263,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const returns = ctx.types.collectSignature(method).returns;
     // Each name as the transport spells a subscription (P410), patterns on
     // where the handler's server turns them on (P409), by its exchange's type (P411).
-    const written = pattern.classDecorator === undefined ? getDecorator(method, pattern.decorator)?.getArguments()[0] : undefined;
+    const written = pattern.classDecorator === undefined ? writtenArgument : undefined;
     const subscribed = subscribedNames(spec, names, patternsAt, binding);
     const shared = group ?? subscribed.find((each) => each.group !== undefined)?.group;
     // On an exchange this repository declares nowhere, its keys are read as a
@@ -2128,6 +2283,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         kind: pattern.kind,
         adapter: spec.name,
         decorator: pattern.decorator,
+        ...viaMeta,
         entryId,
         ...(jobName === undefined ? {} : { jobName }),
         ...(shared === undefined ? {} : { group: shared }),
@@ -2189,7 +2345,8 @@ export const extractBrokers = (ctx: PassContext): void => {
       // A handler listening by a pattern, on a bus that reads its names as patterns (P408).
       const inProcessPattern = patternMeta(channel, spec, name, via, SUBSCRIBED_PATTERN_META);
       const own = subscribedBy !== undefined ? { [SUBSCRIBED_PATTERN_META]: subscribedBy } : inProcessPattern;
-      const meta = undeclared === undefined ? own : { ...own, [EXCHANGE_UNDECLARED_META]: undeclared };
+      const marked = undeclared === undefined ? own : { ...own, [EXCHANGE_UNDECLARED_META]: undeclared };
+      const meta = wrapper === undefined ? marked : { ...marked, ...viaMeta };
       addConsumes(
         {
           from: channel.id,
@@ -2580,7 +2737,12 @@ export const extractBrokers = (ctx: PassContext): void => {
               ? restChannelsAt(call, pattern.channelArg, context, ctx.config)
               : undefined;
           const resolution = nameForKind(
-            along?.resolution ?? listed ?? topics?.resolution ?? rest?.resolution ?? channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60)),
+            along?.resolution ??
+              listed ??
+              topics?.resolution ??
+              rest?.resolution ??
+              // A name a helper answers is read through it, as a publish's is (R221).
+              throughHelpers(call, pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined, channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60))),
             spec.channelKind,
           );
           const line = place === site ? lineColOf(call).line : (along?.at.line ?? lineColOf(call).line);
@@ -3353,7 +3515,7 @@ export const extractBrokers = (ctx: PassContext): void => {
                     return false;
                   });
                   names += choices.length;
-                  const written = choices.map((choice) => readWritten(choice, parts, ctx.config));
+                  const written = choices.map((choice) => writtenAt(choice, parts));
                   return queue.partial === undefined ? written : [...written, dynamic(queue.partial)];
                 }
                 names += 1;
@@ -3422,6 +3584,22 @@ export const extractBrokers = (ctx: PassContext): void => {
     const className = ctx.classes.get(owner)?.name ?? owner.getName() ?? '?';
     const file = scope.file;
 
+    /**
+     * The decorators of the repository's own on the handler that apply a
+     * pattern's decorator (R221), read once per decorator name. Only a
+     * pattern that reads all it needs off the method's own decorator: one
+     * whose channel is above the class, whose job or exchange another
+     * argument names, or that needs values written on it, is not followed.
+     */
+    const ownUses = new Map<string, readonly OwnDecoratorUse[]>();
+    const usesOf = (pattern: ConsumerPattern): readonly OwnDecoratorUse[] => {
+      if (pattern.classDecorator !== undefined || pattern.nameArgIndex !== undefined || pattern.where !== undefined || pattern.exchange !== undefined) return [];
+      const known = ownUses.get(pattern.decorator);
+      if (known !== undefined) return known;
+      const found = ownDecoratorUses(method, pattern.decorator);
+      ownUses.set(pattern.decorator, found);
+      return found;
+    };
     /** Whether a description marks this handler, its required values written on the decorator. */
     const marks = (pattern: ConsumerPattern): boolean => {
       if (pattern.classDecorator !== undefined && pattern.nameArgIndex === undefined) {
@@ -3430,7 +3608,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         const decorator = getDecorator(owner, pattern.classDecorator);
         return decorator !== undefined && conditionsHold(decorator, pattern.where);
       }
-      if (findDecorators(method, { names: [pattern.decorator] }).length === 0) return false;
+      if (findDecorators(method, { names: [pattern.decorator] }).length === 0) return usesOf(pattern).length > 0;
       const decorator = pattern.where === undefined ? undefined : getDecorator(method, pattern.decorator);
       return pattern.where === undefined || (decorator !== undefined && conditionsHold(decorator, pattern.where));
     };
@@ -3451,7 +3629,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       // The group its server or its extras name, where the transport has them.
       const decided = isSharedByTransports(pattern) && transports !== undefined ? decisionFor(method, spec) : undefined;
       const group = decided === undefined ? undefined : groupIn(spec, decided);
-      emitConsumer(method, owner, pattern, spec, file, className, group, isSharedByTransports(pattern) ? handlerPatterns(spec, decided) : undefined);
+      emitConsumer(method, owner, pattern, spec, file, className, group, isSharedByTransports(pattern) ? handlerPatterns(spec, decided) : undefined, usesOf(pattern));
     }
   };
 
