@@ -3752,19 +3752,19 @@
     }
   ],
   "fixed": {
-    "instructions": 2367,
-    "instructionsDb": 2427,
-    "guideBlock": 1028,
+    "instructions": 2388,
+    "instructionsDb": 2448,
+    "guideBlock": 1016,
     "guideBlockClaude": 366,
-    "skillDescription": 298,
-    "listingCore": 5687,
-    "listingDefault": 10603,
-    "listingAll": 13733
+    "skillDescription": 310,
+    "listingCore": 5691,
+    "listingDefault": 10607,
+    "listingAll": 13737
   },
   "recorded": {
     "impact.multi-repo": {
-      "chars": 2045,
-      "tokens": 512,
+      "chars": 2162,
+      "tokens": 541,
       "rows": 6,
       "complete": true,
       "calls": 1
@@ -3791,15 +3791,15 @@
       "calls": 1
     },
     "impact.rendered-reach": {
-      "chars": 1288,
-      "tokens": 322,
+      "chars": 1352,
+      "tokens": 338,
       "rows": 3,
       "complete": false,
       "calls": 1
     },
     "who_calls.multi-repo": {
-      "chars": 1799,
-      "tokens": 450,
+      "chars": 1916,
+      "tokens": 479,
       "rows": 8,
       "complete": true,
       "calls": 1
@@ -3861,8 +3861,8 @@
       "calls": 1
     },
     "who_consumes.helpdesk-type": {
-      "chars": 567,
-      "tokens": 142,
+      "chars": 570,
+      "tokens": 143,
       "rows": 2,
       "complete": true,
       "calls": 1
@@ -3889,8 +3889,8 @@
       "calls": 1
     },
     "search.type-name-screens": {
-      "chars": 674,
-      "tokens": 169,
+      "chars": 686,
+      "tokens": 172,
       "rows": 1,
       "complete": true,
       "calls": 1
@@ -3924,8 +3924,8 @@
       "calls": 1
     },
     "dead.handler-and-method": {
-      "chars": 812,
-      "tokens": 203,
+      "chars": 815,
+      "tokens": 204,
       "rows": 2,
       "complete": null,
       "calls": 1
@@ -4008,8 +4008,8 @@
       "calls": 1
     },
     "dead.class-routes": {
-      "chars": 1049,
-      "tokens": 263,
+      "chars": 993,
+      "tokens": 249,
       "rows": 4,
       "complete": true,
       "calls": 1
@@ -4022,22 +4022,22 @@
       "calls": 1
     },
     "impact.channels-once": {
-      "chars": 2437,
-      "tokens": 610,
+      "chars": 2526,
+      "tokens": 632,
       "rows": 8,
       "complete": true,
       "calls": 1
     },
     "who_calls.channels-counted": {
-      "chars": 1761,
-      "tokens": 441,
+      "chars": 1770,
+      "tokens": 443,
       "rows": 8,
       "complete": true,
       "calls": 1
     },
     "impact.across-consumer": {
-      "chars": 1359,
-      "tokens": 340,
+      "chars": 1454,
+      "tokens": 364,
       "rows": 5,
       "complete": true,
       "calls": 1
@@ -4085,15 +4085,15 @@
       "calls": 1
     },
     "impact.own-service": {
-      "chars": 1839,
-      "tokens": 460,
+      "chars": 1956,
+      "tokens": 489,
       "rows": 5,
       "complete": true,
       "calls": 1
     },
     "who_calls.two-services": {
-      "chars": 3182,
-      "tokens": 796,
+      "chars": 3282,
+      "tokens": 821,
       "rows": 2,
       "complete": true,
       "calls": 1
@@ -4239,15 +4239,15 @@
       "calls": 1
     },
     "findings.that-hold": {
-      "chars": 3912,
-      "tokens": 978,
+      "chars": 3930,
+      "tokens": 983,
       "rows": 5,
       "complete": null,
       "calls": 1
     },
     "findings.hub-screens-types": {
-      "chars": 424,
-      "tokens": 106,
+      "chars": 427,
+      "tokens": 107,
       "rows": 0,
       "complete": null,
       "calls": 1
@@ -4323,8 +4323,8 @@
       "calls": 0
     },
     "card.message-type": {
-      "chars": 1106,
-      "tokens": 277,
+      "chars": 1124,
+      "tokens": 281,
       "rows": 1,
       "complete": null,
       "calls": 0
@@ -4337,8 +4337,8 @@
       "calls": 0
     },
     "card.service-unused": {
-      "chars": 640,
-      "tokens": 160,
+      "chars": 1143,
+      "tokens": 286,
       "rows": 1,
       "complete": null,
       "calls": 0
@@ -4351,8 +4351,8 @@
       "calls": 0
     },
     "check_change.edited": {
-      "chars": 2548,
-      "tokens": 637,
+      "chars": 2549,
+      "tokens": 638,
       "rows": 2,
       "complete": true,
       "calls": 1
@@ -4428,8 +4428,8 @@
       "calls": 1
     },
     "impact.maybe-confirm": {
-      "chars": 1288,
-      "tokens": 322,
+      "chars": 1352,
+      "tokens": 338,
       "rows": 3,
       "complete": false,
       "calls": 1
@@ -4491,8 +4491,8 @@
       "calls": 1
     },
     "impact.through-channel-settled": {
-      "chars": 1890,
-      "tokens": 473,
+      "chars": 1990,
+      "tokens": 498,
       "rows": 3,
       "complete": true,
       "calls": 1
@@ -4540,22 +4540,22 @@
       "calls": 1
     },
     "who_consumes.field-on-the-fifth-channel": {
-      "chars": 704,
-      "tokens": 176,
+      "chars": 707,
+      "tokens": 177,
       "rows": 1,
       "complete": true,
       "calls": 1
     },
     "check_contract.dispatch-through-a-cast": {
-      "chars": 1061,
-      "tokens": 266,
+      "chars": 1070,
+      "tokens": 268,
       "rows": 1,
       "complete": true,
       "calls": 1
     },
     "who_consumes.spread-set": {
-      "chars": 369,
-      "tokens": 93,
+      "chars": 375,
+      "tokens": 94,
       "rows": 1,
       "complete": true,
       "calls": 1
@@ -4568,8 +4568,8 @@
       "calls": 1
     },
     "who_consumes.reads-nothing": {
-      "chars": 790,
-      "tokens": 198,
+      "chars": 796,
+      "tokens": 199,
       "rows": 1,
       "complete": true,
       "calls": 1
