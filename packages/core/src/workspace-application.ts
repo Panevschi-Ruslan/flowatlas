@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { ts } from 'ts-morph';
 import { isWithinDir, toPosixPath } from './ids.js';
+import { isDeclarationName } from './test-files.js';
 import { readPackageJson, type PackageJson } from './package-json.js';
 import { boundedConfigHost } from './installs-above.js';
 import { findTsconfig } from './tsconfig-file.js';
@@ -266,7 +267,7 @@ const specifiersUnder = (dir: string): Set<string> => {
       if (entry.name.startsWith('.') || NEVER_SOURCE.has(entry.name)) continue;
       const path = join(at, entry.name);
       if (entry.isDirectory()) walk(path);
-      else if (SCRIPT.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+      else if (SCRIPT.test(entry.name) && !isDeclarationName(entry.name)) {
         let text: string;
         try {
           text = readFileSync(path, 'utf8');

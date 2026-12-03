@@ -1,0 +1,7 @@
+{
+  "services": [
+    { "name": "orders", "repo": "./orders", "type": "express" },
+    { "name": "storefront", "repo": "./storefront", "type": "express" }
+  ],
+  "output": ".flowatlas"
+}

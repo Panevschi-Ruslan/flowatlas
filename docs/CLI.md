@@ -2709,6 +2709,16 @@ directory is. `fixtures/lambda-functions-beside-src` keeps its handlers in
 `functions/` beside `src/`, with a tsconfig that names `src` only: the deployment
 names `functions`, so both are read.
 
+Under the roots, a source is a `.ts`, `.tsx`, `.mts` or `.cts` file (R216): an
+ES module written as `server.mts` and a CommonJS one written as `store.cts` are
+read as `.ts` is, and reached the way the compiler reaches them - `./store.cjs`
+is `store.cts`, `./router.mjs` is `router.mts`, `./health.js` is `health.ts`,
+and a path with no extension is never a `.mts` or `.cts`. A declaration file
+(`.d.ts`, `.d.mts`, `.d.cts`) and a test by its name (`orders.test.mts`) are
+not sources. A repository with none of these reads its scripts instead (`.js`,
+`.jsx`, `.mjs`, `.cjs`, P274). `fixtures/esm-and-commonjs-sources` holds a
+server in `.mts` and a caller written in `.cts` alone.
+
 ---
 
 ## Asking

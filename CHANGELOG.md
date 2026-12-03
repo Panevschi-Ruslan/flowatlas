@@ -390,6 +390,17 @@ only one of them moved.
   records nothing. A producer whose topic's default is written two calls deep
   says so in its `meta.awaiting` part (`defaultUnread`), as the consumer's row
   does (`fixtures/settings-topics-handed-queries`).
+- **`.mts` and `.cts` sources are read (R216).** A service's ES module and
+  CommonJS TypeScript files were never opened, so a server written as
+  `server.mts`, a store in `store.cts` or a repository written in `.cts` alone
+  had none of its routes, publishes, subscriptions or calls in the graph, and
+  no row said so. They are now sources wherever `.ts` is - read, listed for the
+  build cache and the freshness check, and left out by the same test rule
+  (`orders.test.mts`) - and reached as the compiler reaches them: `./x.mjs` is
+  `x.mts`, `./x.cjs` is `x.cts`, a workspace member's `./dist/index.mjs` is its
+  `src/index.mts`, and a path with no extension is never one. Their
+  declaration files (`.d.mts`, `.d.cts`) are no source, like `.d.ts`, in every
+  walk that asks (`fixtures/esm-and-commonjs-sources`).
 - **A topic read through a t3-env style `createEnv` or an envalid helper, and
   a `pg` pool managing its connections (R215).** `env.REFUNDS_TOPIC` of
   `createEnv({ server: { … }, runtimeEnv: … })` was a

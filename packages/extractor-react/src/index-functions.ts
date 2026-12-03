@@ -397,7 +397,7 @@ const defaultExportFunction = (sourceFile: SourceFile, file: string): NamedFunct
     if (statement.getName() !== undefined) continue;
     const body = statement.getBody();
     if (body === undefined) continue;
-    const name = file.replace(/\.[jt]sx?$/, '').split('/').slice(-2).join('/');
+    const name = file.replace(/\.[cm]?[jt]sx?$/, '').split('/').slice(-2).join('/');
     return { name, declaration: statement, body, line: startLineOf(statement) };
   }
   return undefined;

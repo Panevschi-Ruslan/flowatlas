@@ -1,0 +1,832 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T11:21:08.631Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "storefront",
+      "repo": "./storefront",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:order-placed",
+      "type": "channel",
+      "label": "order-placed",
+      "repo": "orders",
+      "file": "src/store.cts",
+      "line": 11,
+      "meta": {
+        "channelKind": "queue",
+        "adapters": [
+          "bullmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:storefront#src/notify.cts:notifier@6@src/notify.cts:4",
+      "type": "consumer",
+      "label": "notifier@6",
+      "repo": "storefront",
+      "file": "src/notify.cts",
+      "line": 4,
+      "kind": "job",
+      "meta": {
+        "kind": "job",
+        "adapter": "bullmq",
+        "decorator": "new Worker",
+        "entryId": "entry:storefront:event:order-placed"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/health",
+      "type": "entry",
+      "label": "GET /health",
+      "repo": "orders",
+      "file": "src/routes/health.ts",
+      "line": 5,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/health",
+        "rawPath": "/health",
+        "adapter": "express-routes",
+        "registration": "healthRouter.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/orders",
+      "type": "entry",
+      "label": "GET /orders",
+      "repo": "orders",
+      "file": "src/routes/orders.mts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "express-routes",
+        "registration": "ordersRouter.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/routes/orders.mts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "express-routes",
+        "registration": "ordersRouter.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:storefront:event:order-placed",
+      "type": "entry",
+      "label": "event order-placed",
+      "repo": "storefront",
+      "file": "src/notify.cts",
+      "line": 4,
+      "kind": "event",
+      "meta": {
+        "pattern": "order-placed",
+        "adapter": "bullmq"
+      }
+    },
+    {
+      "id": "entry:storefront:http:GET:/shelf",
+      "type": "entry",
+      "label": "GET /shelf",
+      "repo": "storefront",
+      "file": "src/index.cts",
+      "line": 8,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/shelf",
+        "rawPath": "/shelf",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:storefront:http:POST:/checkout",
+      "type": "entry",
+      "label": "POST /checkout",
+      "repo": "storefront",
+      "file": "src/index.cts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/checkout",
+        "rawPath": "/checkout",
+        "adapter": "express-routes",
+        "registration": "app.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "http_out:storefront#src/orders-client.cts:3:21",
+      "type": "http_out",
+      "label": "GET /orders",
+      "repo": "storefront",
+      "file": "src/orders-client.cts",
+      "line": 3,
+      "meta": {
+        "method": "GET",
+        "url": "http://localhost:4600/orders",
+        "path": "/orders",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "localhost:4600",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:storefront#src/orders-client.cts:8:21",
+      "type": "http_out",
+      "label": "POST /orders",
+      "repo": "storefront",
+      "file": "src/orders-client.cts",
+      "line": 8,
+      "meta": {
+        "method": "POST",
+        "url": "http://localhost:4600/orders",
+        "path": "/orders",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "unknown",
+        "bodyFrom": "value",
+        "host": "localhost:4600",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "orders#src/routes/health.ts:GET /@5",
+      "type": "function",
+      "label": "GET /@5",
+      "repo": "orders",
+      "file": "src/routes/health.ts",
+      "line": 5,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/routes/orders.mts:GET /@7",
+      "type": "function",
+      "label": "GET /@7",
+      "repo": "orders",
+      "file": "src/routes/orders.mts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/routes/orders.mts:POST /@11",
+      "type": "function",
+      "label": "POST /@11",
+      "repo": "orders",
+      "file": "src/routes/orders.mts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 13,
+            "why": "handed to placeOrder"
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/server.mts:express.json()",
+      "type": "middleware",
+      "label": "express.json()",
+      "repo": "orders",
+      "file": "src/server.mts",
+      "line": 8,
+      "kind": "function"
+    },
+    {
+      "id": "orders#src/store.cts:listOrders",
+      "type": "function",
+      "label": "listOrders",
+      "repo": "orders",
+      "file": "src/store.cts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown[]"
+        }
+      }
+    },
+    {
+      "id": "orders#src/store.cts:placeOrder",
+      "type": "function",
+      "label": "placeOrder",
+      "repo": "orders",
+      "file": "src/store.cts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "unknown"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "producer:orders#src/store.cts:11:9",
+      "type": "producer",
+      "label": "job order-placed",
+      "repo": "orders",
+      "file": "src/store.cts",
+      "line": 11,
+      "kind": "job",
+      "meta": {
+        "kind": "job",
+        "adapter": "bullmq",
+        "channelVia": "literal",
+        "method": "add",
+        "jobName": "placed"
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 4600,
+            "file": "src/server.mts",
+            "line": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:storefront",
+      "type": "repo",
+      "label": "storefront",
+      "repo": "storefront",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 4700,
+            "file": "src/index.cts",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "storefront#src/index.cts:GET /shelf@8",
+      "type": "function",
+      "label": "GET /shelf@8",
+      "repo": "storefront",
+      "file": "src/index.cts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "storefront#src/index.cts:POST /checkout@12",
+      "type": "function",
+      "label": "POST /checkout@12",
+      "repo": "storefront",
+      "file": "src/index.cts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 13,
+            "why": "handed to orderNow"
+          }
+        ]
+      }
+    },
+    {
+      "id": "storefront#src/notify.cts:notifier@6",
+      "type": "function",
+      "label": "notifier@6",
+      "repo": "storefront",
+      "file": "src/notify.cts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "job",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "logs": [
+          {
+            "level": "log",
+            "text": "placed",
+            "at": 7
+          }
+        ],
+        "fieldsRead": [
+          {
+            "field": "data",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "storefront#src/orders-client.cts:orderNow",
+      "type": "function",
+      "label": "orderNow",
+      "repo": "storefront",
+      "file": "src/orders-client.cts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "unknown"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "storefront#src/orders-client.cts:recentOrders",
+      "type": "function",
+      "label": "recentOrders",
+      "repo": "storefront",
+      "file": "src/orders-client.cts",
+      "line": 2,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:order-placed",
+      "to": "consumer:storefront#src/notify.cts:notifier@6@src/notify.cts:4",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.cts",
+      "line": 4
+    },
+    {
+      "from": "consumer:storefront#src/notify.cts:notifier@6@src/notify.cts:4",
+      "to": "storefront#src/notify.cts:notifier@6",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/notify.cts",
+      "line": 4
+    },
+    {
+      "from": "entry:orders:http:GET:/health",
+      "to": "orders#src/routes/health.ts:GET /@5",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{ok:boolean}",
+      "file": "src/routes/health.ts",
+      "line": 5,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/health",
+      "to": "orders#src/server.mts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/server.mts",
+      "line": 8,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders",
+      "to": "orders#src/routes/orders.mts:GET /@7",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/routes/orders.mts",
+      "line": 7,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders",
+      "to": "orders#src/server.mts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/server.mts",
+      "line": 8,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/routes/orders.mts:POST /@11",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/routes/orders.mts",
+      "line": 11,
+      "meta": {
+        "requestRead": true,
+        "body": "type:orders#Order",
+        "claimed": [
+          "body"
+        ]
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/server.mts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/server.mts",
+      "line": 8,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:storefront:event:order-placed",
+      "to": "storefront#src/notify.cts:notifier@6",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "any"
+      ],
+      "returns": "void",
+      "file": "src/notify.cts",
+      "line": 4
+    },
+    {
+      "from": "entry:storefront:http:GET:/shelf",
+      "to": "storefront#src/index.cts:GET /shelf@8",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{orders:unknown}",
+      "file": "src/index.cts",
+      "line": 8,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:storefront:http:POST:/checkout",
+      "to": "storefront#src/index.cts:POST /checkout@12",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/index.cts",
+      "line": 12,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "http_out:storefront#src/orders-client.cts:3:21",
+      "to": "entry:orders:http:GET:/orders",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/orders-client.cts",
+      "line": 3,
+      "meta": {
+        "via": "host",
+        "targetService": "orders",
+        "listensAt": "src/server.mts:12"
+      }
+    },
+    {
+      "from": "http_out:storefront#src/orders-client.cts:8:21",
+      "to": "entry:orders:http:POST:/orders",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/orders-client.cts",
+      "line": 8,
+      "params": [
+        "unknown"
+      ],
+      "meta": {
+        "via": "host",
+        "targetService": "orders",
+        "listensAt": "src/server.mts:12"
+      }
+    },
+    {
+      "from": "orders#src/routes/orders.mts:GET /@7",
+      "to": "orders#src/store.cts:listOrders",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown[]",
+      "file": "src/routes/orders.mts",
+      "line": 8
+    },
+    {
+      "from": "orders#src/routes/orders.mts:POST /@11",
+      "to": "orders#src/store.cts:placeOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "unknown",
+      "file": "src/routes/orders.mts",
+      "line": 13
+    },
+    {
+      "from": "orders#src/store.cts:placeOrder",
+      "to": "producer:orders#src/store.cts:11:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/store.cts",
+      "line": 11
+    },
+    {
+      "from": "producer:orders#src/store.cts:11:9",
+      "to": "channel:order-placed",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "unknown"
+      ],
+      "file": "src/store.cts",
+      "line": 11
+    },
+    {
+      "from": "storefront#src/index.cts:GET /shelf@8",
+      "to": "storefront#src/orders-client.cts:recentOrders",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/index.cts",
+      "line": 9
+    },
+    {
+      "from": "storefront#src/index.cts:POST /checkout@12",
+      "to": "storefront#src/orders-client.cts:orderNow",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "unknown",
+      "file": "src/index.cts",
+      "line": 13
+    },
+    {
+      "from": "storefront#src/orders-client.cts:orderNow",
+      "to": "http_out:storefront#src/orders-client.cts:8:21",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders-client.cts",
+      "line": 8
+    },
+    {
+      "from": "storefront#src/orders-client.cts:recentOrders",
+      "to": "http_out:storefront#src/orders-client.cts:3:21",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders-client.cts",
+      "line": 3
+    }
+  ],
+  "types": {
+    "type:orders#Order": {
+      "name": "Order",
+      "kind": "object",
+      "declaredIn": "orders#src/types.d.mts",
+      "structuralHash": "e752b571a9fb0fb7",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/routes/health.ts",
+      "line": 6,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 4,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "GET /@5 -> res.json",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 4,
+            "samples": [
+              {
+                "file": "src/routes/health.ts",
+                "line": 6,
+                "symbol": "GET /@5 -> res.json"
+              },
+              {
+                "file": "src/routes/orders.mts",
+                "line": 8,
+                "symbol": "GET /@7 -> res.json"
+              },
+              {
+                "file": "src/routes/orders.mts",
+                "line": 13,
+                "symbol": "POST /@11 -> res.status(201).json"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/index.cts",
+      "line": 9,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 2,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "GET /shelf@8 -> res.json",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 2,
+            "samples": [
+              {
+                "file": "src/index.cts",
+                "line": 9,
+                "symbol": "GET /shelf@8 -> res.json"
+              },
+              {
+                "file": "src/index.cts",
+                "line": 13,
+                "symbol": "POST /checkout@12 -> res.json"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "storefront"
+    }
+  ]
+}

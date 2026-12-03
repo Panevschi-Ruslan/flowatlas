@@ -72,3 +72,12 @@ export const isTestFile = (path: string): boolean => {
   const name = segments.pop() ?? '';
   return isTestName(name) || segments.some(isTestDirectory);
 };
+
+/**
+ * True when a file's name says it is a declaration file - `.d.ts`, and the
+ * `.d.mts` and `.d.cts` of an ES or CommonJS module (R216) - which names
+ * types and holds no code, so is never read as a source either.
+ */
+export const isDeclarationName = (name: string): boolean => DECLARATION_NAME.test(name);
+
+const DECLARATION_NAME = /\.d\.[cm]?ts$/;

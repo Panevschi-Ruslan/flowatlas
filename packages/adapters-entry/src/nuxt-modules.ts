@@ -4,6 +4,7 @@ import {
   ConfigPath,
   NotLiteral,
   configValueAt,
+  isDeclarationName,
   isWithinDir,
   mayClimbTo,
   normalizePath,
@@ -1189,7 +1190,7 @@ const ownModuleFiles = (root: string, layer: NuxtLayer): string[] => {
       const index = ['index.ts', 'index.mts', 'index.js', 'index.mjs'].map((name) => join(path, name)).find(isFile);
       return index === undefined ? [] : [index];
     }
-    return /\.[cm]?[jt]s$/.test(entry) && !entry.endsWith('.d.ts') ? [path] : [];
+    return /\.[cm]?[jt]s$/.test(entry) && !isDeclarationName(entry) ? [path] : [];
   });
 };
 

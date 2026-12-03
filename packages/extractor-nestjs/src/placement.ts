@@ -753,7 +753,7 @@ const lazyLoadsIn = (project: Project, rootDir: string): Node[] => {
     if (sourceFile.isInNodeModules() || sourceFile.isDeclarationFile()) continue;
     if (!sourceFile.getFullText().includes(LAZY_LOADER)) continue;
     const path = sourceFile.getFilePath();
-    if (/\.(?:spec|test|e2e-spec)\.tsx?$/.test(path)) continue;
+    if (/\.(?:spec|test|e2e-spec)\.(?:[cm]?ts|tsx)$/.test(path)) continue;
     const calls: Node[] = [];
     let mention: Node | undefined;
     sourceFile.forEachDescendant((node) => {

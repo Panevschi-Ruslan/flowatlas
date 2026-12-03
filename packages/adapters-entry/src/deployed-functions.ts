@@ -11,6 +11,7 @@ import {
   makeInvokeEntryKey,
   makeUnnamedInvokeKey,
   SENDS_META,
+  SOURCE_EXTENSIONS,
   type Confidence,
   type DeployedFunction,
   type DeployedHandler,
@@ -63,8 +64,6 @@ export const LAMBDA_PACKAGES: readonly string[] = ['@types/aws-lambda', 'aws-lam
 /** The deployment readers that find something in a repository. */
 export const deploymentReadersFor = (repoDir: string, config?: Parameters<DeploymentReader['declares']>[1]): DeploymentReader[] =>
   DEPLOYMENT_READERS.filter((reader) => reader.declares(repoDir, config));
-
-const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts'];
 
 /**
  * Every wrapping a function may be handed a message in: invoked with it, or

@@ -10,6 +10,7 @@ import {
   dirStamps,
   FlowatlasError,
   findConfig,
+  isDeclarationName,
   loadConfig,
   allDependencies,
   parseRepoGraph,
@@ -452,7 +453,7 @@ export const typeNameSourcesOf = (surveys: readonly RepoSurvey[], repoDirOf: (se
     return [
       {
         service: survey.service,
-        files: Object.keys(survey.files).filter((file) => NAME_FILES.test(file) && !file.endsWith('.d.ts')),
+        files: Object.keys(survey.files).filter((file) => NAME_FILES.test(file) && !isDeclarationName(file)),
         read: (file: string): string | undefined => {
           try {
             return readFileSync(join(dir, file), 'utf8');

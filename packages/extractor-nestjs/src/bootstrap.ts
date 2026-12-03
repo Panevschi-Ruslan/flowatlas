@@ -6,6 +6,7 @@ import {
   decoratorArgs,
   evaluateExpression,
   isBelowDir,
+  isDeclarationName,
   isWithinDir,
   normalizeFilePath,
   pathKey,
@@ -555,10 +556,10 @@ export const repoSourcesOf = function* (
   for (const sourceFile of project.getSourceFiles()) {
     const path = sourceFile.getFilePath();
     if (!isWithinDir(path, rootDir) || pathKey(toPosixPath(path)) === skipped) continue;
-    if (path.includes('/node_modules/') || path.endsWith('.d.ts')) continue;
+    if (path.includes('/node_modules/') || isDeclarationName(path)) continue;
     // A test may set a prefix of its own for one case, and that is not the
     // prefix the service answers on.
-    if (/\.(?:spec|test|e2e-spec)\.tsx?$/.test(path)) continue;
+    if (/\.(?:spec|test|e2e-spec)\.(?:[cm]?ts|tsx)$/.test(path)) continue;
     yield sourceFile;
   }
 };

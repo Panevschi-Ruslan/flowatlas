@@ -27,7 +27,7 @@ import {
   type Mount,
   type StandInRequest,
 } from './stand-ins.js';
-import { isTestDirectory, isTestName } from './test-files.js';
+import { isDeclarationName, isTestDirectory, isTestName } from './test-files.js';
 import { findTsconfig } from './tsconfig-file.js';
 import { mayClimbTo, pathsOf, upwardCeilingOf } from './upward-walk.js';
 import { boundedInstalls } from './bounded-installs.js';
@@ -124,7 +124,7 @@ const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build']);
 /**
  * The extensions a TypeScript repository keeps its code in.
  *
- * Both of them, for every reader, because the alternative was read for a long
+ * All of them, for every reader, because the alternative was read for a long
  * time as a statement about the repository: globbing `.ts` alone meant a
  * directory that is a browser and a server at once could only ever be half read,
  * and the half that was missing was decided here rather than by anyone who could
@@ -133,8 +133,23 @@ const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build']);
  * The suffix carries no meaning beyond "this file may hold markup". A route
  * handler that answers with an image is written in `.tsx` for that reason
  * alone, and it is a route handler.
+ *
+ * `.mts` and `.cts` are the same language with the module kind written in the
+ * name: an ES module and a CommonJS one (R216). They were left out, so a
+ * server written as `server.mts` had none of its routes, publishes or calls
+ * read, and nothing said so; a deployment could name a handler in one that the
+ * project never opened. Their declaration files (`.d.mts`, `.d.cts`) are no
+ * more a source than a `.d.ts` is ({@link isDeclarationName}).
  */
-export const SOURCE_EXTENSIONS = ['.ts', '.tsx'] as const;
+export const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts'] as const;
+
+/**
+ * What the compiler tries after a path written with no extension at all
+ * (`./orders`): `.ts` and `.tsx`, never `.mts` or `.cts`, which are reached
+ * only by the name of what they compile to (`./orders.mjs`, `./orders.cjs`).
+ * See {@link STAND_INS}.
+ */
+const IMPLICIT_EXTENSIONS = ['.ts', '.tsx'] as const;
 
 /**
  * The extensions a repository written in JavaScript alone keeps its code in
@@ -170,13 +185,10 @@ const ownExtensionsOf = (
   return sourceFilesUnder(rootDir, quiet, roots, SCRIPT_EXTENSIONS, leftOut).length > 0 ? SCRIPT_EXTENSIONS : SOURCE_EXTENSIONS;
 };
 
-/**
- * Files that are compiled but say nothing about the shape of the system: a
- * declaration file, and a test ({@link isTestName}, and a directory named like
- * one unless the service names it; the one definition the
- * coverage harness counts by too, R157).
- */
-const DECLARATION_SUFFIX = '.d.ts';
+// Files that are compiled but say nothing about the shape of the system are
+// never listed: a declaration file of any module kind (`isDeclarationName`),
+// and a test (`isTestName`, and a directory named like one unless the service
+// names it; the one definition the coverage harness counts by too, R157).
 
 export { findTsconfig, TSCONFIG_CANDIDATES } from './tsconfig-file.js';
 
@@ -491,7 +503,7 @@ const walkSources = (
         continue;
       }
       if (!extensions.some((ext) => entry.name.endsWith(ext))) continue;
-      if (entry.name.endsWith(DECLARATION_SUFFIX) || entry.name.endsWith(MINIFIED_SUFFIX) || isTestName(entry.name)) continue;
+      if (isDeclarationName(entry.name) || entry.name.endsWith(MINIFIED_SUFFIX) || isTestName(entry.name)) continue;
       out.push(path);
     }
   };
@@ -782,9 +794,9 @@ const candidateFiles = (path: string): string[] => {
   }
   if (/\.[cm]?jsx?$|\.json$/.test(path)) return [];
   return [
-    ...SOURCE_EXTENSIONS.map((ext) => `${path}${ext}`),
+    ...IMPLICIT_EXTENSIONS.map((ext) => `${path}${ext}`),
     `${path}.d.ts`,
-    ...SOURCE_EXTENSIONS.map((ext) => join(path, `index${ext}`)),
+    ...IMPLICIT_EXTENSIONS.map((ext) => join(path, `index${ext}`)),
     join(path, 'index.d.ts'),
   ];
 };
