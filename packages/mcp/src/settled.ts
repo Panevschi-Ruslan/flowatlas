@@ -17,6 +17,7 @@
  */
 
 import { calledWith } from './query/next.js';
+import { CLASS_TYPES, TABLE_UNREAD } from './query/requests.js';
 
 type Plain = Record<string, unknown>;
 
@@ -161,6 +162,169 @@ const flowSettled = (answer: Plain): string | undefined => {
   return landed.replace(/^its request/, 'the request').replace(/^its requests/, 'the requests');
 };
 
+/*
+ * A list whose rows say a fact on some of them (P425): `writes`, `requests`,
+ * `lands`. A pilot's agent was handed a class's 7 rows, 4 with
+ * `writes: ["catalog_collections"]` and `complete: true`, read the other 3 as
+ * unknown, and read the class's source to check. The list says once what its
+ * rows add up to, and what a row without the fact means: nothing the graph
+ * reads. A row the graph could not read (`unread`) is counted unsure, never
+ * as writing nothing.
+ */
+
+/** A symbol's id, `<repo>#<file>:<name>`: the name, `Class.member` for a method. */
+const SYMBOL_ID = /^[^#:|@\s]+#[^:]*:(.+)$/;
+
+/** The most names one group of a settled list line says, and the most groups; the rest are counted. */
+const MOST_NAMES = 4;
+const MOST_GROUPS = 3;
+
+/** Where a request goes that is joined to no route, as a group of a settled list line. */
+const NO_ROUTE = 'no route';
+
+/** What a list's row is to its facts: code (a method or function) or a class; undefined for any other row. */
+const rowKindOf = (row: Plain): { kind: 'method' | 'function' | 'class'; name: string } | undefined => {
+  if (typeof row.id !== 'string') return undefined;
+  const name = SYMBOL_ID.exec(row.id)?.[1];
+  if (name === undefined) return undefined;
+  // A compact row of a method says no `type`: its id's `Class.member` says it (`compact.ts`).
+  const type = typeof row.type === 'string' ? row.type : name.includes('.') ? 'method' : undefined;
+  if (type === 'method' || type === 'function') return { kind: type, name };
+  return type !== undefined && CLASS_TYPES.has(type) ? { kind: 'class', name } : undefined;
+};
+
+/** The rows of a list answer facts are said on: find_symbol's `matches`; search's kinds' rows and `best`, each id once. */
+const listRowsOf = (answer: Plain): Plain[] => {
+  const lists: unknown[] = [answer.matches, answer.best, ...(isPlain(answer.results) ? Object.values(answer.results) : [])];
+  const seen = new Set<string>();
+  const rows: Plain[] = [];
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const row of list) {
+      if (!isPlain(row) || typeof row.id !== 'string' || seen.has(row.id)) continue;
+      seen.add(row.id);
+      rows.push(row);
+    }
+  }
+  return rows;
+};
+
+/** Where a code row's requests go, by service, or `no route`: from `requests` (find_symbol) or `lands` (search). */
+const requestPlacesOf = (row: Plain): string[] => {
+  const places = new Set<string>();
+  if (Array.isArray(row.requests)) {
+    for (const request of row.requests) {
+      if (!isPlain(request)) continue;
+      if (typeof request.route === 'string') places.add(/^entry:([^:@]+)/.exec(request.route)?.[1] ?? request.route);
+      else if (typeof request.unjoined === 'string') places.add(NO_ROUTE);
+    }
+  }
+  if (Array.isArray(row.lands)) {
+    for (const said of row.lands) {
+      if (typeof said !== 'string' || /^\+\d+ more/.test(said)) continue;
+      const service = /\(([^()]+)\)$/.exec(said)?.[1];
+      if (service === 'joined to no route' || / joined to no route$/.test(said)) places.add(NO_ROUTE);
+      else places.add(service ?? said);
+    }
+  }
+  return [...places];
+};
+
+
+
+/** Names said in a group: the first few, and how many more. */
+const namesSaid = (names: readonly string[]): string =>
+  names.length <= MOST_NAMES ? names.join(', ') : `${names.slice(0, MOST_NAMES).join(', ')}, +${names.length - MOST_NAMES} more`;
+
+/** The groups said last: a write whose table, a request whose route, the graph could not name. */
+const UNNAMED: ReadonlySet<string> = new Set([TABLE_UNREAD, NO_ROUTE]);
+
+/**
+ * Groups said, the one with most rows first and an unnamed one last, each its
+ * place and its rows' names: `orders (create, remove)`; past the most, how
+ * many more.
+ */
+const groupsSaid = (groups: ReadonlyMap<string, string[]>, place: (key: string) => string): string => {
+  const ordered = [...groups].sort(
+    ([a, left], [b, right]) => Number(UNNAMED.has(a)) - Number(UNNAMED.has(b)) || right.length - left.length || (a < b ? -1 : a > b ? 1 : 0),
+  );
+  const said = ordered.slice(0, MOST_GROUPS).map(([key, names]) => `${place(key)} (${namesSaid([...names].sort())})`);
+  return groups.size > MOST_GROUPS ? `${said.join(', ')}, +${groups.size - MOST_GROUPS} more` : said.join(', ');
+};
+
+interface FactRow {
+  name: string;
+  places: string[];
+  unsure: boolean;
+}
+
+/**
+ * One fact said of the rows it applies to: how many show it and where, the
+ * ones the graph could not read, and what the others mean.
+ */
+const factSaid = (rows: readonly FactRow[], noun: string, verb: [string, string], place: (key: string) => string, none: [string, string]): string | undefined => {
+  const showing = rows.filter((row) => row.places.length > 0);
+  if (rows.length < 2 || showing.length === 0) return undefined;
+  const groups = new Map<string, string[]>();
+  for (const row of showing) for (const key of row.places) groups.set(key, [...(groups.get(key) ?? []), row.name]);
+  const unsure = rows.filter((row) => row.places.length === 0 && row.unsure);
+  const others = rows.length - showing.length - unsure.length;
+  const head = `${showing.length === rows.length ? `all ${rows.length}` : `${showing.length} of ${rows.length}`} ${noun} ${showing.length === 1 ? verb[0] : verb[1]} ${groupsSaid(groups, place)}`;
+  const doubt = unsure.length === 0 ? '' : `; ${unsure.length} unsure, past a place not read: ${namesSaid(unsure.map((row) => row.name).sort())} (see unread)`;
+  const rest = others === 0 ? '' : `; the other ${others} ${others === 1 ? none[0] : none[1]}`;
+  return `${head}${doubt}${rest}`;
+};
+
+/** The noun a list's code rows are: methods, functions, or both. */
+const codeNoun = (kinds: ReadonlySet<string>): string => (kinds.size > 1 ? 'methods and functions' : kinds.has('function') ? 'functions' : 'methods');
+
+/**
+ * find_symbol and search: what the rows' `writes`, `requests` and `lands` add
+ * up to, and that a row without one has none the graph reads (P425). Said
+ * only where a list of two or more such rows shows the fact on one at least:
+ * a list where no row shows it says nothing new.
+ */
+const listFactsSettled = (answer: Plain): string | undefined => {
+  const code: Array<{ name: string; kind: string; row: Plain }> = [];
+  const classes: Array<{ name: string; row: Plain }> = [];
+  for (const row of listRowsOf(answer)) {
+    const kind = rowKindOf(row);
+    if (kind === undefined) continue;
+    if (kind.kind === 'class') classes.push({ name: kind.name, row });
+    else code.push({ name: kind.name, kind: kind.kind, row });
+  }
+  // One class's methods are said by their own names, `create`; across classes, `Orders.create`.
+  const owners = new Set(code.map((each) => (each.name.includes('.') ? each.name.slice(0, each.name.indexOf('.')) : '')));
+  const short = owners.size === 1 && !owners.has('');
+  const named = (name: string): string => (short ? name.slice(name.indexOf('.') + 1) : name);
+  const noun = codeNoun(new Set(code.map((each) => each.kind)));
+  const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+  const parts = [
+    factSaid(
+      code.map((each) => ({ name: named(each.name), places: strings(each.row.writes), unsure: typeof each.row.unread === 'string' })),
+      noun,
+      ['writes', 'write'],
+      (table) => table,
+      ['writes nothing the graph reads', 'write nothing the graph reads'],
+    ),
+    factSaid(
+      code.map((each) => ({ name: named(each.name), places: requestPlacesOf(each.row), unsure: false })),
+      noun,
+      ['sends requests', 'send requests'],
+      (service) => (service === NO_ROUTE ? 'joined to no route' : `to ${service}`),
+      ['sends none the graph reads', 'send none the graph reads'],
+    ),
+    factSaid(
+      classes.map((each) => ({ name: each.name, places: requestPlacesOf(each.row), unsure: false })),
+      'classes',
+      ["has requests", "have requests"],
+      (service) => (service === NO_ROUTE ? 'joined to no route' : `landing on ${service}`),
+      ['has none the graph reads', 'have none the graph reads'],
+    ),
+  ].filter((part): part is string => part !== undefined);
+  return parts.length === 0 ? undefined : parts.join('; ');
+};
+
 /** The tools a half answer may settle the part of: a flow's requests, whatever else was cut. */
 const SETTLES_A_PART: ReadonlySet<string> = new Set(['get_flow']);
 
@@ -172,6 +336,35 @@ const SETTLES: Readonly<Record<string, (answer: Plain) => string | undefined>> =
   who_consumes: endsSettled('consumers'),
   who_emits: endsSettled('producers'),
   get_flow: flowSettled,
+  find_symbol: listFactsSettled,
+  search: listFactsSettled,
+};
+
+/**
+ * The tools asked several things at once whose every whole answer settles on
+ * its own (P425): each of `answers` says its `settled`, and the call's `next`
+ * goes only where every one does.
+ */
+const SETTLES_EACH: ReadonlySet<string> = new Set(['find_symbol', 'search']);
+
+/** Whether an answer is whole: not cut, no error, no page to come. */
+const isWhole = (answer: Plain): boolean => answer.complete !== false && !('error' in answer) && typeof answer.nextOffset !== 'number';
+
+/** Each whole answer of several with its `settled`, where it settles; the call's `next` gone where every one does. */
+const settledEach = (settles: (answer: Plain) => string | undefined, answer: Plain & { answers: unknown[] }): Plain => {
+  let all = true;
+  const answers = answer.answers.map((each) => {
+    const settled = isPlain(each) && isWhole(each) ? settles(each) : undefined;
+    if (settled === undefined || !isPlain(each)) {
+      all = false;
+      return each;
+    }
+    const { asked, ...rest } = each;
+    return { ...(asked === undefined ? {} : { asked }), settled, ...rest };
+  });
+  if (answers.every((each, at) => each === answer.answers[at])) return answer;
+  const { next: _next, ...rest } = answer;
+  return { ...(all ? rest : answer), answers };
 };
 
 /** The tools an answer may settle. */
@@ -184,6 +377,7 @@ export const SETTLING_TOOLS: ReadonlySet<string> = new Set(Object.keys(SETTLES))
 export const settledAnswer = <T>(tool: string, answer: T): T => {
   const settles = SETTLES[tool];
   if (settles === undefined || !isPlain(answer)) return answer;
+  if (SETTLES_EACH.has(tool) && Array.isArray(answer.answers)) return settledEach(settles, answer as Plain & { answers: unknown[] }) as T;
   const part = SETTLES_A_PART.has(tool) && answer.complete === false;
   if ((answer.complete === false && !part) || 'error' in answer || typeof answer.nextOffset === 'number') return answer;
   const settled = settles(answer);

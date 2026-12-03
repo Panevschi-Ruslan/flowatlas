@@ -1,4 +1,4 @@
-import type { GraphNode } from '@flowatlas/core';
+import { placeIdOf, wasMissed, type GraphNode } from '@flowatlas/core';
 import { methodsByOwner, ownerOf, type GraphDb } from '@flowatlas/linker';
 
 /**
@@ -63,9 +63,16 @@ export const MOST_REQUESTS = 8;
 const injectedBy = (db: GraphDb, classId: string | undefined): Set<string> =>
   new Set(classId === undefined ? [] : db.edgesFrom(classId, ['injects']).map((edge) => edge.to));
 
-/** The request nodes a method sends, itself first, then through its helpers, each once. */
-const requestNodesOf = (db: GraphDb, start: GraphNode, types: ReadonlySet<string> = REQUEST_TYPES): GraphNode[] => {
+/** What a method's walk into its own service's code found: the nodes of the types asked, and the code it crossed, itself first. */
+interface OwnWalk {
+  found: GraphNode[];
+  code: GraphNode[];
+}
+
+/** The nodes of `types` a method reaches, itself first, then through its helpers, each once; and the code crossed on the way. */
+const ownWalkOf = (db: GraphDb, start: GraphNode, types: ReadonlySet<string>): OwnWalk => {
   const found: GraphNode[] = [];
+  const code: GraphNode[] = [start];
   const seen = new Set<string>([start.id]);
   const injected = injectedBy(db, ownerOf(start.id));
   let frontier = [start];
@@ -80,14 +87,20 @@ const requestNodesOf = (db: GraphDb, start: GraphNode, types: ReadonlySet<string
         if (types.has(to.type)) found.push(to);
         else if (hop < HELPER_HOPS && CODE_TYPES.has(to.type)) {
           const owner = ownerOf(to.id);
-          if (owner === undefined || !injected.has(owner)) next.push(to);
+          if (owner === undefined || !injected.has(owner)) {
+            next.push(to);
+            code.push(to);
+          }
         }
       }
     }
     frontier = next;
   }
-  return found;
+  return { found, code };
 };
+
+/** The request nodes a method sends, itself first, then through its helpers, each once. */
+const requestNodesOf = (db: GraphDb, start: GraphNode, types: ReadonlySet<string> = REQUEST_TYPES): GraphNode[] => ownWalkOf(db, start, types).found;
 
 /** The code a route hands the request to. */
 const handlerOf = (db: GraphDb, routeId: string): string | undefined =>
@@ -144,9 +157,42 @@ export const landingsOf = (db: GraphDb, requests: readonly GraphNode[]): Request
 const QUERY_TYPES: ReadonlySet<string> = new Set(['db_query']);
 const WRITE_OPS: ReadonlySet<string> = new Set(['write', 'delete']);
 
+/** What a row's `writes` says of a write whose table the graph could not name (P425): it writes, somewhere. */
+export const TABLE_UNREAD = 'a table not read';
+
 export interface WritesSaid {
   writes?: string[];
+  /**
+   * Where in this code, or a helper of its own it calls, the graph could not
+   * read (P425): a call not followed, a query whose operation is not read.
+   * A row without `writes` writes nothing the graph reads; one with `unread`
+   * may still write past that place, and a list's `settled` counts it unsure.
+   */
+  unread?: string;
 }
+
+/** The tables a method writes, and where in it the graph could not read, one reader per answer. */
+export interface WritesReader {
+  of(node: GraphNode | undefined): WritesSaid;
+}
+
+/** A place the graph could not read, as a row's `unread` says it: the line (and file, past the row's own), and why. */
+interface UnreadPlace {
+  file: string;
+  line: number;
+  why: string;
+}
+
+const placeSaid = (place: UnreadPlace, home: string | undefined): string =>
+  `${place.file === home ? 'line ' : `${place.file}:`}${place.line}: ${place.why}`;
+
+/** The tables a query names: its list, else its one table. */
+const tablesOfQuery = (query: GraphNode): string[] => {
+  const named = query.meta?.['tables'];
+  const list = Array.isArray(named) ? named.filter((table): table is string => typeof table === 'string') : [];
+  const one = query.meta?.['table'];
+  return list.length > 0 ? list : typeof one === 'string' && one !== '' ? [one] : [];
+};
 
 /**
  * The tables a method or function writes or deletes rows of (P406), by the
@@ -154,20 +200,69 @@ export interface WritesSaid {
  * requests are read: `writes: ["catalog_collections"]` on a find_symbol row.
  * A pilot asked which methods of a service write to the database, and the
  * agent read the class's file for what the graph had already read.
+ *
+ * Silence is an answer (P425): a row without `writes` writes nothing the
+ * graph reads. Where the graph could not read the method, the row says so: a
+ * write whose table is not read is `writes: ["a table not read"]`, and a call
+ * the reading did not follow (a gap row recorded in the method or a helper it
+ * walked, at level `action`) or a query whose operation is not read is
+ * `unread`, the first place and how many more. A pilot's agent was handed 4
+ * of 7 rows with `writes`, read the other 3 as unknown, and read the class.
  */
-export const writesOf = (db: GraphDb, node: GraphNode | undefined): WritesSaid => {
-  if (node === undefined || !CODE_TYPES.has(node.type)) return {};
-  const tables = new Set<string>();
-  for (const query of requestNodesOf(db, node, QUERY_TYPES)) {
-    const op = query.meta?.['op'];
-    if (typeof op !== 'string' || !WRITE_OPS.has(op)) continue;
-    const named = query.meta?.['tables'];
-    const list = Array.isArray(named) ? named.filter((table): table is string => typeof table === 'string') : [];
-    const one = query.meta?.['table'];
-    for (const table of list.length > 0 ? list : typeof one === 'string' ? [one] : []) tables.add(table);
-  }
-  return tables.size === 0 ? {} : { writes: [...tables].sort() };
+export const writesReader = (db: GraphDb): WritesReader => {
+  let gaps: Map<string, UnreadPlace[]> | undefined;
+  const gapsIn = (id: string): UnreadPlace[] => {
+    if (gaps === undefined) {
+      gaps = new Map();
+      const has = (candidate: string): boolean => db.node(candidate) !== undefined;
+      for (const row of db.allUnresolved()) {
+        if (row.level !== 'action' || !wasMissed(row) || row.file === null || row.line === null) continue;
+        const symbol = row.node ?? undefined;
+        const at = placeIdOf({ file: row.file, line: row.line, ...(symbol === undefined ? {} : { symbol }), ...(row.service === null ? {} : { service: row.service }) }, has);
+        if (at === undefined) continue;
+        gaps.set(at, [...(gaps.get(at) ?? []), { file: row.file, line: row.line, why: row.reason }]);
+      }
+    }
+    return gaps.get(id) ?? [];
+  };
+
+  return {
+    of: (node) => {
+      if (node === undefined || !CODE_TYPES.has(node.type)) return {};
+      const walk = ownWalkOf(db, node, QUERY_TYPES);
+      const tables = new Set<string>();
+      let tableUnread = false;
+      const places: UnreadPlace[] = [];
+      for (const query of walk.found) {
+        const op = query.meta?.['op'];
+        const named = tablesOfQuery(query);
+        if (typeof op !== 'string' || op === '') {
+          if (query.file !== undefined && query.line !== undefined) places.push({ file: query.file, line: query.line, why: "a query's operation" });
+          continue;
+        }
+        if (!WRITE_OPS.has(op)) continue;
+        if (named.length === 0) tableUnread = true;
+        for (const table of named) tables.add(table);
+      }
+      for (const code of walk.code) places.push(...gapsIn(code.id));
+      const seen = new Set<string>();
+      const unread = places.filter((place) => {
+        const key = `${place.file}:${place.line}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const writes = [...[...tables].sort(), ...(tableUnread ? [TABLE_UNREAD] : [])];
+      return {
+        ...(writes.length === 0 ? {} : { writes }),
+        ...(unread.length === 0 ? {} : { unread: `${placeSaid(unread[0]!, node.file)}${unread.length > 1 ? ` (+${unread.length - 1} more)` : ''}` }),
+      };
+    },
+  };
 };
+
+/** The tables a method or function writes (P406), and where the graph could not read it (P425), for one node. */
+export const writesOf = (db: GraphDb, node: GraphNode | undefined): WritesSaid => writesReader(db).of(node);
 
 /**
  * The requests a method or function sends (P406), itself or through a helper
@@ -178,7 +273,7 @@ export const requestNodesFrom = (db: GraphDb, node: GraphNode | undefined): Grap
   node === undefined || !CODE_TYPES.has(node.type) ? [] : requestNodesOf(db, node);
 
 /** The nodes that are a class in the code, whose methods a row naming the class answers for. */
-const CLASS_TYPES: ReadonlySet<string> = new Set(['provider', 'module', 'guard', 'interceptor', 'pipe', 'middleware', 'ui_component']);
+export const CLASS_TYPES: ReadonlySet<string> = new Set(['provider', 'module', 'guard', 'interceptor', 'pipe', 'middleware', 'ui_component']);
 
 /** The most services or routes one row's `lands` names; a last item counts the rest. */
 export const MOST_LANDS = 4;

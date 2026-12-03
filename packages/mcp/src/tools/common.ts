@@ -403,6 +403,8 @@ export const requestsOutput = {
     .optional(),
   /** The tables a method writes or deletes rows of (P406), as `writesOf` says it. */
   writes: z.array(z.string()).optional(),
+  /** Where the graph could not read the method (P425): a row with it may write past that place. */
+  unread: z.string().optional(),
 };
 
 /** Whether a list is the whole answer, and what was left if not (P364). */

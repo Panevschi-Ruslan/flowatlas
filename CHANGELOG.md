@@ -20,6 +20,21 @@ only one of them moved.
   tenth larger on the agent bench's project. A prompt naming the class and
   one of its methods gets the method's card only, the class's where the
   method has none (`fixtures/prompt-cards`, `docs/mcp.md`).
+- **A list says what a row without a fact means (P425).** A whole compact
+  `find_symbol` or `search` answer whose rows show `writes`, `requests` or
+  `lands` on some of them says so once in `settled`: `"3 of 6 methods write
+  catalog_collections (create, remove, update); the other 3 write nothing the
+  graph reads"`, and names no `next`. A row the graph could not read says so
+  and is counted unsure, never as writing nothing: a write whose table is not
+  read is `writes: ["a table not read"]`, and a call not followed inside the
+  method or a helper of its own class (a gap at level `action`), or a query
+  whose operation is not read, is `unread: "line 52: call-dynamic-receiver"`.
+  The note on what rows leave out now reads `"rows leave out
+  signature: …; shown whole: writes, reach"`, in every tool, in
+  place of "leave out their structured facts". Asked which methods of a class
+  write, a pilot's agent had the whole answer from `find_symbol` and read the
+  class's source to check the rows that said nothing. The bench project's
+  four single-repo answers are 80 to 110 characters shorter (`docs/mcp.md`).
 - **A prompt card for a client class (P424).** A prompt that names, in
   backticks, a class whose methods send requests to another repository -
   "Which service answers the requests the gateway's `ShippingClient` sends?" -

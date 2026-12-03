@@ -1,4 +1,5 @@
 {
+  "settled": "all 4 methods send requests to orders (order, place), to shipping (slots), joined to no route (notifyCourier)",
   "matches": [
     {
       "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
@@ -67,9 +68,5 @@
     }
   ],
   "total": 5,
-  "complete": true,
-  "next": [
-    "impact({symbol: \"gateway#src/clients/fulfilment.client.ts:FulfilmentClient\"})",
-    "describe_for_prompt({id: \"gateway#src/clients/fulfilment.client.ts:FulfilmentClient\", scope: \"class\"})"
-  ]
+  "complete": true
 }

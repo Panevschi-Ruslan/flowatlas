@@ -57,8 +57,9 @@
  * (P375). Its structured facts (`fails`, `access`, `decorators`, `signature`:
  * records and lists of records) are one node's, for the call that answers
  * about that node; the answer says once, in `note`, which went and which call
- * gives them. A list asked at `detail: 2` was paying for every exception any
- * code under each route can throw, on every row.
+ * gives them, and that the facts its rows show (`writes`, `requests`, `lands`,
+ * `reach`) are whole (P425). A list asked at `detail: 2` was paying for every
+ * exception any code under each route can throw, on every row.
  *
  * Rows that say a `verdict` and a `reason` say the reason most rows of their
  * verdict share once, in the answer's `reasons` (P419), and keep only one
@@ -251,6 +252,8 @@ type Plain = Record<string, unknown>;
 /** What one compaction left out of a list's rows, said once at the top (P375), and whether it shortened a type (P379). */
 interface Pass {
   leftOut: Set<string>;
+  /** The facts a list's rows show whole (`SHOWN_FACTS`), named beside what went (P425). */
+  shown: Set<string>;
   typesCut: boolean;
   /** Whether rows keep where a declaration ends (P396). */
   ranges: boolean;
@@ -319,11 +322,26 @@ const isPlainFact = (value: unknown): boolean => {
   return scalar(value) || (Array.isArray(value) && value.every(scalar));
 };
 
-/** What the answer says when a list's rows left out their structured facts (P375). */
-export const listNote = (keys: readonly string[]): string => {
+/**
+ * The facts a list's row says whole, where it says them (P425): the tables it
+ * writes, where its requests land, whether it runs. The note names the ones
+ * the rows show as whole, so leaving out a signature does not read as these
+ * being cut.
+ */
+export const SHOWN_FACTS: readonly string[] = ['writes', 'requests', 'lands', 'reach'];
+
+/**
+ * What the answer says when a list's rows left out their structured facts
+ * (P375): which went, the calls that give them, and that the facts the rows
+ * show are whole (P425). "rows of a list leave out their structured facts
+ * (signature)" was read as the rows' `writes` being cut, and a pilot's agent
+ * read the class to check.
+ */
+export const listNote = (keys: readonly string[], shown: readonly string[] = []): string => {
   const named = [...keys].sort();
-  const shown = named.slice(0, NOTE_KEYS).join(', ') + (named.length > NOTE_KEYS ? ', ...' : '');
-  return `rows of a list leave out their structured facts (${shown}): get_flow({entry: id}) or impact({symbol: id}) at detail 2 gives one node's, verbose: true every row's`;
+  const left = named.slice(0, NOTE_KEYS).join(', ') + (named.length > NOTE_KEYS ? ', ...' : '');
+  const whole = SHOWN_FACTS.filter((fact) => shown.includes(fact));
+  return `rows leave out ${left}: get_flow({entry: id}) or impact({symbol: id}) at detail 2 gives one node's, verbose: true every row's${whole.length === 0 ? '' : `; shown whole: ${whole.join(', ')}`}`;
 };
 
 /** What the answer says when an edge's long inline type was said by its size (P379). */
@@ -583,6 +601,7 @@ const compactObject = (given: Plain, depth: number, under: readonly string[], pa
   const listRow = inList && depth > 0 && !isPlain(given.node) && !('children' in given) && typeof row.id === 'string';
   // A step of a tree (get_flow, who_calls), whose types are said as its edge's are (P379).
   const treeRow = isPlain(given.node) && ('children' in given || 'edge' in given);
+  if (listRow) for (const fact of SHOWN_FACTS) if (!isBlank(row[fact])) pass.shown.add(fact);
   const leftSays = Array.isArray(row.left) && row.left.length > 0;
   const ids = ID_KEYS.map((key) => row[key]).filter((value): value is string => typeof value === 'string');
   const fullIds = [...ids, ...metaIds(row.meta)];
@@ -656,7 +675,7 @@ const targetIdOf = (answer: unknown): string[] =>
 /** The answer with every fact its ids already say left out (see above); anything else as it was. */
 export const compactAnswer = <T>(answer: T, options: { tool?: string } = {}): T => {
   const ranges = options.tool === undefined || RANGE_TOOLS.has(options.tool);
-  const pass: Pass = { leftOut: new Set(), typesCut: false, ranges };
+  const pass: Pass = { leftOut: new Set(), shown: new Set(), typesCut: false, ranges };
   const compacted = compactValue(answer, 0, targetIdOf(answer), pass);
   if (!isPlain(compacted)) return compacted as T;
   // Each answer of a call asked several things says its own rows' reasons (P419).
@@ -664,7 +683,7 @@ export const compactAnswer = <T>(answer: T, options: { tool?: string } = {}): T 
   const several = once[SEVERAL];
   const out = Array.isArray(several) ? { ...once, [SEVERAL]: several.map((each) => (isPlain(each) ? reasonsOnce(each) : each)) } : once;
   const notes = [
-    ...(pass.leftOut.size === 0 ? [] : [listNote([...pass.leftOut])]),
+    ...(pass.leftOut.size === 0 ? [] : [listNote([...pass.leftOut], [...pass.shown])]),
     ...(pass.typesCut ? [TYPES_NOTE] : []),
   ];
   if (notes.length === 0) return out as T;

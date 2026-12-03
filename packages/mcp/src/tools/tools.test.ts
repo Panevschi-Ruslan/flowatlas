@@ -389,9 +389,9 @@ describe('the tools a session is offered', () => {
     // pattern's channel the pattern and the channels it `selects`; P413 and P414 give start_here `added` and `behind`,
     // one line each. The model never reads output schemas. R204 keeps how a handler reached through a pattern
     // chooses its type under `selectedVia` on who_consumes' rows: 24,506. P419 declares dead's `judged` and `reasons`,
-    // which a compact list says: 24,786. P423 declares `lands` on search's and find_symbol's rows: 24,888, the
-    // ceiling to the next 50.
-    expect(output.length).toBeLessThan(24900);
+    // which a compact list says: 24,786. P423 declares `lands` on search's and find_symbol's rows: 24,888. P425
+    // declares a row's `unread` and `settled` on find_symbol and search: 24,971, the ceiling to the next 50.
+    expect(output.length).toBeLessThan(25000);
   });
 
   /**

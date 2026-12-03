@@ -274,7 +274,7 @@ describe('a list row keeps its plain facts (P375)', () => {
       complete: true,
       note: listNote(['access', 'fails']),
     });
-    expect(listNote(['fails', 'access'])).toContain('(access, fails)');
+    expect(listNote(['fails', 'access'])).toContain('leave out access, fails:');
   });
 
   it('adds to a note the answer has, and leaves the steps of a tree whole', () => {

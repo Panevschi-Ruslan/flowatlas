@@ -828,7 +828,8 @@ question is answered in the call that asked it.
   `sendsJson`, `credentials`, `statusChecks`), the events a stream names
   (`streamEvents`, `streamEventsUnread`) and a setting's `fallback`. A list
   row's `meta` leaves out its relations by id (`routes`, `handsOnTo`), said in
-  `note` with its structured facts. `verbose: true` keeps all of it.
+  `note` with its structured facts, beside the facts its rows show whole
+  (P425). `verbose: true` keeps all of it.
   `get_source` answers at most 6,000 characters of code: a window cut there
   says `truncated` with the line it ends at, and `next` the `fromLine` call
   for the rest.
@@ -1051,6 +1052,41 @@ now says the total, and each fact once.
 
 `verbose: true` answers as before: `counts`, every row's `reason`, no
 `judged`.
+
+#### What a row without a fact means (P425)
+
+Asked which methods of a class write to the database, a pilot's agent was
+handed the class's rows, four of seven saying `writes` and `complete: true`,
+and read the class's source to check: the three rows without `writes` said
+nothing, and the note said list rows "leave out their structured facts".
+
+- **`settled` on a list.** A whole compact `find_symbol` or `search` answer
+  whose rows show `writes`, `requests` or `lands` on some of them says once
+  what the rows add up to, and what a row without the fact means: `"3 of 6
+  methods write catalog_collections (create, remove, update); the other 3
+  write nothing the graph reads"`, `"2 of 7 methods send requests to shipping
+  (create, export); the other 5 send none the graph reads"`, `"1 of 2 classes
+  has requests landing on stock (StockClient); the other 1 has none the graph
+  reads"`. It names no `next`, as every `settled`. Asked several `queries`,
+  each whole answer says its own, and the call's `next` goes only where every
+  one does. A list of one such row, or one where no row shows the fact, says
+  nothing new and does not settle.
+- **Silence is "nothing the graph reads", never "unknown".** Where the graph
+  could not read a method, its row says so: a write whose table is not read is
+  `writes: ["a table not read"]`, and a call the reading did not follow inside
+  the method or a helper of its own class it calls (a gap row at level
+  `action`), or a query whose operation is not read, is `unread: "line 52:
+  call-dynamic-receiver"` (the first place, `(+2 more)`). `settled` counts
+  such a row unsure, never as writing nothing: `"…; 1 unsure, past a place not
+  read: sync (see unread); the other 2 write nothing the graph reads"`.
+- **The note says what went, and that the rest is whole.** A list row's left
+  out structured facts are said as `"rows leave out signature: …; shown
+  whole: writes, reach"`, naming the facts the rows show among `writes`,
+  `requests`, `lands` and `reach`, in every tool that leaves them out. The
+  note is no longer than it was.
+
+`verbose: true` answers as before, with `unread` and the table not read on
+its rows and no `settled`.
 
 #### Answers never falsely complete (P381)
 
