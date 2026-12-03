@@ -1308,7 +1308,9 @@ prove, and the path is given so you can run it.
   `socket.io-client` not installed, its events read at each caller of the
   class's own `on(event, cb)` helper, at a module's top (`<file>:top`) and in
   every member of every class, a class component's constructor included, a
-  class named where it is held as the broker reader names it
+  class named where it is held as the broker reader names it, and one opened
+  through a factory of the repository's own, `openAuthedSocket('/alerts')`
+  returning `io(`${base}${namespace}`)`, on the namespace its caller hands it
   (`fixtures/browser-socket-field`); the same in a Svelte, SvelteKit, Vue or
   plain browser application, a component's script included, a socket opened
   with its options alone (`io({ path })`) on the root namespace and each call

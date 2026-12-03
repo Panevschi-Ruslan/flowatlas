@@ -43,6 +43,8 @@ describe('a browser socket held in a field, the package not installed (R210)', (
       .filter((edge) => edge.type === 'handles' && edge.from.startsWith('consumer:web'))
       .map((edge) => edge.to);
     expect(handlers.sort()).toEqual([
+      'web#src/features/alerts.ts:onRaised',
+      'web#src/features/inbox.ts:watchInbox',
       'web#src/screens/latest-comment.tsx:LatestComment.onPosted',
       'web#src/screens/post-likes.ts:watchPost',
       'web#src/services/presence.ts:showTyping',
@@ -79,6 +81,17 @@ describe('a browser socket held in a field, the package not installed (R210)', (
     expect(graph.nodes.some((node) => node.id.includes('class@'))).toBe(false);
   });
 
+  it("joins a socket a factory of the repository's own returns, on the namespace its caller hands it (R219)", () => {
+    expect(ends('channel:alerts/alert:raised')).toEqual({ from: ['live'], to: ['web'] });
+    expect(ends('channel:alerts/alert:ack')).toEqual({ from: ['web'], to: ['live'] });
+    expect(ends('channel:inbox/message:received')).toEqual({ from: ['live'], to: ['web'] });
+    // Nothing is left on the root for the factory's callers.
+    expect(graph.nodes.some((node) => node.id === 'channel:alert:raised' || node.id === 'channel:message:received')).toBe(false);
+    // The factory's own listener is on whichever namespace each caller hands in.
+    const factory = graph.unresolved.filter((row) => row.file === 'src/services/authed-socket.ts' && row.reason === 'channel-dynamic');
+    expect(factory).toHaveLength(1);
+  });
+
   it('draws the browser end heuristic, and says so once for the service', () => {
     const browser = graph.edges.filter(
       (edge) => (edge.type === 'emits' && edge.from.startsWith('producer:web')) || (edge.type === 'consumes' && edge.to.startsWith('consumer:web')),
@@ -86,7 +99,7 @@ describe('a browser socket held in a field, the package not installed (R210)', (
     expect(browser.length).toBeGreaterThan(0);
     expect(new Set(browser.map((edge) => edge.confidence))).toEqual(new Set(['heuristic']));
     expect(summariseBuild(built)).toContain(
-      'web read receivers by the class their declaration names, as its package is not installed: socket.io-client (11 calls, Socket in this.socket)',
+      'web read receivers by the class their declaration names, as its package is not installed: socket.io-client (13 calls, Socket in socket, this.socket)',
     );
   });
 });

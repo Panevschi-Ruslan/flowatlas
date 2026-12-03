@@ -41,6 +41,21 @@ only one of them moved.
   `serverSideEmit(event)` is read as a publish, heard on each other server's
   `server.on(event)`, a list of such events subscribed in a loop included
   (`fixtures/sveltekit-browser-socket`).
+- **A browser socket opened through the repository's own factory is on the
+  namespace its caller hands it (R219).** A socket every feature opens with
+  `openAuthedSocket('/alerts')`, beside an `openAuthedSocket(namespace)` that
+  returns `io(`${base}${namespace}`)` (or `io(namespace)`), was read on the
+  root with `namespaceUnread`, so a namespaced gateway's emits had no handler
+  and the browser's listeners no publisher, event by event. The factory's
+  returns are now read with each parameter standing for what the call hands
+  it - a literal, a template with its path written, a `const`, a default -
+  through a function, an arrow held in a `const`, a class's method
+  (`this.sockets.open('/board')`), one imported from another package of the
+  workspace, and a wrapper around the factory, in every reader of a socket
+  (the React, Vue and Angular browsers and the service reader). A namespace
+  the caller cannot read (a parameter of its own), a socket handed two, or a
+  factory whose returns disagree is a `channel-dynamic` row; an address the
+  factory leaves unread by itself reads as before (`fixtures/browser-socket-field`).
 - **A class a CommonJS module exports, one name for an unnamed default class,
   and why a class's own listener is every instance's (R214).** A class written
   as `module.exports = class { … }` is named `default`, and one written as

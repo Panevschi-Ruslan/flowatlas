@@ -1,5 +1,5 @@
-import { classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, resolveTypeOrigin, type Unresolved } from '@flowatlas/core';
-import type { ClassDeclaration, ClassExpression, Node as TsNode, VariableDeclaration } from 'ts-morph';
+import { calledFunction, classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, resolveTypeOrigin, returnedBy, type Unresolved } from '@flowatlas/core';
+import type { CallExpression, ClassDeclaration, ClassExpression, Node as TsNode, VariableDeclaration } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import type { BrokerSpec, ChannelPrefix, EndpointCarrier } from './adapters/types.js';
 import { receiverMatches } from './call-site.js';
@@ -32,6 +32,47 @@ import { importOf, statedOrigin } from './stated-origin.js';
 
 /** The endpoint something states, or the text of whatever hid it. */
 export type Endpoint = { readonly endpoint: string } | { readonly unreadable: string };
+
+/**
+ * What the parameters of a function of the repository's own were handed at
+ * the call followed into it (R219): each parameter's declaration and the
+ * value given for it, read where that value is written - in the code `outer`
+ * stands for. Code read where it is written, outside every function
+ * followed into, is `NOTHING_BOUND`.
+ */
+interface Bound {
+  readonly parameters: ReadonlyMap<TsNode, Handed>;
+  readonly outer?: Bound;
+}
+
+/** A value handed to a parameter, and what the code it is written in was handed. */
+interface Handed {
+  readonly value: TsNode;
+  readonly bound: Bound;
+}
+
+const NOTHING_BOUND: Bound = { parameters: new Map() };
+
+/** What a name is handed, where it is a parameter of a function followed into. */
+const handedFor = (name: TsNode, bound: Bound): Handed | undefined => {
+  if (bound.parameters.size === 0 || !Node.isIdentifier(name)) return undefined;
+  const declaration = name.getSymbol()?.getDeclarations()[0];
+  return declaration === undefined ? undefined : bound.parameters.get(declaration);
+};
+
+/** Whether code read under `inner` is read where `bound` is, or further out. */
+const isOutside = (inner: Bound, bound: Bound): boolean => {
+  for (let at: Bound | undefined = bound; at !== undefined; at = at.outer) if (at === inner) return true;
+  return false;
+};
+
+/**
+ * An endpoint as it is found while following a value (R219): a hidden one
+ * says where each of the holes that hid it was read, so a factory's own
+ * unread address can be told from a path its caller hands it. No `holes`
+ * means values that disagree, which hides it wherever it is read.
+ */
+type Found = { readonly endpoint: string } | { readonly unreadable: string; readonly holes?: readonly Bound[] };
 
 /**
  * What the transport has to say about the names written at one call site.
@@ -80,14 +121,41 @@ const endpointIn = (address: string): string => {
   return trimEndpoint(query === -1 ? withoutOrigin : withoutOrigin.slice(0, query));
 };
 
+/**
+ * Where each hole of a skeleton was read (R219). A hole is written as `HOLE`
+ * and a character standing for its place here, which no URL contains either,
+ * so the holes left in the path can be told from those in the origin.
+ */
+type Holes = Bound[];
+
+/** A hole read where `bound` is, marked with its place among `holes`. */
+const holeAt = (bound: Bound, holes: Holes): string => {
+  holes.push(bound);
+  return HOLE + String.fromCharCode(0xe000 + ((holes.length - 1) % 0x1900));
+};
+
+/** Where the holes left in a path were read. */
+const holesIn = (path: string, holes: Holes): Bound[] =>
+  [...path.matchAll(/\u0000([\ue000-\uf8ff])/g)].flatMap((match) => {
+    const read = holes[(match[1] ?? '').charCodeAt(0) - 0xe000];
+    return read === undefined ? [] : [read];
+  });
+
 /** An address with its holes marked, so a reader can see whether a hole is in the path. */
-const skeletonOf = (address: TsNode, depth = 0): string => {
+const skeletonOf = (address: TsNode, bound: Bound, holes: Holes, depth = 0): string => {
+  // A parameter of a factory followed into is what its caller hands it (R219).
+  const handed = handedFor(address, bound);
+  if (handed !== undefined) return depth < MOST_NAMES ? pieceOf(handed.value, handed.bound, holes, depth + 1) : holeAt(bound, holes);
   if (Node.isTemplateExpression(address)) {
     return (
       address.getHead().getLiteralText() +
       address
         .getTemplateSpans()
-        .map((span) => HOLE + span.getLiteral().getLiteralText())
+        .map((span) => {
+          const part = span.getExpression();
+          const given = handedFor(part, bound) === undefined ? holeAt(bound, holes) : skeletonOf(part, bound, holes, depth);
+          return given + span.getLiteral().getLiteralText();
+        })
         .join('')
     );
   }
@@ -95,13 +163,13 @@ const skeletonOf = (address: TsNode, depth = 0): string => {
   // the operator the evaluator folds when both sides read (R102). When one side
   // does not, the side that does is still where the path is.
   if (Node.isBinaryExpression(address) && address.getOperatorToken().getText() === '+') {
-    return pieceOf(address.getLeft()) + pieceOf(address.getRight());
+    return pieceOf(address.getLeft(), bound, holes, depth) + pieceOf(address.getRight(), bound, holes, depth);
   }
   // An address kept in a `const` first, `const url = base + '/live'`, is the
   // address its value is (R210), followed a few names deep.
   const kept = constantValue(address);
-  if (kept !== undefined && depth < MOST_NAMES) return skeletonOf(kept, depth + 1);
-  return HOLE;
+  if (kept !== undefined && depth < MOST_NAMES) return skeletonOf(kept, bound, holes, depth + 1);
+  return holeAt(bound, holes);
 };
 
 /** How many `const`s an address is followed through. */
@@ -116,9 +184,9 @@ const constantValue = (name: TsNode): TsNode | undefined => {
   return declaration.getInitializer();
 };
 
-const pieceOf = (part: TsNode): string => {
+const pieceOf = (part: TsNode, bound: Bound, holes: Holes, depth: number): string => {
   const value = evaluateExpression(part);
-  return value.resolved && typeof value.value === 'string' ? value.value : skeletonOf(part);
+  return value.resolved && typeof value.value === 'string' ? value.value : skeletonOf(part, bound, holes, depth);
 };
 
 /**
@@ -145,13 +213,14 @@ const isOptionsOnly = (address: TsNode): boolean => {
  * *path* is written out. A hole anywhere in the path means the endpoint is not
  * stated, and no address at all is the root.
  */
-const endpointOfAddress = (address: TsNode | undefined): Endpoint => {
+const endpointOfAddress = (address: TsNode | undefined, bound: Bound): Found => {
   if (address === undefined || isOptionsOnly(address)) return { endpoint: '' };
   const value = evaluateExpression(address);
   if (value.resolved && typeof value.value === 'string') return { endpoint: endpointIn(value.value) };
-  const path = endpointIn(skeletonOf(address));
-  if (path.includes(HOLE)) return { unreadable: address.getText().slice(0, 60) };
-  return { endpoint: path };
+  const holes: Holes = [];
+  const path = endpointIn(skeletonOf(address, bound, holes));
+  if (!path.includes(HOLE)) return { endpoint: path };
+  return { unreadable: address.getText().slice(0, 60), holes: holesIn(path, holes) };
 };
 
 /** How far a value is followed before it is taken to say nothing. */
@@ -245,11 +314,12 @@ const variableValues = (declaration: VariableDeclaration): TsNode[] => {
  * value that says nothing - `null`, a clearing - is passed over. Values that
  * disagree put the name on no one endpoint that can be named.
  */
-const agreed = (endpoints: ReadonlyArray<Endpoint | undefined>, name: TsNode): Endpoint | undefined => {
-  const found = endpoints.filter((each): each is Endpoint => each !== undefined);
+const agreed = (endpoints: ReadonlyArray<Found | undefined>, name: TsNode): Found | undefined => {
+  const found = endpoints.filter((each): each is Found => each !== undefined);
   const [first] = found;
   if (first === undefined) return undefined;
-  const same = found.every((each) => JSON.stringify(each) === JSON.stringify(first));
+  const key = (each: Found): string => ('endpoint' in each ? `endpoint ${each.endpoint}` : `unreadable ${each.unreadable}`);
+  const same = found.every((each) => key(each) === key(first));
   return same ? first : { unreadable: name.getText().slice(0, 60) };
 };
 
@@ -265,10 +335,11 @@ const endpointOfValue = (
   owner: ClassDeclaration | ClassExpression | undefined,
   carrier: EndpointCarrier,
   steps: number,
-): Endpoint | undefined => {
+  bound: Bound = NOTHING_BOUND,
+): Found | undefined => {
   if (steps > MOST_STEPS) return undefined;
-  const next = (node: TsNode): Endpoint | undefined =>
-    endpointOfValue(node, owner, carrier, steps + 1);
+  const next = (node: TsNode): Found | undefined =>
+    endpointOfValue(node, owner, carrier, steps + 1, bound);
   const isTransport = (node: TsNode): boolean => {
     const checked = resolveTypeOrigin(node);
     return checked !== null
@@ -286,8 +357,9 @@ const endpointOfValue = (
 
   if (Node.isCallExpression(value)) {
     const callee = value.getExpression();
-    // Only the transport's own calls say anything about its endpoints.
-    if (!isTransport(callee)) return undefined;
+    // Only the transport's own calls say anything about its endpoints, and
+    // the functions of the repository's own that return what they open (R219).
+    if (!isTransport(callee)) return endpointThroughFunction(value, carrier, steps, bound);
     // By the name it was declared with, so an import renamed at the call site,
     // or a field holding the factory, is still the call that opens a socket.
     // With the package not installed, by the name the import or the stated
@@ -299,7 +371,7 @@ const endpointOfValue = (
       (declared !== undefined && carrier.opens.includes(declared)) ||
       stated?.opens === true
     ) {
-      return endpointOfAddress(value.getArguments()[0]);
+      return endpointOfAddress(value.getArguments()[0], bound);
     }
     // An audience, a modifier, a middleware or a registration that returns its
     // receiver: every other call keeps the endpoint of what it was made on.
@@ -324,6 +396,9 @@ const endpointOfValue = (
     const symbol = value.getSymbol();
     const declaration = (symbol?.getAliasedSymbol() ?? symbol)?.getDeclarations()[0];
     if (declaration === undefined) return undefined;
+    // A parameter of a function followed into is what its caller hands it (R219).
+    const handed = bound.parameters.get(declaration);
+    if (handed !== undefined) return endpointOfValue(handed.value, ownerOf(handed.value), carrier, steps + 1, handed.bound);
     if (Node.isVariableDeclaration(declaration)) {
       // A `let` opened later, `socket = io(url)` beside `let socket = null`,
       // is on whatever every value it is given agrees on, as a field is (R210).
@@ -351,6 +426,59 @@ const endpointOfValue = (
     }
   }
   return undefined;
+};
+
+/** The class a node is written in, a declaration or an expression. */
+const ownerOf = (node: TsNode): ClassDeclaration | ClassExpression | undefined =>
+  node.getFirstAncestor((at): at is ClassDeclaration | ClassExpression => Node.isClassDeclaration(at) || Node.isClassExpression(at));
+
+/**
+ * The endpoint of a socket a function of the repository's own returns
+ * (R219): `createAuthedSocket('/orders')` beside a `createAuthedSocket(ns)`
+ * that returns `io(`${base}${ns}`)`. Whatever it returns is read in its body,
+ * each parameter standing for what this call hands it, so the path a caller
+ * writes is the namespace, through a function, a method of a class
+ * (`this.sockets.open('/orders')`) or one imported from anywhere the checker
+ * reaches, and on through the factories it calls in turn. Every return that
+ * says an endpoint has to agree, or the call is on no one endpoint.
+ *
+ * An address the factory leaves unread is the factory's, not this call's,
+ * and says nothing here, as it did before (R210): the class or the root
+ * decides, and the reader says the namespace is unread. Only one whose path
+ * is a parameter, and what the call hands that parameter cannot be read - a
+ * name that several namespaces may reach - is a row. Each return, and each
+ * parameter's value, is a step of `MOST_STEPS`, so a recursion stops.
+ */
+const endpointThroughFunction = (call: CallExpression, carrier: EndpointCarrier, steps: number, bound: Bound): Found | undefined => {
+  const fn = calledFunction(call.getExpression());
+  if (fn === undefined || fn.getSourceFile().isDeclarationFile() || fn.getSourceFile().isInNodeModules()) return undefined;
+  if (!Node.isFunctionDeclaration(fn) && !Node.isFunctionExpression(fn) && !Node.isArrowFunction(fn) && !Node.isMethodDeclaration(fn)) return undefined;
+  const returned = returnedBy(fn);
+  if (returned === undefined || returned.length === 0) return undefined;
+  const parameters = new Map<TsNode, Handed>();
+  const inside: Bound = { parameters, outer: bound };
+  const args = call.getArguments();
+  fn.getParameters().forEach((parameter, index) => {
+    if (parameter.isRestParameter()) return;
+    const argument = args[index];
+    if (argument !== undefined && !Node.isSpreadElement(argument)) {
+      parameters.set(parameter, { value: argument, bound });
+      return;
+    }
+    // A default stands for what is not handed, and is read in the factory.
+    const fallback = argument === undefined ? parameter.getInitializer() : undefined;
+    if (fallback !== undefined) parameters.set(parameter, { value: fallback, bound: inside });
+  });
+  const owner = ownerOf(fn);
+  const endpoints = returned.map((each) => {
+    const found = endpointOfValue(each, owner, carrier, steps + 1, inside);
+    if (found === undefined || 'endpoint' in found || found.holes === undefined) return found;
+    // A path with a hole in what this call hands it is the caller's to say,
+    // and it does not; holes read only in the factory, or in a factory it
+    // calls, are the factory's own.
+    return found.holes.some((hole) => isOutside(hole, bound)) ? found : undefined;
+  });
+  return agreed(endpoints, call);
 };
 
 /** The endpoint the class declares, when the description says where a class does. */

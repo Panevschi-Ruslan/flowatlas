@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-03T11:23:38.736Z",
+  "builtAt": "2026-12-03T12:18:50.733Z",
   "configHash": "8ab01c4baea5",
   "services": [
     {
@@ -8,11 +8,11 @@
       "repo": "./live",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 27,
-      "edges": 20,
+      "nodes": 41,
+      "edges": 29,
       "types": 1,
       "unresolved": 4,
-      "durationMs": 0,
+      "durationMs": 2491,
       "packages": {
         "name": "live",
         "runtime": [
@@ -29,11 +29,11 @@
       "repo": "./web",
       "type": "react",
       "extractor": "@flowatlas/extractor-react",
-      "nodes": 35,
-      "edges": 28,
+      "nodes": 47,
+      "edges": 37,
       "types": 1,
-      "unresolved": 2,
-      "durationMs": 0,
+      "unresolved": 4,
+      "durationMs": 2734,
       "packages": {
         "name": "web",
         "runtime": [
@@ -61,9 +61,11 @@
     "byReason": {}
   },
   "channels": {
-    "total": 8,
-    "linked": 8,
-    "noConsumers": [],
+    "total": 12,
+    "linked": 11,
+    "noConsumers": [
+      "channel:alerts/alert:cleared"
+    ],
     "noProducers": []
   },
   "routes": {
@@ -78,13 +80,13 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 54,
-    "edges": 48,
+    "nodes": 77,
+    "edges": 66,
     "types": 2,
-    "missed": 6,
-    "sites": 10,
+    "missed": 8,
+    "sites": 13,
     "notes": 3,
     "findings": 0,
-    "unresolved": 6
+    "unresolved": 8
   }
 }

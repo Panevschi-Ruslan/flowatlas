@@ -29,6 +29,13 @@ checker gives every socket below no type.
   array) listens for `like_removed` in its constructor with a field holding an
   arrow, and the class `makeWatcher` returns, `makeWatcher()`, emits
   `post_watch`.
+- `live` has two more gateways, on `/alerts` (handles `alert:ack`, emits
+  `alert:raised` and `alert:cleared`) and on `/inbox` (emits
+  `message:received` to a room). `web` opens both through a factory of its
+  own, `openAuthedSocket(namespace)` in `services/authed-socket.ts`, which
+  returns `io(`${origin}${namespace}`)` and listens for `unauthorized` itself
+  (R219): `features/alerts.ts` keeps `openAuthedSocket('/alerts')` in a
+  `let`, `features/inbox.ts` hands it a `const`.
 
 | Expected | Why |
 |---|---|
@@ -41,6 +48,9 @@ checker gives every socket below no type.
 | every browser `emits` and `consumes` edge `heuristic` | the receiver is what the source states, not what a compiler checked |
 | a `receiver-type-stated` note and a build line for `web` | where the reading came from is said once, and installing the dependencies reads the socket by its type |
 | a `channel-const-unresolved` row in `attachListeners` | it re-registers every event its map holds, a name no reading can tell |
+| `alerts/alert:raised` and `inbox/message:received` joined from `live` to `web`, `alerts/alert:ack` from `web` to `live` | a socket a factory of the repository's own returns is on the path its caller hands the factory (R219) |
+| `alerts/alert:cleared` with no consumer | nothing in `web` listens for it |
+| a `channel-dynamic` row for the factory's own `unauthorized` listener | it is on whichever namespace each caller hands in, none it can name |
 
 What is held by unit tests rather than here: a field opened on two namespaces
 (a row), a URL whose path is not written (a row), a `let` of the module opened
@@ -49,4 +59,7 @@ opening function (`packages/adapters-broker/src/browser-socket-field.test.ts`),
 and the callers and listeners of the React reader, a helper's event handed in
 at a module's top, a class written as an expression and one declared inside a
 hook, and a call two readings hold drawn once
-(`packages/extractor-react/src/sockets.test.ts`).
+(`packages/extractor-react/src/sockets.test.ts`); a factory's default, an
+arrow held in a `const`, a class's method, one from another workspace
+package, a wrapper, a namespace the caller cannot read and returns that
+disagree (`packages/adapters-broker/src/socket-factory-namespace.test.ts`).

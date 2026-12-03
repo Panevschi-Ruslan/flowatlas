@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-03T11:23:38.736Z",
+  "builtAt": "2026-12-03T12:18:50.733Z",
   "services": [
     {
       "name": "live",
@@ -16,6 +16,70 @@
     }
   ],
   "nodes": [
+    {
+      "id": "channel:alerts/alert:ack",
+      "type": "channel",
+      "label": "alerts/alert:ack",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 9,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:alerts/alert:cleared",
+      "type": "channel",
+      "label": "alerts/alert:cleared",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 11,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:alerts/alert:raised",
+      "type": "channel",
+      "label": "alerts/alert:raised",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 15,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:inbox/message:received",
+      "type": "channel",
+      "label": "inbox/message:received",
+      "repo": "live",
+      "file": "src/inbox.gateway.ts",
+      "line": 10,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
     {
       "id": "channel:live/comment_posted",
       "type": "channel",
@@ -145,6 +209,21 @@
       }
     },
     {
+      "id": "consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "type": "consumer",
+      "label": "AlertsGateway.acknowledge",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "SubscribeMessage",
+        "entryId": "entry:live:event:alerts/alert:ack"
+      }
+    },
+    {
       "id": "consumer:live#src/live.gateway.ts:LiveGateway.addLike",
       "type": "consumer",
       "label": "LiveGateway.addLike",
@@ -202,6 +281,38 @@
         "adapter": "socketio",
         "decorator": "SubscribeMessage",
         "entryId": "entry:live:event:live/post_watch"
+      }
+    },
+    {
+      "id": "consumer:web#src/features/alerts.ts:onRaised",
+      "type": "consumer",
+      "label": "onRaised",
+      "repo": "web",
+      "file": "src/features/alerts.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "consumer:web#src/features/inbox.ts:watchInbox",
+      "type": "consumer",
+      "label": "watchInbox",
+      "repo": "web",
+      "file": "src/features/inbox.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
       }
     },
     {
@@ -269,6 +380,19 @@
       }
     },
     {
+      "id": "entry:live:event:alerts/alert:ack",
+      "type": "entry",
+      "label": "event alerts/alert:ack",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "pattern": "alerts/alert:ack",
+        "adapter": "socketio"
+      }
+    },
+    {
       "id": "entry:live:event:live/comment_typing",
       "type": "entry",
       "label": "event live/comment_typing",
@@ -318,6 +442,95 @@
       "meta": {
         "pattern": "live/post_watch",
         "adapter": "socketio"
+      }
+    },
+    {
+      "id": "live#src/alerts.gateway.ts:AlertsGateway",
+      "type": "provider",
+      "label": "AlertsGateway",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "type": "method",
+      "label": "AlertsGateway.acknowledge",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "data",
+              "type": "{id:string}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "id",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "live#src/alerts.gateway.ts:AlertsGateway.raise",
+      "type": "method",
+      "label": "AlertsGateway.raise",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "live#src/inbox.gateway.ts:InboxGateway",
+      "type": "provider",
+      "label": "InboxGateway",
+      "repo": "live",
+      "file": "src/inbox.gateway.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "live#src/inbox.gateway.ts:InboxGateway.delivered",
+      "type": "method",
+      "label": "InboxGateway.delivered",
+      "repo": "live",
+      "file": "src/inbox.gateway.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "userId",
+              "type": "string"
+            },
+            {
+              "name": "messageId",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
       }
     },
     {
@@ -461,6 +674,51 @@
       }
     },
     {
+      "id": "producer:live#src/alerts.gateway.ts:11:5",
+      "type": "producer",
+      "label": "event alerts/alert:cleared",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 11,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:live#src/alerts.gateway.ts:15:5",
+      "type": "producer",
+      "label": "event alerts/alert:raised",
+      "repo": "live",
+      "file": "src/alerts.gateway.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:live#src/inbox.gateway.ts:10:5",
+      "type": "producer",
+      "label": "event inbox/message:received",
+      "repo": "live",
+      "file": "src/inbox.gateway.ts",
+      "line": 10,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
       "id": "producer:live#src/live.gateway.ts:16:5",
       "type": "producer",
       "label": "event live/like_added",
@@ -518,6 +776,22 @@
         "adapter": "socketio",
         "channelVia": "const",
         "method": "emit"
+      }
+    },
+    {
+      "id": "producer:web#src/features/alerts.ts:19:3",
+      "type": "producer",
+      "label": "event alerts/alert:ack",
+      "repo": "web",
+      "file": "src/features/alerts.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit",
+        "receiverStated": true
       }
     },
     {
@@ -639,10 +913,10 @@
       "repo": "live",
       "meta": {
         "stats": {
-          "files": 2,
-          "filesRead": 2,
+          "files": 4,
+          "filesRead": 4,
           "filesUnreadable": 0,
-          "classes": 1,
+          "classes": 3,
           "skippedExternalCalls": {}
         },
         "adapters": {
@@ -659,10 +933,10 @@
       "repo": "web",
       "meta": {
         "stats": {
-          "files": 8,
-          "filesRead": 8,
+          "files": 11,
+          "filesRead": 11,
           "filesUnreadable": 0,
-          "functions": 8,
+          "functions": 14,
           "components": 1,
           "hooks": 0,
           "skippedExternalCalls": {}
@@ -688,6 +962,77 @@
         "handler": "() => likePost('post-1')",
         "component": "web#src/main.tsx:App",
         "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "web#src/features/alerts.ts:acknowledgeAlert",
+      "type": "function",
+      "label": "acknowledgeAlert",
+      "repo": "web",
+      "file": "src/features/alerts.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/features/alerts.ts:onRaised",
+      "type": "function",
+      "label": "onRaised",
+      "repo": "web",
+      "file": "src/features/alerts.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "{id:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/features/alerts.ts:watchAlerts",
+      "type": "function",
+      "label": "watchAlerts",
+      "repo": "web",
+      "file": "src/features/alerts.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/features/inbox.ts:watchInbox",
+      "type": "function",
+      "label": "watchInbox",
+      "repo": "web",
+      "file": "src/features/inbox.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "onMessage",
+              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+            }
+          ],
+          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        }
       }
     },
     {
@@ -779,6 +1124,44 @@
       }
     },
     {
+      "id": "web#src/services/authed-socket.ts:openAuthedSocket",
+      "type": "function",
+      "label": "openAuthedSocket",
+      "repo": "web",
+      "file": "src/services/authed-socket.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "namespace",
+              "type": "string"
+            },
+            {
+              "name": "options",
+              "type": "object",
+              "optional": true
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "web#src/services/authed-socket.ts:token",
+      "type": "function",
+      "label": "token",
+      "repo": "web",
+      "file": "src/services/authed-socket.ts",
+      "line": 4,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string"
+        }
+      }
+    },
+    {
       "id": "web#src/services/live-socket.ts:LiveSocket.addLike",
       "type": "function",
       "label": "LiveSocket.addLike",
@@ -864,6 +1247,30 @@
   ],
   "edges": [
     {
+      "from": "channel:alerts/alert:ack",
+      "to": "consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts.gateway.ts",
+      "line": 9
+    },
+    {
+      "from": "channel:alerts/alert:raised",
+      "to": "consumer:web#src/features/alerts.ts:onRaised",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/features/alerts.ts",
+      "line": 15
+    },
+    {
+      "from": "channel:inbox/message:received",
+      "to": "consumer:web#src/features/inbox.ts:watchInbox",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/features/inbox.ts",
+      "line": 8
+    },
+    {
       "from": "channel:live/comment_posted",
       "to": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
       "type": "consumes",
@@ -944,6 +1351,18 @@
       "line": 13
     },
     {
+      "from": "consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "to": "live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{id:string}"
+      ],
+      "returns": "void",
+      "file": "src/alerts.gateway.ts",
+      "line": 9
+    },
+    {
       "from": "consumer:live#src/live.gateway.ts:LiveGateway.addLike",
       "to": "live#src/live.gateway.ts:LiveGateway.addLike",
       "type": "handles",
@@ -994,6 +1413,22 @@
       "line": 29
     },
     {
+      "from": "consumer:web#src/features/alerts.ts:onRaised",
+      "to": "web#src/features/alerts.ts:onRaised",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/features/alerts.ts",
+      "line": 15
+    },
+    {
+      "from": "consumer:web#src/features/inbox.ts:watchInbox",
+      "to": "web#src/features/inbox.ts:watchInbox",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/features/inbox.ts",
+      "line": 8
+    },
+    {
       "from": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
       "to": "web#src/screens/latest-comment.tsx:LatestComment.onPosted",
       "type": "handles",
@@ -1024,6 +1459,21 @@
       "confidence": "static",
       "file": "src/services/relays.ts",
       "line": 27
+    },
+    {
+      "from": "entry:live:event:alerts/alert:ack",
+      "to": "live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{id:string}"
+      ],
+      "returns": "void",
+      "file": "src/alerts.gateway.ts",
+      "line": 9,
+      "meta": {
+        "body": "{id:string}"
+      }
     },
     {
       "from": "entry:live:event:live/comment_typing",
@@ -1088,6 +1538,30 @@
       }
     },
     {
+      "from": "live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "to": "producer:live#src/alerts.gateway.ts:11:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/alerts.gateway.ts",
+      "line": 11
+    },
+    {
+      "from": "live#src/alerts.gateway.ts:AlertsGateway.raise",
+      "to": "producer:live#src/alerts.gateway.ts:15:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/alerts.gateway.ts",
+      "line": 15
+    },
+    {
+      "from": "live#src/inbox.gateway.ts:InboxGateway.delivered",
+      "to": "producer:live#src/inbox.gateway.ts:10:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/inbox.gateway.ts",
+      "line": 10
+    },
+    {
       "from": "live#src/live.gateway.ts:LiveGateway.addLike",
       "to": "producer:live#src/live.gateway.ts:16:5",
       "type": "calls",
@@ -1118,6 +1592,39 @@
       "confidence": "heuristic",
       "file": "src/live.gateway.ts",
       "line": 26
+    },
+    {
+      "from": "producer:live#src/alerts.gateway.ts:11:5",
+      "to": "channel:alerts/alert:cleared",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{id:string}"
+      ],
+      "file": "src/alerts.gateway.ts",
+      "line": 11
+    },
+    {
+      "from": "producer:live#src/alerts.gateway.ts:15:5",
+      "to": "channel:alerts/alert:raised",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{id:string;text:string}"
+      ],
+      "file": "src/alerts.gateway.ts",
+      "line": 15
+    },
+    {
+      "from": "producer:live#src/inbox.gateway.ts:10:5",
+      "to": "channel:inbox/message:received",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{messageId:string}"
+      ],
+      "file": "src/inbox.gateway.ts",
+      "line": 10
     },
     {
       "from": "producer:live#src/live.gateway.ts:16:5",
@@ -1162,6 +1669,17 @@
       ],
       "file": "src/live.gateway.ts",
       "line": 35
+    },
+    {
+      "from": "producer:web#src/features/alerts.ts:19:3",
+      "to": "channel:alerts/alert:ack",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{id:string}"
+      ],
+      "file": "src/features/alerts.ts",
+      "line": 19
     },
     {
       "from": "producer:web#src/services/live-socket.ts:63:5",
@@ -1249,6 +1767,40 @@
       "line": 21
     },
     {
+      "from": "web#src/features/alerts.ts:acknowledgeAlert",
+      "to": "producer:web#src/features/alerts.ts:19:3",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/features/alerts.ts",
+      "line": 19
+    },
+    {
+      "from": "web#src/features/alerts.ts:watchAlerts",
+      "to": "web#src/services/authed-socket.ts:openAuthedSocket",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "object"
+      ],
+      "returns": "unknown",
+      "file": "src/features/alerts.ts",
+      "line": 14
+    },
+    {
+      "from": "web#src/features/inbox.ts:watchInbox",
+      "to": "web#src/services/authed-socket.ts:openAuthedSocket",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "object"
+      ],
+      "returns": "unknown",
+      "file": "src/features/inbox.ts",
+      "line": 7
+    },
+    {
       "from": "web#src/main.tsx:App",
       "to": "web#src/screens/post-likes.ts:likePost",
       "type": "calls",
@@ -1285,6 +1837,16 @@
       "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
       "file": "src/main.tsx",
       "line": 12
+    },
+    {
+      "from": "web#src/services/authed-socket.ts:openAuthedSocket",
+      "to": "web#src/services/authed-socket.ts:token",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "string",
+      "file": "src/services/authed-socket.ts",
+      "line": 13
     },
     {
       "from": "web#src/services/live-socket.ts:LiveSocket.addLike",
@@ -1381,20 +1943,25 @@
   },
   "unresolved": [
     {
-      "file": "src/live.gateway.ts",
-      "line": 16,
+      "file": "src/inbox.gateway.ts",
+      "line": 10,
       "reason": "call-dynamic-receiver",
       "level": "info",
-      "sites": 5,
+      "sites": 6,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "LiveGateway.addLike -> this.server.to",
+      "symbol": "InboxGateway.delivered -> this.server.to",
       "meta": {
         "causes": [
           {
             "cause": "module-not-installed",
             "package": "socket.io",
-            "sites": 5,
+            "sites": 6,
             "samples": [
+              {
+                "file": "src/inbox.gateway.ts",
+                "line": 10,
+                "symbol": "InboxGateway.delivered -> this.server.to"
+              },
               {
                 "file": "src/live.gateway.ts",
                 "line": 16,
@@ -1404,11 +1971,6 @@
                 "file": "src/live.gateway.ts",
                 "line": 21,
                 "symbol": "LiveGateway.removeLike -> this.server.to"
-              },
-              {
-                "file": "src/live.gateway.ts",
-                "line": 26,
-                "symbol": "LiveGateway.typing -> client.to"
               }
             ]
           }
@@ -1417,12 +1979,12 @@
       "service": "live"
     },
     {
-      "file": "src/live.gateway.ts",
-      "line": 16,
+      "file": "src/inbox.gateway.ts",
+      "line": 10,
       "reason": "receiver-handed-back",
       "level": "info",
-      "sites": 4,
-      "message": "4 calls are read on values a client of socket.io handed back (this.server.to(), client.to()), with socket.io not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "sites": 5,
+      "message": "5 calls are read on values a client of socket.io handed back (this.server.to(), client.to()), with socket.io not installed: each by the package the source names, its class not known, drawn heuristic.",
       "hint": "Install the service's dependencies and build again to read them by their types.",
       "symbol": "socket.io",
       "meta": {
@@ -1467,20 +2029,12 @@
       "service": "live"
     },
     {
-      "file": "src/main.tsx",
-      "line": 7,
-      "reason": "type-unresolved",
-      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
-      "symbol": "any",
-      "service": "web"
-    },
-    {
-      "file": "src/screens/latest-comment.tsx",
-      "line": 23,
+      "file": "src/features/alerts.ts",
+      "line": 15,
       "reason": "receiver-type-stated",
       "level": "info",
-      "sites": 11,
-      "message": "11 calls are read on receivers whose declaration names Socket of socket.io-client (this.socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
+      "sites": 13,
+      "message": "13 calls are read on receivers whose declaration names Socket of socket.io-client (socket, this.socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
       "hint": "Install the service's dependencies and build again to read them by their types.",
       "symbol": "socket.io-client",
       "meta": {
@@ -1489,26 +2043,19 @@
           "Socket"
         ],
         "holders": [
+          "socket",
           "this.socket"
         ]
       },
       "service": "web"
     },
     {
-      "file": "src/services/live-socket.ts",
-      "line": 41,
-      "reason": "channel-const-unresolved",
-      "hint": "The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end. Write it as a literal or a constant, or annotate LiveSocket.attachListeners with the channel it uses.",
-      "symbol": "LiveSocket.attachListeners -> event",
-      "service": "web"
-    },
-    {
-      "file": "src/services/presence.ts",
-      "line": 13,
+      "file": "src/features/inbox.ts",
+      "line": 8,
       "reason": "receiver-handed-back",
       "level": "info",
-      "sites": 3,
-      "message": "3 calls are read on values a client of socket.io-client handed back (io()), with socket.io-client not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "sites": 5,
+      "message": "5 calls are read on values a client of socket.io-client handed back (io()), with socket.io-client not installed: each by the package the source names, its class not known, drawn heuristic.",
       "hint": "Install the service's dependencies and build again to read them by their types.",
       "symbol": "socket.io-client",
       "meta": {
@@ -1517,6 +2064,42 @@
           "io()"
         ]
       },
+      "service": "web"
+    },
+    {
+      "file": "src/main.tsx",
+      "line": 7,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "web"
+    },
+    {
+      "file": "src/services/authed-socket.ts",
+      "line": 9,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "Socket",
+      "meta": {
+        "cause": "module-not-installed",
+        "package": "socket.io-client"
+      },
+      "service": "web"
+    },
+    {
+      "file": "src/services/authed-socket.ts",
+      "line": 15,
+      "reason": "channel-dynamic",
+      "hint": "The address this socket was opened on cannot be read, so neither can the namespace its events belong to. Write the path beside the settings key rather than inside it.",
+      "symbol": "openAuthedSocket -> `${API_URL.replace(/\\/api\\/?$/, '')}${namespace}`",
+      "service": "web"
+    },
+    {
+      "file": "src/services/live-socket.ts",
+      "line": 41,
+      "reason": "channel-const-unresolved",
+      "hint": "The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end. Write it as a literal or a constant, or annotate LiveSocket.attachListeners with the channel it uses.",
+      "symbol": "LiveSocket.attachListeners -> event",
       "service": "web"
     }
   ]

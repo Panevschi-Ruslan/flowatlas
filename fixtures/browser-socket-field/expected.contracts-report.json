@@ -1,8 +1,30 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-03T11:23:39.458Z",
+  "generatedAt": "2026-12-03T12:18:52.221Z",
   "edges": [
+    {
+      "edge": {
+        "from": "producer:web#src/features/alerts.ts:19:3",
+        "to": "consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/features/alerts.ts:19:3|emits|consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "web",
+        "typeId": "{id:string}",
+        "symbol": "web#src/features/alerts.ts:acknowledgeAlert"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "{id:string}",
+        "symbol": "live#src/alerts.gateway.ts:AlertsGateway.acknowledge"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
     {
       "edge": {
         "from": "producer:web#src/services/live-socket.ts:63:5",
@@ -163,6 +185,42 @@
   "unchecked": [
     {
       "edge": {
+        "from": "producer:live#src/alerts.gateway.ts:11:5",
+        "to": "channel:alerts/alert:cleared",
+        "type": "emits"
+      },
+      "edgeKey": "channel:alerts/alert:cleared|emits|producer:live#src/alerts.gateway.ts:11:5",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:alerts/alert:cleared is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/alerts.gateway.ts:15:5",
+        "to": "consumer:web#src/features/alerts.ts:onRaised",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/alerts.gateway.ts:15:5|emits|consumer:web#src/features/alerts.ts:onRaised",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/features/alerts.ts:onRaised declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/inbox.gateway.ts:10:5",
+        "to": "consumer:web#src/features/inbox.ts:watchInbox",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/inbox.gateway.ts:10:5|emits|consumer:web#src/features/inbox.ts:watchInbox",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/features/inbox.ts:watchInbox declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
         "from": "producer:live#src/live.gateway.ts:16:5",
         "to": "consumer:web#src/screens/post-likes.ts:watchPost",
         "type": "emits"
@@ -235,11 +293,11 @@
     }
   ],
   "summary": {
-    "edges": 7,
+    "edges": 8,
     "shared": 0,
-    "identical": 2,
+    "identical": 3,
     "hash_differs": 5,
-    "unchecked": 6,
+    "unchecked": 9,
     "errors": 0,
     "warnings": 0,
     "infos": 0,
