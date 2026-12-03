@@ -48,13 +48,17 @@ const QUESTIONS: Array<[string, Record<string, unknown>]> = [
 ];
 
 describe('compact answers at the boundary (P365)', () => {
-  it('lists verbose on every tool, and output schemas that require no field', async () => {
+  // P427: `verbose` is said once in the instructions and listed on no tool; every tool still takes it.
+  it('takes verbose on every tool, said in the instructions and listed on none, and output schemas that require no field', async () => {
     const { tools } = await client.listTools();
+    expect(client.getInstructions()).toContain('`verbose: true` gives every field');
     for (const tool of tools) {
       const properties = (tool.inputSchema.properties ?? {}) as Record<string, unknown>;
-      expect(properties.verbose, tool.name).toEqual({ type: 'boolean' });
+      expect(properties.verbose, tool.name).toBeUndefined();
       if (tool.outputSchema !== undefined) expect(JSON.stringify(tool.outputSchema), tool.name).not.toContain('"required"');
     }
+    const whole = await client.callTool({ name: 'start_here', arguments: { verbose: true } });
+    expect(whole.isError, 'start_here').toBeFalsy();
   });
 
   it('answers compact by default, the whole answer compacted, and whole with verbose: true', async () => {

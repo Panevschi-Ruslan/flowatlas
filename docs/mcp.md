@@ -110,10 +110,14 @@ questions. Nothing in it changes with a build; counts and gaps come from
 
 A team's own file (`AGENTS.md`, `CLAUDE.md`, Copilot's) is read whole at the
 start of every session and sent again on every turn, so its block is shorter
-than the guide (P366): the services, the questions in a few words, and six
-lines on spending few turns. It names no full guide to read (P382): the skill
-loads itself when its description fits, and a line pointing at it invited a
-Read, a turn of its own.
+than the guide (P366): the services and the questions in a few words, and,
+where the server leaves the core tools deferred, the one ToolSearch call that
+loads them. It names no full guide to read (P382): the skill loads itself when
+its description fits, and a line pointing at it invited a Read, a turn of its
+own. Until P427 it also held six lines on spending few turns, the habits
+below; they are the server's instructions' now, said once on a turn (see
+[what every request carries](#what-every-request-carries-p427)), and the
+skill's.
 
 - before changing a route, handler, body or payload: `impact` first (P382),
   the one habit that saves a broken caller in a repository the agent never
@@ -173,7 +177,48 @@ block in `CLAUDE.md` of a repository whose `.mcp.json` registers the server is
 the services and the habit for an edit, about 370 characters where the whole
 block is about 1,000 (P382, P420); with the core tools deferred it keeps the
 ToolSearch line too. `AGENTS.md` and Copilot's file, read by assistants that
-may never start the server, keep the whole block.
+may never start the server, keep the questions.
+
+#### What every request carries (P427)
+
+On a question the graph does not help (a constant's value), a session with
+flowatlas takes the same two requests as one without, and every one of them
+carries what flowatlas adds: the core tools' listing, the names of the other
+tools, the server's instructions, the block in a team's file and the skill's
+description. Claude Code hands the model a loaded tool's name, description and
+input schema, never its output schema; a deferred tool it shows by name alone
+(`mcp__flowatlas__get_source`, one a line, in the list ToolSearch loads from).
+P427 says each fact once across them, in the place every session with the
+server gets:
+
+| Part (main fixture, three services) | Before | After |
+|---|---|---|
+| core tools' listing (`listingCore`) | 5,691 | 4,726 |
+| the other tools' names (`listingDeferred`) | 274 | 274 |
+| instructions | 2,392 | 2,338 |
+| block in `AGENTS.md` (`guideBlock`) | 1,026 | 451 |
+| skill's description | 310 | 216 |
+| every request | 9,693 | 8,005 |
+
+- the listing leaves out `detail`, `maxNodes` and `verbose` on every tool
+  where they would say only their type (87 characters a tool), and the plural
+  keys' bound of 20; the instructions say each once, and every call still
+  takes them, checked against the full schema. `offset` stays listed (a cut
+  answer's `next` pages with it, and a client that keeps only listed inputs
+  still reaches the rest of a list), and so does `service`. `list_entries`
+  lists only the kinds of way in the graph holds; any kind is still taken.
+- the habits (an edit asks `impact` first, a `settled` answer is whole,
+  independent calls in one turn) are the instructions'; the block keeps the
+  services and the questions, and in `CLAUDE.md` beside the instructions the
+  services alone (283 characters, 353 before).
+- the skill's description names no service (the block does) and no longer
+  says a constant's value is a grep (the instructions do).
+- `who_calls` and `impact` no longer say that `service` picks the symbol,
+  nor `impact` what a `maybe` row is: the instructions say both.
+
+How many core tools load upfront is unchanged: `CORE_TOOLS` in
+`packages/mcp/src/upfront.ts` is the one list, and `mcp.upfront` narrows it
+for a project.
 
 The guide (the skill and the Cursor rule, read when used) says the same with
 the table and the other rules: each tool's key for several names and that
@@ -350,6 +395,9 @@ bounded and say when they were cut, rather than filling a context window.
 The meaning and defaults of `detail`, `maxNodes`, `offset` and `service` are
 said once, in the server's instructions, and each tool lists them by type alone
 (P366); a tool whose bound differs (`get_flow`'s 60 rows) lists what differs.
+Since P427 `detail`, `maxNodes` and `verbose` are not listed at all where they
+would say only their type, nor the plural keys' bound of 20: the instructions
+say them, and every tool still takes them.
 `service` takes the name the configuration gives a service, or the folder of
 its repository as the configuration's `repo` writes it (`shop-backend` for
 `"repo": "./shop-backend"`), or either in another case (P377); a name that is
@@ -435,8 +483,8 @@ the guide names.
 
 An upfront tool is paid on every turn of every session, asked or not, so the
 nine are listed lean: their model-visible listing (name, description, input
-schema) is 5,655 characters (about 1,400 tokens) on the main fixture (5,633 before P382), held
-under `UPFRONT_LISTING_MAX` (5,700) by the tests and the [answer
+schema) is 4,726 characters (about 1,200 tokens) on the main fixture (5,633 before P382, 5,691
+before P427), held under `UPFRONT_LISTING_MAX` (4,750) by the tests and the [answer
 budget](#the-answer-budget-p373); a listed schema leaves out the lower bounds
 that say nothing (`minItems: 1`, `minLength: 1`, `minimum: 0` or `1`, still
 checked on every call), and the instructions leave out what the core tools'
@@ -614,7 +662,10 @@ lists to load upfront (read on every turn too since P380: the tools marked
 must also fit `UPFRONT_LISTING_MAX`), the tools the main fixture is offered and
 all of them. Since P382 it measures the instructions of a server started on a
 database alone too (`instructionsDb`, both held under `INSTRUCTIONS_MAX`) and
-the short `CLAUDE.md` block (`guideBlockClaude`); it fails an answer whose
+the short `CLAUDE.md` block (`guideBlockClaude`), and since P427 the other
+tools' names as Claude Code lists them (`listingDeferred`, counted in the
+table's "every turn") and, in the table, each core tool's listing, description
+and input schema; it fails an answer whose
 text is not `JSON.stringify(structuredContent)`, what Claude Code hands the
 model; and an answer handed on as plain text (`get_source`,
 `describe_for_prompt`) is held to the strings its text must hold (`says`) and

@@ -48,13 +48,14 @@ describe('the guide every assistant is given (P227)', () => {
 
   // P396: a plain-text question went to find_symbol first and to a grep anyway, one turn more than a grep alone.
   // P422: out of the block re-sent on every turn, where the server's instructions and the skill's description say it on every turn.
-  it('says text in code is a grep, in the guide, the terminal guide, the instructions and the description', () => {
+  // P427: out of the skill's description too, re-sent on every turn beside the instructions that say it.
+  it('says text in code is a grep, in the guide, the terminal guide and the instructions, once on every turn', () => {
     expect(sharedBlock(GUIDE)).not.toContain(TEXT_IS_A_GREP);
     expect(sharedBlock({ ...GUIDE, via: 'terminal' })).not.toContain(TEXT_IS_A_GREP);
     expect(INSTRUCTIONS).toContain(TEXT_IS_A_GREP);
     expect(guideBody(GUIDE)).toContain(TEXT_IS_A_GREP);
     expect(guideBody({ ...GUIDE, via: 'terminal' })).toContain(TEXT_IS_A_GREP);
-    expect(guideDescription(GUIDE)).toContain("A constant's value is a grep; who sends or handles it is not.");
+    expect(guideDescription(GUIDE)).not.toContain('grep');
   });
 
   it('writes a skill and a Cursor rule an assistant loads by description, with a mark that tells a hand edit apart', () => {
@@ -66,11 +67,21 @@ describe('the guide every assistant is given (P227)', () => {
     expect(ownedState('# my own skill\n')).toBe('foreign');
   });
 
-  it('keeps the block a team’s file holds short, and says in it how to spend few turns (P366)', () => {
+  /**
+   * The block is re-sent on every turn beside the server's instructions, so
+   * since P427 it says what they do not: the services and the questions in a
+   * few words. How to spend few turns is the instructions' (every session
+   * with the server is handed them) and the skill's, said once on a turn.
+   */
+  it('keeps the block a team’s file holds short, and leaves how to spend few turns to the instructions and the skill (P366, P427)', () => {
     const block = sharedBlock(GUIDE);
     expect(block.length).toBeLessThanOrEqual(SHARED_MAX_CHARS);
-    for (const habit of AGENT_HABITS) expect(block).toContain(`- ${habit}`);
-    expect(block).toContain('`complete: true`');
+    for (const habit of AGENT_HABITS) expect(block).not.toContain(habit);
+    expect(block).not.toContain('`complete: true`');
+    expect(block).toContain('one of 3 that the flowatlas graph joins (gateway, orders, web). Ask it, not a search here: who calls this, what breaks if it changes,');
+    // Each habit said on every turn by the instructions, as a habit or as the question's call.
+    for (const said of ['Before changing a route, handler, body or payload: impact first.', '`settled` or `complete: true` is the whole answer: stop', 'keep maybe rows for what breaks', 'what is dead: dead({service, kind} or {id})', 'where a request lands: find_symbol({query})', 'Independent calls go in one turn; up to 20 names in one call'])
+      expect(INSTRUCTIONS).toContain(said);
     // No line points at the full guide (P382): the skill loads itself, and a pointer invited a Read.
     expect(block).not.toContain('SKILL.md');
     // The table is the full guide's: loaded when used, not on every turn.
@@ -83,10 +94,9 @@ describe('the guide every assistant is given (P227)', () => {
   /**
    * The server lists its core tools to load upfront (P380), so the block read
    * on every turn spends no turn and no characters on a ToolSearch call for
-   * them: it says they are loaded, and to load any other with every tool
-   * needed in one call. The skill, read when used, keeps the call for a
-   * Claude Code too old to load them; where the server leaves them deferred,
-   * both say the call.
+   * them; that any other loads in one call is the instructions' line (P427).
+   * The skill, read when used, keeps the call for a Claude Code too old to
+   * load them; where the server leaves them deferred, both say the call.
    */
   it('tells no ToolSearch call for the core tools where the server loads them upfront, and the one call where it does not (P380)', () => {
     const select = `\`${toolSearchQuery()}\``;
@@ -94,8 +104,8 @@ describe('the guide every assistant is given (P227)', () => {
     expect(CORE_TOOLS).toContain('check_contract');
     expect(CORE_TOOLS).not.toContain('who_emits');
     const block = sharedBlock(GUIDE);
-    expect(block).toContain('- In Claude Code the core graph tools are loaded already; load any other in ONE ToolSearch call with every tool you need.');
-    expect(block).not.toContain('select:');
+    expect(block).not.toContain('ToolSearch');
+    expect(INSTRUCTIONS).toContain('In Claude Code a tool not loaded yet loads by ToolSearch: all you need in one call.');
     const skill = ownedFile('claude-skill', GUIDE);
     expect(skill).toContain(`loaded already; load any other in ONE ToolSearch call with every tool you need. Before Claude Code ${ALWAYS_LOAD_SINCE}: ${select}.`);
 
@@ -110,17 +120,17 @@ describe('the guide every assistant is given (P227)', () => {
    * Claude Code reads `CLAUDE.md` beside the server's instructions where the
    * repository's `.mcp.json` registers the server (P382): those say the
    * questions, the call for each and the habits on every turn already, so
-   * the block keeps the services and the one habit for an edit. `AGENTS.md`
-   * and Copilot's file, read by assistants that may never start the server,
-   * keep the whole block.
+   * the block keeps the services (and since P427 not the habit for an edit,
+   * the instructions' too). `AGENTS.md` and Copilot's file, read by
+   * assistants that may never start the server, keep the questions.
    */
   it('shrinks the CLAUDE.md block where the server is registered, and keeps the whole block elsewhere (P382)', () => {
     const registered = { ...GUIDE, registered: true };
     const claude = sharedBlock(registered, 'claude-md');
-    expect(claude.length).toBeLessThanOrEqual(450);
+    expect(claude.length).toBeLessThanOrEqual(300);
     expect(claude).toContain('one of 3 that the flowatlas graph joins (gateway, orders, web)');
-    expect(claude).toContain(`- ${AGENT_HABITS[0]}`);
-    expect(AGENT_HABITS[0]).toContain('`impact` first');
+    expect(claude).not.toContain(AGENT_HABITS[0]!);
+    expect(INSTRUCTIONS).toContain('impact first');
     expect(claude).not.toContain('`complete: true`');
     expect(sharedBlock(registered, 'agents-md')).toBe(sharedBlock(GUIDE));
     expect(sharedBlock(registered, 'copilot')).toBe(sharedBlock(GUIDE));
@@ -154,9 +164,11 @@ describe('the guide every assistant is given (P227)', () => {
    */
   it('sends a question about unused code to dead alone, and says independent calls go in one turn (P420)', () => {
     const block = sharedBlock(GUIDE);
-    expect(block).toContain(`- ${DEAD_IS_ONE_CALL}`);
+    // P427: the habits are the instructions' on every turn, the block's question in a few words.
+    expect(block).not.toContain(DEAD_IS_ONE_CALL);
     expect(DEAD_IS_ONE_CALL).toBe('Unused, uncalled or dead code is one `dead` call with `service` and `kind`: no list call first.');
-    expect(block).toContain('- Independent calls go in one turn, and several names in one call');
+    expect(block).not.toContain('Independent calls');
+    expect(INSTRUCTIONS).toContain('Independent calls go in one turn;');
     expect(block).toContain('what is dead');
     // Moved to the skill, read when used: the instructions say both on every turn.
     for (const moved of ['`verbose: true`', 'dead `ids`']) {
@@ -177,8 +189,8 @@ describe('the guide every assistant is given (P227)', () => {
     expect(AGENT_TERMINAL_HABITS).toContain('Run independent commands in one turn.');
     expect(guideBody({ ...GUIDE, via: 'terminal' })).toContain('- Answers are compact: `--verbose` gives every field.');
 
-    // Shorter than before, not only no longer than the ceiling: 1,015 and 1,195 deferred before P420.
-    expect(block.length).toBeLessThanOrEqual(1015);
+    // Shorter than before, not only no longer than the ceiling: 1,015 and 1,195 deferred before P420, 1,013 before P427.
+    expect(block.length).toBeLessThanOrEqual(500);
     for (const variant of [GUIDE, { ...GUIDE, alwaysLoad: false }, { ...GUIDE, via: 'terminal' as const }, { ...GUIDE, upfront: ['who_calls'] }])
       expect(sharedBlock(variant).length, JSON.stringify(variant)).toBeLessThanOrEqual(SHARED_MAX_CHARS);
   });
@@ -208,14 +220,14 @@ describe('the guide every assistant is given (P227)', () => {
     expect(REQUESTS_ARE_ONE_CALL).toBe("Which service answers a client's requests is one `find_symbol` on the client.");
     for (const variant of [GUIDE, { ...GUIDE, alwaysLoad: false }, { ...GUIDE, upfront: ['who_calls'] }]) {
       const block = sharedBlock(variant);
-      expect(block, JSON.stringify(variant)).toContain(`- ${REQUESTS_ARE_ONE_CALL}`);
+      // P427: the habit is the instructions', which name find_symbol on every turn; the block keeps the question.
+      expect(block, JSON.stringify(variant)).not.toContain(REQUESTS_ARE_ONE_CALL);
       expect(block, JSON.stringify(variant)).toContain(', how a request flows, where a request lands, who publishes');
       expect(block.length, JSON.stringify(variant)).toBeLessThanOrEqual(SHARED_MAX_CHARS);
     }
-    expect(sharedBlock(GUIDE, 'claude-md')).toContain('`find_symbol`');
-    // Beside the instructions, which say the question and its call: shorter than the 353 before.
+    // Beside the instructions, which say the question and its call: shorter than the 353 before, 283 since P427.
     const claude = sharedBlock({ ...GUIDE, registered: true }, 'claude-md');
-    expect(claude.length).toBeLessThanOrEqual(353);
+    expect(claude.length).toBeLessThanOrEqual(300);
     expect(INSTRUCTIONS).toContain('; where a request lands: find_symbol({query});');
     expect(INSTRUCTIONS).not.toContain('find_symbol a symbol');
     for (const tool of CORE_TOOLS) expect(INSTRUCTIONS, tool).toMatch(new RegExp(`\\b${tool}\\b`));
@@ -233,6 +245,32 @@ describe('the guide every assistant is given (P227)', () => {
     expect(guideBody({ ...GUIDE, via: 'terminal' })).toContain(`- ${TEXT_IS_A_GREP}`);
   });
 
+  /**
+   * What a session re-sends on every request says each fact once (P427): the
+   * server's instructions the call for each question and the habits, the
+   * block the services and the questions in a few words, the skill's
+   * description when to load the skill. A bench session on a question the
+   * graph does not help paid for the habits twice and the services twice.
+   */
+  it('says each fact once across what every request re-sends: the instructions, the block and the skill’s description (P427)', () => {
+    const block = sharedBlock(GUIDE);
+    const description = guideDescription(GUIDE);
+    for (const service of GUIDE.services) {
+      expect(block).toContain(service.name);
+      expect(description).not.toContain(service.name);
+    }
+    for (const habit of AGENT_HABITS) expect(block).not.toContain(habit);
+    expect(description).not.toContain(TEXT_IS_A_GREP);
+    expect(INSTRUCTIONS).toContain(TEXT_IS_A_GREP);
+    expect(description).toContain('who calls this, what breaks if it changes, who handles a message, how a request flows, what is dead or unused');
+    // Where no core tool loads upfront the block keeps the one call the instructions do not spell.
+    expect(INSTRUCTIONS).not.toContain('select:');
+    expect(sharedBlock({ ...GUIDE, alwaysLoad: false })).toContain(`\`${toolSearchQuery()}\``);
+    // Shorter: the block 1,013 and the description 301 before.
+    expect(block.length).toBeLessThanOrEqual(500);
+    expect(description.length).toBeLessThanOrEqual(220);
+  });
+
   it('reads from .mcp.json whether the server leaves the core tools upfront (P380)', () => {
     const dir = join(scratch, 'upfront');
     mkdirSync(dir, { recursive: true });
@@ -247,9 +285,11 @@ describe('the guide every assistant is given (P227)', () => {
 
   it('names the core tools loaded upfront where fewer than all are, from mcp.upfront or the entry’s --upfront (P392)', () => {
     const four = { ...GUIDE, upfront: ['who_calls', 'impact', 'search', 'get_flow'] };
-    expect(sharedBlock(four)).toContain('In Claude Code who_calls, impact, search and get_flow are loaded already; load any other graph tool in ONE ToolSearch call');
+    // P427: in the skill, read when used; the block leaves loading any other tool to the instructions' line.
+    expect(guideBody(four)).toContain('In Claude Code who_calls, impact, search and get_flow are loaded already; load any other graph tool in ONE ToolSearch call');
+    expect(sharedBlock(four)).not.toContain('ToolSearch');
     expect(guideBody(four)).toContain(`Before Claude Code ${ALWAYS_LOAD_SINCE}: \`${toolSearchQuery()}\``);
-    expect(sharedBlock({ ...GUIDE, upfront: [...CORE_TOOLS] })).toContain('the core graph tools are loaded already');
+    expect(guideBody({ ...GUIDE, upfront: [...CORE_TOOLS] })).toContain('the core graph tools are loaded already');
     expect(sharedBlock({ ...GUIDE, upfront: [] })).toContain(`load the tools in ONE ToolSearch call: \`${toolSearchQuery()}\``);
     const dir = join(scratch, 'upfront-entry');
     mkdirSync(dir, { recursive: true });
@@ -344,11 +384,11 @@ describe('flowatlas agents install, status and remove', () => {
   it('writes the ToolSearch call into the block where the configuration or .mcp.json leaves the core tools deferred (P380)', () => {
     const { config, dir } = project('deferred');
     installAgents({ config, instructions: true });
-    expect(readFileSync(join(dir('web'), 'CLAUDE.md'), 'utf8')).toContain('core graph tools are loaded already');
+    expect(readFileSync(join(dir('web'), 'CLAUDE.md'), 'utf8')).not.toContain('ToolSearch');
     writeFileSync(join(dir('gateway'), '.mcp.json'), JSON.stringify({ mcpServers: { flowatlas: { command: 'flowatlas', args: ['mcp'], alwaysLoad: false } } }));
     installAgents({ config, instructions: true });
     expect(readFileSync(join(dir('gateway'), 'AGENTS.md'), 'utf8')).toContain(`load the tools in ONE ToolSearch call: \`${toolSearchQuery()}\``);
-    expect(readFileSync(join(dir('web'), 'CLAUDE.md'), 'utf8')).toContain('core graph tools are loaded already');
+    expect(readFileSync(join(dir('web'), 'CLAUDE.md'), 'utf8')).not.toContain('ToolSearch');
     const written = JSON.parse(readFileSync(config, 'utf8')) as Record<string, unknown>;
     writeFileSync(config, JSON.stringify({ ...written, mcp: { alwaysLoad: false } }));
     installAgents({ config, instructions: true });

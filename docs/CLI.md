@@ -2649,7 +2649,11 @@ one call for any other tool a question needs; where the configuration says
 the one ToolSearch call that loads them, under the name the server is
 registered as. Where the configuration's `mcp.upfront` or the entry's
 `--upfront` names fewer core tools (P392), it says which are loaded already and
-that any other loads in one ToolSearch call.
+that any other loads in one ToolSearch call. The block `--instructions` writes
+is re-sent on every turn beside the server's instructions, so since P427 it
+holds the services and the questions in a few words (and the ToolSearch call
+only where no core tool loads upfront); the habits and the call for each
+question are the instructions' and the skill's.
 
 With `--terminal` (P392) the guide is for an assistant that has no graph
 server and a shell: the block lists each question with its command (`who calls

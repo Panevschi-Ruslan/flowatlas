@@ -443,7 +443,9 @@ export class ToolListing {
         this.refresh(false);
         this.start();
         // The shared inputs said once (P366), and output schemas that require nothing, for compact answers (P365).
-        return listedTools(listedCompact(handler(request, extra)));
+        // list_entries' kinds are the graph's own (P427).
+        const entryKinds = this.#read().graph?.entryKinds;
+        return listedTools(listedCompact(handler(request, extra)), entryKinds === undefined ? {} : { entryKinds });
       }) as Handler;
     }
     if (schema === CallToolRequestSchema) {

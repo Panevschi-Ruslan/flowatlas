@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readGraphFile, resolveNodeId } from '../../../../scripts/fixture-nodes.mjs';
 import { createFlowatlasServer, INSTRUCTIONS, INSTRUCTIONS_MAX } from '../server.js';
 import { UPFRONT_DESCRIPTION_MAX } from '../upfront.js';
+import { MAX_ASKED } from './common.js';
 import type { FlowNode } from '../query/types.js';
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
@@ -316,7 +317,12 @@ describe('the tools a session is offered', () => {
    * kind for what is dead: 2,367 to 2,388 from a configuration, 2,454 to
    * 2,475 at the longest. The line every answer needs (`reach`,
    * `complete`, the plural keys) is in the first 2,048 characters, all a
-   * client before Claude Code v2.1.296 kept.
+   * client before Claude Code v2.1.296 kept. P427 says there what the block
+   * in AGENTS.md said again (independent calls in one turn) and what the
+   * listing no longer lists (`verbose`, `detail`, `maxNodes`, the plural
+   * keys' 20), and names search and list_entries alone and the tools not
+   * listed by when they come: 2,392 to 2,338 with the pattern tester, 2,479
+   * to 2,425 at the longest.
    */
   it('come with instructions that fit their ceiling in every variant, a call for each question, and no lookup first (P382)', async () => {
     expect(INSTRUCTIONS.length).toBeLessThanOrEqual(INSTRUCTIONS_MAX);
@@ -326,6 +332,8 @@ describe('the tools a session is offered', () => {
     for (const said of ['who calls this: who_calls({symbol})', 'what is dead: dead({service, kind} or {id})', 'does each side send what the other reads: check_contract', 'a route said aloud', 'impact first', 'loads by ToolSearch', 'Only the tools this project can answer', '`detail` 0', 'start_here a project you do not know'])
       expect(INSTRUCTIONS).toContain(said);
     for (const gone of ['find_symbol -> who_calls', 'list_entries -> get_flow', 'Begin with']) expect(INSTRUCTIONS).not.toContain(gone);
+    // P427: the habit the block a team's AGENTS.md no longer repeats, and the plural keys' bound the listing no longer says.
+    expect(INSTRUCTIONS).toContain(`Independent calls go in one turn; up to ${MAX_ASKED} names in one call: who_calls and impact \`symbols\``);
     expect(INSTRUCTIONS.indexOf('`complete: true` is the whole answer')).toBeLessThan(2048 - 200);
     expect(INSTRUCTIONS.indexOf('get_type `types`')).toBeLessThan(2048);
     const db = join(FIXTURE, '.flowatlas', 'graph.db');
@@ -373,7 +381,9 @@ describe('the tools a session is offered', () => {
     const read = JSON.stringify(tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })));
     // P381 to P391 together (check_change, impact's symbols and callersIn, list_entries' called, answer fields): 13,626 read.
     // P395 gives findings `severity`, its contract warnings counted unless asked: 13,731.
-    expect(read.length).toBeLessThan(13750);
+    // P427 lists no `detail`, `maxNodes` or `verbose` that says only its type, nor the plural keys' 20, and only the
+    // kinds of way in the graph holds: 11,872.
+    expect(read.length).toBeLessThan(11900);
     const output = JSON.stringify(tools.map(({ name, outputSchema }) => ({ name, outputSchema })));
     // P384 findings, P387 check_change and P391 answer fields: 20,225 of output schemas, which the model never reads.
     // P393 says where a row's code ends (`endLine`), how to confirm a maybe (`confirm`, in every reached row) and one
@@ -398,17 +408,44 @@ describe('the tools a session is offered', () => {
    * What every tool shares is said once (P366): a shared input keeps only its
    * type, and only where its bounds are the shared ones; a tool whose bound
    * differs says what differs. The full schema still checks every call.
+   *
+   * P427 leaves out `detail`, `maxNodes` and `verbose` where they say nothing
+   * but their type: the instructions say them, and every tool still takes
+   * them. `offset` (a cut answer's `next` pages with it) and `service` stay
+   * listed by type.
    */
-  it('list the shared inputs by type alone, and what differs from them', async () => {
+  it('list the shared inputs by type alone, leave out those the instructions say alone, and list what differs from them', async () => {
     const { tools } = await client.listTools();
     const input = (name: string) => tools.find((tool) => tool.name === name)?.inputSchema as { $schema?: string; properties: Record<string, unknown> };
     for (const tool of tools) expect((tool.inputSchema as { $schema?: string }).$schema).toBeUndefined();
-    expect(input('list_entries').properties).toMatchObject({ detail: { type: 'integer' }, maxNodes: { type: 'integer' }, offset: { type: 'integer' }, service: { type: 'string' } });
-    expect(input('list_entries').properties['detail']).toEqual({ type: 'integer' });
+    expect(input('list_entries').properties).toMatchObject({ offset: { type: 'integer' }, service: { type: 'string' } });
+    for (const tool of tools) for (const unlisted of ['detail', 'verbose']) expect(input(tool.name).properties[unlisted], `${tool.name} ${unlisted}`).toBeUndefined();
+    expect(input('list_entries').properties['maxNodes']).toBeUndefined();
     expect(input('get_flow').properties['maxNodes']).toEqual({ default: 60, type: 'integer' });
     expect(input('trace_for').properties['maxNodes']).toEqual({ default: 60, type: 'integer', maximum: 200 });
+    for (const said of ['`verbose: true`', '`detail` 0', '`maxNodes` caps rows (150 unless said)', 'pass it as `offset`']) expect(INSTRUCTIONS).toContain(said);
+    // Unlisted, still checked against the full schema, and still taken.
     const refused = await client.callTool({ name: 'list_entries', arguments: { detail: 9 } });
     expect(refused.isError).toBe(true);
+    const taken = await client.callTool({ name: 'list_entries', arguments: { detail: 0, maxNodes: 2 } });
+    expect(taken.isError).toBeFalsy();
+    expect((JSON.parse((taken.content as Array<{ text: string }>)[0]!.text) as { entries: unknown[] }).entries.length).toBeLessThanOrEqual(2);
+  });
+
+  /**
+   * The kinds of way in list_entries lists are the graph's own (P427): the
+   * full schema names every kind any reader makes, most of them in no one
+   * project. A kind the graph does not hold is still taken, and answers no
+   * row.
+   */
+  it('list only the kinds of way in the graph holds on list_entries, and still take any kind', async () => {
+    const { tools } = await client.listTools();
+    const kind = (tools.find((tool) => tool.name === 'list_entries')?.inputSchema as { properties: Record<string, { enum?: string[] }> }).properties['kind'];
+    const held = [...new Set((graph.nodes as ReadonlyArray<{ type: string; kind?: string }>).filter((node) => node.type === 'entry').map((node) => node.kind))].sort();
+    expect([...(kind?.enum ?? [])].sort()).toEqual(held);
+    expect(held).not.toContain('scene_step');
+    const answered = await client.callTool({ name: 'list_entries', arguments: { kind: 'scene_step' } });
+    expect(answered.isError).toBeFalsy();
   });
 
   /**
@@ -430,7 +467,8 @@ describe('the tools a session is offered', () => {
       const read = JSON.stringify(tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })));
       // What the model reads of the nineteen (P382): 10,428, where this measured the output schemas too.
       // With P381 to P391: 10,496 read; with findings' `severity` (P395), 10,601.
-      expect(read.length).toBeLessThan(10650);
+      // P427, the shared inputs the instructions say alone left out: 9,120.
+      expect(read.length).toBeLessThan(9150);
     } finally {
       await plain.close();
     }

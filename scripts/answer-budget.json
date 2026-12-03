@@ -3782,14 +3782,15 @@
     }
   ],
   "fixed": {
-    "instructions": 2392,
-    "instructionsDb": 2452,
-    "guideBlock": 1026,
-    "guideBlockClaude": 353,
-    "skillDescription": 310,
-    "listingCore": 5691,
-    "listingDefault": 10607,
-    "listingAll": 13737
+    "instructions": 2338,
+    "instructionsDb": 2398,
+    "guideBlock": 451,
+    "guideBlockClaude": 283,
+    "skillDescription": 216,
+    "listingCore": 4726,
+    "listingDeferred": 274,
+    "listingDefault": 9120,
+    "listingAll": 11872
   },
   "recorded": {
     "impact.multi-repo": {

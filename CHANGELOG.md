@@ -538,6 +538,28 @@ only one of them moved.
 
 ### Fixed
 
+- **Less carried by every request, each fact said once (P427).** On a
+  question the graph does not help, a session with flowatlas took the same
+  two requests as one without, each larger by the core tools' listing, the
+  other tools' names, the server's instructions, the guide block and the
+  skill's description. The listing no longer lists `detail`, `maxNodes` or
+  `verbose` where they would say only their type, nor the plural keys' bound
+  of 20 (the instructions say each once; every tool still takes them, checked
+  against the full schema), and `list_entries` lists only the kinds of way in
+  the graph holds. The habits (an edit asks `impact` first, a `settled` answer
+  is whole, independent calls in one turn) are the server's instructions'
+  alone: the block `flowatlas agents install --instructions` writes keeps the
+  services and the questions in a few words, and the ToolSearch call only
+  where no core tool loads upfront; in `CLAUDE.md` beside the instructions,
+  the services. The skill's description names no service and leaves "a
+  constant's value is a grep" to the instructions. On the main fixture, every
+  request carries 8,005 characters where it carried 9,693: the core tools'
+  listing 5,691 to 4,726, the instructions 2,392 to 2,338, the block 1,026 to
+  451 (353 to 283 in `CLAUDE.md`), the skill's description 310 to 216. The
+  answer budget measures the other tools' names as Claude Code lists them
+  (`listingDeferred`) and prints each core tool's size. How many core tools
+  load upfront is unchanged (`CORE_TOOLS`, `mcp.upfront`).
+
 - **The guide asks where a request lands of `find_symbol` (P422).** Asked
   which service answers the requests a client sends, an agent searched and
   walked a flow after, where one `find_symbol` on the client answers each of

@@ -1524,7 +1524,7 @@ export const registerReach = (server: McpServer, ctx: ToolContext): void => {
     {
       title: 'Who calls this',
       description:
-        'What reaches a symbol, across repositories to every way in (`waysIn`); a class: its methods. A route said aloud (`GET /orders/123`) is the most specific route (others: `alsoAnswers`). `service` picks the symbol; `callersIn` keeps one service.',
+        'What reaches a symbol, across repositories to every way in (`waysIn`); a class: its methods. A route said aloud (`GET /orders/123`) is the most specific route (others: `alsoAnswers`). `callersIn` keeps one service.',
       inputSchema: {
         symbol: z.string().optional(),
         symbols: severalInput(),
@@ -1550,7 +1550,7 @@ export const registerReach = (server: McpServer, ctx: ToolContext): void => {
     {
       title: 'Blast radius',
       description:
-        'Every way in whose code calls a symbol or `symbols` (one change): `byKind` sums them, `changing` the routes it runs behind; `by` the code handling one, `via` the listed route it goes through; `maybe`: an unread call; `throughChannels`: past a channel. `service` picks the symbol.',
+        'Every way in whose code calls a symbol or `symbols` (one change): `byKind` sums them, `changing` the routes it runs behind; `by` the code handling one, `via` the listed route it goes through; `throughChannels`: past a channel.',
       inputSchema: {
         symbol: z.string().optional(),
         symbols: severalInput(),

@@ -293,7 +293,8 @@ describe('the core tools, listed to load upfront (P380)', () => {
   it('lists no bound a model never needs, and still refuses a call past it', async () => {
     const { tools } = await listedUpfront({ configPath: CONFIG, allTools: true });
     const input = (name: string) => (tools.find((tool) => tool.name === name)?.inputSchema as { properties: Record<string, Record<string, unknown>> }).properties;
-    expect(input('dead')['ids']).toEqual({ maxItems: 20, type: 'array', items: { type: 'string' } });
+    // P427: the plural keys' 20 is said once, on the instructions' line naming them.
+    expect(input('dead')['ids']).toEqual({ type: 'array', items: { type: 'string' } });
     expect(input('who_calls')['depth']).toEqual({ description: 'tree hops', type: 'integer', maximum: 16 });
     const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
     await createFlowatlasServer({ configPath: CONFIG, allTools: true, toolsPollMs: 0 }).connect(serverSide);
@@ -301,6 +302,7 @@ describe('the core tools, listed to load upfront (P380)', () => {
     await plain.connect(clientSide);
     clients.push(plain);
     expect((await plain.callTool({ name: 'dead', arguments: { ids: [] } })).isError).toBe(true);
+    expect((await plain.callTool({ name: 'dead', arguments: { ids: Array.from({ length: 21 }, (_, at) => `id${at}`) } })).isError).toBe(true);
     expect((await plain.callTool({ name: 'who_calls', arguments: { symbol: 'OrdersService', depth: 0 } })).isError).toBe(true);
   });
 
