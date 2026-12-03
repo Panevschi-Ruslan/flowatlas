@@ -55,14 +55,16 @@ const INSTRUCTION_LINES: readonly string[] = [
   `How every repository here connects, joined: ask it, not a search. ${TEXT_IS_A_GREP} Each question is one call:`,
   // The same questions the files `flowatlas agents install` writes list (P227), each with its call (P382).
   agentQuestionsLine(),
-  'A symbol is an id, a `Class.method` or a route said aloud ("GET /orders/:id"); `service` picks among same-named ones. Before changing a route, handler, body type or message payload: impact first.',
+  // P422: the habit for an edit said as the guide says it, and the listing line's "all you need", to make room for where a request lands.
+  'A symbol is an id, a `Class.method` or a route said aloud ("GET /orders/:id"); `service` picks among same-named ones. Before changing a route, handler, body or payload: impact first.',
   'Rows of code carry `reach` (alive; maybe: behind an unread call, `gap`, `behind`; unreached; dead; outside: called from outside) and `from`, the nearest way in: no need to check; keep maybe rows for what breaks. `settled` or `complete: true` is the whole answer: stop; else `left` says what was cut. Several at once: who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`.',
   "A row's `id` goes into the next tool as is; `next` names the calls.",
-  'More: search({query}) any node by name or words; list_entries the ways in; find_symbol a symbol; get_source({symbol: id}) a step\'s code; get_type({type: id}) -> type_usage; get_spec({service}); findings() what looks broken; test_pattern a draft rule; start_here a project you do not know.',
+  // P422: find_symbol is the questions line's, for where a request lands.
+  'More: search({query}) any node by name or words; list_entries the ways in; get_source({symbol: id}) a step\'s code; get_type({type: id}) -> type_usage; get_spec({service}); findings() what looks broken; test_pattern a draft rule; start_here a project you do not know.',
   'Run time: hot_paths -> slow_steps or trace_for({entry: id}); undeclared_failures; never_seen.',
   "Shared inputs: `detail` 0 ids only, 1 (the default) adds file:line, service and kind, 2 a list row's plain facts, one node's all; `service` names where the thing is (a list: the one it keeps); `maxNodes` caps rows (150 unless said); a cut list says `nextOffset`: pass it as `offset`.",
   'Answers are compact; `verbose: true` gives every field.',
-  'Only the tools this project can answer are listed: run-time ones after flowatlas observe, check_rules with rules, what_changed after flowatlas diff, channel and type tools once the graph holds one; start_here names the rest in `hidden`. In Claude Code a tool not loaded yet loads by ToolSearch: every one you need in one call.',
+  'Only the tools this project can answer are listed: run-time ones after flowatlas observe, check_rules with rules, what_changed after flowatlas diff, channel and type tools once the graph holds one; start_here names the rest in `hidden`. In Claude Code a tool not loaded yet loads by ToolSearch: all you need in one call.',
 ];
 
 /** The most characters the instructions may run to (P366): they are re-sent on every turn of a session. */

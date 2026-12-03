@@ -1287,7 +1287,7 @@ export {
 export type { Checkout, CheckoutMoved, CitedFile, FileSelection, Freshness, FreshnessService, Stale, Unread, UnreadService } from './freshness.js';
 export { agoOf, behindLine, checkoutsBehind, UPSTREAM_ENV, upstreamOf } from './upstream.js';
 export type { CheckoutBehind, GitRunner, Upstream } from './upstream.js';
-export { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES, agentQuestionsLine, DEAD_IS_ONE_CALL, TEXT_IS_A_GREP } from './agent-guide.js';
+export { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES, agentQuestionsLine, DEAD_IS_ONE_CALL, REQUESTS_ARE_ONE_CALL, TEXT_IS_A_GREP } from './agent-guide.js';
 export type { AgentQuestion } from './agent-guide.js';
 export { attachNotes, DEFAULT_NOTE_TAGS, leadingNotes, MAX_NOTE_CHARS, MAX_NOTES, NOTES_META, projectText } from './notes.js';
 export type { SourceText } from './notes.js';

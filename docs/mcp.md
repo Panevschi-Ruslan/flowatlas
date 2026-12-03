@@ -101,8 +101,9 @@ flowatlas agents remove                    # takes out what install wrote, and n
 
 The guide is one short page: the project's services, the questions the graph
 answers better than a search with the tool and the command for each (who calls,
-what breaks, follow a request, who handles a message, how A reaches B, what is
-dead, why a flow stops, is a branch safe), and the rules from
+what breaks, follow a request, where a request lands, who handles a message,
+how A reaches B, what is dead, why a flow stops, is a branch safe), and the
+rules from
 [Using it well](#using-it-well). The server's instructions name the same
 questions. Nothing in it changes with a build; counts and gaps come from
 `start_here`.
@@ -114,17 +115,9 @@ lines on spending few turns. It names no full guide to read (P382): the skill
 loads itself when its description fits, and a line pointing at it invited a
 Read, a turn of its own.
 
-- before changing a route, handler, body type or message payload: `impact`
-  first (P382), the one habit that saves a broken caller in a repository the
-  agent never opened;
-
-- a constant's value or a log line is a grep; who sends, handles or calls is
-  not (P396, said narrowly since P398): the graph holds how code connects, and
-  a plain-text question asked of it first answered nothing and went to grep a
-  turn later, while "text in code" read as "a literal string" sent an agent
-  asked who handles a message type to grep for its name instead of trusting
-  who_consumes; the server's instructions and the skill's description say it
-  too;
+- before changing a route, handler, body or payload: `impact` first (P382),
+  the one habit that saves a broken caller in a repository the agent never
+  opened;
 
 - in Claude Code the core tools are loaded already (P380, [below](#the-core-tools-loaded-upfront)):
   no ToolSearch call for them; any other tool loads in one ToolSearch call with
@@ -142,6 +135,13 @@ Read, a turn of its own.
   agent listed the service's ways in and asked `dead` a turn later, where
   `dead({service, kind: "entries"})` alone answers the whole list with its
   totals; the server's instructions name the same call for "what is dead";
+- which service answers a client's requests is one `find_symbol` on the
+  client (P422): each of its methods comes back with `requests`, the route it
+  lands on and the code handling it there. Asked which service answers what a
+  client sends, an agent searched and walked a flow after, once no line on
+  every turn named `find_symbol`; the questions name the same call for "where
+  a request lands" (`flowatlas explain <Class> --scope class` from a
+  terminal);
 - independent calls go in one turn, and several names in one call, under the
   tool's plural key (said first since P420, where it trailed the keys and read
   as one more of them).
@@ -154,6 +154,18 @@ inputs name their keys, and an answer that shortens a type or a row's facts
 says so in its `note`. The block went from 1,015 characters to 1,003 on a
 three-service project (1,195 to 1,183 with the core tools deferred, under the
 1,200 ceiling).
+
+That a constant's value or a log line is a grep, and who sends, handles or
+calls is not (P396, said narrowly since P398), moved to the guide in P422 for
+the line on a client's requests: the server's instructions and the skill's
+description say it on every turn. The graph holds how code connects; a
+plain-text question asked of it first answered nothing and went to grep a turn
+later, while "text in code" read as "a literal string" sent an agent asked who
+handles a message type to grep for its name instead of trusting who_consumes.
+The block went from 1,003 characters to 1,013 (1,183 to 1,193 with the core
+tools deferred, 1,194 to 1,168 in a terminal), and the instructions from 2,388
+to 2,392 (2,475 to 2,479 at the longest, under 2,500): `find_symbol` left
+their line of more tools for the questions line.
 
 Where Claude Code reads the server's instructions beside the block, they say
 the questions, the call for each and the habits on every turn already, so the
@@ -2346,8 +2358,10 @@ question needs, with the name as you have it. `who_calls`, `impact`,
 `get_flow`, `get_source` and `check_contract` each take an id, a
 `Class.method` or a route said aloud, and `service` picks among same-named
 ones; a lookup first (`find_symbol`, then the question's own tool) is a turn
-for nothing. Before changing a route, handler, body type or message payload,
-ask `impact` first. Read code (`get_source`) only for the step an answer
+for nothing. Where a client's requests land is `find_symbol`'s own question
+(P422): asked for the client, it answers each of its methods with `requests`,
+the route and the code handling it. Before changing a route, handler, body or
+payload, ask `impact` first. Read code (`get_source`) only for the step an answer
 points at: a class answers its skeleton, a method its code. The graph is
 cheap; source is not.
 

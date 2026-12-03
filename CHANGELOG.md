@@ -486,6 +486,26 @@ only one of them moved.
 
 ### Fixed
 
+- **The guide asks where a request lands of `find_symbol` (P422).** Asked
+  which service answers the requests a client sends, an agent searched and
+  walked a flow after, where one `find_symbol` on the client answers each of
+  its methods with `requests`, the route it lands on and the code handling it;
+  since P420 no line re-sent on every turn named `find_symbol`. The questions
+  now hold "which service answers this client's requests: where a class's or
+  method's requests land", `find_symbol({query})`, `flowatlas explain <Class>
+  --scope class` from a terminal: the block `flowatlas agents install
+  --instructions` writes ("where a request lands"), the skill's table, the
+  server's instructions and the terminal guide say it, and the block, the
+  skill and the Cursor rule add "Which service answers a client's requests is
+  one `find_symbol` on the client." To keep the block short, "a constant's
+  value or log line is a grep" moved to the skill and the terminal guide's
+  rules (the server's instructions and the skill's description say it on
+  every turn), and the habit for an edit says "body or payload". The block
+  went from 1,003 characters to 1,013 on a three-service project (1,183 to
+  1,193 with the core tools deferred, 1,194 to 1,168 in a terminal, each under
+  the 1,200 ceiling); the instructions from 2,388 to 2,392 (2,475 to 2,479 at
+  the longest, under 2,500), `find_symbol` leaving their line of more tools
+  for the questions line.
 - **The guide sends a question about unused code to `dead` alone (P420).**
   Asked which routes of a service nothing calls, an agent listed the
   service's ways in first and asked `dead` a turn later, where `dead` with the

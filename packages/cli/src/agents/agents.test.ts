@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, agentQuestionsLine, DEAD_IS_ONE_CALL, TEXT_IS_A_GREP, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, agentQuestionsLine, DEAD_IS_ONE_CALL, REQUESTS_ARE_ONE_CALL, TEXT_IS_A_GREP, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { INSTRUCTIONS } from '@flowatlas/mcp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { agentsStatus, installAgents, registeredServer, removeAgents, serverKeyIn, withSearchHook, withoutSearchHook } from '../commands/agents.js';
@@ -47,8 +47,11 @@ describe('the guide every assistant is given (P227)', () => {
   });
 
   // P396: a plain-text question went to find_symbol first and to a grep anyway, one turn more than a grep alone.
-  it('says text in code is a grep, in the block, the guide, the terminal guide and the description', () => {
-    expect(sharedBlock(GUIDE)).toContain(TEXT_IS_A_GREP);
+  // P422: out of the block re-sent on every turn, where the server's instructions and the skill's description say it on every turn.
+  it('says text in code is a grep, in the guide, the terminal guide, the instructions and the description', () => {
+    expect(sharedBlock(GUIDE)).not.toContain(TEXT_IS_A_GREP);
+    expect(sharedBlock({ ...GUIDE, via: 'terminal' })).not.toContain(TEXT_IS_A_GREP);
+    expect(INSTRUCTIONS).toContain(TEXT_IS_A_GREP);
     expect(guideBody(GUIDE)).toContain(TEXT_IS_A_GREP);
     expect(guideBody({ ...GUIDE, via: 'terminal' })).toContain(TEXT_IS_A_GREP);
     expect(guideDescription(GUIDE)).toContain("A constant's value is a grep; who sends or handles it is not.");
@@ -136,7 +139,7 @@ describe('the guide every assistant is given (P227)', () => {
     expect(skill).toContain('- Several names in one call: who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`.');
     expect(INSTRUCTIONS).toContain('who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`');
     expect([...AGENT_HABITS, ...AGENT_RULES].join(' ')).not.toContain('`ids: [...]`');
-    expect(INSTRUCTIONS).toContain('Before changing a route, handler, body type or message payload: impact first.');
+    expect(INSTRUCTIONS).toContain('Before changing a route, handler, body or payload: impact first.');
   });
 
   /**
@@ -178,6 +181,56 @@ describe('the guide every assistant is given (P227)', () => {
     expect(block.length).toBeLessThanOrEqual(1015);
     for (const variant of [GUIDE, { ...GUIDE, alwaysLoad: false }, { ...GUIDE, via: 'terminal' as const }, { ...GUIDE, upfront: ['who_calls'] }])
       expect(sharedBlock(variant).length, JSON.stringify(variant)).toBeLessThanOrEqual(SHARED_MAX_CHARS);
+  });
+
+  /**
+   * Asked which service answers a client's requests, an agent searched and
+   * walked a flow after, where one `find_symbol` on the client answers each
+   * of its methods with `requests`, the route and its handler (P422). P420
+   * had moved the only line re-sent on every turn that named `find_symbol`
+   * to the skill. Now a question says it everywhere the questions are said,
+   * and a habit names the tool in the block; making room, the line that text
+   * in code is a grep left the block for the skill, since the server's
+   * instructions and the skill's description say it on every turn.
+   *
+   * Every core tool is named on every turn where the server runs: its
+   * instructions name each one (a question's call, or the line of more
+   * tools). The block names tools only where a habit needs one, so no test
+   * holds it to all nine; it is held to `find_symbol`, the one a trim dropped.
+   */
+  it('asks where a request lands of find_symbol, and names find_symbol on every turn (P422)', () => {
+    expect(AGENT_QUESTIONS).toContainEqual({
+      ask: "which service answers this client's requests: where a class's or method's requests land",
+      short: 'where a request lands',
+      tool: 'find_symbol({query})',
+      command: 'flowatlas explain <Class> --scope class',
+    });
+    expect(REQUESTS_ARE_ONE_CALL).toBe("Which service answers a client's requests is one `find_symbol` on the client.");
+    for (const variant of [GUIDE, { ...GUIDE, alwaysLoad: false }, { ...GUIDE, upfront: ['who_calls'] }]) {
+      const block = sharedBlock(variant);
+      expect(block, JSON.stringify(variant)).toContain(`- ${REQUESTS_ARE_ONE_CALL}`);
+      expect(block, JSON.stringify(variant)).toContain(', how a request flows, where a request lands, who publishes');
+      expect(block.length, JSON.stringify(variant)).toBeLessThanOrEqual(SHARED_MAX_CHARS);
+    }
+    expect(sharedBlock(GUIDE, 'claude-md')).toContain('`find_symbol`');
+    // Beside the instructions, which say the question and its call: shorter than the 353 before.
+    const claude = sharedBlock({ ...GUIDE, registered: true }, 'claude-md');
+    expect(claude.length).toBeLessThanOrEqual(353);
+    expect(INSTRUCTIONS).toContain('; where a request lands: find_symbol({query});');
+    expect(INSTRUCTIONS).not.toContain('find_symbol a symbol');
+    for (const tool of CORE_TOOLS) expect(INSTRUCTIONS, tool).toMatch(new RegExp(`\\b${tool}\\b`));
+
+    const skill = ownedFile('claude-skill', GUIDE);
+    expect(skill).toContain("| which service answers this client's requests: where a class's or method's requests land | `find_symbol({query})` | `flowatlas explain <Class> --scope class` |");
+    expect(skill).toContain(`- ${REQUESTS_ARE_ONE_CALL}`);
+    expect(skill).toContain(`- ${TEXT_IS_A_GREP}`);
+    expect(skill.split('\n').length).toBeLessThanOrEqual(GUIDE_MAX_LINES);
+
+    const terminal = sharedBlock({ ...GUIDE, via: 'terminal' });
+    expect(terminal).toContain('- where a request lands: `flowatlas explain <Class> --scope class`');
+    expect(terminal).not.toContain('find_symbol');
+    expect(terminal.length).toBeLessThanOrEqual(SHARED_MAX_CHARS);
+    expect(guideBody({ ...GUIDE, via: 'terminal' })).toContain(`- ${TEXT_IS_A_GREP}`);
   });
 
   it('reads from .mcp.json whether the server leaves the core tools upfront (P380)', () => {

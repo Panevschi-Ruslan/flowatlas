@@ -3752,10 +3752,10 @@
     }
   ],
   "fixed": {
-    "instructions": 2388,
-    "instructionsDb": 2448,
-    "guideBlock": 1016,
-    "guideBlockClaude": 366,
+    "instructions": 2392,
+    "instructionsDb": 2452,
+    "guideBlock": 1026,
+    "guideBlockClaude": 353,
     "skillDescription": 310,
     "listingCore": 5691,
     "listingDefault": 10607,
