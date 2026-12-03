@@ -101,7 +101,7 @@ flowatlas agents remove                    # takes out what install wrote, and n
 
 The guide is one short page: the project's services, the questions the graph
 answers better than a search with the tool and the command for each (who calls,
-what breaks, follow a request, who handles a message, how A reaches B, is it
+what breaks, follow a request, who handles a message, how A reaches B, what is
 dead, why a flow stops, is a branch safe), and the rules from
 [Using it well](#using-it-well). The server's instructions name the same
 questions. Nothing in it changes with a build; counts and gaps come from
@@ -109,7 +109,7 @@ questions. Nothing in it changes with a build; counts and gaps come from
 
 A team's own file (`AGENTS.md`, `CLAUDE.md`, Copilot's) is read whole at the
 start of every session and sent again on every turn, so its block is shorter
-than the guide (P366): the services, the questions in a few words, and five
+than the guide (P366): the services, the questions in a few words, and six
 lines on spending few turns. It names no full guide to read (P382): the skill
 loads itself when its description fits, and a line pointing at it invited a
 Read, a turn of its own.
@@ -137,21 +137,35 @@ Read, a turn of its own.
   check only what it lists as unread or unsure, not its rows; keep its
   `reach: "maybe"` rows when asked what breaks: they sit behind an unread call
   (`gap`), not nowhere (P367);
-- several in one call, under each tool's own key: who_calls and impact
-  `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`;
-  calls that do not need each other together;
-- answers are compact: `verbose: true` gives every field.
+- unused, uncalled or dead code is one `dead` call with `service` and `kind`,
+  no list call first (P420): asked which routes of a service nothing calls, an
+  agent listed the service's ways in and asked `dead` a turn later, where
+  `dead({service, kind: "entries"})` alone answers the whole list with its
+  totals; the server's instructions name the same call for "what is dead";
+- independent calls go in one turn, and several names in one call, under the
+  tool's plural key (said first since P420, where it trailed the keys and read
+  as one more of them).
+
+The keys themselves (who_calls and impact `symbols`, dead `ids`, find_symbol
+and search `queries`, get_type `types`) and that answers are compact, with
+`verbose: true` giving every field, moved to the guide in P420 to make room on
+every turn: the server's instructions say both on every turn, the core tools'
+inputs name their keys, and an answer that shortens a type or a row's facts
+says so in its `note`. The block went from 1,015 characters to 1,003 on a
+three-service project (1,195 to 1,183 with the core tools deferred, under the
+1,200 ceiling).
 
 Where Claude Code reads the server's instructions beside the block, they say
 the questions, the call for each and the habits on every turn already, so the
 block in `CLAUDE.md` of a repository whose `.mcp.json` registers the server is
 the services and the habit for an edit, about 370 characters where the whole
-block is about 1,050 (P382); with the core tools deferred it keeps the
+block is about 1,000 (P382, P420); with the core tools deferred it keeps the
 ToolSearch line too. `AGENTS.md` and Copilot's file, read by assistants that
 may never start the server, keep the whole block.
 
 The guide (the skill and the Cursor rule, read when used) says the same with
-the table and the other rules: one call per question, each tool taking the
+the table and the other rules: each tool's key for several names and that
+answers are compact (P420); one call per question, each tool taking the
 name as the agent has it (an id, `Class.method`, a route said aloud) and
 `service` picking among same-named ones; `start_here` only for a project the
 agent does not know.

@@ -448,6 +448,26 @@ only one of them moved.
 
 ### Fixed
 
+- **The guide sends a question about unused code to `dead` alone (P420).**
+  Asked which routes of a service nothing calls, an agent listed the
+  service's ways in first and asked `dead` a turn later, where `dead` with the
+  service and a kind answers the whole list alone. The block
+  `flowatlas agents install --instructions` writes, the skill and the Cursor
+  rule now say that unused, uncalled or dead code is one `dead` call with
+  `service` and `kind`, no list call first (the terminal guide:
+  `flowatlas dead` with `--service` and `--kind`); the questions' table, the
+  server's instructions and the terminal block name the call for "what is
+  dead" as `dead({service, kind} or {id})` and `flowatlas dead --service
+  <name>`, and the skill's description says "what is dead or unused". That
+  independent calls go in one turn is a line of its own, where it trailed the
+  tools' keys. To keep the block re-sent on every turn short, the keys
+  (who_calls and impact `symbols`, dead `ids`, …) and "answers are compact:
+  `verbose: true` gives every field" moved to the skill, read when used: the
+  server's instructions say both on every turn. The block went from 1,015
+  characters to 1,003 on a three-service project (1,195 to 1,183 with the core
+  tools deferred, 1,189 to 1,194 in a terminal, each under the 1,200 ceiling);
+  the instructions from 2,367 to 2,388 (2,454 to 2,475 at the longest, under
+  2,500).
 - **Settings keys laid out by `Object.fromEntries`, the setting a body reads
   through `createEnv`, and a producer's unread default (R218).** `cleanEnv`
   handed `Object.fromEntries(KEYS.map((key) => [key, str()]))` over a `const`

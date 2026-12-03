@@ -312,7 +312,9 @@ describe('the tools a session is offered', () => {
    * database alone, with no code to serve and its own last line, it sent
    * 2,535 characters, past the ceiling no test measured it against. Now
    * 2,341 from a configuration (2,368 with the pattern tester, 2,384 before), 2,428 from a database alone, 2,455 from a
-   * database with the pattern tester. The line every answer needs (`reach`,
+   * database with the pattern tester. P420 names `dead` with a service and a
+   * kind for what is dead: 2,367 to 2,388 from a configuration, 2,454 to
+   * 2,475 at the longest. The line every answer needs (`reach`,
    * `complete`, the plural keys) is in the first 2,048 characters, all a
    * client before Claude Code v2.1.296 kept.
    */
@@ -320,7 +322,8 @@ describe('the tools a session is offered', () => {
     expect(INSTRUCTIONS.length).toBeLessThanOrEqual(INSTRUCTIONS_MAX);
     expect(INSTRUCTIONS_MAX).toBeLessThan(UPFRONT_DESCRIPTION_MAX);
     expect(client.getInstructions()).toBe(INSTRUCTIONS);
-    for (const said of ['who calls this: who_calls({symbol})', 'does each side send what the other reads: check_contract', 'a route said aloud', 'impact first', 'loads by ToolSearch', 'Only the tools this project can answer', '`detail` 0', 'start_here a project you do not know'])
+    // P420: what is dead is one call with the service and a kind, where an agent listed the ways in first.
+    for (const said of ['who calls this: who_calls({symbol})', 'what is dead: dead({service, kind} or {id})', 'does each side send what the other reads: check_contract', 'a route said aloud', 'impact first', 'loads by ToolSearch', 'Only the tools this project can answer', '`detail` 0', 'start_here a project you do not know'])
       expect(INSTRUCTIONS).toContain(said);
     for (const gone of ['find_symbol -> who_calls', 'list_entries -> get_flow', 'Begin with']) expect(INSTRUCTIONS).not.toContain(gone);
     expect(INSTRUCTIONS.indexOf('`complete: true` is the whole answer')).toBeLessThan(2048 - 200);

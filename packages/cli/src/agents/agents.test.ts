@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { AGENT_HABITS, AGENT_QUESTIONS, agentQuestionsLine, TEXT_IS_A_GREP, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, agentQuestionsLine, DEAD_IS_ONE_CALL, TEXT_IS_A_GREP, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { INSTRUCTIONS } from '@flowatlas/mcp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { agentsStatus, installAgents, registeredServer, removeAgents, serverKeyIn, withSearchHook, withoutSearchHook } from '../commands/agents.js';
@@ -68,7 +68,6 @@ describe('the guide every assistant is given (P227)', () => {
     expect(block.length).toBeLessThanOrEqual(SHARED_MAX_CHARS);
     for (const habit of AGENT_HABITS) expect(block).toContain(`- ${habit}`);
     expect(block).toContain('`complete: true`');
-    expect(block).toContain('`verbose: true`');
     // No line points at the full guide (P382): the skill loads itself, and a pointer invited a Read.
     expect(block).not.toContain('SKILL.md');
     // The table is the full guide's: loaded when used, not on every turn.
@@ -132,9 +131,53 @@ describe('the guide every assistant is given (P227)', () => {
     expect(skill).not.toContain('Narrow, then read');
     expect(skill).not.toContain('Begin with');
     expect(skill).toContain('One call per question');
-    expect(AGENT_HABITS.join(' ')).toContain('who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`');
-    expect(AGENT_HABITS.join(' ')).not.toContain('`ids: [...]`');
+    // P420: the keys are the skill's (and the instructions'), the block says the plural key without naming them.
+    expect(AGENT_RULES.join(' ')).toContain('who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`');
+    expect(skill).toContain('- Several names in one call: who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`.');
+    expect(INSTRUCTIONS).toContain('who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`');
+    expect([...AGENT_HABITS, ...AGENT_RULES].join(' ')).not.toContain('`ids: [...]`');
     expect(INSTRUCTIONS).toContain('Before changing a route, handler, body type or message payload: impact first.');
+  });
+
+  /**
+   * Asked which routes of a service nothing calls, an agent listed the
+   * service's ways in and asked `dead` a turn later, where `dead` with the
+   * service and a kind answers the whole list alone (P420). Every place the
+   * question is said names that one call: the block read on every turn, the
+   * skill, the terminal guide, the server's instructions and the skill's
+   * description; and the line that independent calls go in one turn stands
+   * on its own in the block, not after the keys. Making room, the keys and
+   * `verbose` went to the skill: every variant stays under the ceiling.
+   */
+  it('sends a question about unused code to dead alone, and says independent calls go in one turn (P420)', () => {
+    const block = sharedBlock(GUIDE);
+    expect(block).toContain(`- ${DEAD_IS_ONE_CALL}`);
+    expect(DEAD_IS_ONE_CALL).toBe('Unused, uncalled or dead code is one `dead` call with `service` and `kind`: no list call first.');
+    expect(block).toContain('- Independent calls go in one turn, and several names in one call');
+    expect(block).toContain('what is dead');
+    // Moved to the skill, read when used: the instructions say both on every turn.
+    for (const moved of ['`verbose: true`', 'dead `ids`']) {
+      expect(block).not.toContain(moved);
+      expect(ownedFile('claude-skill', GUIDE)).toContain(moved);
+    }
+    const skill = ownedFile('claude-skill', GUIDE);
+    expect(skill).toContain(`- ${DEAD_IS_ONE_CALL}`);
+    expect(skill).toContain('| is this dead, or what in a service does nothing call | `dead({service, kind} or {id})` | `flowatlas dead --service <name>` |');
+    expect(guideDescription(GUIDE)).toContain('what is dead or unused');
+    expect(INSTRUCTIONS).toContain('what is dead: dead({service, kind} or {id})');
+    expect(INSTRUCTIONS).toContain('Each question is one call:');
+
+    const terminal = sharedBlock({ ...GUIDE, via: 'terminal' });
+    expect(terminal).toContain('- what is dead: `flowatlas dead --service <name>`');
+    expect(terminal).toContain('- Unused or dead code is one `flowatlas dead` (`--service`, `--kind`): no list command first.');
+    expect(terminal).toContain('- Run independent commands in one turn.');
+    expect(AGENT_TERMINAL_HABITS).toContain('Run independent commands in one turn.');
+    expect(guideBody({ ...GUIDE, via: 'terminal' })).toContain('- Answers are compact: `--verbose` gives every field.');
+
+    // Shorter than before, not only no longer than the ceiling: 1,015 and 1,195 deferred before P420.
+    expect(block.length).toBeLessThanOrEqual(1015);
+    for (const variant of [GUIDE, { ...GUIDE, alwaysLoad: false }, { ...GUIDE, via: 'terminal' as const }, { ...GUIDE, upfront: ['who_calls'] }])
+      expect(sharedBlock(variant).length, JSON.stringify(variant)).toBeLessThanOrEqual(SHARED_MAX_CHARS);
   });
 
   it('reads from .mcp.json whether the server leaves the core tools upfront (P380)', () => {
