@@ -1,5 +1,13 @@
 import { Node, SyntaxKind, VariableDeclarationKind, type ArrowFunction, type FunctionDeclaration, type FunctionExpression, type Node as TsNode, type PropertyDeclaration } from 'ts-morph';
 
+/**
+ * Reading settings parsed once from the environment (R212, R215, R218): which
+ * environment variable a key of them is, and what the code uses where it is
+ * not set. One reading, asked by every reader that meets such a key - the
+ * channel a publish names, the setting a body reads - so that two readers
+ * never say two different variables for one key.
+ */
+
 /** How many wrappers and bindings are followed before the answer is no. */
 const MOST_STEPS = 8;
 
@@ -81,6 +89,13 @@ const destructuredVariable = (declaration: TsNode, fallbacks: TsNode[]): KeyVari
 interface Settings {
   readonly kind: 'environment' | 'parse-result';
   readonly keyOf: (key: string) => KeyVariable | undefined;
+  /**
+   * Where some keys of the settings are worked out when the code runs rather
+   * than written (R218): the expression that builds them. A key `keyOf` does
+   * not know may be one of them, so it is not read, and not said to be no
+   * variable either.
+   */
+  readonly computed?: string;
 }
 
 /**
@@ -155,6 +170,7 @@ const schemaObjects = (schema: TsNode, depth = 0): TsNode[] | undefined => {
   const held = constValue(node);
   if (held !== undefined) return schemaObjects(held, depth + 1);
   if (Node.isObjectLiteralExpression(node)) return [node];
+  if (entriesOf(node) !== undefined) return [node];
   if (Node.isArrayLiteralExpression(node)) {
     const parts = node.getElements().map((element) => schemaObjects(element, depth + 1));
     return parts.some((part) => part === undefined) ? undefined : parts.flatMap((part) => part ?? []);
@@ -176,6 +192,12 @@ const schemaObjects = (schema: TsNode, depth = 0): TsNode[] | undefined => {
   return found;
 };
 
+/** An `Object.fromEntries(…)` the source writes, in place or in a `const`, its keys written or not (R218). */
+const entriesWritten = (node: TsNode): TsNode | undefined => {
+  const value = bare(constValue(bare(node)) ?? node);
+  return fromEntriesArgument(value) === undefined ? undefined : value;
+};
+
 /** An object the source writes, in place or in a `const`: `{ … }`, `spec` of `const spec = { … }`. */
 const objectWritten = (node: TsNode): TsNode | undefined => {
   const value = bare(constValue(bare(node)) ?? node);
@@ -185,30 +207,132 @@ const objectWritten = (node: TsNode): TsNode | undefined => {
 /**
  * The objects a spread in a schema's object lays out (R215): an object
  * written in place or in a `const`, both branches of a condition, and the
- * object after `&&` - `...(cached ? { REDIS_URL: str() } : {})`. A spread of
- * anything else lays out keys nobody reads, and none of them is declared.
+ * object after `&&` - `...(cached ? { REDIS_URL: str() } : {})` - and an
+ * `Object.fromEntries` whose keys are written (R218). A spread of anything
+ * else lays out keys nobody reads, and none of them is declared.
  */
 const spreadObjects = (spread: TsNode, depth = 0): TsNode[] => {
   if (depth > MOST_STEPS) return [];
   const node = bare(constValue(bare(spread)) ?? spread);
   if (Node.isObjectLiteralExpression(node)) return [node];
+  if (entriesOf(node) !== undefined) return [node];
   if (Node.isConditionalExpression(node)) return [...spreadObjects(node.getWhenTrue(), depth + 1), ...spreadObjects(node.getWhenFalse(), depth + 1)];
   if (Node.isBinaryExpression(node) && node.getOperatorToken().getKind() === SyntaxKind.AmpersandAmpersandToken) return spreadObjects(node.getRight(), depth + 1);
   return [];
 };
 
-/** The values written for a key in a schema's objects, those its spreads lay out included. */
+/** The argument of `Object.fromEntries(…)`, where a call is one. */
+const fromEntriesArgument = (node: TsNode): TsNode | undefined => {
+  if (!Node.isCallExpression(node)) return undefined;
+  const callee = node.getExpression();
+  if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== 'fromEntries' || callee.getExpression().getText() !== 'Object') return undefined;
+  return node.getArguments()[0];
+};
+
+/** The string a literal writes. */
+const literalText = (node: TsNode): string | undefined => {
+  const value = bare(node);
+  return Node.isStringLiteral(value) || Node.isNoSubstitutionTemplateLiteral(value) ? value.getLiteralValue() : undefined;
+};
+
+/** The strings a list written in place or in a `const` holds (`as const` or not), where every element is a literal. */
+const literalList = (node: TsNode): string[] | undefined => {
+  const value = bare(constValue(bare(node)) ?? node);
+  if (!Node.isArrayLiteralExpression(value)) return undefined;
+  const found: string[] = [];
+  for (const element of value.getElements()) {
+    const text = literalText(element);
+    if (text === undefined) return undefined;
+    found.push(text);
+  }
+  return found;
+};
+
+/** A `[key, value]` pair written as a list of two. */
+const pairOf = (node: TsNode): { key: TsNode; value: TsNode } | undefined => {
+  const pair = bare(node);
+  if (!Node.isArrayLiteralExpression(pair)) return undefined;
+  const [key, value, ...rest] = pair.getElements();
+  return key === undefined || value === undefined || rest.length > 0 ? undefined : { key, value };
+};
+
+/**
+ * The keys an `Object.fromEntries` call lays out, each with the values written
+ * for it (R218): pairs written in place (`[['TOPIC', str()]]`), or a list of
+ * literals, in place or in a `const`, mapped to a pair of the element and a
+ * value (`KEYS.map((key) => [key, str()])`), the value then written once for
+ * every key. Undefined where any key is worked out otherwise.
+ */
+const entriesOf = (node: TsNode): ReadonlyMap<string, readonly TsNode[]> | undefined => {
+  const argument = fromEntriesArgument(bare(node));
+  if (argument === undefined) return undefined;
+  const list = bare(constValue(bare(argument)) ?? argument);
+  const entries = new Map<string, TsNode[]>();
+  const add = (key: string, value: TsNode): void => {
+    entries.set(key, [...(entries.get(key) ?? []), value]);
+  };
+  if (Node.isArrayLiteralExpression(list)) {
+    for (const element of list.getElements()) {
+      const pair = pairOf(element);
+      const key = pair === undefined ? undefined : literalText(pair.key);
+      if (pair === undefined || key === undefined) return undefined;
+      add(key, pair.value);
+    }
+    return entries;
+  }
+  if (!Node.isCallExpression(list)) return undefined;
+  const callee = list.getExpression();
+  const [mapper, ...others] = list.getArguments();
+  if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== 'map' || mapper === undefined || others.length > 0) return undefined;
+  if (!Node.isArrowFunction(mapper) && !Node.isFunctionExpression(mapper)) return undefined;
+  const keys = literalList(callee.getExpression());
+  const parameter = mapper.getParameters()[0];
+  const returned = returnsOf(mapper);
+  if (keys === undefined || parameter === undefined || returned === undefined || returned.length !== 1) return undefined;
+  const pair = pairOf(returned[0] as TsNode);
+  const key = pair === undefined ? undefined : bare(pair.key);
+  if (pair === undefined || key === undefined || !Node.isIdentifier(key) || key.getSymbol()?.getDeclarations()[0] !== parameter) return undefined;
+  for (const each of keys) add(each, pair.value);
+  return entries;
+};
+
+/** How much of an expression a row quotes. */
+const QUOTED = 80;
+
+/**
+ * What lays out keys of a schema's objects that are worked out when the code
+ * runs (R218): an `Object.fromEntries` whose keys are not written, or a spread
+ * of something that is none of the objects `spreadObjects` reads. Its text,
+ * for the row; undefined where every key is written.
+ */
+const computedKeysIn = (objects: readonly TsNode[], depth = 0): string | undefined => {
+  if (depth > MOST_STEPS) return undefined;
+  for (const object of objects) {
+    const value = bare(object);
+    if (fromEntriesArgument(value) !== undefined && entriesOf(value) === undefined) return value.getText().slice(0, QUOTED);
+    if (!Node.isObjectLiteralExpression(value)) continue;
+    for (const property of value.getProperties()) {
+      if (!Node.isSpreadAssignment(property)) continue;
+      const laid = spreadObjects(property.getExpression());
+      if (laid.length === 0) return property.getExpression().getText().slice(0, QUOTED);
+      const inner = computedKeysIn(laid, depth + 1);
+      if (inner !== undefined) return inner;
+    }
+  }
+  return undefined;
+};
+
+/** The values written for a key in a schema's objects, those its spreads and `Object.fromEntries` lay out included. */
 const keyValues = (objects: readonly TsNode[], key: string, depth = 0): TsNode[] =>
   depth > MOST_STEPS
     ? []
-    : objects.flatMap((object) =>
-        Node.isObjectLiteralExpression(object)
-          ? object.getProperties().flatMap((property) => {
-              if (Node.isSpreadAssignment(property)) return keyValues(spreadObjects(property.getExpression()), key, depth + 1);
-              return propertyName(property) === key && Node.isPropertyAssignment(property) ? [property.getInitializer()!] : [];
-            })
-          : [],
-      );
+    : objects.flatMap((object) => {
+        if (!Node.isObjectLiteralExpression(object)) return [...(entriesOf(object)?.get(key) ?? [])];
+        return object.getProperties().flatMap((property) => {
+          if (Node.isSpreadAssignment(property)) return keyValues(spreadObjects(property.getExpression()), key, depth + 1);
+          return propertyName(property) === key && Node.isPropertyAssignment(property) ? [property.getInitializer()!] : [];
+        });
+      });
 
 /** The defaults a schema writes in a value: `.default(x)`, or `{ default: x }` handed to a validator. */
 const defaultsWritten = (value: TsNode): TsNode[] => {
@@ -296,9 +420,15 @@ const schemaKeyOf =
     return { variable: read.variable, fallbacks, ...(schema.unread === undefined ? {} : { defaultUnread: schema.unread }) };
   };
 
+/** The keys of settings worked out when the code runs, said where any are (R218). */
+const computedOf = (objects: readonly TsNode[]): Pick<Settings, 'computed'> => {
+  const computed = computedKeysIn(objects);
+  return computed === undefined ? {} : { computed };
+};
+
 /** Settings read through a schema whose objects are `objects`, or any key where none is written. */
 const schemaSettings = (kind: Settings['kind'], objects: readonly TsNode[]): Settings =>
-  objects.length === 0 ? { ...ENVIRONMENT, kind } : { kind, keyOf: schemaKeyOf(objects, sameName) };
+  objects.length === 0 ? { ...ENVIRONMENT, kind } : { kind, keyOf: schemaKeyOf(objects, sameName), ...computedOf(objects) };
 
 /** Where a t3-env style `createEnv` is told which variable stands behind each key; the last is merged over `process.env`. */
 const RUNTIME_ENVIRONMENTS = ['runtimeEnv', 'runtimeEnvStrict', 'experimental__runtimeEnv'] as const;
@@ -348,7 +478,7 @@ const createdEnvironment = (call: TsNode): Settings | undefined => {
     const variableOf = runtimeVariables(writtenProperty(options, runtimeKey)!, runtimeKey === 'experimental__runtimeEnv');
     if (variableOf === undefined) return undefined;
     const objects = sections.flatMap((section) => schemaObjects(section) ?? []);
-    return { kind: 'environment', keyOf: schemaKeyOf(objects, variableOf) };
+    return { kind: 'environment', keyOf: schemaKeyOf(objects, variableOf), ...computedOf(objects) };
   }
   return undefined;
 };
@@ -372,9 +502,11 @@ const parsedEnvironment = (call: TsNode): Settings | undefined => {
     return schemaSettings(SAFE_PARSES.has(callee.getName()) ? 'parse-result' : 'environment', objects);
   }
   // The variables it reads, written in place or kept in a `const` (R215):
-  // `cleanEnv(process.env, validators, { reporter })` reads `validators`.
+  // `cleanEnv(process.env, validators, { reporter })` reads `validators`; or
+  // laid out by `Object.fromEntries` (R218), whose keys are read where they
+  // are written and said to be computed where they are not.
   const spec = args.flatMap((argument, index) => {
-    const object = index === at ? undefined : objectWritten(argument);
+    const object = index === at ? undefined : objectWritten(argument) ?? entriesWritten(argument);
     return object === undefined ? [] : [object];
   })[0];
   return spec === undefined ? undefined : schemaSettings('environment', [spec]);
@@ -660,6 +792,12 @@ export interface SettingsKey {
   readonly object: string;
   /** The keys from it to the value, joined by dots: `orders.topic`. */
   readonly key: string;
+  /**
+   * Where the object is settings some of whose keys are worked out when the
+   * code runs (R218), what builds them: the key may be one of those, so which
+   * variable it is, if any, is not read.
+   */
+  readonly computed?: string;
 }
 
 /** Whether an object the source writes is built from the environment: some part of it reads `process.env`, or a key of settings parsed from it. */
@@ -702,6 +840,63 @@ export const settingsKeyOf = (expression: TsNode): SettingsKey | undefined => {
   }
   if (keys.length === 0 || initial === undefined) return undefined;
   const made = bare(initial);
-  const fromEnvironment = settingsOf(made, 0) !== undefined || (Node.isObjectLiteralExpression(made) && builtFromEnvironment(made));
-  return fromEnvironment ? { object: value.getText(), key: keys.join('.') } : undefined;
+  const settings = settingsOf(made, 0);
+  const fromEnvironment = settings !== undefined || (Node.isObjectLiteralExpression(made) && builtFromEnvironment(made));
+  if (!fromEnvironment) return undefined;
+  // Only the key read straight off such settings can be one of their computed keys.
+  const computed = keys.length === 1 && settings?.kind === 'environment' && settings.keyOf(keys[0] as string) === undefined ? settings.computed : undefined;
+  return { object: value.getText(), key: keys.join('.'), ...(computed === undefined ? {} : { computed }) };
+};
+
+/**
+ * What a key read off settings parsed from the environment is (R218), for a
+ * reader that records the variables a body reads: the variable, where the
+ * key is one - its own name, or the one a runtime environment gives it - with
+ * the one value the code falls back to (`otherwise`), whether it falls back
+ * at all (`goesOnWithout`), and why a default is not read (`defaultUnread`).
+ * `variable` is undefined where the key is no variable of those settings,
+ * and `computed` then says where some of their keys are worked out when the
+ * code runs, so that the key may still be one.
+ */
+export interface SettingsKeyRead {
+  readonly variable?: string;
+  readonly otherwise?: TsNode;
+  readonly goesOnWithout?: true;
+  readonly defaultUnread?: string;
+  readonly computed?: string;
+}
+
+/** What `settingsOf` answered for the value a `const` holds: a reader of every body asks once per name, not once per read. */
+const settingsHeld = new WeakMap<TsNode, Settings | null>();
+
+/** `settingsOf`, remembered per `const` where the value is a name of one. */
+const heldSettingsOf = (value: TsNode): Settings | undefined => {
+  const held = constValue(value);
+  if (held === undefined) return settingsOf(value, 0);
+  const known = settingsHeld.get(held);
+  if (known !== undefined) return known ?? undefined;
+  const answer = settingsOf(held, 1);
+  settingsHeld.set(held, answer ?? null);
+  return answer;
+};
+
+/**
+ * The answer of {@link SettingsKeyRead} for `key` read off `object`, or
+ * undefined where the object is not settings parsed from the environment -
+ * `process.env` itself is left to the reader, which reads it already.
+ */
+export const settingsKeyReadOf = (object: TsNode, key: string): SettingsKeyRead | undefined => {
+  const value = bare(object);
+  if (isProcessEnv(value)) return undefined;
+  const settings = heldSettingsOf(value);
+  if (settings?.kind !== 'environment') return undefined;
+  const read = settings.keyOf(key);
+  if (read === undefined) return settings.computed === undefined ? {} : { computed: settings.computed };
+  const { otherwise, defaultUnread } = readOf(read.variable, read.fallbacks, read.defaultUnread);
+  return {
+    variable: read.variable,
+    ...(otherwise === undefined ? {} : { otherwise }),
+    ...(read.fallbacks.length > 0 || defaultUnread !== undefined ? { goesOnWithout: true as const } : {}),
+    ...(defaultUnread === undefined ? {} : { defaultUnread }),
+  };
 };

@@ -243,6 +243,8 @@ const awaitingOf = (
       environment: reading.variable,
       ...(forms === undefined ? {} : { forms }),
       ...(otherwise === undefined ? {} : { otherwise }),
+      // Said as the consumer's row says it (R218): a default deeper than is read.
+      ...(reading.defaultUnread === undefined ? {} : { defaultUnread: reading.defaultUnread }),
     });
   }
   return awaited.some((each) => typeof each !== 'string') ? awaited : undefined;

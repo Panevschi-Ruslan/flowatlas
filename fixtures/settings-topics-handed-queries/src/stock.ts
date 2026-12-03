@@ -26,3 +26,10 @@ export async function watchArchive() {
     },
   });
 }
+
+// A producer whose default is two calls deep: no otherwise, and the awaiting part says why (R218).
+export async function publishArchive(sku: string) {
+  const producer = kafka.producer();
+  await producer.connect();
+  await producer.send({ topic: stockEnv.ARCHIVE_TOPIC, messages: [{ value: sku }] });
+}

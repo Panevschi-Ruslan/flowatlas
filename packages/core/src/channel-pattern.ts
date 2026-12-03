@@ -146,11 +146,13 @@ export const WHERE_DECLARED_META = 'whereDeclared';
  * variable with the longer spellings the name may be written inside (`forms`,
  * each a regular expression whose first group is the name), and the name the
  * code falls back to where the variable is not set (`otherwise`, from
- * `process.env.X ?? 'default'`; R175).
+ * `process.env.X ?? 'default'`; R175) - or, where settings parsed from the
+ * environment write a default deeper than is read, why it is not read and
+ * where it is written (`defaultUnread`, R218), no `otherwise` then.
  */
 export type AwaitedPart =
   | string
-  | { readonly environment: string; readonly forms?: readonly string[]; readonly otherwise?: string };
+  | { readonly environment: string; readonly forms?: readonly string[]; readonly otherwise?: string; readonly defaultUnread?: string };
 
 /**
  * The name inside a longer spelling of it.

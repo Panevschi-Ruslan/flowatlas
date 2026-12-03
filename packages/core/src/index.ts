@@ -747,6 +747,14 @@ export {
 export type { StaticValue } from './static-value.js';
 
 export { resolveStaticString, settingKeyIn, takenMember, type TakenMember } from './static-string.js';
+export {
+  environmentReadOf,
+  settingsKeyOf,
+  settingsKeyReadOf,
+  type EnvironmentRead,
+  type SettingsKey,
+  type SettingsKeyRead,
+} from './settings-environment.js';
 export type {
   SettingBehind,
   StaticString,

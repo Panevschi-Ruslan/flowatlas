@@ -375,6 +375,21 @@ only one of them moved.
 
 ### Fixed
 
+- **Settings keys laid out by `Object.fromEntries`, the setting a body reads
+  through `createEnv`, and a producer's unread default (R218).** `cleanEnv`
+  handed `Object.fromEntries(KEYS.map((key) => [key, str()]))` over a `const`
+  list of literals, or pairs written in place, declared nothing; each key is
+  now the variable of its name, a default in the validator the fallback. Keys
+  worked out otherwise stay undeclared, and the row about a key read off such
+  settings says in `meta.settings.computed` what computes them. The data
+  reader's settings pass read `env.REFUNDS_TOPIC` by its own name as a
+  `binding`; it now asks the one settings reading the brokers ask (moved into
+  the core), so a `createEnv` key mapped to another variable records that
+  variable with the schema's default, a key of `cleanEnv` or a parsed schema
+  is recorded as the variable it is, and a key the settings do not declare
+  records nothing. A producer whose topic's default is written two calls deep
+  says so in its `meta.awaiting` part (`defaultUnread`), as the consumer's row
+  does (`fixtures/settings-topics-handed-queries`).
 - **A topic read through a t3-env style `createEnv` or an envalid helper, and
   a `pg` pool managing its connections (R215).** `env.REFUNDS_TOPIC` of
   `createEnv({ server: { … }, runtimeEnv: … })` was a

@@ -816,3 +816,26 @@ describe('a request a helper makes under a branch on what its caller hands in (P
     expect(requests).toEqual(['? /notes/:param/flag', 'DELETE /notes/:param', 'GET /notes', 'POST /notes/:param/archive', 'POST /notes/:param/export']);
   });
 });
+
+describe('a setting read off settings parsed from the environment (R218)', () => {
+  it('records the variable the settings say stands behind the key, and none for the key itself', async () => {
+    const graph = await graphOf('settings-topics-handed-queries');
+    const keys = new Map(graph.nodes.filter((node) => node.type === 'config_key').map((node) => [node.label, node]));
+    // createEnv maps REFUNDS_TOPIC to SHOP_REFUNDS_TOPIC: one setting, read where the body reads it.
+    expect(keys.has('REFUNDS_TOPIC')).toBe(false);
+    expect(keys.get('SHOP_REFUNDS_TOPIC')).toMatchObject({ file: 'src/stock.ts', line: 12, meta: { source: 'process.env' } });
+    expect(keys.get('PAYMENTS_TOPIC')?.meta).toMatchObject({ source: 'process.env', defaultValue: 'payments.settled' });
+    // The same reading the brokers ask: cleanEnv, Object.fromEntries over a const list, a default one call deep.
+    expect(keys.get('RESTOCK_TOPIC')?.meta).toMatchObject({ defaultValue: 'stock.restocked' });
+    expect(keys.has('LEDGER_TOPIC') && keys.has('LEDGER_RETRY_TOPIC')).toBe(true);
+    expect(keys.get('RECEIPTS_TOPIC')?.meta).toMatchObject({ defaultValue: 'receipts.issued' });
+    // A default deeper than is read: the read goes on without the variable, the value it falls back to not said.
+    expect(keys.get('ARCHIVE_TOPIC')?.meta).toMatchObject({ fallback: true });
+    expect(keys.get('ARCHIVE_TOPIC')?.meta).not.toHaveProperty('defaultValue');
+    // Keys computed when the code runs: none recorded.
+    expect(keys.has('RETURNS_TOPIC')).toBe(false);
+    const reads = graph.edges.filter((edge) => edge.type === 'reads_config' && edge.to.endsWith('#SHOP_REFUNDS_TOPIC'));
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toMatchObject({ from: expect.stringContaining('publishStock'), confidence: 'static' });
+  });
+});

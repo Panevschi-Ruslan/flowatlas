@@ -1,19 +1,21 @@
 import {
   declarationOf,
+  environmentReadOf,
   evaluateExpression,
   foldedChoices,
   isRunTimeValue,
   MOST_CHOICES,
   nameReadNowhere,
   packageNameOf,
+  settingsKeyOf,
   stableKey,
   UNREAD_PART,
   type FlowatlasConfig,
+  type SettingsKey,
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import { lookupChoiceOf, type LookupChoice } from './chosen-name.js';
-import { environmentReadOf, settingsKeyOf, type SettingsKey } from './environment.js';
 
 /**
  * Reading the name a call is addressed to.
@@ -89,6 +91,12 @@ export interface UnresolvedChannel {
    * deployment, and sends to `<url>` from a function deployed without it.
    */
   readonly otherwise?: string;
+  /**
+   * For `channel-from-environment`, why a default the settings' schema may
+   * write for the variable is not read, with where it is written (R215): what
+   * a producer's awaiting part says in place of `otherwise` (R218).
+   */
+  readonly defaultUnread?: string;
   /**
    * For `channel-dynamic`, where the name is read out of a collection by a key
    * the code works out when it runs (P268): `cache.get(queueNameOf(event))`.
@@ -261,7 +269,10 @@ export const resolveChannelName = (
       // A default the settings' schema writes deeper than is read (R215).
       ...(read.defaultUnread === undefined
         ? {}
-        : { why: `${text} is a key of settings whose ${read.defaultUnread}, so what the code uses where ${read.variable} is not set is not said.` }),
+        : {
+            defaultUnread: read.defaultUnread,
+            why: `${text} is a key of settings whose ${read.defaultUnread}, so what the code uses where ${read.variable} is not set is not said.`,
+          }),
     };
   }
 
@@ -381,13 +392,14 @@ export const resolveChannelName = (
   // A key of a settings object built from the environment whose value is not
   // a variable: the row names the object and the key, which is where to look (R212).
   const settings = settingsKeyOf(expr);
-  return settings === undefined
-    ? unread
-    : {
-        ...unread,
-        settings,
-        why: `${text} is the key ${settings.key} of ${settings.object}, a settings object built from the environment, and the value written under that key is read neither as a variable nor as a name.`,
-      };
+  if (settings === undefined) return unread;
+  // Settings some of whose keys are worked out when the code runs (R218): the
+  // key may be one of them, which is not the same as being no variable.
+  const why =
+    settings.computed === undefined
+      ? `${text} is the key ${settings.key} of ${settings.object}, a settings object built from the environment, and the value written under that key is read neither as a variable nor as a name.`
+      : `${text} is the key ${settings.key} of ${settings.object}, settings parsed from the environment whose keys are computed (${settings.computed}), so whether it is a variable, and which, is not read.`;
+  return { ...unread, settings, why };
 };
 
 /**

@@ -42,3 +42,18 @@ R215 adds:
 | `src/stock.ts` lines 11-16 wait on `PAYMENTS_TOPIC` (otherwise `payments.settled`), `SHOP_REFUNDS_TOPIC`, `NOTICES_TOPIC`, `RESTOCK_TOPIC` (otherwise `stock.restocked`) and `CHANGES_TOPIC` (otherwise `stock.changed`) | a key of `createEnv` settings is the variable its runtime environment gives it; a default a helper writes one call deep is the fallback |
 | the consumer at line 22 waits on `ARCHIVE_TOPIC` with no fallback, its row's hint saying the default is written in `topic`, which `archived` calls | a default two calls from the key is not read |
 | `pool.connect()`, `client.release()`, `pool.on(…)` and `pool.end()` draw nothing and write no row | they manage the connection; only the calls the `pg` description lists are statements |
+
+R218 adds:
+
+- `src/validators.ts` hands `cleanEnv` keys laid out by `Object.fromEntries`:
+  a `const` list mapped to a validator (`ledgerEnv`), a pair written in place
+  with a default (`receiptsEnv`), and keys a function works out (`returnsEnv`).
+- `src/ledger.ts` publishes on each; `src/stock.ts` also publishes on
+  `ARCHIVE_TOPIC` (`publishArchive`).
+
+| Expected | Why |
+|---|---|
+| `src/ledger.ts` lines 10, 11 and 13 wait on `LEDGER_TOPIC`, `LEDGER_RETRY_TOPIC` and `RECEIPTS_TOPIC` (otherwise `receipts.issued`) | keys `Object.fromEntries` lays out from literals are declared |
+| line 15 is `channel-const-unresolved`, its meta `settings.computed` naming the `Object.fromEntries` call | keys a function works out are not read, and the row says they were computed |
+| the producer at `src/stock.ts` line 34 waits on `ARCHIVE_TOPIC` with `defaultUnread` and no `otherwise` | it says what the consumer's row says |
+| no `config_key` for `REFUNDS_TOPIC` or `RETURNS_TOPIC`; `SHOP_REFUNDS_TOPIC` is read by `publishStock`, `PAYMENTS_TOPIC`, `RESTOCK_TOPIC` and `RECEIPTS_TOPIC` carry their defaults, `ARCHIVE_TOPIC` is a read that goes on without it | the data reader's settings pass asks the same settings reading as the brokers |

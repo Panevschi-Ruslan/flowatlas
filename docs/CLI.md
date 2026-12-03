@@ -8455,7 +8455,23 @@ or of either branch of a condition. A default a function of the repository
 writes in the validator it builds is read one call deep (`TOPIC: topic('orders')`
 of `const topic = (fallback) => str({ default: fallback })`, the argument read
 at the call); one written a call deeper is not read, no fallback is taken, and
-the row's hint says where it is written.
+the row's hint says where it is written - and so does the producer's
+`meta.awaiting` part, as `defaultUnread` in place of `otherwise` (R218).
+
+Keys `Object.fromEntries` lays out are declared too (R218): pairs written in
+place (`Object.fromEntries([['TOPIC', str()]])`), or a list of literals, in
+place or in a `const` (`as const` or not), mapped to a pair of the element and
+a validator (`KEYS.map((key) => [key, str()])`), handed to `cleanEnv`, to a
+schema, or spread into either. Keys worked out any other way - a list a
+function returns, a key mapped to something other than the element, a spread
+of a value that is not an object written in the source - are not declared: a
+key read off such settings is not read, and its row says the keys are computed
+in `meta.settings.computed`, naming what builds them. The setting a body reads
+(`config_key`, `reads_config`) is read by the same reading: `env.REFUNDS_TOPIC`
+of that `createEnv` records `SHOP_REFUNDS_TOPIC`, read where the body reads it,
+with the schema's default as its `defaultValue`, and a key the settings do not
+declare records nothing. Where some keys of the settings are computed, a key
+not among those written is recorded by its own name, as before.
 
 **A write through a repository's own class** (P289). A field a base class's
 write reads (`TableName: this.table`) is decided by the class extending it: the
