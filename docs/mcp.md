@@ -239,13 +239,20 @@ who_consumes({channel: "channel:shop:*:orders#ORDER_CANCELLED"}):
 | a route | `GET /api/orders/{orderId}`, or a path alone (every verb of it); any parameter spelling | `who_calls`: its callers in other repositories and the ways in, with the code handling each |
 | a method handling a route | `OrdersController.findOne` | `impact`: the ways in reaching it |
 | a method sending a request to another repository | `OrdersApi.cancel` | `find_symbol`: where its requests land |
+| a class declaring one | `` `OrdersApi` `` | `find_symbol` on the class: each of its methods, and where each one's requests land and which route handles them |
 | any other method | `Mails.cancelled` | `impact`, only where its answer reaches another repository |
 | a channel or a message type | `shop:*:orders`, `ORDER_CANCELLED` | `who_emits` and `who_consumes` |
 | a deployed function | its deployed name | `who_calls`: what starts it |
 | one service, asked what in it nothing uses | `shop-api`, `` `orders` ``, "the orders service", or its repository's folder | `dead({service})`, with `kind` for each kind the prompt names, when nothing in it is named |
 
 A name counts only spelled exactly as the graph holds it; a plain word
-(`audit`, `PAID`, `fetchOrders`) only in backticks. A service counts as asked
+(`audit`, `PAID`, `fetchOrders`, a class's name) only in backticks. A class
+counts as a client when one of its methods, not handling a route itself, sends
+a request to another repository; one call on the class says where every
+method's requests land, shorter than one card per method, and a prompt naming
+one of its methods keeps that method's own card. A name two things hold (a
+class and a function spelled alike in two services) gets a card for each,
+unless the prompt names one of their services. A service counts as asked
 about as a whole spelled like a name, in backticks, or followed by "service",
 "repo" or "repository" ("Which HTTP routes of the orders service does nothing
 in this project call?"), and only when the prompt names exactly one service

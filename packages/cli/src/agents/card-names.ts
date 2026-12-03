@@ -10,7 +10,9 @@ import type { GraphEdge, GraphNode } from '@flowatlas/core';
  * Each name carries what it is, so the hook picks the tool that answers for
  * that kind of thing: a route its callers and ways in (`who_calls`), a method
  * handling one the ways in reaching it (`impact`), a method sending a request
- * to another repository where its requests land (`find_symbol`), any other
+ * to another repository, or a class declaring one (P424: kind `client`, the
+ * class's id, which an older hook asks the same tool about), where its
+ * requests land (`find_symbol`), any other
  * method its ways in when they cross a repository boundary (`impact`), a
  * channel or a message type its publishers and handlers (`who_emits`,
  * `who_consumes`), a deployed function its starters (`who_calls`).
@@ -25,8 +27,8 @@ export type CardKind = 'route' | 'handler' | 'client' | 'method' | 'function' | 
 export interface CardName {
   /**
    * What a prompt spells: a route's path with every parameter written
-   * `:param`, `Class.method`, a plain function's name, a channel, a message
-   * type's value, a deployed function's name.
+   * `:param`, `Class.method`, a plain function's name, a client class's
+   * name, a channel, a message type's value, a deployed function's name.
    */
   text: string;
   kind: CardKind;
@@ -123,6 +125,22 @@ export const cardNamesOf = (
     const key = `${node.repo ?? ''}\u0000${node.label}`;
     const known = code.get(key);
     if (known === undefined || rank < known.rank || (rank === known.rank && node.id < known.node.id)) code.set(key, { node, rank, kind });
+  }
+  // A class whose methods send requests to another repository (P424), by its own name: where each method's requests
+  // land, as a prompt naming one of its methods is told. Its node's id is a method's less `.method`; a class the graph
+  // holds no node for is not named, nor a controller whose handlers send requests on.
+  const clientRank = RANK['client']!;
+  for (const id of clients) {
+    if (handlers.has(id)) continue;
+    const method = byId.get(id);
+    if (method === undefined || method.type !== 'method' || !MEMBER.test(method.label) || !id.endsWith(method.label)) continue;
+    const className = method.label.slice(0, method.label.indexOf('.'));
+    const owner = byId.get(`${id.slice(0, id.length - method.label.length)}${className}`);
+    if (owner === undefined || owner.label !== className || owner.type === 'method' || owner.type === 'function' || owner.repo !== method.repo) continue;
+    if (className.length < 4) continue;
+    const key = `${owner.repo ?? ''}\u0000${className}`;
+    const known = code.get(key);
+    if (known === undefined || clientRank < known.rank || (clientRank === known.rank && owner.id < known.node.id)) code.set(key, { node: owner, rank: clientRank, kind: 'client' });
   }
   for (const { node, kind } of code.values()) names.push({ text: node.label, kind, id: node.id, service: node.repo ?? null });
 

@@ -131,6 +131,29 @@ describe('which names a prompt card answers for (P386)', () => {
     expect(tools('ORDER_PAID')).toEqual(['who_emits', 'who_consumes']);
   });
 
+  it('asks find_symbol about a client class in backticks, beside anything else spelled alike, a named service picking (P424)', () => {
+    const index: CardIndex = {
+      ...INDEX,
+      names: [
+        ...INDEX.names,
+        { text: 'OrdersApi', kind: 'client', id: 'web#b.ts:OrdersApi', service: 'web' },
+        { text: 'OrdersApi', kind: 'method', id: 'api#c.ts:OrdersApi', service: 'shop-api' },
+      ],
+    };
+    const plan = (prompt: string): Array<[string, string]> => planCards(prompt, index).cards.flatMap((card) => card.calls.map((call): [string, string] => [card.key, call.tool]));
+    expect(plan('who answers what `OrdersApi` sends?')).toEqual([
+      ['web#b.ts:OrdersApi', 'find_symbol'],
+      ['api#c.ts:OrdersApi', 'impact'],
+    ]);
+    expect(plan('who answers what `OrdersApi` in shop-api sends?')).toEqual([['api#c.ts:OrdersApi', 'impact']]);
+    expect(plan('who answers what OrdersApi sends?')).toEqual([]);
+    expect(plan('who answers what `OrdersApi` and OrdersApi.cancel send?')).toEqual([
+      ['web#b.ts:OrdersApi', 'find_symbol'],
+      ['api#c.ts:OrdersApi', 'impact'],
+      ['client', 'find_symbol'],
+    ]);
+  });
+
   it('says the graph’s age as a person does', () => {
     const built = Date.parse(INDEX.builtAt);
     expect(ageSaid(INDEX.builtAt, built + 30_000)).toBe('just now');
@@ -171,6 +194,44 @@ describe('the name index build writes (P386)', () => {
       ['type', 'PAID'],
       ['channel', 'shop'],
     ]);
+  });
+
+  it('names a class whose methods send requests to another repository as a client, by its own id; not one that sends nothing, nor a controller (P424)', () => {
+    const node = (id: string, type: GraphNode['type'], label: string, repo: string, extra: Partial<GraphNode> = {}): GraphNode => ({ id, type, label, repo, ...extra }) as GraphNode;
+    const nodes = [
+      node('entry:api:http:GET:/orders/:param', 'entry', 'GET /orders/:param', 'api', { kind: 'http', meta: { method: 'GET', path: '/orders/:param' } }),
+      node('api#a.ts:OrdersController', 'provider', 'OrdersController', 'api'),
+      node('api#a.ts:OrdersController.one', 'method', 'OrdersController.one', 'api'),
+      node('ui_api_call:web#b.ts:3', 'ui_api_call', 'GET /orders/:param', 'web'),
+      node('web#b.ts:OrdersApi', 'provider', 'OrdersApi', 'web', { kind: 'injectable' }),
+      node('web#b.ts:OrdersApi.one', 'method', 'OrdersApi.one', 'web'),
+      node('web#b.ts:OrdersApi.format', 'method', 'OrdersApi.format', 'web'),
+      node('web#c.ts:OrdersPage', 'ui_component', 'OrdersPage', 'web'),
+      node('web#c.ts:OrdersPage.show', 'method', 'OrdersPage.show', 'web'),
+      // A gateway's controller handling a route and sending it on: a handler, never a client class.
+      node('entry:gw:http:GET:/orders/:param', 'entry', 'GET /orders/:param', 'gw', { kind: 'http', meta: { method: 'GET', path: '/orders/:param' } }),
+      node('gw#d.ts:ProxyController', 'provider', 'ProxyController', 'gw'),
+      node('gw#d.ts:ProxyController.one', 'method', 'ProxyController.one', 'gw'),
+      node('http_out:gw#d.ts:9', 'http_out', 'GET /orders/:param', 'gw'),
+    ];
+    const edges: GraphEdge[] = [
+      { from: 'entry:api:http:GET:/orders/:param', to: 'api#a.ts:OrdersController.one', type: 'handles' },
+      { from: 'ui_api_call:web#b.ts:3', to: 'entry:api:http:GET:/orders/:param', type: 'hits' },
+      { from: 'web#b.ts:OrdersApi.one', to: 'ui_api_call:web#b.ts:3', type: 'calls' },
+      { from: 'web#c.ts:OrdersPage.show', to: 'web#b.ts:OrdersApi.one', type: 'calls' },
+      { from: 'entry:gw:http:GET:/orders/:param', to: 'gw#d.ts:ProxyController.one', type: 'handles' },
+      { from: 'gw#d.ts:ProxyController.one', to: 'entry:api:http:GET:/orders/:param', type: 'http_calls' },
+    ] as GraphEdge[];
+    const index = cardNamesOf({ nodes, edges, builtAt: INDEX.builtAt }, { api: '/p/api', web: '/p/web', gw: '/p/gw' });
+    expect(index.names.filter((name) => name.kind === 'client').map((name) => [name.text, name.id, name.service])).toEqual([
+      ['OrdersApi', 'web#b.ts:OrdersApi', 'web'],
+      ['OrdersApi.one', 'web#b.ts:OrdersApi.one', 'web'],
+    ]);
+    expect(index.names.map((name) => name.text)).not.toContain('OrdersPage');
+    expect(index.names.map((name) => name.text)).not.toContain('ProxyController');
+    expect(index.names.map((name) => name.text)).not.toContain('OrdersController');
+    // An older hook reads the file as it is: no new kind, no new format.
+    expect(index.cardNamesFormatVersion).toBe(1);
   });
 });
 
@@ -249,6 +310,34 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     ]);
     expect(said.complete).toBe(true);
     expect(card.text!.length).toBeLessThanOrEqual(MAX_CARD_CHARS);
+  });
+
+  it('says where every request of a client class named in backticks lands: find_symbol’s own answer on the class (P424)', async () => {
+    const cards = copyOfFixture('client-class');
+    const id = 'shop-web#src/app/orders-api.service.ts:OrdersApiService';
+    const card = await promptCard('Which service answers the requests `OrdersApiService` sends?', cards);
+    expect(card.keys).toEqual([id]);
+    const [line, answer] = card.text!.split('\n').slice(1);
+    expect(line).toBe(`find_symbol({query: "${id}"}):`);
+    expect(answer).toBe(await toolSays(cards, 'find_symbol', { query: id }));
+    const said = JSON.parse(answer!) as { matches: Array<{ id: string; requests?: Array<{ route: string }> }>; complete: boolean };
+    expect(said.matches.flatMap((match) => (match.requests ?? []).map((request) => [match.id.split(':').at(-1), request.route]))).toEqual([
+      ['OrdersApiService.getOrder', 'entry:shop-api:http:GET:/api/orders/:param'],
+      ['OrdersApiService.cancelOrder', 'entry:shop-api:http:POST:/api/orders/:param/cancel'],
+      ['OrdersApiService.reservedStock', 'entry:stock-api:http:GET:/orders/:param/reserved'],
+    ]);
+    expect(said.complete).toBe(true);
+    expect(card.text!.length).toBeLessThanOrEqual(MAX_CARD_CHARS);
+    // A plain word only in backticks, as every other name.
+    expect((await promptCard('Which service answers the requests OrdersApiService sends?', cards)).text).toBeUndefined();
+  });
+
+  it('keeps a client method’s own card beside its class’s, and gives a class that sends nothing none (P424)', async () => {
+    const cards = copyOfFixture('client-class-method');
+    expect((await promptCard("where does OrdersApiService.cancelOrder's request land?", cards)).calls).toEqual([
+      'find_symbol({query: "shop-web#src/app/orders-api.service.ts:OrdersApiService.cancelOrder"})',
+    ]);
+    expect((await promptCard('what does `OrdersPageComponent` send, and where?', cards)).text).toBeUndefined();
   });
 
   it('cuts a service’s rows the card has no room for to the first ones, the count and the call for the rest (P418)', async () => {

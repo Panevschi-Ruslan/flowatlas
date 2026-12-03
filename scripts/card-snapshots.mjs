@@ -28,6 +28,8 @@ const CASES = [
   ['route-path', 'is /api/orders/:id/cancel still used by the web app?'],
   ['handler-in-service', 'what breaks if I change OrdersController.findOne in stock-api'],
   ['client-method', "where does OrdersApiService.cancelOrder's request land?"],
+  ['client-class', 'Which service answers the requests `OrdersApiService` sends?'],
+  ['client-class-unquoted', 'Which service answers the requests OrdersApiService sends?'],
   ['message-type', 'which code handles ORDER_CANCELLED?'],
   ['plain-word-channel', 'who reads the audit channel?'],
   ['backticked-channel', 'who reads `audit`?'],

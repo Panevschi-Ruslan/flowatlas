@@ -8,6 +8,18 @@ only one of them moved.
 
 ### Added
 
+- **A prompt card for a client class (P424).** A prompt that names, in
+  backticks, a class whose methods send requests to another repository -
+  "Which service answers the requests the gateway's `ShippingClient` sends?" -
+  now gets `find_symbol`'s answer on the class before the first turn: each of
+  its methods, where each one's requests land and the code handling them, and
+  `complete`, so the question takes no call where it took two or three.
+  `card-names.json` lists the class as a `client` name with the class's own
+  id (the format is unchanged; an older hook asks the same tool about it). One
+  call on the class is shorter than one card per method; a prompt naming one
+  of its methods keeps that method's card, and a class that sends nothing, or
+  a controller whose handlers forward requests, gets none
+  (`fixtures/prompt-cards`, `docs/mcp.md`).
 - **A prompt card holds a whole answer somewhat over its size, and cuts the
   rest to the most rows that fit (P421).** A card's answer that is whole
   (`complete: true`, nothing `left`) but over the card's 2,000 characters is

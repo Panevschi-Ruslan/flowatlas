@@ -105,6 +105,12 @@
       "service": "mailer"
     },
     {
+      "text": "OrdersApiService",
+      "kind": "client",
+      "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService",
+      "service": "shop-web"
+    },
+    {
       "text": "OrdersApiService.cancelOrder",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.cancelOrder",
