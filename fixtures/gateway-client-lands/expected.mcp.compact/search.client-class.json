@@ -1,0 +1,26 @@
+{
+  "query": "ShippingClient",
+  "counts": {
+    "classes": 1
+  },
+  "results": {
+    "classes": [
+      {
+        "id": "gateway#src/clients/shipping.client.ts:ShippingClient",
+        "type": "provider",
+        "line": 7,
+        "kind": "injectable",
+        "reach": "alive",
+        "from": "DELETE /api/delivery/slots/:param",
+        "ways": 3,
+        "lands": [
+          "shipping"
+        ]
+      }
+    ]
+  },
+  "complete": true,
+  "next": [
+    "find_symbol({query: \"ShippingClient\"})"
+  ]
+}

@@ -20,6 +20,19 @@ only one of them moved.
   of its methods keeps that method's card, and a class that sends nothing, or
   a controller whose handlers forward requests, gets none
   (`fixtures/prompt-cards`, `docs/mcp.md`).
+- **A search row for a client says where its requests land (P423).** A
+  `search` or `find_symbol` row naming a class that sends requests says, in
+  `lands`, the services they land on, most routes first, at most four
+  (`lands: ["shipping"]`); a method's row that `search` finds by words says
+  each route with its service (`"POST /orders (orders)"`). A request joined to
+  no route is counted on a class's row and written as read on a method's,
+  never left out. A search whose first row is such a class names
+  `find_symbol` on it in `next` instead of `impact` and
+  `describe_for_prompt`. Asked which service answers a gateway client class's
+  requests, an agent searched the class and then spent a `get_flow` (about
+  25k tokens) to find the service; the search answers it. `find_symbol`'s
+  method rows keep `requests` as before (`fixtures/gateway-client-lands`,
+  `docs/mcp.md`).
 - **A prompt card holds a whole answer somewhat over its size, and cuts the
   rest to the most rows that fit (P421).** A card's answer that is whole
   (`complete: true`, nothing `left`) but over the card's 2,000 characters is

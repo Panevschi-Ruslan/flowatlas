@@ -502,6 +502,20 @@ const REQUEST_CASES = [
 const REQUEST_COMPACT_CASES = REQUEST_CASES.filter(([name]) => !name.startsWith('get_source')).map(([name, tool, args]) => [name, tool, { ...args, verbose: false }]);
 
 /**
+ * A search row for a client says where its requests land (P423): a gateway's
+ * client class landing on one service, one landing on two with a request
+ * joined to no route, a method found by words, and find_symbol's class row.
+ */
+const LANDS_CASES = [
+  ['search.client-class', 'search', { query: 'ShippingClient' }],
+  ['search.client-two-services', 'search', { query: 'FulfilmentClient' }],
+  ['search.client-method', 'search', { query: 'fulfilment place' }],
+  ['find_symbol.client-class', 'find_symbol', { query: 'FulfilmentClient' }],
+];
+/** The same, compact: what an agent is handed. */
+const LANDS_COMPACT_CASES = LANDS_CASES.map(([name, tool, args]) => [name, tool, { ...args, verbose: false }]);
+
+/**
  * Answers never falsely complete (P381): a route two services serve said
  * aloud, with and without the service that picks it; `callersIn`; a name
  * nothing holds; impact by kind and on several symbols; code called only
@@ -1411,6 +1425,16 @@ const SUITES = [
     fixture: join(root, 'fixtures', 'request-lands-on-route'),
     outDir: join(root, 'fixtures', 'request-lands-on-route', 'expected.mcp.compact'),
     cases: REQUEST_COMPACT_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'gateway-client-lands'),
+    outDir: join(root, 'fixtures', 'gateway-client-lands', 'expected.mcp'),
+    cases: LANDS_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'gateway-client-lands'),
+    outDir: join(root, 'fixtures', 'gateway-client-lands', 'expected.mcp.compact'),
+    cases: LANDS_COMPACT_CASES,
   },
   {
     fixture: join(root, 'fixtures', 'service-picks-the-symbol'),

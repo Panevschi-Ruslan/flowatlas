@@ -49,6 +49,9 @@
       "from": "screen /orders",
       "matched": [
         "cancel"
+      ],
+      "lands": [
+        "POST /orders/:param/cancel (shop-api)"
       ]
     },
     {

@@ -33,6 +33,7 @@ import { hintsFor, MAX_NEXT, withNext, withoutShown, type Identified, type RowSh
 import { reachReader, type ReachReader } from '../query/ways-in.js';
 import { shapeFields, topField } from '../query/fields.js';
 import type { CompactNode } from '../query/types.js';
+import { landsReader, type LandsReader, type LandsSaid } from '../query/requests.js';
 import { byWords, wordsLeft, type WordsFound } from '../query/words.js';
 import { rankMatches } from './entries.js';
 import {
@@ -502,6 +503,17 @@ const FINDERS: ReadonlyMap<SearchKind, Finder> = new Map<SearchKind, Finder>([
 ]);
 
 /**
+ * A class's row that says where its requests land (P423) leads to the call
+ * that says each method's route and the code handling it there, and to
+ * nothing else: `impact` and `describe_for_prompt` added nothing to "which
+ * service answers it" (P364 rule 4). Undefined for any other row.
+ */
+const landedHints = (row: (Identified & LandsSaid & { label?: string }) | undefined): string[] | undefined =>
+  row === undefined || row.lands === undefined || row.type === 'method' || row.type === 'function' || row.label === undefined
+    ? undefined
+    : [callOf('find_symbol', { query: row.label })];
+
+/**
  * The calls a hit leads to. A gap's are the code it is in and what reaches
  * that (P94), or, where the graph draws nothing around it, the gaps of its file.
  */
@@ -520,7 +532,7 @@ const hintsOfHit = (hit: Hit): string[] => {
     const channel = found.id.slice(0, found.id.length - found.label.length - 1);
     return [callOf('who_consumes', { channel, type: found.label }), callOf('who_emits', { channel, type: found.label })];
   }
-  if (hit.type !== 'gap') return hintsFor(hit as Identified);
+  if (hit.type !== 'gap') return landedHints(hit as Identified & LandsSaid & { label?: string }) ?? hintsFor(hit as Identified);
   // The gap as a prompt with how to close it, first (P122): what an agent acts on.
   const prompt = (hit as GapHit).gapId === undefined ? [] : [`describe_for_prompt({id: ${JSON.stringify((hit as GapHit).gapId)}})`];
   if (hit.id !== undefined) return [...prompt, `get_source({symbol: ${JSON.stringify(hit.id)}})`, `who_calls({symbol: ${JSON.stringify(hit.id)}})`];
@@ -565,6 +577,8 @@ export const searchOutput = {
         read: z.number().optional(),
         sent: z.number().optional(),
         ...reachOutput,
+        /** Where a client's requests land (P423): a class's services, a method's routes. */
+        lands: z.array(z.string()).optional(),
       }),
     ),
   ).optional(),
@@ -614,6 +628,7 @@ export const runSearch = (
   bounded: Bounded,
   accepted: AcceptedRead,
   reader?: ReachReader,
+  lands?: LandsReader,
 ): {
   results: Partial<Record<SearchKind, Hit[]>>;
   counts: Partial<Record<SearchKind, number>>;
@@ -633,22 +648,34 @@ export const runSearch = (
   const counts: Partial<Record<SearchKind, number>> = {};
   const more: Partial<Record<SearchKind, number>> = {};
   const hints: string[] = [];
+  // Where a client's requests land (P423), on a class's row and a method's found by words.
+  const landed = <T extends { id?: string | undefined }>(row: T): T => {
+    if (lands === undefined || row.id === undefined) return row;
+    const said = lands.of(db.node(row.id));
+    return said.lands === undefined ? row : { ...row, ...said };
+  };
   for (const kind of kinds) {
     const found = FINDERS.get(kind)!({ db, text, service: input.service, limit: input.limit, offset, bounded, accepted });
     if (found.total === 0) continue;
-    results[kind] = reader === undefined || !REACHED_KINDS.has(kind) ? found.rows : found.rows.map((row) => reader.annotate(row));
+    const rows = reader === undefined || !REACHED_KINDS.has(kind) ? found.rows : found.rows.map((row) => reader.annotate(row));
+    const shown = kind === 'classes' ? rows.map((row) => landed(row)) : rows;
+    results[kind] = shown;
     counts[kind] = found.total;
     const left = found.total - Math.min(offset, found.total) - found.rows.length;
     if (left > 0) more[kind] = left;
-    if (found.rows[0] !== undefined) hints.push(...hintsOfHit(found.rows[0]));
+    if (shown[0] !== undefined) hints.push(...hintsOfHit(shown[0]));
   }
   const scope = admitsOf(input.kinds);
-  const found = scope.any && (Object.keys(counts).length === 0 || isSentence(text))
+  const words = scope.any && (Object.keys(counts).length === 0 || isSentence(text))
     ? byWords(db, text, { ...scope, service: input.service, limit: input.limit, offset, detail: bounded.detail, reader })
     : undefined;
+  const found = words === undefined ? undefined : { ...words, rows: words.rows.map((row) => landed(row)) };
   const best = found === undefined || found.rows.length === 0 ? undefined : found;
   // A sentence's best rows lead: what it asked for is them more than a name holding it whole.
-  if (best?.first !== undefined) hints.unshift(...hintsFor(best.first));
+  if (best?.first !== undefined) {
+    const shownFirst = best.rows.find((row) => row.id === best.first?.id) as (Identified & LandsSaid & { label?: string }) | undefined;
+    hints.unshift(...(landedHints(shownFirst === undefined ? undefined : { ...shownFirst, type: best.first.type, label: best.first.label }) ?? hintsFor(best.first)));
+  }
   const shown = [...Object.values(results).flat(), ...(best?.rows ?? [])] as RowShown[];
   return { results, counts, more, ...(best === undefined ? {} : { best }), next: withoutShown([...new Set(hints)], shown).slice(0, MAX_NEXT) };
 };
@@ -683,6 +710,8 @@ export const registerSearch = (server: McpServer, ctx: ToolContext): void => {
         const limit = Math.min(input.limit, bounded.maxNodes);
         // Whether each row runs and where it is reached from (P364), one reader for every query.
         const reader = reachReader(db, ctx.handle, bounded.detail);
+        // Where a client's requests land (P423), one reader for every query.
+        const lands = landsReader(db);
         const one = (query: string): object => {
           const { results, counts, more, best, next } = runSearch(
             db,
@@ -696,6 +725,7 @@ export const registerSearch = (server: McpServer, ctx: ToolContext): void => {
             bounded,
             accepted,
             reader,
+            lands,
           );
           if (Object.keys(counts).length === 0 && best === undefined) return { error: `nothing matches ${JSON.stringify(query)}` };
           // An accepted.json that could not be read marks nothing accepted, and says so (P80).

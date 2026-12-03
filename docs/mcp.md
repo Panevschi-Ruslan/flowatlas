@@ -1673,6 +1673,24 @@ candidates when several nodes share it, each as the call to make), and with
 nothing near says so and names `find_symbol`, never an empty list of
 suggestions.
 
+**Where a client's requests land, on a search row (P423).** A row of a list
+naming a client says where its requests land, short, in `lands`: a class's
+row (`search` and `find_symbol`) the services its methods' requests land on,
+the one with most routes first (`lands: ["shipping"]`, at most four, then
+`"+2 more services"`), and a method's row that `search` finds by words each
+route with its service (`lands: ["POST /orders (orders)"]`). A request joined
+to no route is said, never left out: counted on a class's row (`"1 request
+joined to no route"`), written as read on a method's (`"POST
+${COURIER_URL}/messages (joined to no route)"`). The requests are the ones
+`requests` reads, so a class calling only the clients it injects says none.
+`find_symbol`'s method rows keep `requests` and say no `lands` beside it. A
+`search` whose first row is a class saying `lands` names `find_symbol` on the
+class in `next` (each method's route and the code handling it), not `impact`
+or `describe_for_prompt`. Compact and verbose answers both say it. Asked which
+service answers a gateway client class's requests, a pilot's agent searched
+the class and then spent a `get_flow` on one of its ways in to find the
+service (`gateway-client-lands`).
+
 With `depth`, `who_calls` draws the tree breadth first to that depth (16 at
 most) and still lists every way in past it under `waysIn` (P379): the depth is
 how far the tree is drawn, never a cut, so it is not said in `left`, `truncated`

@@ -1,0 +1,1460 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T21:03:41.040Z",
+  "services": [
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "config_key:gateway#COURIER_URL",
+      "type": "config_key",
+      "label": "COURIER_URL",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 33,
+      "meta": {
+        "key": "COURIER_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "config_key:gateway#ORDERS_URL",
+      "type": "config_key",
+      "label": "ORDERS_URL",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 18,
+      "meta": {
+        "key": "ORDERS_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "config_key:gateway#SHIPPING_URL",
+      "type": "config_key",
+      "label": "SHIPPING_URL",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 28,
+      "meta": {
+        "key": "SHIPPING_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "entry:gateway:http:DELETE:/api/delivery/slots/:param",
+      "type": "entry",
+      "label": "DELETE /api/delivery/slots/:param",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 24,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/api/delivery/slots/:param",
+        "rawPath": "/api/delivery/slots/:id",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:GET:/api/delivery/orders/:param",
+      "type": "entry",
+      "label": "GET /api/delivery/orders/:param",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 34,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/delivery/orders/:param",
+        "rawPath": "/api/delivery/orders/:id",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:GET:/api/delivery/slots",
+      "type": "entry",
+      "label": "GET /api/delivery/slots",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/delivery/slots",
+        "rawPath": "/api/delivery/slots",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:GET:/api/delivery/slots/:param",
+      "type": "entry",
+      "label": "GET /api/delivery/slots/:param",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 19,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/delivery/slots/:param",
+        "rawPath": "/api/delivery/slots/:id",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:GET:/api/delivery/windows",
+      "type": "entry",
+      "label": "GET /api/delivery/windows",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 39,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/delivery/windows",
+        "rawPath": "/api/delivery/windows",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:POST:/api/delivery/orders",
+      "type": "entry",
+      "label": "POST /api/delivery/orders",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 29,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/api/delivery/orders",
+        "rawPath": "/api/delivery/orders",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:POST:/api/delivery/orders/:param/courier",
+      "type": "entry",
+      "label": "POST /api/delivery/orders/:param/courier",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 44,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/api/delivery/orders/:param/courier",
+        "rawPath": "/api/delivery/orders/:id/courier",
+        "controller": "DeliveryController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/orders/:param",
+      "type": "entry",
+      "label": "GET /orders/:param",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders/:param",
+        "rawPath": "/orders/:id",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 6,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shipping:http:DELETE:/slots/:param",
+      "type": "entry",
+      "label": "DELETE /slots/:param",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/slots/:param",
+        "rawPath": "/slots/:id",
+        "controller": "SlotsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shipping:http:GET:/slots",
+      "type": "entry",
+      "label": "GET /slots",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 6,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/slots",
+        "rawPath": "/slots",
+        "controller": "SlotsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shipping:http:GET:/slots/:param",
+      "type": "entry",
+      "label": "GET /slots/:param",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/slots/:param",
+        "rawPath": "/slots/:id",
+        "controller": "SlotsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "provider",
+      "label": "HttpService",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/axios",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/axios",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "provider",
+      "label": "ConfigService",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/config",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/config",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "gateway",
+      "file": "src/app.module.ts",
+      "line": 7,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "DeliveryController"
+        ],
+        "providers": [
+          "ShippingClient",
+          "FulfilmentClient"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
+      "type": "provider",
+      "label": "FulfilmentClient",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 10,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.notifyCourier",
+      "type": "method",
+      "label": "FulfilmentClient.notifyCourier",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.order",
+      "type": "method",
+      "label": "FulfilmentClient.order",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place",
+      "type": "method",
+      "label": "FulfilmentClient.place",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "item",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.slots",
+      "type": "method",
+      "label": "FulfilmentClient.slots",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/clients/shipping.client.ts:ShippingClient",
+      "type": "provider",
+      "label": "ShippingClient",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 7,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/clients/shipping.client.ts:ShippingClient.findOne",
+      "type": "method",
+      "label": "ShippingClient.findOne",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/clients/shipping.client.ts:ShippingClient.list",
+      "type": "method",
+      "label": "ShippingClient.list",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/clients/shipping.client.ts:ShippingClient.remove",
+      "type": "method",
+      "label": "ShippingClient.remove",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController",
+      "type": "provider",
+      "label": "DeliveryController",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 7,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.courier",
+      "type": "method",
+      "label": "DeliveryController.courier",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 44,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.order",
+      "type": "method",
+      "label": "DeliveryController.order",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 34,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.place",
+      "type": "method",
+      "label": "DeliveryController.place",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 29,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{item:string}"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": [
+          {
+            "field": "item",
+            "line": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.release",
+      "type": "method",
+      "label": "DeliveryController.release",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.slot",
+      "type": "method",
+      "label": "DeliveryController.slot",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.slots",
+      "type": "method",
+      "label": "DeliveryController.slots",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/delivery.controller.ts:DeliveryController.windows",
+      "type": "method",
+      "label": "DeliveryController.windows",
+      "repo": "gateway",
+      "file": "src/delivery.controller.ts",
+      "line": 39,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/fulfilment.client.ts:18:41",
+      "type": "http_out",
+      "label": "POST /orders",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 18,
+      "meta": {
+        "method": "POST",
+        "url": "${ORDERS_URL}/orders",
+        "path": "/orders",
+        "baseUrlEnv": "ORDERS_URL",
+        "responseType": "string",
+        "bodyType": "{item:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "item"
+        ],
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/fulfilment.client.ts:23:41",
+      "type": "http_out",
+      "label": "GET /orders/:param",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 23,
+      "meta": {
+        "method": "GET",
+        "url": "${ORDERS_URL}/orders/${…}",
+        "path": "/orders/:param",
+        "baseUrlEnv": "ORDERS_URL",
+        "responseType": "string",
+        "bodyType": null,
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/fulfilment.client.ts:28:41",
+      "type": "http_out",
+      "label": "GET /slots",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 28,
+      "meta": {
+        "method": "GET",
+        "url": "${SHIPPING_URL}/slots",
+        "path": "/slots",
+        "baseUrlEnv": "SHIPPING_URL",
+        "responseType": "string[]",
+        "bodyType": null,
+        "targetService": "shipping"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/fulfilment.client.ts:33:26",
+      "type": "http_out",
+      "label": "POST /messages",
+      "repo": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 33,
+      "meta": {
+        "method": "POST",
+        "url": "${COURIER_URL}/messages",
+        "path": "/messages",
+        "baseUrlEnv": "COURIER_URL",
+        "responseType": null,
+        "bodyType": "{id:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "id"
+        ]
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/shipping.client.ts:15:41",
+      "type": "http_out",
+      "label": "GET /slots",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 15,
+      "meta": {
+        "method": "GET",
+        "url": "${SHIPPING_URL}/slots",
+        "path": "/slots",
+        "baseUrlEnv": "SHIPPING_URL",
+        "responseType": "string[]",
+        "bodyType": null,
+        "targetService": "shipping"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/shipping.client.ts:20:41",
+      "type": "http_out",
+      "label": "GET /slots/:param",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 20,
+      "meta": {
+        "method": "GET",
+        "url": "${SHIPPING_URL}/slots/${…}",
+        "path": "/slots/:param",
+        "baseUrlEnv": "SHIPPING_URL",
+        "responseType": "string",
+        "bodyType": null,
+        "targetService": "shipping"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/clients/shipping.client.ts:25:41",
+      "type": "http_out",
+      "label": "DELETE /slots/:param",
+      "repo": "gateway",
+      "file": "src/clients/shipping.client.ts",
+      "line": 25,
+      "meta": {
+        "method": "DELETE",
+        "url": "${SHIPPING_URL}/slots/${…}",
+        "path": "/slots/:param",
+        "baseUrlEnv": "SHIPPING_URL",
+        "responseType": "string",
+        "bodyType": null,
+        "targetService": "shipping"
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 4,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 4,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController.findOne",
+      "type": "method",
+      "label": "OrdersController.findOne",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController.place",
+      "type": "method",
+      "label": "OrdersController.place",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{item:string}"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": [
+          {
+            "field": "item",
+            "line": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:gateway",
+      "type": "repo",
+      "label": "gateway",
+      "repo": "gateway",
+      "meta": {
+        "stats": {
+          "files": 5,
+          "filesRead": 5,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "@nestjs/axios": 7,
+            "@nestjs/config": 7
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:shipping",
+      "type": "repo",
+      "label": "shipping",
+      "repo": "shipping",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "shipping",
+      "file": "src/app.module.ts",
+      "line": 4,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "SlotsController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "shipping#src/slots.controller.ts:SlotsController",
+      "type": "provider",
+      "label": "SlotsController",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 4,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shipping#src/slots.controller.ts:SlotsController.findOne",
+      "type": "method",
+      "label": "SlotsController.findOne",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shipping#src/slots.controller.ts:SlotsController.list",
+      "type": "method",
+      "label": "SlotsController.list",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shipping#src/slots.controller.ts:SlotsController.remove",
+      "type": "method",
+      "label": "SlotsController.remove",
+      "repo": "shipping",
+      "file": "src/slots.controller.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:gateway:http:DELETE:/api/delivery/slots/:param",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.release",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 24,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:gateway:http:GET:/api/delivery/orders/:param",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.order",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 34,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:gateway:http:GET:/api/delivery/slots",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.slots",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/delivery.controller.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:gateway:http:GET:/api/delivery/slots/:param",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.slot",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 19,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:gateway:http:GET:/api/delivery/windows",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.windows",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/delivery.controller.ts",
+      "line": 39
+    },
+    {
+      "from": "entry:gateway:http:POST:/api/delivery/orders",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.place",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{item:string}"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 29,
+      "meta": {
+        "body": "{item:string}"
+      }
+    },
+    {
+      "from": "entry:gateway:http:POST:/api/delivery/orders/:param/courier",
+      "to": "gateway#src/delivery.controller.ts:DeliveryController.courier",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/delivery.controller.ts",
+      "line": 44,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders/:param",
+      "to": "orders#src/orders.controller.ts:OrdersController.findOne",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/orders.controller.ts",
+      "line": 11,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/orders.controller.ts:OrdersController.place",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{item:string}"
+      ],
+      "returns": "string",
+      "file": "src/orders.controller.ts",
+      "line": 6,
+      "meta": {
+        "body": "{item:string}"
+      }
+    },
+    {
+      "from": "entry:shipping:http:DELETE:/slots/:param",
+      "to": "shipping#src/slots.controller.ts:SlotsController.remove",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/slots.controller.ts",
+      "line": 16,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:shipping:http:GET:/slots",
+      "to": "shipping#src/slots.controller.ts:SlotsController.list",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/slots.controller.ts",
+      "line": 6
+    },
+    {
+      "from": "entry:shipping:http:GET:/slots/:param",
+      "to": "shipping#src/slots.controller.ts:SlotsController.findOne",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/slots.controller.ts",
+      "line": 11,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
+      "to": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 13
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
+      "to": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 14
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.notifyCourier",
+      "to": "config_key:gateway#COURIER_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 33
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.notifyCourier",
+      "to": "http_out:gateway#src/clients/fulfilment.client.ts:33:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 33
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.order",
+      "to": "config_key:gateway#ORDERS_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.order",
+      "to": "http_out:gateway#src/clients/fulfilment.client.ts:23:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place",
+      "to": "config_key:gateway#ORDERS_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 18
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place",
+      "to": "http_out:gateway#src/clients/fulfilment.client.ts:18:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 18
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.slots",
+      "to": "config_key:gateway#SHIPPING_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 28
+    },
+    {
+      "from": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.slots",
+      "to": "http_out:gateway#src/clients/fulfilment.client.ts:28:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 28
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient",
+      "to": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 10
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient",
+      "to": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 11
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient.findOne",
+      "to": "config_key:gateway#SHIPPING_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 20
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient.findOne",
+      "to": "http_out:gateway#src/clients/shipping.client.ts:20:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 20
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient.list",
+      "to": "config_key:gateway#SHIPPING_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient.list",
+      "to": "http_out:gateway#src/clients/shipping.client.ts:15:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient.remove",
+      "to": "config_key:gateway#SHIPPING_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/clients/shipping.client.ts:ShippingClient.remove",
+      "to": "http_out:gateway#src/clients/shipping.client.ts:25:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController",
+      "to": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/delivery.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController",
+      "to": "gateway#src/clients/shipping.client.ts:ShippingClient",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/delivery.controller.ts",
+      "line": 10
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.courier",
+      "to": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.notifyCourier",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/delivery.controller.ts",
+      "line": 46
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.order",
+      "to": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.order",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 36
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.place",
+      "to": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 31
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.release",
+      "to": "gateway#src/clients/shipping.client.ts:ShippingClient.remove",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 26
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.slot",
+      "to": "gateway#src/clients/shipping.client.ts:ShippingClient.findOne",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/delivery.controller.ts",
+      "line": 21
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.slots",
+      "to": "gateway#src/clients/shipping.client.ts:ShippingClient.list",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/delivery.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "gateway#src/delivery.controller.ts:DeliveryController.windows",
+      "to": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.slots",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/delivery.controller.ts",
+      "line": 41
+    },
+    {
+      "from": "http_out:gateway#src/clients/fulfilment.client.ts:18:41",
+      "to": "entry:orders:http:POST:/orders",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 18,
+      "params": [
+        "{item:string}"
+      ],
+      "returns": "string",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/clients/fulfilment.client.ts:23:41",
+      "to": "entry:orders:http:GET:/orders/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 23,
+      "returns": "string",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/clients/fulfilment.client.ts:28:41",
+      "to": "entry:shipping:http:GET:/slots",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 28,
+      "returns": "string[]",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "shipping"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/clients/shipping.client.ts:15:41",
+      "to": "entry:shipping:http:GET:/slots",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 15,
+      "returns": "string[]",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "shipping"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/clients/shipping.client.ts:20:41",
+      "to": "entry:shipping:http:GET:/slots/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 20,
+      "returns": "string",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "shipping"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/clients/shipping.client.ts:25:41",
+      "to": "entry:shipping:http:DELETE:/slots/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/clients/shipping.client.ts",
+      "line": 25,
+      "returns": "string",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "shipping"
+      }
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "service": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 33,
+      "reason": "unknown-base-url-env",
+      "message": "no service declares COURIER_URL",
+      "hint": "Add COURIER_URL to services[].baseUrlEnv of whichever service answers it.",
+      "symbol": "http_out:gateway#src/clients/fulfilment.client.ts:33:26"
+    }
+  ]
+}

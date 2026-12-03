@@ -1,0 +1,128 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T21:03:41.040Z",
+  "configHash": "0321c0738125",
+  "services": [
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 38,
+      "edges": 34,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1380,
+      "packages": {
+        "name": "gateway",
+        "runtime": [
+          "@nestjs/axios",
+          "@nestjs/common",
+          "@nestjs/config",
+          "@nestjs/core",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 7,
+      "edges": 2,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 0,
+      "packages": {
+        "name": "orders",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 9,
+      "edges": 3,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 0,
+      "packages": {
+        "name": "shipping",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 7,
+    "linked": 6,
+    "byMarker": 0,
+    "unknownEnv": 1,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 12,
+    "called": 5,
+    "uncalled": [
+      "entry:gateway:http:DELETE:/api/delivery/slots/:param",
+      "entry:gateway:http:GET:/api/delivery/orders/:param",
+      "entry:gateway:http:GET:/api/delivery/slots",
+      "entry:gateway:http:GET:/api/delivery/slots/:param",
+      "entry:gateway:http:GET:/api/delivery/windows",
+      "entry:gateway:http:POST:/api/delivery/orders",
+      "entry:gateway:http:POST:/api/delivery/orders/:param/courier"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "gateway",
+      "file": "src/clients/fulfilment.client.ts",
+      "line": 33,
+      "reason": "unknown-base-url-env",
+      "message": "no service declares COURIER_URL",
+      "hint": "Add COURIER_URL to services[].baseUrlEnv of whichever service answers it.",
+      "symbol": "http_out:gateway#src/clients/fulfilment.client.ts:33:26"
+    }
+  ],
+  "totals": {
+    "nodes": 54,
+    "edges": 45,
+    "types": 0,
+    "missed": 1,
+    "sites": 1,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 1
+  }
+}

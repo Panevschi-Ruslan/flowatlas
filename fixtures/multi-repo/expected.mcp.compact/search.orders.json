@@ -153,7 +153,11 @@
         "kind": "injectable",
         "reach": "alive",
         "from": "GET /orders/:param",
-        "ways": 5
+        "ways": 5,
+        "lands": [
+          "orders",
+          "2 requests joined to no route"
+        ]
       },
       {
         "id": "orders#src/orders/orders.service.ts:OrdersService",
@@ -188,7 +192,11 @@
         "line": 15,
         "kind": "injectable",
         "reach": "unreached",
-        "from": "none"
+        "from": "none",
+        "lands": [
+          "gateway",
+          "5 requests joined to no route"
+        ]
       },
       {
         "id": "orders#src/app.module.ts:AppModule",

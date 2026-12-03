@@ -1,0 +1,94 @@
+{
+  "matches": [
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
+      "type": "provider",
+      "label": "FulfilmentClient",
+      "loc": "src/clients/fulfilment.client.ts:10",
+      "service": "gateway",
+      "kind": "injectable",
+      "endLine": 35,
+      "reach": "alive",
+      "from": "GET /api/delivery/orders/:param",
+      "ways": 4,
+      "lands": [
+        "orders",
+        "shipping",
+        "1 request joined to no route"
+      ]
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.order",
+      "type": "method",
+      "label": "FulfilmentClient.order",
+      "loc": "src/clients/fulfilment.client.ts:22",
+      "service": "gateway",
+      "endLine": 25,
+      "reach": "dead",
+      "from": "GET /api/delivery/orders/:param",
+      "throughDead": true,
+      "requests": [
+        {
+          "route": "entry:orders:http:GET:/orders/:param",
+          "by": "orders#src/orders.controller.ts:OrdersController.findOne"
+        }
+      ]
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place",
+      "type": "method",
+      "label": "FulfilmentClient.place",
+      "loc": "src/clients/fulfilment.client.ts:17",
+      "service": "gateway",
+      "endLine": 20,
+      "reach": "dead",
+      "from": "POST /api/delivery/orders",
+      "throughDead": true,
+      "requests": [
+        {
+          "route": "entry:orders:http:POST:/orders",
+          "by": "orders#src/orders.controller.ts:OrdersController.place"
+        }
+      ]
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.slots",
+      "type": "method",
+      "label": "FulfilmentClient.slots",
+      "loc": "src/clients/fulfilment.client.ts:27",
+      "service": "gateway",
+      "endLine": 30,
+      "reach": "dead",
+      "from": "GET /api/delivery/windows",
+      "throughDead": true,
+      "requests": [
+        {
+          "route": "entry:shipping:http:GET:/slots",
+          "by": "shipping#src/slots.controller.ts:SlotsController.list"
+        }
+      ]
+    },
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.notifyCourier",
+      "type": "method",
+      "label": "FulfilmentClient.notifyCourier",
+      "loc": "src/clients/fulfilment.client.ts:32",
+      "service": "gateway",
+      "endLine": 34,
+      "reach": "dead",
+      "from": "POST /api/delivery/orders/:param/courier",
+      "throughDead": true,
+      "requests": [
+        {
+          "unjoined": "POST ${COURIER_URL}/messages"
+        }
+      ]
+    }
+  ],
+  "total": 5,
+  "complete": true,
+  "next": [
+    "impact({symbol: \"gateway#src/clients/fulfilment.client.ts:FulfilmentClient\"})",
+    "describe_for_prompt({id: \"gateway#src/clients/fulfilment.client.ts:FulfilmentClient\", scope: \"class\"})"
+  ]
+}

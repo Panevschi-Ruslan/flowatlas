@@ -1468,6 +1468,36 @@
       "note": "P377: any parameter name, and no global prefix; it answered \"nothing matches\"."
     },
     {
+      "id": "search.client-lands",
+      "ask": "which service answers the requests the gateway's FulfilmentClient sends",
+      "fixture": "gateway-client-lands",
+      "tool": "search",
+      "args": {
+        "query": "FulfilmentClient"
+      },
+      "lists": [
+        "results.*"
+      ],
+      "expect": {
+        "complete": true,
+        "rowsSay": {
+          "classes": {
+            "gateway#src/clients/fulfilment.client.ts:FulfilmentClient": {
+              "lands": [
+                "orders",
+                "shipping",
+                "1 request joined to no route"
+              ]
+            }
+          }
+        },
+        "exact": [
+          "classes"
+        ]
+      },
+      "note": "P423: the class's row says where its requests land; the agent spent a get_flow on one of its ways in to find the service."
+    },
+    {
       "id": "search.folder-name",
       "ask": "which routes of the back end checked out as shop-backend say modify",
       "fixture": "request-lands-on-route",
@@ -4070,6 +4100,13 @@
       "complete": true,
       "calls": 1
     },
+    "search.client-lands": {
+      "chars": 387,
+      "tokens": 97,
+      "rows": 1,
+      "complete": true,
+      "calls": 1
+    },
     "search.folder-name": {
       "chars": 402,
       "tokens": 101,
@@ -4190,15 +4227,15 @@
       "calls": 1
     },
     "search.sentence": {
-      "chars": 887,
-      "tokens": 222,
+      "chars": 958,
+      "tokens": 240,
       "rows": 3,
       "complete": false,
       "calls": 1
     },
     "search.sentence-payments": {
-      "chars": 1524,
-      "tokens": 381,
+      "chars": 1583,
+      "tokens": 396,
       "rows": 8,
       "complete": false,
       "calls": 1
@@ -4211,8 +4248,8 @@
       "calls": 1
     },
     "search.or": {
-      "chars": 1819,
-      "tokens": 455,
+      "chars": 1869,
+      "tokens": 468,
       "rows": 10,
       "complete": false,
       "calls": 1
