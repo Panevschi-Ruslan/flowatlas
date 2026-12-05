@@ -1,0 +1,5 @@
+prompt: Who calls POST /orders/:orderId/hold?
+---
+flowatlas, from the graph of every repository (built just now): each answer below is what the call above it returns, complete unless it says otherwise. Call a tool only for what this does not say.
+who_calls({symbol: "entry:stock-api:http:POST:/orders/:param/hold"}):
+{"target":{"id":"entry:stock-api:http:POST:/orders/:param/hold","loc":"src/orders/orders.controller.ts:12","reach":"alive"},"callers":[{"id":"ui_api_call:shop-web#src/app/stock-api.service.ts:12:12","label":"POST /orders/:param/hold","kind":"http","reach":"dead","from":"none","edge":{"type":"hits","params":["{qty:number}"],"returns":"number"},"children":[{"id":"shop-web#src/app/stock-api.service.ts:StockApiService.holdStock","line":11,"reach":"dead","from":"none","edge":"calls","topOfChain":true,"gapsInFile":0}]}],"waysIn":[],"waysInNone":"nothing in the graph reaches this from a way in; the callers may be behind a gap","complete":false,"left":["gaps: something reaches it but no way in does; its callers may be behind a gap"],"next":["cant_follow({service: \"shop-web\"})","search({query: \"src/app/stock-api.service.ts\", kinds: [\"gaps\"]})"]}

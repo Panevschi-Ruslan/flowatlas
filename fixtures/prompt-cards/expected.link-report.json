@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-03T16:38:20.594Z",
+  "builtAt": "2026-12-05T18:21:46.801Z",
   "configHash": "be3baa0fbc4f",
   "services": [
     {
@@ -46,11 +46,11 @@
       "repo": "./web",
       "type": "angular",
       "extractor": "@flowatlas/extractor-angular",
-      "nodes": 15,
-      "edges": 11,
+      "nodes": 18,
+      "edges": 13,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 718,
       "packages": {
         "name": "shop-web",
         "runtime": [
@@ -67,11 +67,11 @@
       "repo": "./stock",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 5,
-      "edges": 1,
+      "nodes": 7,
+      "edges": 2,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 908,
       "packages": {
         "name": "stock-api",
         "runtime": [
@@ -93,8 +93,8 @@
     "dynamic": 0
   },
   "ui": {
-    "total": 3,
-    "resolved": 3,
+    "total": 4,
+    "resolved": 4,
     "unresolved": 0,
     "byReason": {}
   },
@@ -105,8 +105,8 @@
     "noProducers": []
   },
   "routes": {
-    "total": 7,
-    "called": 3,
+    "total": 8,
+    "called": 4,
     "uncalled": [
       "entry:shop-api:http:GET:/api/reports/:param",
       "entry:shop-api:http:GET:/api/reports/daily",
@@ -121,8 +121,8 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 63,
-    "edges": 46,
+    "nodes": 68,
+    "edges": 50,
     "types": 4,
     "missed": 3,
     "sites": 3,

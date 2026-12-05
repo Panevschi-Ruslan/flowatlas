@@ -16,7 +16,10 @@ import type { GraphEdge, GraphNode } from '@flowatlas/core';
  * tool about; P424 for a class whose methods send requests, P426 any), any other
  * method its ways in when they cross a repository boundary (`impact`), a
  * channel or a message type its publishers and handlers (`who_emits`,
- * `who_consumes`), a deployed function its starters (`who_calls`).
+ * `who_consumes`), a deployed function its starters (`who_calls`). A method
+ * sending requests also carries the routes they land on (`requests`, P429), so
+ * a prompt asking what crosses to a route that names only the caller still
+ * gets `check_contract` on the two.
  *
  * Imports nothing but types, so the hook's bundle stays a file read.
  */
@@ -38,6 +41,12 @@ export interface CardName {
   service: string | null;
   /** A route's verb. */
   verb?: string;
+  /**
+   * The routes of another repository a method or a function sending requests
+   * (kind `client`) lands on, by entry id (P429): a prompt asking what crosses
+   * to one names the caller and not always the route. None on a class.
+   */
+  requests?: string[];
 }
 
 export interface CardIndex {
@@ -87,6 +96,11 @@ export const cardNamesOf = (
   const names: CardName[] = [];
   const handlers = new Set<string>();
   const clients = new Set<string>();
+  const requests = new Map<string, Set<string>>();
+  const lands = (client: string, entry: string): void => {
+    clients.add(client);
+    (requests.get(client) ?? requests.set(client, new Set()).get(client)!).add(entry);
+  };
 
   for (const node of graph.nodes) {
     if (node.type === 'entry' && node.kind === 'http') {
@@ -101,8 +115,8 @@ export const cardNamesOf = (
         if (edge.type !== 'http_calls' && edge.type !== 'hits') continue;
         const call = byId.get(edge.from);
         if (call === undefined || call.repo === node.repo) continue;
-        if (call.type === 'method' || call.type === 'function') clients.add(call.id);
-        for (const back of into.get(call.id) ?? []) if (back.type === 'calls' && byId.get(back.from)?.repo === call.repo) clients.add(back.from);
+        if (call.type === 'method' || call.type === 'function') lands(call.id, node.id);
+        for (const back of into.get(call.id) ?? []) if (back.type === 'calls' && byId.get(back.from)?.repo === call.repo) lands(back.from, node.id);
       }
     } else if (node.type === 'entry' && node.kind === 'invoke') {
       const key = typeof node.meta?.['key'] === 'string' ? (node.meta['key'] as string) : undefined;
@@ -148,7 +162,10 @@ export const cardNamesOf = (
     const known = code.get(key);
     if (known === undefined || classRank < known.rank || (classRank === known.rank && owner.id < known.node.id)) code.set(key, { node: owner, rank: classRank, kind: 'client' });
   }
-  for (const { node, kind } of code.values()) names.push({ text: node.label, kind, id: node.id, service: node.repo ?? null });
+  for (const { node, kind } of code.values()) {
+    const landsOn = kind === 'client' ? requests.get(node.id) : undefined;
+    names.push({ text: node.label, kind, id: node.id, service: node.repo ?? null, ...(landsOn === undefined ? {} : { requests: [...landsOn].sort(cmp) }) });
+  }
 
   names.sort((a, b) => cmp(a.text, b.text) || cmp(a.id, b.id));
   return {

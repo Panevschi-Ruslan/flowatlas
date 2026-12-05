@@ -1,0 +1,5 @@
+prompt: Does StockApiService.holdStock send the fields its route reads, under the same name?
+---
+flowatlas, from the graph of every repository (built just now): each answer below is what the call above it returns, complete unless it says otherwise. Call a tool only for what this does not say.
+check_contract({from: "shop-web#src/app/stock-api.service.ts:StockApiService.holdStock", to: "entry:stock-api:http:POST:/orders/:param/hold"}):
+{"settled":"1 difference, all listed","edge":{"from":"ui_api_call:shop-web#src/app/stock-api.service.ts:12:12","to":"entry:stock-api:http:POST:/orders/:param/hold","type":"hits","confidence":"static"},"status":"unchecked","request":{"status":"unchecked","left":"{qty:number}","right":"string","note":"the sending side declares no named type"},"response":{"status":"unchecked","left":"number","right":"number","note":"the sending side declares no named type"},"findings":[],"fields":{"missing":[{"field":"quantity","id":"stock-api#src/orders/orders.controller.ts:OrdersController.hold","line":14}],"unused":[{"field":"qty","sentBy":["ui_api_call:shop-web#src/app/stock-api.service.ts:12:12"]}]},"complete":true}

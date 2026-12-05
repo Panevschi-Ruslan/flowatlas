@@ -49,6 +49,27 @@ const crossesRepository = (text: string, target: string): boolean => {
   }
 };
 
+/** The fields of a contract answer that hold either side of a crossing. */
+const SIDES: readonly string[] = ['reads', 'answer', 'callers', 'request', 'response', 'fields', 'findings', 'producers', 'consumers', 'answers', 'missing', 'unused'];
+
+/**
+ * Whether a contract card's answer says nothing (P429): an error, or none of
+ * the fields that hold either side - no body read on the route's path, no
+ * answer read, no caller, no request or response compared, no producer or
+ * handler - so the cards it stands in for say more.
+ */
+export const saysNothing = (text: string): boolean => {
+  try {
+    const answer = JSON.parse(text) as Record<string, unknown>;
+    if (answer['error'] !== undefined) return true;
+    const holds = (value: unknown): boolean =>
+      Array.isArray(value) ? value.length > 0 : typeof value === 'number' ? value > 0 : typeof value === 'object' && value !== null;
+    return !SIDES.some((field) => holds(answer[field]));
+  } catch {
+    return true;
+  }
+};
+
 /** Whether an answer is the whole answer: it says `complete: true` and leaves nothing out (`left`). */
 export const isWhole = (text: string): boolean => {
   try {
@@ -182,18 +203,25 @@ export const renderCards = async (
     };
 
     let kept: Array<{ card: PlannedCard; answers: Answered[] }> = [];
-    for (const card of cards) {
+    const keep = async (card: PlannedCard): Promise<void> => {
       const answers: Answered[] = [];
       for (const call of card.calls) {
         const asked = await ask(call);
         if (asked !== undefined) answers.push({ call, said: callSaid(call), asked: [asked], shown: asked });
       }
-      if (answers.length === 0) continue;
-      if (card.crossingOnly === true && !crossesRepository(answers[0]!.asked[0]!.text, String(card.calls[0]!.args['symbol'] ?? ''))) continue;
+      // A contract card that answers nothing (P429): the cards it stands in for, in its place.
+      if (card.instead !== undefined && answers.every((answered) => saysNothing(answered.asked[0]!.text))) {
+        for (const other of card.instead) await keep(other);
+        return;
+      }
+      if (answers.length === 0) return;
+      if (card.crossingOnly === true && !crossesRepository(answers[0]!.asked[0]!.text, String(card.calls[0]!.args['symbol'] ?? ''))) return;
       kept.push({ card, answers });
-    }
-    // A class's card beside the card of one of its methods (P426): the method's answers what was asked.
-    const keptKeys = new Set(kept.map((each) => each.card.key));
+    };
+    for (const card of cards) await keep(card);
+    // A class's card beside the card of one of its methods (P426): the method's answers what was asked, or the contract
+    // card standing in for it (P429).
+    const keptKeys = new Set(kept.flatMap((each) => [each.card.key, ...(each.card.instead ?? []).map((other) => other.key)]));
     kept = kept.filter((each) => !(each.card.yieldsTo ?? []).some((key) => keptKeys.has(key)));
     if (kept.length === 0) return { keys: [], calls: [] };
 

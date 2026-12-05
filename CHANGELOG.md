@@ -21,6 +21,27 @@ only one of them moved.
   `--no-resources`), records `mcpResources` in `run.json` and the report's
   guide line, and pairs a full run only with a pilot started the same way
   (`docs/mcp.md`, `docs/CLI.md`).
+- **A prompt card for a contract question (P429).** A prompt that names a
+  route, or a method whose request lands on one, and asks what crosses it -
+  "The gateway's `ShippingClient.create` sends a request body to `POST
+  /carriers`. Does the handler read every field it sends, under the same
+  name?" - now gets `check_contract`'s answer before the first turn, in place
+  of the caller's `find_symbol` and the route's `who_calls` cards, which hold
+  no field: with the caller named, the comparison of the two (`{from: caller,
+  to: route}`: the body sent against the fields read, `fields.missing` and
+  `fields.unused`); with the route alone, its own answer (`{to: route}`); with
+  the caller alone, the one route its requests land on. A channel or a message
+  type asked about the same way gets `check_contract({channel})` in place of
+  `who_emits` and `who_consumes`. The words are listed in `docs/mcp.md`
+  (contract, payload, DTO, a request body, a response's fields, field ...
+  sends or reads, sends ... reads, the same name, renamed field, mismatch);
+  "the response changes shape" and "send requests to" are not among them.
+  Where the call fails or answers nothing, the other cards are made as
+  before. `card-names.json` lists where each method's requests land
+  (`requests`, format unchanged). On the agent bench's project the three
+  contract questions' cards go from 1,944, 1,980 and 1,868 characters to
+  1,217, 983 and 975, and hold the answer; every other question's card is
+  unchanged (`fixtures/prompt-cards`).
 - **A prompt card for any class named in backticks (P426).** A prompt that
   names a class the graph draws with methods - an injectable, a controller, a
   component, not only a client - "In the catalog service, which methods of

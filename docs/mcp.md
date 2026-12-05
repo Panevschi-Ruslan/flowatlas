@@ -289,6 +289,7 @@ who_consumes({channel: "channel:shop:*:orders#ORDER_CANCELLED"}):
 | a channel or a message type | `shop:*:orders`, `ORDER_CANCELLED` | `who_emits` and `who_consumes` |
 | a deployed function | its deployed name | `who_calls`: what starts it |
 | one service, asked what in it nothing uses | `shop-api`, `` `orders` ``, "the orders service", or its repository's folder | `dead({service})`, with `kind` for each kind the prompt names, when nothing in it is named |
+| a route, a method sending a request to one, a channel or a message type, asked what crosses it | `OrdersApi.cancel` beside `POST /api/orders/:id/cancel`, "Does the handler read every field it sends, under the same name?" | `check_contract` (P429), in place of their `find_symbol`, `who_calls`, `who_emits` and `who_consumes` cards: `{from: method, to: route}`, the body sent against the fields read; `{to: route}` with no caller named; `{from, to}` on the one route a method's requests land on with no route named; `{channel}` |
 
 A name counts only spelled exactly as the graph holds it; a plain word
 (`audit`, `PAID`, `fetchOrders`, a class's name) only in backticks. A class
@@ -318,7 +319,20 @@ providers, injectables or classes (`providers`); methods or functions
 placeholder, not a kind); none named, `dead`'s own default. The card is
 `dead`'s answer, its `complete` included, so a service with few unused routes
 is answered with no call; one with more than the card holds gets the first
-rows, the total and the `dead` call for the rest. A service the prompt names
+rows, the total and the `dead` call for the rest. What crosses a
+boundary is said in English too (P429): contract; payload; DTO; a request,
+response, reply, answer, message or event body; a body's, request's,
+response's, reply's, answer's, payload's, message's or event's fields, shape,
+keys or properties; field, in the same sentence, before sends, sent, reads,
+expects, receives, takes or accepts; sends before reads, expects or receives
+in one sentence, or the other way round; the same name; under another, a
+different or other name; renamed field; field name; mismatch; reads of or
+from the answer, response or reply. "If the response of `GET /x` changes
+shape" (what breaks) and "which functions send requests to `GET /x`" (who
+calls) keep their cards. A method's request counts as landing on the route
+where `card-names.json` lists that route in the method's `requests`; where the
+contract call fails or answers nothing (no body read, no caller, no producer
+or handler), the cards it stands in for are made instead. A service the prompt names
 picks among names several services hold. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
 with the most rows its share of the room holds (the tool cutting it and saying

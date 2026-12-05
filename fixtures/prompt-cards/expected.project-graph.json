@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-03T16:38:20.594Z",
+  "builtAt": "2026-12-05T18:21:46.801Z",
   "services": [
     {
       "name": "shop-api",
@@ -293,6 +293,22 @@
         "method": "GET",
         "path": "/orders/:param/reserved",
         "rawPath": "/orders/:orderId/reserved",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:stock-api:http:POST:/orders/:param/hold",
+      "type": "entry",
+      "label": "POST /orders/:param/hold",
+      "repo": "stock-api",
+      "file": "src/orders/orders.controller.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/hold",
+        "rawPath": "/orders/:orderId/hold",
         "controller": "OrdersController",
         "adapter": "nestjs-http"
       }
@@ -625,13 +641,13 @@
       "repo": "shop-web",
       "meta": {
         "stats": {
-          "files": 5,
-          "filesRead": 5,
+          "files": 6,
+          "filesRead": 6,
           "filesUnreadable": 0,
-          "classes": 2,
+          "classes": 3,
           "templates": 1,
           "skippedExternalCalls": {
-            "@angular/common": 3,
+            "@angular/common": 4,
             "rxjs": 3
           }
         },
@@ -1077,6 +1093,42 @@
       }
     },
     {
+      "id": "shop-web#src/app/stock-api.service.ts:StockApiService",
+      "type": "provider",
+      "label": "StockApiService",
+      "repo": "shop-web",
+      "file": "src/app/stock-api.service.ts",
+      "line": 7,
+      "kind": "injectable",
+      "meta": {
+        "providedIn": "root"
+      }
+    },
+    {
+      "id": "shop-web#src/app/stock-api.service.ts:StockApiService.holdStock",
+      "type": "method",
+      "label": "StockApiService.holdStock",
+      "repo": "shop-web",
+      "file": "src/app/stock-api.service.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "qty",
+              "type": "number"
+            }
+          ],
+          "returns": "number"
+        },
+        "unreferenced": true
+      }
+    },
+    {
       "id": "stock-api#src/app.module.ts:AppModule",
       "type": "module",
       "label": "AppModule",
@@ -1122,6 +1174,35 @@
           "returns": "number"
         },
         "fieldsRead": []
+      }
+    },
+    {
+      "id": "stock-api#src/orders/orders.controller.ts:OrdersController.hold",
+      "type": "method",
+      "label": "OrdersController.hold",
+      "repo": "stock-api",
+      "file": "src/orders/orders.controller.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "body",
+              "type": "{quantity:number}"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "quantity",
+            "line": 14
+          }
+        ]
       }
     },
     {
@@ -1219,6 +1300,32 @@
         "answerRead": [],
         "package": "@angular/common/http",
         "via": "template-env",
+        "targetService": "stock-api"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/app/stock-api.service.ts:12:12",
+      "type": "ui_api_call",
+      "label": "POST /orders/:param/hold",
+      "repo": "shop-web",
+      "file": "src/app/stock-api.service.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "${stockUrl}/orders/:param/hold",
+        "path": "/orders/:param/hold",
+        "baseUrlEnv": "stockUrl",
+        "responseType": "number",
+        "bodyType": "{qty:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "qty"
+        ],
+        "answerRead": [],
+        "package": "@angular/common/http",
+        "via": "template-env",
+        "sendsJson": true,
         "targetService": "stock-api"
       }
     }
@@ -1402,6 +1509,23 @@
       "line": 6,
       "meta": {
         "params": "{orderId:string}"
+      }
+    },
+    {
+      "from": "entry:stock-api:http:POST:/orders/:param/hold",
+      "to": "stock-api#src/orders/orders.controller.ts:OrdersController.hold",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{quantity:number}"
+      ],
+      "returns": "number",
+      "file": "src/orders/orders.controller.ts",
+      "line": 12,
+      "meta": {
+        "params": "{orderId:string}",
+        "body": "{quantity:number}"
       }
     },
     {
@@ -1676,6 +1800,22 @@
       "line": 19
     },
     {
+      "from": "shop-web#src/app/stock-api.service.ts:StockApiService",
+      "to": "shop-web#node_modules/@angular/common:HttpClient",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/app/stock-api.service.ts",
+      "line": 9
+    },
+    {
+      "from": "shop-web#src/app/stock-api.service.ts:StockApiService.holdStock",
+      "to": "ui_api_call:shop-web#src/app/stock-api.service.ts:12:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app/stock-api.service.ts",
+      "line": 12
+    },
+    {
       "from": "ui_action:shop-web#src/app/orders-page.component.ts:17:3",
       "to": "shop-web#src/app/orders-page.component.ts:OrdersPageComponent.ngOnInit",
       "type": "handles",
@@ -1727,6 +1867,22 @@
       "confidence": "static",
       "file": "src/app/orders-api.service.ts",
       "line": 25,
+      "returns": "number",
+      "meta": {
+        "via": "api-target",
+        "targetService": "stock-api"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/app/stock-api.service.ts:12:12",
+      "to": "entry:stock-api:http:POST:/orders/:param/hold",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/app/stock-api.service.ts",
+      "line": 12,
+      "params": [
+        "{qty:number}"
+      ],
       "returns": "number",
       "meta": {
         "via": "api-target",

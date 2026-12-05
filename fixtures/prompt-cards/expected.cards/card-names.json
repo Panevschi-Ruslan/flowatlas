@@ -62,6 +62,13 @@
       "verb": "GET"
     },
     {
+      "text": "/orders/:param/hold",
+      "kind": "route",
+      "id": "entry:stock-api:http:POST:/orders/:param/hold",
+      "service": "stock-api",
+      "verb": "POST"
+    },
+    {
       "text": "/orders/:param/reserved",
       "kind": "route",
       "id": "entry:stock-api:http:GET:/orders/:param/reserved",
@@ -126,19 +133,28 @@
       "text": "OrdersApiService.cancelOrder",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.cancelOrder",
-      "service": "shop-web"
+      "service": "shop-web",
+      "requests": [
+        "entry:shop-api:http:POST:/api/orders/:param/cancel"
+      ]
     },
     {
       "text": "OrdersApiService.getOrder",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.getOrder",
-      "service": "shop-web"
+      "service": "shop-web",
+      "requests": [
+        "entry:shop-api:http:GET:/api/orders/:param"
+      ]
     },
     {
       "text": "OrdersApiService.reservedStock",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.reservedStock",
-      "service": "shop-web"
+      "service": "shop-web",
+      "requests": [
+        "entry:stock-api:http:GET:/orders/:param/reserved"
+      ]
     },
     {
       "text": "OrdersController",
@@ -168,6 +184,12 @@
       "text": "OrdersController.findOne",
       "kind": "handler",
       "id": "stock-api#src/orders/orders.controller.ts:OrdersController.findOne",
+      "service": "stock-api"
+    },
+    {
+      "text": "OrdersController.hold",
+      "kind": "handler",
+      "id": "stock-api#src/orders/orders.controller.ts:OrdersController.hold",
       "service": "stock-api"
     },
     {
@@ -271,6 +293,21 @@
       "kind": "method",
       "id": "shop-api#src/bus/shop-bus.service.ts:ShopBus.subscribe",
       "service": "shop-api"
+    },
+    {
+      "text": "StockApiService",
+      "kind": "client",
+      "id": "shop-web#src/app/stock-api.service.ts:StockApiService",
+      "service": "shop-web"
+    },
+    {
+      "text": "StockApiService.holdStock",
+      "kind": "client",
+      "id": "shop-web#src/app/stock-api.service.ts:StockApiService.holdStock",
+      "service": "shop-web",
+      "requests": [
+        "entry:stock-api:http:POST:/orders/:param/hold"
+      ]
     },
     {
       "text": "audit",

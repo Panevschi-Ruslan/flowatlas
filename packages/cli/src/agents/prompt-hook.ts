@@ -12,7 +12,10 @@ import { MEMBER, readCardNamesAt, routeKey, type CardIndex, type CardName } from
  * `UPPER_SNAKE` message type, a service named beside "dead", "unused" or
  * "nothing calls" - it adds the compact answer the tool for that thing gives,
  * rendered by the graph server's own tools, so a question the graph answers
- * needs no call to ask it. Otherwise it says nothing.
+ * needs no call to ask it; a question about what crosses one of them - a
+ * body's fields, a payload, the same name (`CONTRACT`) - gets `check_contract`'s
+ * answer in place of the cards that hold no field (P429). Otherwise it says
+ * nothing.
  *
  * Bounded so it never costs more than it saves: at most `MAX_NAMES` names and
  * `MAX_CARD_CHARS` characters (`MAX_WHOLE_CARD_CHARS` where that holds a whole
@@ -62,6 +65,14 @@ export interface PlannedCard {
    * card is not (a method reached only inside its repository).
    */
   yieldsTo?: string[];
+  /**
+   * The cards this one stands in for (P429): a contract card's, made only
+   * where it gives no answer - its call fails, or its answer holds nothing of
+   * either side - in its place. Its answer names the caller and the route, so
+   * the route's `who_calls` and the caller's `find_symbol` would say again
+   * what it says without the fields asked about.
+   */
+  instead?: PlannedCard[];
 }
 
 /** A name as a prompt writes it. */
@@ -108,6 +119,41 @@ const DEAD_KIND_WORDS: ReadonlyArray<readonly [kind: string, words: RegExp]> = [
   ['providers', /\b(?:[Pp]roviders?|[Ii]njectables?|[Cc]lasses)\b/],
   ['methods', /\b(?:[Mm]ethods?|[Ff]unctions?)\b/],
 ];
+
+/**
+ * Words that make a route, a caller of one, a channel or a message type named
+ * beside them a question about what crosses it (English only, P429): contract;
+ * payload; DTO; a request, response, reply, answer, message or event body;
+ * a body's, request's, response's, reply's, answer's, payload's, message's or
+ * event's fields, shape, keys or properties; field, up to the sentence's end,
+ * before sends, sent, reads, read, expects, receives, takes or accepts; sends
+ * or sent before reads, expects or receives in one sentence, and the other way
+ * round; the same name; under another, a different or other name; renamed
+ * field; field name; mismatch; reads of or from the answer, response or reply.
+ * Not "the response changes shape" nor "send requests to": a blast radius and
+ * a question of who calls keep their cards. Listed in docs/mcp.md.
+ */
+export const CONTRACT = new RegExp(
+  [
+    'contracts?',
+    'payloads?',
+    'dtos?',
+    '(?:request|response|reply|answer|message|event) bod(?:y|ies)',
+    "(?:bod(?:y|ies)|request|response|reply|answer|payload|message|event)(?:['’]s)? (?:fields?|shapes?|keys?|propert(?:y|ies))",
+    'fields?\\b[^.?!]{0,60}?\\b(?:sends?|sent|reads?|read|expects?|receives?|takes?|accepts?)',
+    '(?:sends?|sent)\\b[^.?!]{0,80}?\\b(?:reads?|expects?|receives?)',
+    '(?:reads?|expects?|receives?)\\b[^.?!]{0,80}?\\b(?:sends?|sent)',
+    'same names?',
+    '(?:under|by|with) (?:another|a different|other) names?',
+    'renamed fields?',
+    'field names?',
+    'mismatch(?:es|ed)?',
+    'reads? (?:of|from) (?:the|its) (?:answer|response|reply)',
+  ]
+    .map((words) => `\\b${words}\\b`)
+    .join('|'),
+  'i',
+);
 
 /** `Class.method` as a question about one method writes it; not a file (`Main.ts`) or a runtime (`Node.js`). */
 const CLASS_MEMBER = /^[A-Z][\w$]*\.(?!(?:js|ts|jsx|tsx|mjs|cjs|json)$)[a-z_$][\w$]*$/;
@@ -231,13 +277,15 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   }
   hits.sort((a, b) => a.at - b.at);
 
-  const planned: PlannedCard[] = [];
+  let planned: PlannedCard[] = [];
+  const named: CardName[] = [];
   const keys = new Set<string>();
   for (const hit of hits) {
     const inNamed = hit.names.filter((name) => name.service !== null && services.has(name.service));
     for (const name of inNamed.length > 0 ? inNamed : hit.names) {
       if (keys.has(name.id)) continue;
       keys.add(name.id);
+      named.push(name);
       planned.push(callsFor(name));
     }
   }
@@ -257,8 +305,50 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
     const kinds = calls.flatMap((call) => (typeof call.args['kind'] === 'string' ? [call.args['kind']] : []));
     planned.push({ key: kinds.length === 0 ? `dead:${service}` : `dead:${service}:${kinds.join('+')}`, calls });
   }
+  if (CONTRACT.test(text)) planned = withContractCards(planned, named, seen);
   const fresh = planned.filter((card) => !seen.has(card.key));
   return { cards: fresh.slice(0, MAX_NAMES), more: fresh.slice(MAX_NAMES) };
+};
+
+/** A method a prompt names whose request may land on `route`: one landing there, or one an older index says nothing of. */
+const sendsTo = (caller: CardName, route: string): boolean => caller.kind === 'client' && MEMBER.test(caller.text) && (caller.requests === undefined || caller.requests.includes(route));
+
+/**
+ * A prompt asking what crosses a boundary (P429): `check_contract`'s answer on
+ * it in place of the cards that do not hold a field. A route named gets the
+ * comparison with the caller the prompt names, where that caller's request
+ * lands on it (`{from: caller, to: route}`, which today's server answers with
+ * the body sent against the fields read and the answer against what the
+ * caller reads), or the route's own answer (`{to: route}`) where it names
+ * none; a caller named with no route, the comparison with the one route its
+ * requests land on; a channel or a message type, the answer on it
+ * (`{channel}`), its publishers' fields against its handlers' reads. Each in
+ * the place of the first card it stands in for, holding those cards to be
+ * made where it gives no answer.
+ */
+const withContractCards = (planned: readonly PlannedCard[], named: readonly CardName[], seen: ReadonlySet<string>): PlannedCard[] => {
+  /** The contract card standing first among the cards it stands in for, by their place. */
+  const standing = new Map<number, PlannedCard>();
+  const covered = new Set<number>();
+  const stand = (key: string, args: Record<string, unknown>, places: readonly number[]): void => {
+    const at = [...places].sort((a, b) => a - b);
+    standing.set(at[0]!, { key, calls: [{ tool: 'check_contract', args }], instead: at.map((index) => planned[index]!).filter((card) => !seen.has(card.key)) });
+    for (const index of at) covered.add(index);
+  };
+  const routes = named.flatMap((name, at) => (name.kind === 'route' ? [at] : []));
+  for (const at of routes) {
+    const route = named[at]!.id;
+    const by = named.findIndex((name, index) => !covered.has(index) && sendsTo(name, route));
+    if (by === -1) stand(`contract:${route}`, { to: route }, [at]);
+    else stand(`contract:${named[by]!.id}->${route}`, { from: named[by]!.id, to: route }, [at, by]);
+  }
+  for (const [at, name] of named.entries()) {
+    if (covered.has(at)) continue;
+    const [lands, ...more] = name.kind === 'client' && MEMBER.test(name.text) ? (name.requests ?? []) : [];
+    if (routes.length === 0 && lands !== undefined && more.length === 0) stand(`contract:${name.id}->${lands}`, { from: name.id, to: lands }, [at]);
+    else if (name.kind === 'channel' || name.kind === 'type') stand(`contract:${name.id}`, { channel: name.id }, [at]);
+  }
+  return planned.flatMap((card, at) => standing.get(at) ?? (covered.has(at) ? [] : [card]));
 };
 
 /** A call as the answers' own `next` writes one: `who_calls({symbol: "…"})`. */

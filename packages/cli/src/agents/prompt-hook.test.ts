@@ -6,10 +6,10 @@ import { createFlowatlasServer } from '@flowatlas/mcp';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { MAX_ASKS, renderCards } from './card-render.js';
+import { MAX_ASKS, renderCards, saysNothing } from './card-render.js';
 import { promptHookCommand, withoutPromptHook, withPromptHook, withSearchHook } from '../commands/agents.js';
 import { cardNamesOf, readCardNamesAt, routeKey, type CardIndex } from './card-names.js';
-import { ageSaid, callSaid, CARDS_SEEN_FILE, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, promptCard, promptHookOutput, runPromptHook } from './prompt-hook.js';
+import { ageSaid, callSaid, CARDS_SEEN_FILE, CONTRACT, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, promptCard, promptHookOutput, runPromptHook } from './prompt-hook.js';
 
 /**
  * Prompt cards (P386): the matching against a hand-made index, and the whole
@@ -177,6 +177,76 @@ describe('which names a prompt card answers for (P386)', () => {
     ]);
   });
 
+  describe('a question about what crosses a boundary (P429)', () => {
+    const route = 'entry:stock-api:http:POST:/orders/:param/hold';
+    const index: CardIndex = {
+      ...INDEX,
+      names: [
+        ...INDEX.names,
+        { text: '/orders/:param/hold', kind: 'route', id: route, service: 'stock-api', verb: 'POST' },
+        { text: 'StockApi.hold', kind: 'client', id: 'web#s.ts:StockApi.hold', service: 'web', requests: [route] },
+        { text: 'StockApi.both', kind: 'client', id: 'web#s.ts:StockApi.both', service: 'web', requests: [route, 'route-get'] },
+        { text: 'StockApi.other', kind: 'client', id: 'web#s.ts:StockApi.other', service: 'web', requests: ['route-get'] },
+        { text: 'StockApi', kind: 'client', id: 'web#s.ts:StockApi', service: 'web' },
+      ],
+    };
+    const plan = (prompt: string) => planCards(prompt, index).cards.map((card) => ({ key: card.key, calls: card.calls.map(callSaid), instead: card.instead?.map((other) => other.key) }));
+
+    it('gives a route and the caller whose request lands on it the comparison of the two, standing in for both cards', () => {
+      expect(plan('The web’s `StockApi.hold` sends a request body to `POST /orders/:orderId/hold`. Does the handler read every field it sends, under the same name?')).toEqual([
+        { key: `contract:web#s.ts:StockApi.hold->${route}`, calls: [`check_contract({from: "web#s.ts:StockApi.hold", to: "${route}"})`], instead: ['web#s.ts:StockApi.hold', route] },
+      ]);
+      // The same route asked who calls it keeps who_calls; the caller asked where it lands keeps find_symbol.
+      expect(plan('Who calls `POST /orders/:orderId/hold`?')).toEqual([{ key: route, calls: [`who_calls({symbol: "${route}"})`], instead: undefined }]);
+      expect(plan('Where does StockApi.hold send its request?').map((card) => card.calls)).toEqual([['find_symbol({query: "web#s.ts:StockApi.hold"})']]);
+    });
+
+    it('gives a route alone its own answer, and a caller alone the comparison with the one route it lands on', () => {
+      expect(plan('Does every caller of POST /orders/:id/hold send the payload its handler expects?')).toEqual([
+        { key: `contract:${route}`, calls: [`check_contract({to: "${route}"})`], instead: [route] },
+      ]);
+      expect(plan('Does StockApi.hold send the fields its route reads?').map((card) => card.calls)).toEqual([[`check_contract({from: "web#s.ts:StockApi.hold", to: "${route}"})`]]);
+      // A caller landing on two routes, none named: no route is guessed at.
+      expect(plan('Does StockApi.both send the fields its route reads?').map((card) => card.calls)).toEqual([['find_symbol({query: "web#s.ts:StockApi.both"})']]);
+      // A caller whose request lands elsewhere stays beside the route's answer; an index without `requests` tries the pair.
+      expect(plan('Does StockApi.other or StockApi.both send the DTO POST /orders/:id/hold reads?').map((card) => card.key)).toEqual(['web#s.ts:StockApi.other', `contract:web#s.ts:StockApi.both->${route}`]);
+      expect(plan('Do the field names OrdersApi.cancel sends match what DELETE /api/orders/:id reads?').map((card) => card.calls)).toEqual([['check_contract({from: "client", to: "route-delete"})']]);
+    });
+
+    it('gives a channel or a message type check_contract on it in place of who_emits and who_consumes', () => {
+      expect(plan('Does every handler of ORDER_PAID read the fields its publisher sends?')).toEqual([
+        { key: 'contract:type-paid', calls: ['check_contract({channel: "type-paid"})'], instead: ['type-paid'] },
+      ]);
+      expect(plan('which code handles ORDER_PAID?').map((card) => card.calls)).toEqual([['who_emits({channel: "type-paid"})', 'who_consumes({channel: "type-paid"})']]);
+    });
+
+    it('leaves out a card the session already holds from what the contract card stands in for, and counts the contract card as one name', () => {
+      const card = planCards('Does `StockApi.hold` send the body `POST /orders/:id/hold` reads?', index, new Set([route])).cards[0]!;
+      expect(card.instead?.map((other) => other.key)).toEqual(['web#s.ts:StockApi.hold']);
+      const many = planCards('Do StockApi.hold, POST /orders/:id/hold, ORDER_PAID and shop:${…}:orders agree on the payload fields each sends and reads?', index);
+      expect(many.cards.map((each) => each.key)).toEqual([`contract:web#s.ts:StockApi.hold->${route}`, 'contract:type-paid', 'contract:channel:shop']);
+      expect(many.more).toEqual([]);
+    });
+
+    it('fires on the words for what crosses, and on none of the bench’s other questions', () => {
+      for (const asked of [
+        'Does the handler read every field the gateway sends, under the same name?',
+        'is the request body what the route expects',
+        'does the response shape match what the screen reads of the answer',
+        'which fields does it send that the route never reads',
+        'is the contract kept',
+        'a renamed field',
+        'is there a mismatch',
+      ]) {
+        expect(CONTRACT.test(asked), asked).toBe(true);
+      }
+      const yaml = readFileSync(join(ROOT, 'scripts', 'bench-agent', 'questions.yaml'), 'utf8');
+      const prompts = [...yaml.matchAll(/^ {4}kind: (\S+)$[\s\S]*?^ {4}prompt: (.+)$/gm)].map((match) => [match[1]!, match[2]!] as const);
+      expect(prompts.length).toBeGreaterThan(30);
+      for (const [kind, prompt] of prompts) expect(CONTRACT.test(prompt), prompt).toBe(kind === 'contract' || (kind === 'find-the-bug' && prompt.includes('request body')));
+    });
+  });
+
   it('says the graph’s age as a person does', () => {
     const built = Date.parse(INDEX.builtAt);
     expect(ageSaid(INDEX.builtAt, built + 30_000)).toBe('just now');
@@ -259,6 +329,8 @@ describe('the name index build writes (P386)', () => {
       ['ProxyController', 'gw#d.ts:ProxyController', 'gw'],
     ]);
     expect(index.names.find((name) => name.text === 'ProxyController.one')?.kind).toBe('handler');
+    // Where a method's requests land, by route (P429); none on a class or a handler.
+    expect(index.names.filter((name) => name.requests !== undefined).map((name) => [name.text, name.requests])).toEqual([['OrdersApi.one', ['entry:api:http:GET:/orders/:param']]]);
     for (const text of ['EmptyHolder', 'Unseen', 'Renamed', 'Other']) expect(index.names.map((name) => name.text)).not.toContain(text);
     // An older hook reads the file as it is: no new kind (it asks find_symbol about a `client`), no new format.
     expect(index.cardNamesFormatVersion).toBe(1);
@@ -397,6 +469,58 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
     expect((await promptCard('tidy up `OrdersPageComponent` and OrdersPageComponent.cancel', cards)).calls).toEqual([
       'find_symbol({query: "shop-web#src/app/orders-page.component.ts:OrdersPageComponent"})',
     ]);
+  });
+
+  describe('a question about what crosses a boundary (P429)', () => {
+    const caller = 'shop-web#src/app/stock-api.service.ts:StockApiService.holdStock';
+    const route = 'entry:stock-api:http:POST:/orders/:param/hold';
+
+    it('holds check_contract’s own answer on the caller and the route, the renamed field in it, and no who_calls or find_symbol card', async () => {
+      const cards = copyOfFixture('contract');
+      const card = await promptCard("shop-web's `StockApiService.holdStock` sends a request body to `POST /orders/:orderId/hold` of stock-api. Does the handler read every field it sends, under the same name?", cards);
+      const args = { from: caller, to: route };
+      expect(card.calls).toEqual([callSaid({ tool: 'check_contract', args })]);
+      expect(card.keys).toEqual([`contract:${caller}->${route}`]);
+      const [line, answer, ...rest] = card.text!.split('\n').slice(1);
+      expect(line).toBe(`${callSaid({ tool: 'check_contract', args })}:`);
+      expect(answer).toBe(await toolSays(cards, 'check_contract', args));
+      expect(rest).toEqual([]);
+      const said = JSON.parse(answer!) as { fields: { missing: Array<{ field: string }>; unused: Array<{ field: string }> } };
+      expect(said.fields.missing.map((one) => one.field)).toEqual(['quantity']);
+      expect(said.fields.unused.map((one) => one.field)).toEqual(['qty']);
+      // The class named beside its method yields to the contract card standing in for the method's.
+      expect((await promptCard('Do `StockApiService` and `StockApiService.holdStock` send the fields `POST /orders/:id/hold` reads?', cards)).calls).toEqual(card.calls);
+      // The same route asked who calls it keeps who_calls.
+      expect((await promptCard('Who calls POST /orders/:orderId/hold?', cards)).calls).toEqual([`who_calls({symbol: "${route}"})`]);
+    });
+
+    it('holds the route’s own answer where no caller is named, so it is whatever the server answers on the route', async () => {
+      const cards = copyOfFixture('contract-route');
+      const entry = 'entry:shop-api:http:POST:/api/orders/:param/cancel';
+      const card = await promptCard('Does every caller of POST /api/orders/:orderId/cancel send the body fields its handler reads?', cards);
+      expect(card.text!.split('\n').slice(1)).toEqual([`check_contract({to: "${entry}"}):`, await toolSays(cards, 'check_contract', { to: entry })]);
+    });
+
+    it('holds check_contract on a message type in place of who_emits and who_consumes', async () => {
+      const cards = copyOfFixture('contract-type');
+      const type = 'channel:shop:${…}:orders#ORDER_CANCELLED';
+      const card = await promptCard('Does every handler of ORDER_CANCELLED read the fields its publisher sends?', cards);
+      expect(card.text!.split('\n').slice(1)).toEqual([`check_contract({channel: "${type}"}):`, await toolSays(cards, 'check_contract', { channel: type })]);
+    });
+
+    it('makes the cards a contract card stands in for where its call fails or says nothing', async () => {
+      const cards = copyOfFixture('contract-fails');
+      const db = join(cards, '..', 'graph.db');
+      const who = { tool: 'who_calls', args: { symbol: route } };
+      const failing = { key: 'contract:x', calls: [{ tool: 'check_contract', args: { from: 'shop-web#nothing.ts:Nothing.run', to: route } }], instead: [{ key: route, calls: [who] }] };
+      const rendered = await renderCards(db, [failing], [], MAX_CARD_CHARS);
+      expect(rendered.calls).toEqual([callSaid(who)]);
+      expect(rendered.keys).toEqual([route]);
+      expect(saysNothing('{"error":"no call"}')).toBe(true);
+      expect(saysNothing('{"entry":"e","reads":[],"callers":0,"complete":true}')).toBe(true);
+      expect(saysNothing('{"entry":"e","reads":[],"callers":2,"complete":true}')).toBe(false);
+      expect(saysNothing(await toolSays(cards, 'check_contract', { to: route }))).toBe(false);
+    });
   });
 
   it('cuts a service’s rows the card has no room for to the first ones, the count and the call for the rest (P418)', async () => {

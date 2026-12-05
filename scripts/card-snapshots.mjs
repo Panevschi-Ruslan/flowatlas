@@ -41,7 +41,12 @@ const CASES = [
   ['method-across-channel', 'what reaches Mails.cancelled?'],
   ['method-inside-repository', 'tidy up OrdersPageComponent.cancel'],
   ['names-nothing', 'write a haiku about orders'],
-  ['past-three-names', 'compare GET /api/orders/:id, POST /api/orders/:id/cancel, OrdersApiService.getOrder and ORDER_CANCELLED'],
+  ['contract-renamed-field', "shop-web's `StockApiService.holdStock` sends a request body to `POST /orders/:orderId/hold` of stock-api. Does the handler read every field it sends, under the same name?"],
+  ['contract-caller-only', 'Does StockApiService.holdStock send the fields its route reads, under the same name?'],
+  ['contract-route-only', 'Does every caller of POST /api/orders/:orderId/cancel send the body fields its handler reads?'],
+  ['contract-message-type', 'Does every handler of ORDER_CANCELLED read the fields its publisher sends?'],
+  ['contract-route-asked-who-calls','Who calls POST /orders/:orderId/hold?'],
+  ['past-three-names','compare GET /api/orders/:id, POST /api/orders/:id/cancel, OrdersApiService.getOrder and ORDER_CANCELLED'],
 ];
 
 const index = readCardNamesAt(cardsPath);
