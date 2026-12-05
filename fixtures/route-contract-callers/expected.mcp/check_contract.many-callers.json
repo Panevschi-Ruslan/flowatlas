@@ -1,0 +1,27 @@
+{
+  "entry": "entry:stock:http:POST:/counts",
+  "reads": [
+    {
+      "field": "counted",
+      "id": "stock#src/stock.controller.ts:StockController.recordCount",
+      "line": 33,
+      "layer": "handler"
+    },
+    {
+      "field": "sku",
+      "id": "stock#src/stock.controller.ts:StockController.recordCount",
+      "line": 33,
+      "layer": "handler"
+    }
+  ],
+  "note": "no body shapes of this entry: flowatlas observe --shapes reads them from a HAR or @nestjs/observe batches",
+  "callers": 4,
+  "differ": "by the body's fields, 1 of 4 callers differ from what the route reads",
+  "complete": true,
+  "next": [
+    "check_contract({from: \"http_out:gateway#src/counts.client.ts:27:26\", to: \"entry:stock:http:POST:/counts\"})",
+    "check_contract({from: \"http_out:gateway#src/counts.client.ts:15:26\", to: \"entry:stock:http:POST:/counts\"})",
+    "check_contract({from: \"http_out:gateway#src/counts.client.ts:19:26\", to: \"entry:stock:http:POST:/counts\"})",
+    "check_contract({from: \"http_out:gateway#src/counts.client.ts:23:26\", to: \"entry:stock:http:POST:/counts\"})"
+  ]
+}

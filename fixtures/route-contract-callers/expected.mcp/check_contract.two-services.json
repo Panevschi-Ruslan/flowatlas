@@ -1,0 +1,62 @@
+{
+  "entry": "entry:stock:http:POST:/bins",
+  "reads": [
+    {
+      "field": "label",
+      "id": "stock#src/stock.controller.ts:StockController.createBin",
+      "line": 28,
+      "layer": "handler"
+    },
+    {
+      "field": "zone",
+      "id": "stock#src/stock.controller.ts:StockController.createBin",
+      "line": 28,
+      "layer": "handler"
+    }
+  ],
+  "note": "no body shapes of this entry: flowatlas observe --shapes reads them from a HAR or @nestjs/observe batches",
+  "callers": 2,
+  "compared": [
+    {
+      "from": "http_out:gateway#src/stock.client.ts:19:26",
+      "request": {
+        "status": "unchecked",
+        "left": "{label:string;zone:string}",
+        "right": "type:stock#CreateBinDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "{label:string;zone:string}",
+        "note": "the sending side declares no named type"
+      }
+    },
+    {
+      "from": "http_out:worker#src/stock.client.ts:15:26",
+      "request": {
+        "status": "unchecked",
+        "left": "{label:string;area:string}",
+        "right": "type:stock#CreateBinDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "{label:string;zone:string}",
+        "note": "the sending side declares no named type"
+      },
+      "fields": {
+        "missing": [
+          {
+            "field": "zone"
+          }
+        ],
+        "unused": [
+          {
+            "field": "area"
+          }
+        ]
+      }
+    }
+  ],
+  "complete": true
+}

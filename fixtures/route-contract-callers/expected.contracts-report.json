@@ -1,0 +1,746 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-05T18:32:13.492Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:15:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:15:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{sku:string;counted:number}",
+        "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.recount",
+        "writes": [
+          "counted",
+          "sku"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CountDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:19:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:19:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{sku:string;counted:number}",
+        "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.cycleCount",
+        "writes": [
+          "counted",
+          "sku"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CountDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:23:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:23:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{sku:string;counted:number}",
+        "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.spotCount",
+        "writes": [
+          "counted",
+          "sku"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CountDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:27:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:27:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{sku:string;count:number}",
+        "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+        "writes": [
+          "count",
+          "sku"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CountDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "http_out:gateway#src/counts.client.ts:27:26",
+            "to": "entry:stock:http:POST:/counts",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:gateway#src/counts.client.ts:27:26|http_calls|entry:stock:http:POST:/counts",
+          "direction": "request",
+          "sender": {
+            "service": "gateway",
+            "typeId": "{sku:string;count:number}",
+            "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+            "writes": [
+              "count",
+              "sku"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "stock",
+            "typeId": "type:stock#CountDto",
+            "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+          },
+          "typeId": "type:stock#CountDto",
+          "field": "count",
+          "expected": null,
+          "actual": "number",
+          "rule": null,
+          "message": "sender gateway sends `count: number`; receiver stock declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "missing_required",
+          "edge": {
+            "from": "http_out:gateway#src/counts.client.ts:27:26",
+            "to": "entry:stock:http:POST:/counts",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:gateway#src/counts.client.ts:27:26|http_calls|entry:stock:http:POST:/counts",
+          "direction": "request",
+          "sender": {
+            "service": "gateway",
+            "typeId": "{sku:string;count:number}",
+            "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+            "writes": [
+              "count",
+              "sku"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "stock",
+            "typeId": "type:stock#CountDto",
+            "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+          },
+          "typeId": "type:stock#CountDto",
+          "field": "counted",
+          "expected": "number",
+          "actual": null,
+          "rule": null,
+          "message": "receiver stock requires `counted: number`; sender gateway does not send it",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/pricing.client.ts:15:26",
+        "to": "entry:pricing:http:POST:/items",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/pricing.client.ts:15:26|http_calls|entry:pricing:http:POST:/items",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{name:string;quantity:number}",
+        "symbol": "gateway#src/pricing.client.ts:GatewayPricingClient.createItem",
+        "writes": [
+          "name",
+          "quantity"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "pricing",
+        "typeId": "type:pricing#CreatePriceItemDto",
+        "symbol": "pricing#src/pricing.controller.ts:PricingController.createItem"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/items",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/items",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{name:string;qty:number}",
+        "symbol": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+        "writes": [
+          "name",
+          "qty"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateItemDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createItem"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "http_out:gateway#src/stock.client.ts:15:26",
+            "to": "entry:stock:http:POST:/items",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:gateway#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/items",
+          "direction": "request",
+          "sender": {
+            "service": "gateway",
+            "typeId": "{name:string;qty:number}",
+            "symbol": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+            "writes": [
+              "name",
+              "qty"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "stock",
+            "typeId": "type:stock#CreateItemDto",
+            "symbol": "stock#src/stock.controller.ts:StockController.createItem"
+          },
+          "typeId": "type:stock#CreateItemDto",
+          "field": "qty",
+          "expected": null,
+          "actual": "number",
+          "rule": null,
+          "message": "sender gateway sends `qty: number`; receiver stock declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "missing_required",
+          "edge": {
+            "from": "http_out:gateway#src/stock.client.ts:15:26",
+            "to": "entry:stock:http:POST:/items",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:gateway#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/items",
+          "direction": "request",
+          "sender": {
+            "service": "gateway",
+            "typeId": "{name:string;qty:number}",
+            "symbol": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+            "writes": [
+              "name",
+              "qty"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "stock",
+            "typeId": "type:stock#CreateItemDto",
+            "symbol": "stock#src/stock.controller.ts:StockController.createItem"
+          },
+          "typeId": "type:stock#CreateItemDto",
+          "field": "quantity",
+          "expected": "number",
+          "actual": null,
+          "rule": null,
+          "message": "receiver stock requires `quantity: number`; sender gateway does not send it",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/stock.client.ts:19:26",
+        "to": "entry:stock:http:POST:/bins",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/stock.client.ts:19:26|http_calls|entry:stock:http:POST:/bins",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{label:string;zone:string}",
+        "symbol": "gateway#src/stock.client.ts:GatewayStockClient.createBin",
+        "writes": [
+          "label",
+          "zone"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateBinDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createBin"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:worker#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/bins",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:worker#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/bins",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "worker",
+        "typeId": "{label:string;area:string}",
+        "symbol": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+        "writes": [
+          "area",
+          "label"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateBinDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createBin"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "http_out:worker#src/stock.client.ts:15:26",
+            "to": "entry:stock:http:POST:/bins",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:worker#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/bins",
+          "direction": "request",
+          "sender": {
+            "service": "worker",
+            "typeId": "{label:string;area:string}",
+            "symbol": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+            "writes": [
+              "area",
+              "label"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "stock",
+            "typeId": "type:stock#CreateBinDto",
+            "symbol": "stock#src/stock.controller.ts:StockController.createBin"
+          },
+          "typeId": "type:stock#CreateBinDto",
+          "field": "area",
+          "expected": null,
+          "actual": "string",
+          "rule": null,
+          "message": "sender worker sends `area: string`; receiver stock declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "missing_required",
+          "edge": {
+            "from": "http_out:worker#src/stock.client.ts:15:26",
+            "to": "entry:stock:http:POST:/bins",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:worker#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/bins",
+          "direction": "request",
+          "sender": {
+            "service": "worker",
+            "typeId": "{label:string;area:string}",
+            "symbol": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+            "writes": [
+              "area",
+              "label"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "stock",
+            "typeId": "type:stock#CreateBinDto",
+            "symbol": "stock#src/stock.controller.ts:StockController.createBin"
+          },
+          "typeId": "type:stock#CreateBinDto",
+          "field": "zone",
+          "expected": "string",
+          "actual": null,
+          "rule": null,
+          "message": "receiver stock requires `zone: string`; sender worker does not send it",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:27:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:27:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "request",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{sku:string;count:number}",
+        "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+        "writes": [
+          "count",
+          "sku"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CountDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+      },
+      "typeId": "type:stock#CountDto",
+      "field": "count",
+      "expected": null,
+      "actual": "number",
+      "rule": null,
+      "message": "sender gateway sends `count: number`; receiver stock declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "missing_required",
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:27:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:27:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "request",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{sku:string;count:number}",
+        "symbol": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+        "writes": [
+          "count",
+          "sku"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CountDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.recordCount"
+      },
+      "typeId": "type:stock#CountDto",
+      "field": "counted",
+      "expected": "number",
+      "actual": null,
+      "rule": null,
+      "message": "receiver stock requires `counted: number`; sender gateway does not send it",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "http_out:gateway#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/items",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/items",
+      "direction": "request",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{name:string;qty:number}",
+        "symbol": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+        "writes": [
+          "name",
+          "qty"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateItemDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createItem"
+      },
+      "typeId": "type:stock#CreateItemDto",
+      "field": "qty",
+      "expected": null,
+      "actual": "number",
+      "rule": null,
+      "message": "sender gateway sends `qty: number`; receiver stock declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "missing_required",
+      "edge": {
+        "from": "http_out:gateway#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/items",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/items",
+      "direction": "request",
+      "sender": {
+        "service": "gateway",
+        "typeId": "{name:string;qty:number}",
+        "symbol": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+        "writes": [
+          "name",
+          "qty"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateItemDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createItem"
+      },
+      "typeId": "type:stock#CreateItemDto",
+      "field": "quantity",
+      "expected": "number",
+      "actual": null,
+      "rule": null,
+      "message": "receiver stock requires `quantity: number`; sender gateway does not send it",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "http_out:worker#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/bins",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:worker#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/bins",
+      "direction": "request",
+      "sender": {
+        "service": "worker",
+        "typeId": "{label:string;area:string}",
+        "symbol": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+        "writes": [
+          "area",
+          "label"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateBinDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createBin"
+      },
+      "typeId": "type:stock#CreateBinDto",
+      "field": "area",
+      "expected": null,
+      "actual": "string",
+      "rule": null,
+      "message": "sender worker sends `area: string`; receiver stock declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "missing_required",
+      "edge": {
+        "from": "http_out:worker#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/bins",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:worker#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/bins",
+      "direction": "request",
+      "sender": {
+        "service": "worker",
+        "typeId": "{label:string;area:string}",
+        "symbol": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+        "writes": [
+          "area",
+          "label"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#CreateBinDto",
+        "symbol": "stock#src/stock.controller.ts:StockController.createBin"
+      },
+      "typeId": "type:stock#CreateBinDto",
+      "field": "zone",
+      "expected": "string",
+      "actual": null,
+      "rule": null,
+      "message": "receiver stock requires `zone: string`; sender worker does not send it",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:15:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:15:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/counts.client.ts:GatewayCountsClient.recount declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:19:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:19:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/counts.client.ts:GatewayCountsClient.cycleCount declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:23:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:23:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/counts.client.ts:GatewayCountsClient.spotCount declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/counts.client.ts:27:26",
+        "to": "entry:stock:http:POST:/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/counts.client.ts:27:26|http_calls|entry:stock:http:POST:/counts",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/pricing.client.ts:15:26",
+        "to": "entry:pricing:http:POST:/items",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/pricing.client.ts:15:26|http_calls|entry:pricing:http:POST:/items",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/pricing.client.ts:GatewayPricingClient.createItem declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/items",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/items",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/stock.client.ts:GatewayStockClient.createItem declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/stock.client.ts:19:26",
+        "to": "entry:stock:http:POST:/bins",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/stock.client.ts:19:26|http_calls|entry:stock:http:POST:/bins",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/stock.client.ts:GatewayStockClient.createBin declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:worker#src/stock.client.ts:15:26",
+        "to": "entry:stock:http:POST:/bins",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:worker#src/stock.client.ts:15:26|http_calls|entry:stock:http:POST:/bins",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "worker#src/stock.client.ts:WorkerStockClient.createBin declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    }
+  ],
+  "summary": {
+    "edges": 8,
+    "shared": 0,
+    "identical": 0,
+    "hash_differs": 8,
+    "unchecked": 8,
+    "errors": 3,
+    "warnings": 0,
+    "infos": 3,
+    "ignored": 0
+  }
+}

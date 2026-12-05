@@ -1,0 +1,31 @@
+{
+  "settled": "1 caller: 1 difference (qty sent, not read), all listed",
+  "entry": "entry:stock:http:POST:/items",
+  "field": "qty",
+  "reads": [],
+  "callers": 1,
+  "compared": [
+    {
+      "from": "http_out:gateway#src/stock.client.ts:15:26",
+      "request": {
+        "status": "unchecked",
+        "left": "{name:string;qty:number}",
+        "right": "type:stock#CreateItemDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "{name:string;quantity:number}",
+        "note": "the sending side declares no named type"
+      },
+      "fields": {
+        "unused": [
+          {
+            "field": "qty"
+          }
+        ]
+      }
+    }
+  ],
+  "complete": true
+}

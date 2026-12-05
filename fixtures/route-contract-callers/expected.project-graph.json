@@ -1,0 +1,1290 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-05T18:32:12.955Z",
+  "services": [
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "worker",
+      "repo": "./worker",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "pricing",
+      "repo": "./pricing",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "config_key:gateway#PRICING_URL",
+      "type": "config_key",
+      "label": "PRICING_URL",
+      "repo": "gateway",
+      "file": "src/pricing.client.ts",
+      "line": 15,
+      "meta": {
+        "key": "PRICING_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "config_key:gateway#STOCK_URL",
+      "type": "config_key",
+      "label": "STOCK_URL",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 15,
+      "meta": {
+        "key": "STOCK_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "config_key:worker#STOCK_URL",
+      "type": "config_key",
+      "label": "STOCK_URL",
+      "repo": "worker",
+      "file": "src/stock.client.ts",
+      "line": 15,
+      "meta": {
+        "key": "STOCK_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "entry:pricing:http:POST:/items",
+      "type": "entry",
+      "label": "POST /items",
+      "repo": "pricing",
+      "file": "src/pricing.controller.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/items",
+        "rawPath": "/items",
+        "controller": "PricingController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:stock:http:POST:/bins",
+      "type": "entry",
+      "label": "POST /bins",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 26,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/bins",
+        "rawPath": "/bins",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:stock:http:POST:/counts",
+      "type": "entry",
+      "label": "POST /counts",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 31,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/counts",
+        "rawPath": "/counts",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:stock:http:POST:/items",
+      "type": "entry",
+      "label": "POST /items",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 21,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/items",
+        "rawPath": "/items",
+        "controller": "StockController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "provider",
+      "label": "HttpService",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/axios",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/axios",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "provider",
+      "label": "ConfigService",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/config",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/config",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#src/counts.client.ts:GatewayCountsClient",
+      "type": "provider",
+      "label": "GatewayCountsClient",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 7,
+      "kind": "injectable"
+    },
+    {
+      "id": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+      "type": "method",
+      "label": "GatewayCountsClient.auditCount",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/counts.client.ts:GatewayCountsClient.cycleCount",
+      "type": "method",
+      "label": "GatewayCountsClient.cycleCount",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "counted",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/counts.client.ts:GatewayCountsClient.recount",
+      "type": "method",
+      "label": "GatewayCountsClient.recount",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "counted",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/counts.client.ts:GatewayCountsClient.spotCount",
+      "type": "method",
+      "label": "GatewayCountsClient.spotCount",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "counted",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/pricing.client.ts:GatewayPricingClient",
+      "type": "provider",
+      "label": "GatewayPricingClient",
+      "repo": "gateway",
+      "file": "src/pricing.client.ts",
+      "line": 7,
+      "kind": "injectable"
+    },
+    {
+      "id": "gateway#src/pricing.client.ts:GatewayPricingClient.createItem",
+      "type": "method",
+      "label": "GatewayPricingClient.createItem",
+      "repo": "gateway",
+      "file": "src/pricing.client.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "quantity",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/stock.client.ts:GatewayStockClient",
+      "type": "provider",
+      "label": "GatewayStockClient",
+      "repo": "gateway",
+      "file": "src/stock.client.ts",
+      "line": 7,
+      "kind": "injectable"
+    },
+    {
+      "id": "gateway#src/stock.client.ts:GatewayStockClient.createBin",
+      "type": "method",
+      "label": "GatewayStockClient.createBin",
+      "repo": "gateway",
+      "file": "src/stock.client.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "label",
+              "type": "string"
+            },
+            {
+              "name": "zone",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+      "type": "method",
+      "label": "GatewayStockClient.createItem",
+      "repo": "gateway",
+      "file": "src/stock.client.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "{name:string;quantity:number}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "http_out:gateway#src/counts.client.ts:15:26",
+      "type": "http_out",
+      "label": "POST /counts",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 15,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/counts",
+        "path": "/counts",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{sku:string;counted:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "counted",
+          "sku"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/counts.client.ts:19:26",
+      "type": "http_out",
+      "label": "POST /counts",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 19,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/counts",
+        "path": "/counts",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{sku:string;counted:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "counted",
+          "sku"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/counts.client.ts:23:26",
+      "type": "http_out",
+      "label": "POST /counts",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 23,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/counts",
+        "path": "/counts",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{sku:string;counted:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "counted",
+          "sku"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/counts.client.ts:27:26",
+      "type": "http_out",
+      "label": "POST /counts",
+      "repo": "gateway",
+      "file": "src/counts.client.ts",
+      "line": 27,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/counts",
+        "path": "/counts",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{sku:string;count:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "count",
+          "sku"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/pricing.client.ts:15:26",
+      "type": "http_out",
+      "label": "POST /items",
+      "repo": "gateway",
+      "file": "src/pricing.client.ts",
+      "line": 15,
+      "meta": {
+        "method": "POST",
+        "url": "${PRICING_URL}/items",
+        "path": "/items",
+        "baseUrlEnv": "PRICING_URL",
+        "responseType": null,
+        "bodyType": "{name:string;quantity:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "name",
+          "quantity"
+        ],
+        "targetService": "pricing"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/stock.client.ts:15:26",
+      "type": "http_out",
+      "label": "POST /items",
+      "repo": "gateway",
+      "file": "src/stock.client.ts",
+      "line": 15,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/items",
+        "path": "/items",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{name:string;qty:number}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "name",
+          "qty"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/stock.client.ts:19:26",
+      "type": "http_out",
+      "label": "POST /bins",
+      "repo": "gateway",
+      "file": "src/stock.client.ts",
+      "line": 19,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/bins",
+        "path": "/bins",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{label:string;zone:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "label",
+          "zone"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "http_out:worker#src/stock.client.ts:15:26",
+      "type": "http_out",
+      "label": "POST /bins",
+      "repo": "worker",
+      "file": "src/stock.client.ts",
+      "line": 15,
+      "meta": {
+        "method": "POST",
+        "url": "${STOCK_URL}/bins",
+        "path": "/bins",
+        "baseUrlEnv": "STOCK_URL",
+        "responseType": null,
+        "bodyType": "{label:string;area:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "area",
+          "label"
+        ],
+        "targetService": "stock"
+      }
+    },
+    {
+      "id": "pricing#src/pricing.controller.ts:PricingController",
+      "type": "provider",
+      "label": "PricingController",
+      "repo": "pricing",
+      "file": "src/pricing.controller.ts",
+      "line": 9,
+      "kind": "controller"
+    },
+    {
+      "id": "pricing#src/pricing.controller.ts:PricingController.createItem",
+      "type": "method",
+      "label": "PricingController.createItem",
+      "repo": "pricing",
+      "file": "src/pricing.controller.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:pricing#CreatePriceItemDto"
+            }
+          ],
+          "returns": "{name:string;quantity:number}"
+        },
+        "fieldsRead": [
+          {
+            "field": "name",
+            "line": 13
+          },
+          {
+            "field": "quantity",
+            "line": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:gateway",
+      "type": "repo",
+      "label": "gateway",
+      "repo": "gateway",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {
+            "@nestjs/axios": 7,
+            "@nestjs/config": 7
+          }
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:pricing",
+      "type": "repo",
+      "label": "pricing",
+      "repo": "pricing",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:stock",
+      "type": "repo",
+      "label": "stock",
+      "repo": "stock",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:worker",
+      "type": "repo",
+      "label": "worker",
+      "repo": "worker",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "@nestjs/axios": 1,
+            "@nestjs/config": 1
+          }
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "stock#src/stock.controller.ts:StockController",
+      "type": "provider",
+      "label": "StockController",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 19,
+      "kind": "controller"
+    },
+    {
+      "id": "stock#src/stock.controller.ts:StockController.createBin",
+      "type": "method",
+      "label": "StockController.createBin",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:stock#CreateBinDto"
+            }
+          ],
+          "returns": "{label:string;zone:string}"
+        },
+        "fieldsRead": [
+          {
+            "field": "label",
+            "line": 28
+          },
+          {
+            "field": "zone",
+            "line": 28
+          }
+        ]
+      }
+    },
+    {
+      "id": "stock#src/stock.controller.ts:StockController.createItem",
+      "type": "method",
+      "label": "StockController.createItem",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:stock#CreateItemDto"
+            }
+          ],
+          "returns": "{name:string;quantity:number}"
+        },
+        "fieldsRead": [
+          {
+            "field": "name",
+            "line": 23
+          },
+          {
+            "field": "quantity",
+            "line": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "stock#src/stock.controller.ts:StockController.recordCount",
+      "type": "method",
+      "label": "StockController.recordCount",
+      "repo": "stock",
+      "file": "src/stock.controller.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:stock#CountDto"
+            }
+          ],
+          "returns": "{sku:string;counted:number}"
+        },
+        "fieldsRead": [
+          {
+            "field": "counted",
+            "line": 33
+          },
+          {
+            "field": "sku",
+            "line": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "worker#node_modules/@nestjs/axios:HttpService",
+      "type": "provider",
+      "label": "HttpService",
+      "repo": "worker",
+      "file": "node_modules/@nestjs/axios",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/axios",
+        "external": true
+      }
+    },
+    {
+      "id": "worker#node_modules/@nestjs/config:ConfigService",
+      "type": "provider",
+      "label": "ConfigService",
+      "repo": "worker",
+      "file": "node_modules/@nestjs/config",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/config",
+        "external": true
+      }
+    },
+    {
+      "id": "worker#src/stock.client.ts:WorkerStockClient",
+      "type": "provider",
+      "label": "WorkerStockClient",
+      "repo": "worker",
+      "file": "src/stock.client.ts",
+      "line": 7,
+      "kind": "injectable"
+    },
+    {
+      "id": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+      "type": "method",
+      "label": "WorkerStockClient.createBin",
+      "repo": "worker",
+      "file": "src/stock.client.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "label",
+              "type": "string"
+            },
+            {
+              "name": "area",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:pricing:http:POST:/items",
+      "to": "pricing#src/pricing.controller.ts:PricingController.createItem",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:pricing#CreatePriceItemDto"
+      ],
+      "returns": "{name:string;quantity:number}",
+      "file": "src/pricing.controller.ts",
+      "line": 11,
+      "meta": {
+        "body": "type:pricing#CreatePriceItemDto"
+      }
+    },
+    {
+      "from": "entry:stock:http:POST:/bins",
+      "to": "stock#src/stock.controller.ts:StockController.createBin",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:stock#CreateBinDto"
+      ],
+      "returns": "{label:string;zone:string}",
+      "file": "src/stock.controller.ts",
+      "line": 26,
+      "meta": {
+        "body": "type:stock#CreateBinDto"
+      }
+    },
+    {
+      "from": "entry:stock:http:POST:/counts",
+      "to": "stock#src/stock.controller.ts:StockController.recordCount",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:stock#CountDto"
+      ],
+      "returns": "{sku:string;counted:number}",
+      "file": "src/stock.controller.ts",
+      "line": 31,
+      "meta": {
+        "body": "type:stock#CountDto"
+      }
+    },
+    {
+      "from": "entry:stock:http:POST:/items",
+      "to": "stock#src/stock.controller.ts:StockController.createItem",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:stock#CreateItemDto"
+      ],
+      "returns": "{name:string;quantity:number}",
+      "file": "src/stock.controller.ts",
+      "line": 21,
+      "meta": {
+        "body": "type:stock#CreateItemDto"
+      }
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient",
+      "to": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 10
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient",
+      "to": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 11
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+      "to": "config_key:gateway#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 27
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.auditCount",
+      "to": "http_out:gateway#src/counts.client.ts:27:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 27
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.cycleCount",
+      "to": "config_key:gateway#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 19
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.cycleCount",
+      "to": "http_out:gateway#src/counts.client.ts:19:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 19
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.recount",
+      "to": "config_key:gateway#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.recount",
+      "to": "http_out:gateway#src/counts.client.ts:15:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.spotCount",
+      "to": "config_key:gateway#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/counts.client.ts:GatewayCountsClient.spotCount",
+      "to": "http_out:gateway#src/counts.client.ts:23:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/pricing.client.ts:GatewayPricingClient",
+      "to": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/pricing.client.ts",
+      "line": 10
+    },
+    {
+      "from": "gateway#src/pricing.client.ts:GatewayPricingClient",
+      "to": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/pricing.client.ts",
+      "line": 11
+    },
+    {
+      "from": "gateway#src/pricing.client.ts:GatewayPricingClient.createItem",
+      "to": "config_key:gateway#PRICING_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/pricing.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/pricing.client.ts:GatewayPricingClient.createItem",
+      "to": "http_out:gateway#src/pricing.client.ts:15:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/pricing.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/stock.client.ts:GatewayStockClient",
+      "to": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 10
+    },
+    {
+      "from": "gateway#src/stock.client.ts:GatewayStockClient",
+      "to": "gateway#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 11
+    },
+    {
+      "from": "gateway#src/stock.client.ts:GatewayStockClient.createBin",
+      "to": "config_key:gateway#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 19
+    },
+    {
+      "from": "gateway#src/stock.client.ts:GatewayStockClient.createBin",
+      "to": "http_out:gateway#src/stock.client.ts:19:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 19
+    },
+    {
+      "from": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+      "to": "config_key:gateway#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/stock.client.ts:GatewayStockClient.createItem",
+      "to": "http_out:gateway#src/stock.client.ts:15:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 15
+    },
+    {
+      "from": "http_out:gateway#src/counts.client.ts:15:26",
+      "to": "entry:stock:http:POST:/counts",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 15,
+      "params": [
+        "{sku:string;counted:number}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/counts.client.ts:19:26",
+      "to": "entry:stock:http:POST:/counts",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 19,
+      "params": [
+        "{sku:string;counted:number}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/counts.client.ts:23:26",
+      "to": "entry:stock:http:POST:/counts",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 23,
+      "params": [
+        "{sku:string;counted:number}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/counts.client.ts:27:26",
+      "to": "entry:stock:http:POST:/counts",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/counts.client.ts",
+      "line": 27,
+      "params": [
+        "{sku:string;count:number}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/pricing.client.ts:15:26",
+      "to": "entry:pricing:http:POST:/items",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/pricing.client.ts",
+      "line": 15,
+      "params": [
+        "{name:string;quantity:number}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "pricing"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/stock.client.ts:15:26",
+      "to": "entry:stock:http:POST:/items",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 15,
+      "params": [
+        "{name:string;qty:number}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/stock.client.ts:19:26",
+      "to": "entry:stock:http:POST:/bins",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 19,
+      "params": [
+        "{label:string;zone:string}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "http_out:worker#src/stock.client.ts:15:26",
+      "to": "entry:stock:http:POST:/bins",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 15,
+      "params": [
+        "{label:string;area:string}"
+      ],
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "stock"
+      }
+    },
+    {
+      "from": "worker#src/stock.client.ts:WorkerStockClient",
+      "to": "worker#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 10
+    },
+    {
+      "from": "worker#src/stock.client.ts:WorkerStockClient",
+      "to": "worker#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 11
+    },
+    {
+      "from": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+      "to": "config_key:worker#STOCK_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 15
+    },
+    {
+      "from": "worker#src/stock.client.ts:WorkerStockClient.createBin",
+      "to": "http_out:worker#src/stock.client.ts:15:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock.client.ts",
+      "line": 15
+    }
+  ],
+  "types": {
+    "type:pricing#CreatePriceItemDto": {
+      "name": "CreatePriceItemDto",
+      "kind": "object",
+      "declaredIn": "pricing#src/pricing.controller.ts",
+      "structuralHash": "5e08107a20dfb523",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:stock#CountDto": {
+      "name": "CountDto",
+      "kind": "object",
+      "declaredIn": "stock#src/stock.controller.ts",
+      "structuralHash": "678aaaf6ed70aa22",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "counted",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:stock#CreateBinDto": {
+      "name": "CreateBinDto",
+      "kind": "object",
+      "declaredIn": "stock#src/stock.controller.ts",
+      "structuralHash": "c22a5af68592b2ee",
+      "fields": [
+        {
+          "name": "label",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "zone",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:stock#CreateItemDto": {
+      "name": "CreateItemDto",
+      "kind": "object",
+      "declaredIn": "stock#src/stock.controller.ts",
+      "structuralHash": "5e08107a20dfb523",
+      "fields": [
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "gateway"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "pricing"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "stock"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "worker"
+    }
+  ]
+}

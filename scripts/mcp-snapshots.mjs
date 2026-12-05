@@ -691,6 +691,30 @@ const FIELDS_CASES = [
   ['check_contract.channel', 'check_contract', { channel: 'order_updates' }],
   ['search.field', 'search', { query: 'label', kinds: ['fields'] }],
 ];
+/**
+ * A route's contract with its callers in one answer (P428): a route with one
+ * caller sending a renamed field, asked by the route said aloud with the
+ * services beside it; the same path served by another service, every field
+ * read; a route two services call, narrowed to one; one with four callers,
+ * the pair calls kept and the ones that differ counted.
+ */
+const ROUTE_CALLERS_CASES = [
+  ['check_contract.renamed', 'check_contract', { edge: 'POST /items', from: 'gateway', to: 'stock' }],
+  ['check_contract.kept', 'check_contract', { edge: 'POST /items', to: 'pricing' }],
+  ['check_contract.two-services', 'check_contract', { edge: 'POST /bins' }],
+  ['check_contract.from-worker', 'check_contract', { edge: 'POST /bins', from: 'worker' }],
+  ['check_contract.from-none', 'check_contract', { edge: 'POST /bins', from: 'pricing' }],
+  ['check_contract.many-callers', 'check_contract', { edge: 'POST /counts' }],
+  ['check_contract.not-served', 'check_contract', { edge: 'POST /counts', to: 'pricing' }],
+];
+/** The questions an agent asks, compact (P428): each settled in the one answer. */
+const ROUTE_CALLERS_COMPACT_CASES = [
+  ['check_contract.renamed', 'check_contract', { edge: 'POST /items', from: 'gateway', to: 'stock', verbose: false }],
+  ['check_contract.kept', 'check_contract', { edge: 'POST /items', to: 'pricing', verbose: false }],
+  ['check_contract.two-services', 'check_contract', { edge: 'POST /bins', verbose: false }],
+  ['check_contract.field', 'check_contract', { edge: 'POST /items', to: 'stock', field: 'qty', verbose: false }],
+  ['check_contract.many-callers', 'check_contract', { edge: 'POST /counts', verbose: false }],
+];
 /** The three questions compact (P365): what an agent is handed for each, in one call. */
 const FIELDS_COMPACT_CASES = [
   ['who_consumes.field', 'who_consumes', { channel: 'order_updates', type: 'ORDER_READY', field: 'label', verbose: false }],
@@ -1335,6 +1359,16 @@ const SUITES = [
     fixture: join(root, 'fixtures', 'fields-read-and-sent'),
     outDir: join(root, 'fixtures', 'fields-read-and-sent', 'expected.mcp.compact'),
     cases: FIELDS_COMPACT_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'route-contract-callers'),
+    outDir: join(root, 'fixtures', 'route-contract-callers', 'expected.mcp'),
+    cases: ROUTE_CALLERS_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'route-contract-callers'),
+    outDir: join(root, 'fixtures', 'route-contract-callers', 'expected.mcp.compact'),
+    cases: ROUTE_CALLERS_COMPACT_CASES,
   },
   {
     fixture: join(root, 'fixtures', 'findings-between-services'),

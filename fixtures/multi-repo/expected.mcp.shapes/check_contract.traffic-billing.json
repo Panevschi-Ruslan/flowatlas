@@ -53,8 +53,27 @@
     ]
   },
   "callers": 1,
+  "compared": [
+    {
+      "from": "http_out:gateway#src/clients/billing.client.ts:33:12",
+      "confidence": "marker",
+      "request": {
+        "status": "unchecked",
+        "left": "{orderId:string;amount:number}",
+        "right": "type:billing#CreateInvoiceDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "hash_differs",
+        "left": "type:gateway#InvoiceDto",
+        "right": "type:billing#InvoiceDto"
+      },
+      "unsettled": "the two ends name types of different shapes, and no field that differs was read"
+    }
+  ],
   "complete": true,
   "next": [
-    "check_contract({from: \"http_out:gateway#src/clients/billing.client.ts:33:12\", to: \"entry:billing:http:POST:/invoices\"})"
+    "get_type({type: \"type:billing#CreateInvoiceDto\"})",
+    "get_type({type: \"type:gateway#InvoiceDto\"})"
   ]
 }

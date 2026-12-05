@@ -81,7 +81,10 @@ describe('check_contract with traffic shapes (P113)', () => {
       unchecked: ['response 500: status-not-declared'],
     });
     expect(answer.callers).toBe(3);
-    expect(answer.next[0]).toMatch(/^check_contract\({from: "ui_api_call:web#/);
+    // Three callers, each compared in the answer (P428): no body shape of theirs was read, which each row says.
+    expect(answer.compared.map((row: { from: string }) => row.from)).toEqual([expect.stringMatching(/^ui_api_call:web#/), expect.stringMatching(/^ui_api_call:web#/), expect.stringMatching(/^ui_api_call:web#/)]);
+    expect(answer.compared[0].unsettled).toBe('the body it sends is a shape not read');
+    expect(answer.next.some((hint: string) => hint.startsWith('check_contract('))).toBe(false);
     // The shapes handed in are the file's, never the body: names and types only.
     expect(asked.at(-1)?.shapes.request?.f).toHaveProperty('giftNote');
   });

@@ -1,0 +1,9 @@
+{
+  "services": [
+    { "name": "gateway", "repo": "./gateway", "type": "nestjs" },
+    { "name": "worker", "repo": "./worker", "type": "nestjs" },
+    { "name": "stock", "repo": "./stock", "type": "nestjs", "baseUrlEnv": ["STOCK_URL"] },
+    { "name": "pricing", "repo": "./pricing", "type": "nestjs", "baseUrlEnv": ["PRICING_URL"] }
+  ],
+  "output": ".flowatlas"
+}

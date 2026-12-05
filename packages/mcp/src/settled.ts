@@ -105,16 +105,80 @@ const missingOf = (answer: Plain): number =>
  */
 const contractSettled = (answer: Plain): string | undefined => {
   const missing = missingOf(answer);
-  const findings = rowsIn(answer.findings);
   if (typeof answer.channel === 'string' && Array.isArray(answer.missing)) {
     return missing === 0 ? 'every field read is sent' : `${plural(missing, 'field')} read and sent by none: missing`;
   }
+  if (typeof answer.entry === 'string' && Array.isArray(answer.compared)) return routeSettled(answer, answer.compared);
   if (!isPlain(answer.edge)) return undefined;
   const compared = answer.status === 'identical' || answer.status === 'shared';
   if (!compared && answer.complete !== true) return undefined;
-  if (findings + missing > 0) return `${plural(findings + missing, 'difference')}, all listed`;
+  // A field sent and never read is a difference too (P428), and one field the checker and the fields both name is one.
+  const differences = differencesOf(answer, isPlain(answer.answer) ? answer.answer.missing : undefined).length;
+  if (differences > 0) return `${plural(differences, 'difference')}, all listed`;
   if (answer.status === 'hash_differs') return undefined;
-  return compared ? 'the two ends agree' : 'every field read is sent';
+  if (compared) return 'the two ends agree';
+  // Both directions where the body's shape on both ends was read (P428): a whole answer read the reads, and
+  // `request.left` is the shape sent. "Every field read is sent" alone left "is every field sent read?" open.
+  if (isPlain(answer.request) && typeof answer.request.left === 'string') return BOTH_WAYS;
+  return 'every field read is sent';
+};
+
+/** A body compared both ways with no difference (P428). */
+const BOTH_WAYS = 'every field sent is read under its name, and every field read is sent';
+
+/** The fields a list's rows name, each row's `field`. */
+const fieldsIn = (rows: unknown): string[] =>
+  (Array.isArray(rows) ? rows : []).flatMap((row) => (isPlain(row) && typeof row.field === 'string' ? [row.field] : []));
+
+/**
+ * The differences one comparison holds, each said once by its field (P428):
+ * a field sent and not read, read and not sent, a finding of the checker on
+ * a field neither names, and a field a client reads that the answer lacks.
+ */
+const differencesOf = (row: Plain, answerMissing: unknown): string[] => {
+  const fields = isPlain(row.fields) ? row.fields : {};
+  const said = new Map<string, string>();
+  for (const field of fieldsIn(fields.unused)) if (!said.has(field)) said.set(field, `${field} sent, not read`);
+  for (const field of fieldsIn(fields.missing)) if (!said.has(field)) said.set(field, `${field} read, not sent`);
+  for (const finding of Array.isArray(row.findings) ? row.findings : []) {
+    if (!isPlain(finding) || typeof finding.kind !== 'string') continue;
+    const field = typeof finding.field === 'string' ? finding.field : '';
+    const key = field === '' ? `${finding.kind}|${said.size}` : field;
+    if (!said.has(key)) said.set(key, field === '' ? finding.kind : `${finding.kind} ${field}`);
+  }
+  for (const field of fieldsIn(answerMissing)) if (!said.has(`answer|${field}`)) said.set(`answer|${field}`, `${field} read of the answer, not in it`);
+  return [...said.values()];
+};
+
+/** The most differences a route's settled line names; the rest are counted. */
+const MOST_DIFFERENCES = 4;
+
+/**
+ * check_contract on a route that compares its few callers in itself (P428):
+ * what the comparisons add up to, across the callers. A caller whose
+ * comparison could not settle (`unsettled`) leaves the whole unsettled.
+ */
+const routeSettled = (answer: Plain, compared: unknown[]): string | undefined => {
+  const rows = compared.filter(isPlain);
+  if (rows.length === 0 || rows.length !== compared.length || rows.some((row) => typeof row.unsettled === 'string')) return undefined;
+  const callers = plural(rows.length, 'caller');
+  const each = rows.map((row) => differencesOf(row, undefined));
+  // What clients read of the answer is the route's, said once for every caller.
+  const answerMissing = differencesOf({}, isPlain(answer.answer) ? answer.answer.missing : undefined);
+  const all = [...new Set([...each.flat(), ...answerMissing])];
+  if (all.length === 0) {
+    // Agreed where every half named on both ends is one type, or two of one shape; otherwise what was compared.
+    const sides = rows.flatMap((row) => [row.request, row.response]).filter(isPlain);
+    if (sides.length > 0 && sides.every((side) => side.status === 'identical' || side.status === 'shared')) return `${callers}, the two ends agree`;
+    const sent = rowsIn(answer.reads) > 0 || rows.some((row) => isPlain(row.request) && typeof row.request.left === 'string');
+    const answerRead = isPlain(answer.answer) && rowsIn(answer.answer.reads) > 0;
+    const parts = [sent && BOTH_WAYS, answerRead && 'every field read of the answer is in it'].filter((part): part is string => typeof part === 'string');
+    return parts.length === 0 ? undefined : `${callers}, ${parts.join('; ')}`;
+  }
+  const differing = each.filter((list) => list.length > 0).length;
+  const who = rows.length === 1 || answerMissing.length > 0 ? callers : `${differing} of ${callers} differ`;
+  const named = all.length <= MOST_DIFFERENCES ? all.join('; ') : `${all.slice(0, MOST_DIFFERENCES).join('; ')}; +${all.length - MOST_DIFFERENCES} more`;
+  return `${who}: ${plural(all.length, 'difference')} (${named}), all listed`;
 };
 
 /**

@@ -3934,8 +3934,8 @@
       "calls": 1
     },
     "fields.route-reads": {
-      "chars": 394,
-      "tokens": 99,
+      "chars": 563,
+      "tokens": 141,
       "rows": 1,
       "complete": true,
       "calls": 1
@@ -4004,8 +4004,8 @@
       "calls": 1
     },
     "fields.default-key": {
-      "chars": 422,
-      "tokens": 106,
+      "chars": 625,
+      "tokens": 157,
       "rows": 1,
       "complete": true,
       "calls": 1
@@ -4186,8 +4186,8 @@
       "calls": 1
     },
     "check_contract.route-alias": {
-      "chars": 394,
-      "tokens": 99,
+      "chars": 563,
+      "tokens": 141,
       "rows": 1,
       "complete": true,
       "calls": 1
@@ -4305,8 +4305,8 @@
       "calls": 1
     },
     "check_contract.gathered-answer": {
-      "chars": 1125,
-      "tokens": 282,
+      "chars": 1483,
+      "tokens": 371,
       "rows": 5,
       "complete": true,
       "calls": 1
@@ -4403,22 +4403,22 @@
       "calls": 1
     },
     "answer.field-breaks": {
-      "chars": 728,
-      "tokens": 182,
+      "chars": 959,
+      "tokens": 240,
       "rows": 2,
       "complete": true,
       "calls": 1
     },
     "answer.not-answered": {
-      "chars": 702,
-      "tokens": 176,
+      "chars": 844,
+      "tokens": 211,
       "rows": 4,
       "complete": true,
       "calls": 1
     },
     "answer.unused": {
-      "chars": 1516,
-      "tokens": 379,
+      "chars": 1811,
+      "tokens": 453,
       "rows": 9,
       "complete": true,
       "calls": 1
@@ -4620,8 +4620,8 @@
       "calls": 1
     },
     "check_contract.answer-wire": {
-      "chars": 1218,
-      "tokens": 305,
+      "chars": 1371,
+      "tokens": 343,
       "rows": 8,
       "complete": false,
       "calls": 1

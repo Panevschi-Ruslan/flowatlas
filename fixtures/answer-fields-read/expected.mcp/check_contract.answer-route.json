@@ -64,9 +64,25 @@
     ]
   },
   "callers": 2,
-  "complete": true,
-  "next": [
-    "check_contract({from: \"ui_api_call:shop-app#src/api.ts:19:58\", to: \"entry:shop-api:http:GET:/api/orders\"})",
-    "check_contract({from: \"ui_api_call:shop-web#src/app/orders.service.ts:25:12\", to: \"entry:shop-api:http:GET:/api/orders\"})"
-  ]
+  "compared": [
+    {
+      "from": "ui_api_call:shop-app#src/api.ts:19:58",
+      "response": {
+        "status": "unchecked",
+        "left": "type:shop-app#OrderSummary[]",
+        "right": "type:shop-api#OrderSummary[]",
+        "note": "a type id on the edge is not in the registry"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/app/orders.service.ts:25:12",
+      "response": {
+        "status": "unchecked",
+        "left": "type:shop-web#OrderSummary[]",
+        "right": "type:shop-api#OrderSummary[]",
+        "note": "a type id on the edge is not in the registry"
+      }
+    }
+  ],
+  "complete": true
 }

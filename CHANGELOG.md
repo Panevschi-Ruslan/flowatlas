@@ -42,6 +42,24 @@ only one of them moved.
   contract questions' cards go from 1,944, 1,980 and 1,868 characters to
   1,217, 983 and 975, and hold the answer; every other question's card is
   unchanged (`fixtures/prompt-cards`).
+- **A route's contract with its callers, in one answer (P428).**
+  `check_contract` on a route with at most three callers answers each
+  caller's comparison in itself (`compared`: the types each end names, the
+  checker's findings, the body's fields sent and not read, read and not
+  sent), and the compact answer's `settled` says what they add up to - `"1
+  caller: 2 differences (qty sent, not read; quantity read, not sent), all
+  listed"` or `"1 caller, every field sent is read under its name, and every
+  field read is sent"` - with no call after it, where the question took two.
+  Past three callers the pair calls stay in `next`, the ones that differ
+  first, counted in `differ`. A route said aloud with `from` and `to` beside
+  it reads both: `to` picks the route among the services serving that path,
+  `from` keeps the callers in that service, call site or symbol; one that
+  matches nothing says so, never every caller. A pair answer counts a field
+  sent and never read as a difference too, and where the body matches and
+  both ends' shapes were read it says both ways, `"every field sent is read
+  under its name, and every field read is sent"`, where it said only that
+  every field read is sent (`fixtures/route-contract-callers`,
+  `docs/mcp.md`).
 - **A prompt card for any class named in backticks (P426).** A prompt that
   names a class the graph draws with methods - an injectable, a controller, a
   component, not only a client - "In the catalog service, which methods of

@@ -43,9 +43,33 @@
     ]
   },
   "callers": 2,
-  "complete": true,
-  "next": [
-    "check_contract({from: \"ui_api_call:shop-app#src/api.ts:35:85\", to: \"entry:shop-api:http:GET:/api/items/:param/stats\"})",
-    "check_contract({from: \"ui_api_call:shop-web#src/app/items.service.ts:32:12\", to: \"entry:shop-api:http:GET:/api/items/:param/stats\"})"
-  ]
+  "compared": [
+    {
+      "from": "ui_api_call:shop-app#src/api.ts:35:85",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "type:shop-api#ItemStats",
+        "note": "the sending side declares no named type"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/app/items.service.ts:32:12",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "hash_differs",
+        "left": "type:shop-web#ItemStats",
+        "right": "type:shop-api#ItemStats"
+      }
+    }
+  ],
+  "complete": true
 }

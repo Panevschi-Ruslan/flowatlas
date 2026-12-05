@@ -2125,6 +2125,41 @@ Given an entry id as `edge` (`check_contract({edge: "entry:…"})`), it answers
 and `get_flow` on an entry whose traffic differs puts that call second in its
 `next`. Only key names and JSON types are ever kept of a body, never a value.
 
+**A route's contract with its callers, in one answer (P428).** A route (by
+id, said aloud, or as one end alone) with at most three callers answers each
+caller's comparison in itself, `compared: [{ from, confidence?, request?,
+response?, findings?, cut?, traffic?, fields?: { missing, unused },
+unsettled? }]`: what the pair call answers that the route's answer does not,
+the route not named again, a half neither end names a type of (a request with
+no body) left out, a field the route's `reads` place said by its name alone. The compact answer's `settled` says what the comparisons
+add up to across the callers, `"1 caller: 2 differences (qty sent, not read;
+quantity read, not sent), all listed"`, `"1 of 2 callers differ: …"` or `"1
+caller, every field sent is read under its name, and every field read is
+sent"` (both ways, where the body's shape on both ends was read; `"every
+field read of the answer is in it"` for what clients read of the answer),
+and names no `next`; a caller whose types differ in shape with no field found
+that differs, whose ends name no type and read no field, or whose body is a
+shape not read, carries `unsettled` (why) and leaves the whole unsettled,
+with `get_type` on its types in `next`. Past three callers
+`next` keeps the pair calls, the ones whose body's fields differ first, and
+`differ` counts them where each body was read (`"by the body's fields, 1 of
+4 callers differ from what the route reads"`), never guessed. `field`
+narrows each comparison, the checker's findings too. A route said aloud with
+`from` and `to` beside it, `{edge: "POST /carriers", from: "gateway", to:
+"shipping"}`, reads both: `to` (a service, or a way in's id) picks the route
+among the services serving that spelling, and `from` (a service, a call
+site, or a method, function or class whose requests it keeps) keeps only
+those callers. A `to` serving no such route says so with the services that
+do (`servedBy`); a `from` that keeps no caller answers `callers: 0` and
+`none`, where the callers are, never every caller. The pair answer counts a
+field sent and never read as a difference too, and one field the checker and
+the fields both name once; where the body matches and its shape was read on
+both ends it settles both ways, `"every field sent is read under its name,
+and every field read is sent"`. Where one side was not read the answer is not
+whole: `left` names that side (`unsure: the body ... sends is a shape not
+read`, `unread: handler ... was not read for the fields it reads`) and
+nothing is settled.
+
 Given two service names as `from` and `to` (and no node by either name, which
 would win), it lists every crossing from one into the other: each request
 (`http_calls`, `hits`) that reaches an entry of the other, and each publish

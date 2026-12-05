@@ -50,10 +50,57 @@
     ]
   },
   "callers": 3,
+  "compared": [
+    {
+      "from": "ui_api_call:web#src/app/orders-api.service.ts:123:3",
+      "confidence": "marker",
+      "request": {
+        "status": "unchecked",
+        "right": "type:@fx/contracts#OrderDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "type:axios#AxiosResponse<type:gateway#InvoiceDto>",
+        "note": "the sending side declares no named type"
+      },
+      "unsettled": "the body it sends is a shape not read"
+    },
+    {
+      "from": "ui_api_call:web#src/app/orders-api.service.ts:138:3",
+      "confidence": "marker",
+      "request": {
+        "status": "unchecked",
+        "right": "type:@fx/contracts#OrderDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "type:axios#AxiosResponse<type:gateway#InvoiceDto>",
+        "note": "the sending side declares no named type"
+      },
+      "unsettled": "the body it sends is a shape not read"
+    },
+    {
+      "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+      "request": {
+        "status": "unchecked",
+        "left": "object",
+        "right": "type:@fx/contracts#OrderDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "left": "unknown",
+        "right": "type:axios#AxiosResponse<type:gateway#InvoiceDto>",
+        "note": "the sending side declares no named type"
+      },
+      "unsettled": "the body it sends is a shape not read"
+    }
+  ],
   "complete": true,
   "next": [
-    "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:123:3\", to: \"entry:gateway:http:POST:/orders/:param/invoice\"})",
-    "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:138:3\", to: \"entry:gateway:http:POST:/orders/:param/invoice\"})",
-    "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:61:12\", to: \"entry:gateway:http:POST:/orders/:param/invoice\"})"
+    "get_type({type: \"type:@fx/contracts#OrderDto\"})",
+    "get_type({type: \"type:axios#AxiosResponse<type:gateway#InvoiceDto>\"})"
   ]
 }

@@ -10,8 +10,22 @@
     }
   ],
   "callers": 1,
-  "complete": true,
-  "next": [
-    "check_contract({from: \"http_out:ops-bot#src/bot/bot.service.ts:24:11\", to: \"entry:shop-api:http:PATCH:/api/orders/:param/cancel\", field: \"userRef\"})"
-  ]
+  "compared": [
+    {
+      "from": "http_out:ops-bot#src/bot/bot.service.ts:24:11",
+      "request": {
+        "status": "unchecked",
+        "left": "string",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "void",
+        "note": "the sending side declares no named type"
+      },
+      "unsettled": "the body it sends is a shape not read"
+    }
+  ],
+  "complete": true
 }
