@@ -195,15 +195,18 @@ const GUIDE = new Set(['.claude', 'CLAUDE.md', 'AGENTS.md', '.cursor', '.github'
 /**
  * How each graph is guided (P392): the base one as every report had it, with
  * prompt cards only when the run says `--prompt-cards` (P386); the others
- * each change one thing of it.
+ * each change one thing of it. The four-upfront graph is the base one with
+ * fewer tools upfront, so it has cards exactly when the base one does.
  */
-const guideArgs = (variant, options) =>
-  ({
-    graph: options.promptCards === true ? [] : ['--no-prompt-cards'],
+const guideArgs = (variant, options) => {
+  const cards = options.promptCards === true ? [] : ['--no-prompt-cards'];
+  return {
+    graph: cards,
     'graph-cards': [],
     'graph-terminal': ['--terminal', '--no-prompt-cards'],
-    'graph-upfront': ['--no-prompt-cards'],
-  })[variant];
+    'graph-upfront': cards,
+  }[variant];
+};
 
 /**
  * The project as generated, for the arms without the graph, and once for
