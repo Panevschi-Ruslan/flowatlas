@@ -2439,6 +2439,22 @@ the prompt asks which.
 Resources read the same database as the tools: without one, a service reads as
 the same `graph.db not found … run flowatlas build` the tools answer.
 
+No answer, guide or prompt card points at a resource: the tools answer what
+each holds (`start_here`, `findings`, `check_contract`). A client may still
+pay for them on every request: Claude Code adds its own tools to list and
+read resources (`ListMcpResourcesTool`, `ReadMcpResourceTool`,
+`ReadMcpResourceDirTool`) for every connected server that offers any. To
+offer none (P430):
+
+- `"mcp": { "resources": false }` in `flowatlas.config.json`, or
+- `flowatlas mcp --no-resources` in the server's command (the only way for a
+  server handed a database alone with `--db`).
+
+Either one turns them off; the command line cannot turn back on what the
+configuration turned off. The server then declares no resources capability
+and lists no resource or template; the tools and prompts are unchanged. On
+by default; the agent bench measures it with `--mcp-resources off`.
+
 ### Source
 
 | Tool | Answers | Takes |

@@ -51,6 +51,7 @@ bound or a choice of output, under its command.
 | `mcp --all-tools`, `"mcp": { "tools": "all" }` | off | list every tool, not only those the project can answer; `mcp.include` and `mcp.exclude` name tools to add or drop |
 | `mcp --no-always-load`, `"mcp": { "alwaysLoad": false }` | on (the nine core tools load upfront in Claude Code) | defer every tool, the core ones too |
 | `mcp --upfront <tools>`, `"mcp": { "upfront": [...] }` | all nine core tools | only these core tools load upfront |
+| `mcp --no-resources`, `"mcp": { "resources": false }` | on (the `flowatlas://` resources are offered) | offer no resources, so Claude Code adds no resource tools for the server |
 | `"mcp": { "rebuild": "on-change" }` | `off` | an answer that finds its files changed starts a background build, and the server reopens the new graph |
 | `"mcp": { "pull": "on-start" }` | `off` | with a `remote`, the server pulls the team's graph when it starts |
 
@@ -1920,6 +1921,7 @@ runs; you rarely type it yourself.
 | `--all-tools` | off | list every tool, not only those the project can answer, whatever the configuration's `mcp` block says |
 | `--no-always-load` | off | list no tool to load upfront: Claude Code defers every tool, the core ones too ([the core tools, loaded upfront](mcp.md#the-core-tools-loaded-upfront)) |
 | `--upfront <tools>` | the nine core tools | only these core tools load upfront, comma-separated (`who_calls,impact,search,get_flow`), before the configuration's `mcp.upfront`; a name that is no core tool stops the command at start (P392) |
+| `--no-resources` | off | offer no resources: the server declares no resources capability, so a client adds no tools of its own to list or read them; off when either this or the configuration's `mcp.resources: false` says so (P430) |
 
 Without `--all-tools` the server lists the tools the project can answer and
 tells the client when that changes: the run-time tools appear after
@@ -6558,6 +6560,7 @@ worked example of a document that declares routes.
 | `mcp.exclude` | string[] | `[]` | tools never listed; a call of one says it is turned off. A name in either list that is no tool, or a tool in both, stops `flowatlas mcp` at start with a configuration error naming it |
 | `mcp.upfront` | string[] | the nine core tools | which core tools load upfront while `alwaysLoad` is on (P392): only these are marked, the rest load by ToolSearch. Only core tools, each once; `flowatlas mcp --upfront` says the same and comes first. `agents install` writes the list into the guide |
 | `mcp.alwaysLoad` | boolean | `true` | whether the MCP server lists its nine core tools to load upfront in Claude Code (`_meta` `anthropic/alwaysLoad`), so a session needs no ToolSearch call for them; `false` leaves every tool deferred, as `flowatlas mcp --no-always-load` does, and `agents install` then writes the ToolSearch call into the guide ([the core tools, loaded upfront](mcp.md#the-core-tools-loaded-upfront)) |
+| `mcp.resources` | boolean | `true` | whether the MCP server offers its `flowatlas://` resources (P430); `false` declares no resources capability and lists no resource or template, as `flowatlas mcp --no-resources` does, so Claude Code adds none of its tools to list or read resources for this server ([prompts and resources](mcp.md#prompts-and-resources)) |
 | `mcp.rebuild` | `"off"` or `"on-change"` | `"off"` | `on-change`: an answer that finds its files changed starts a background build, says `rebuilding: true` in its `stale`, and the server reopens the new graph when it is written ([keeping it current](mcp.md#keeping-it-current)) |
 | `mcp.pull` | `"off"` or `"on-start"` | `"off"` | `on-start`: with a `remote`, the server pulls the team's graph when it starts |
 | `remote.url` | string | none | where the team's graph is pulled from: `gh:owner/repo/artifact`, an `https://` address, or a file ([team.md](team.md)); with it, a service whose repository is not checked out is allowed |

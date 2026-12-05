@@ -57,7 +57,8 @@ directory it was started in. `--all-tools` lists every tool, not only those the
 project can answer. The nine core tools are listed with
 `_meta: {"anthropic/alwaysLoad": true}`, so Claude Code loads them upfront;
 `--no-always-load` (or `mcp.alwaysLoad: false` in the configuration) lists
-none that way.
+none that way. `--no-resources` (or `mcp.resources: false`) offers no
+resources, so Claude Code adds no resource tools for the server.
 
 The server answers `initialize` as `flowatlas`. Under `flowatlas mcp` its
 `serverInfo.version` is the installed command's version; the workspace bin

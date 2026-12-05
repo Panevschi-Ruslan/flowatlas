@@ -20,9 +20,10 @@ interface Args {
   dbPath?: string;
   allTools?: boolean;
   alwaysLoad?: boolean;
+  resources?: boolean;
 }
 
-/** `--config <path>`, `--db <path>`, `--all-tools` and `--no-always-load`, kept deliberately small. */
+/** `--config <path>`, `--db <path>`, `--all-tools`, `--no-always-load` and `--no-resources`, kept deliberately small. */
 const readArgs = (argv: readonly string[]): Args => {
   const out: Args = {};
   for (let index = 0; index < argv.length; index += 1) {
@@ -30,6 +31,7 @@ const readArgs = (argv: readonly string[]): Args => {
     const value = argv[index + 1];
     if (flag === '--all-tools') out.allTools = true;
     else if (flag === '--no-always-load') out.alwaysLoad = false;
+    else if (flag === '--no-resources') out.resources = false;
     else if (flag === '--config' && value !== undefined) {
       out.configPath = value;
       index += 1;
@@ -53,6 +55,7 @@ const options = {
   ...(args.dbPath ?? fromEnv ? { dbPath: args.dbPath ?? fromEnv } : {}),
   ...(args.allTools === true ? { allTools: true } : {}),
   ...(args.alwaysLoad === false ? { alwaysLoad: false } : {}),
+  ...(args.resources === false ? { resources: false } : {}),
 };
 
 const version = manifestVersion();

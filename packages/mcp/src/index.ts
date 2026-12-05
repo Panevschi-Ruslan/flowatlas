@@ -5,7 +5,7 @@
  * session in one repository answers a question about another one without
  * opening it.
  */
-export { createFlowatlasServer, startStdioServer, SERVER_NAME, INSTRUCTIONS, INSTRUCTIONS_MAX } from './server.js';
+export { createFlowatlasServer, startStdioServer, SERVER_NAME, INSTRUCTIONS, INSTRUCTIONS_MAX, resourcesOffered } from './server.js';
 export type { ServerOptions } from './server.js';
 export { compactAnswer, compactOutputSchema, FULL_ANSWER_TOOLS } from './compact.js';
 export { routeAloud, settledAnswer, SETTLING_TOOLS } from './settled.js';

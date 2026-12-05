@@ -311,7 +311,7 @@ describe('the core tools, listed to load upfront (P380)', () => {
     const configPath = configWith({ alwaysLoad: false });
     expect((await listedUpfront({ configPath, dbPath: fixtureCopy('deferred'), allTools: true })).marked).toEqual([]);
     // The command line cannot turn back on what the configuration turned off; on is the default.
-    expect(listingSettingsOf({ tools: 'auto', include: [], exclude: [], rebuild: 'off', pull: 'off', alwaysLoad: false }, { alwaysLoad: true }).alwaysLoad).toBe(false);
+    expect(listingSettingsOf({ tools: 'auto', include: [], exclude: [], rebuild: 'off', pull: 'off', alwaysLoad: false, resources: true }, { alwaysLoad: true }).alwaysLoad).toBe(false);
     expect(listingSettingsOf(undefined).alwaysLoad).toBe(true);
     expect(() => createFlowatlasServer({ configPath: configWith({ alwaysLoad: 'yes' }) })).toThrow(/mcp\.alwaysLoad/);
   });

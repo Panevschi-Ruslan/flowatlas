@@ -786,6 +786,7 @@ reference](docs/CLI.md#switches).
 | registering the graph server in each repository | `init --no-mcp`, `link --no-mcp` |
 | the build cache: a repository whose files have not moved is not read again | `build --no-cache` |
 | the nine core tools load upfront in Claude Code | `mcp --no-always-load`, `"mcp": { "alwaysLoad": false }`; `--upfront` or `mcp.upfront` loads fewer |
+| the graph server offers its `flowatlas://` resources | `mcp --no-resources`, `"mcp": { "resources": false }` |
 | a session lists only the tools the project can answer | `mcp --all-tools`, `"mcp": { "tools": "all" }` |
 | prompt cards, whenever the hooks are installed | `agents install --hook --no-prompt-cards` |
 | hand-written shapes for packages that are not installed, and a package read from the repository that is its source | `"builtInShapes": false`, `"packageSources": false` |

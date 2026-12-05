@@ -9,6 +9,7 @@
  *   ... --pilot --prompt-cards                          # the graph arms with prompt cards too (P386)
  *   ... --pilot --arms A,D,E,F,G                        # the terminal, prompt-card and four-upfront arms too (P392)
  *   ... --pilot --kinds find-the-bug,change-files       # only the questions of these kinds (P392)
+ *   ... --pilot --mcp-resources off                     # the graph servers offer no resources (P430)
  *
  * This is not part of `pnpm check` (its `--dry` is). It asks an assistant
  * questions, which spends the usage of whoever is signed in, so it is started
@@ -38,7 +39,11 @@
  * with `--no-prompt-cards` unless the run is started with `--prompt-cards`
  * (P386): the prompt hook then hands the graph arms the graph's answer for
  * what a question names before the first turn, and `run.json` says so, so a
- * run with cards is compared with one without.
+ * run with cards is compared with one without. `--mcp-resources off` (P430)
+ * writes `mcp.resources: false` into every graph's configuration, and hands
+ * C's server, which reads no configuration, `--no-resources`: no server then
+ * offers resources, so Claude Code adds none of its tools to list or read
+ * them, and `run.json` says `mcpResources: false`.
  * Every arm gets the same prompt, the same model and the same tools for
  * reading, in a fresh copy of its workspace.
  *
@@ -122,6 +127,11 @@ const parseArgs = (argv) => {
     else if (flag === '--dry') options.dry = true;
     else if (flag === '--yes') options.yes = true;
     else if (flag === '--prompt-cards') options.promptCards = true;
+    else if (flag === '--mcp-resources') {
+      const said = value();
+      if (said !== 'on' && said !== 'off') throw new UsageError(`--mcp-resources takes on or off, not ${said}`);
+      options.mcpResources = said === 'on';
+    }
     else if (flag === '--resume') options.resume = value();
     else if (flag === '--seed') options.seed = Number(value());
     else if (flag === '--resources') options.resources = Number(value());
@@ -209,6 +219,25 @@ const guideArgs = (variant, options) => {
 };
 
 /**
+ * A graph's configuration with `mcp.resources: false` when the run says
+ * `--mcp-resources off` (P430), and without it otherwise: written every
+ * time, so a graph prepared for a run without resources does not keep that
+ * for one with them. The server reads the block when it starts and the graph
+ * holds none of it, so nothing is rebuilt.
+ */
+export const applyMcpResources = (configPath, offered) => {
+  const written = readFileSync(configPath, 'utf8');
+  const config = JSON.parse(written);
+  const mcp = { ...config.mcp };
+  delete mcp.resources;
+  if (!offered) mcp.resources = false;
+  const next = { ...config, mcp };
+  if (Object.keys(mcp).length === 0) delete next.mcp;
+  const text = `${JSON.stringify(next, null, 2)}\n`;
+  if (text !== written) writeFileSync(configPath, text);
+};
+
+/**
  * The project as generated, for the arms without the graph, and once for
  * each graph the run's arms ask (P392): copied, built and guided, the
  * configuration of `graph-upfront` listing four tools upfront.
@@ -229,6 +258,8 @@ const prepare = (work, options, arms = DEFAULT_ARMS) => {
       }
       flowatlas(['build', '--config', configPath], dir);
     }
+    // Every time too, as the guide below (P430).
+    applyMcpResources(configPath, options.mcpResources !== false);
     // Every time, so a graph prepared for a run with prompt cards does not keep them for one without (P386).
     flowatlas(['agents', 'install', '--config', configPath, '--instructions', '--hook', ...guideArgs(variant, options)], dir);
     graphs[variant] = dir;
@@ -243,7 +274,7 @@ const prepare = (work, options, arms = DEFAULT_ARMS) => {
     chmodSync(shim, 0o755);
   }
   const key = JSON.parse(readFileSync(join(plain, 'key.json'), 'utf8'));
-  return { plain, graph: graphs.graph, graphs, terminalBin, key };
+  return { plain, graph: graphs.graph, graphs, terminalBin, key, mcpResources: options.mcpResources !== false };
 };
 
 /** A fresh copy of what one arm sees, and the MCP configuration it is handed. */
@@ -274,7 +305,12 @@ const workspaceFor = (prepared, question, arm, at) => {
       ? {
           flowatlas: {
             command: process.execPath,
-            args: [CLI, 'mcp', ...(whole ? ['--config', join(from, 'flowatlas.config.json')] : ['--db', join(from, '.flowatlas', 'graph.db')])],
+            args: [
+              CLI,
+              'mcp',
+              // C's server reads the database alone, not the configuration that says `mcp.resources` (P430).
+              ...(whole ? ['--config', join(from, 'flowatlas.config.json')] : ['--db', join(from, '.flowatlas', 'graph.db'), ...(prepared.mcpResources ? [] : ['--no-resources'])]),
+            ],
             env: { FLOWATLAS_LOG_QUESTIONS: '1' },
           },
         }
@@ -364,6 +400,8 @@ const pilotFor = (results, run) => {
       other.modelRequested === run.modelRequested &&
       other.seed === run.seed &&
       (other.promptCards === true) === (run.promptCards === true) &&
+      // A run from before P430 offered resources.
+      (other.mcpResources !== false) === (run.mcpResources !== false) &&
       // Every arm the full run asks, estimated from the pilot's own sessions of it (P392).
       run.arms.every((arm) => (other.arms ?? DEFAULT_ARMS).includes(arm)) &&
       other.done === true,
@@ -491,10 +529,12 @@ export const main = async (argv = process.argv.slice(2), io = {}) => {
       pauseSeconds: options.pauseSeconds,
       timeoutSeconds: options.timeoutSeconds,
       promptCards: options.promptCards === true,
-      guide:
+      mcpResources: options.mcpResources !== false,
+      guide: `${
         options.promptCards === true
           ? 'skill + instructions + search hook + prompt cards (flowatlas agents install --instructions --hook)'
-          : 'skill + instructions + search hook (flowatlas agents install --instructions --hook --no-prompt-cards)',
+          : 'skill + instructions + search hook (flowatlas agents install --instructions --hook --no-prompt-cards)'
+      }${options.mcpResources === false ? '; the graph servers offer no resources (mcp.resources false)' : ''}`,
       ...(options.arms.some((arm) => ['E', 'F', 'G'].includes(arm))
         ? {
             guides: {

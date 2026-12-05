@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { writeProject } from './generate.mjs';
 import { questionsFor } from './questions.mjs';
 import { readClaims, renderReport } from './report.mjs';
-import { main, readSessions } from './run.mjs';
+import { applyMcpResources, main, readSessions } from './run.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const dirs = [];
@@ -118,6 +118,55 @@ describe('the runner (P238), with a stand-in for the assistant', () => {
     // A full run of arms its pilot did not ask is refused.
     await assert.rejects(main(['--full', '--yes', '--arms', 'A,E', ...common], io), /no finished pilot/);
   }));
+
+  it('offers no resources with --mcp-resources off, says so, and keeps its runs apart (P430)', quiet(async () => {
+    const off = ['--arms', 'C,D', '--kinds', 'code-text', '--mcp-resources', 'off', ...common];
+    await assert.rejects(main(['--pilot', '--mcp-resources', 'maybe', ...common], io), /--mcp-resources takes on or off, not maybe/);
+    // The pilots so far offered resources: none of them is this full run's.
+    await assert.rejects(main(['--full', '--yes', '--reps', '1', ...off], io), /no finished pilot/);
+    const run = await main(['--pilot', ...off], io);
+    assert.equal(run.done, true);
+    const sessions = readSessions(run.dir);
+    assert.deepEqual([...new Set(sessions.map((session) => session.arm))].sort(), ['C', 'D']);
+    // Both servers started and answered: D read the setting from its configuration, C was handed --no-resources.
+    assert.ok(sessions.every((session) => session.outcome === 'answered' && session.correct && session.flowatlasCalls === 1));
+    const config = () => JSON.parse(readFileSync(join(work, 'graph', 'flowatlas.config.json'), 'utf8'));
+    assert.deepEqual(config().mcp, { resources: false });
+    const initTools = (dir) => {
+      const at = join(work, 'sessions', basename(dir));
+      return readdirSync(at)
+        .filter((name) => name.endsWith('.jsonl'))
+        .map((name) => JSON.parse(readFileSync(join(at, name), 'utf8').split('\n').find((line) => line.includes('"subtype":"init"'))).tools);
+    };
+    const listed = initTools(run.dir);
+    assert.equal(listed.length, 2);
+    assert.ok(listed.every((tools) => tools.includes('mcp__flowatlas__start_here') && !tools.includes('ListMcpResourcesTool')));
+    const recorded = JSON.parse(readFileSync(join(run.dir, 'run.json'), 'utf8'));
+    assert.equal(recorded.mcpResources, false);
+    assert.match(recorded.guide, /--no-prompt-cards\); the graph servers offer no resources \(mcp\.resources false\)$/);
+    const report = renderReport({ run: recorded, sessions, claims: [], notes: {}, dir: run.dir }).text;
+    assert.match(report, /The graph arms' guide: .*the graph servers offer no resources/);
+    // A full run started the same way finds this pilot.
+    const full = await main(['--full', '--yes', '--reps', '1', ...off.map((arg) => (arg === 'C,D' ? 'C' : arg))], io);
+    assert.equal(JSON.parse(readFileSync(join(full.dir, 'run.json'), 'utf8')).pilot, basename(run.dir));
+    // A run without the option takes the setting out again, and its servers offer resources.
+    const back = await main(['--pilot', '--arms', 'D', '--kinds', 'code-text', ...common], io);
+    assert.equal(config().mcp, undefined);
+    assert.ok(initTools(back.dir).every((tools) => tools.includes('ListMcpResourcesTool')));
+    assert.equal(JSON.parse(readFileSync(join(back.dir, 'run.json'), 'utf8')).mcpResources, true);
+  }));
+
+  it('writes mcp.resources into a configuration and takes it out, keeping the rest of its mcp block (P430)', () => {
+    const path = join(fresh(), 'flowatlas.config.json');
+    writeFileSync(path, `${JSON.stringify({ services: [], mcp: { upfront: ['impact'] } }, null, 2)}\n`);
+    applyMcpResources(path, false);
+    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).mcp, { upfront: ['impact'], resources: false });
+    applyMcpResources(path, true);
+    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')).mcp, { upfront: ['impact'] });
+    writeFileSync(path, JSON.stringify({ services: [] }));
+    applyMcpResources(path, true);
+    assert.equal(JSON.parse(readFileSync(path, 'utf8')).mcp, undefined);
+  });
 
   it('refuses a full run with no pilot of the same seed', quiet(async () => {
     await assert.rejects(main(['--full', '--yes', ...common.map((arg) => (arg === '5' ? '6' : arg))], io), /no finished pilot/);

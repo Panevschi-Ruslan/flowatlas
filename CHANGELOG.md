@@ -8,6 +8,19 @@ only one of them moved.
 
 ### Added
 
+- **A switch that stops the graph server offering resources (P430).**
+  `"mcp": { "resources": false }` in `flowatlas.config.json`, or `flowatlas
+  mcp --no-resources`, declares no resources capability and lists no
+  `flowatlas://` resource or template; the tools and prompts are unchanged.
+  Claude Code adds three tools of its own to list and read resources for
+  every server that offers any, and no agent bench session has ever called
+  them; nothing flowatlas writes points at a resource. On by default, so
+  nothing changes unless it is set. The agent bench measures it with
+  `run.mjs --mcp-resources off`, which writes the setting into every graph's
+  configuration on every run (C's server, handed the database alone, gets
+  `--no-resources`), records `mcpResources` in `run.json` and the report's
+  guide line, and pairs a full run only with a pilot started the same way
+  (`docs/mcp.md`, `docs/CLI.md`).
 - **A prompt card for any class named in backticks (P426).** A prompt that
   names a class the graph draws with methods - an injectable, a controller, a
   component, not only a client - "In the catalog service, which methods of

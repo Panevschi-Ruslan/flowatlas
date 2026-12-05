@@ -134,6 +134,12 @@ export interface ServerOptions extends DbHandleOptions {
    * --upfront`, P392); before the configuration's `mcp.upfront`.
    */
   upfront?: readonly string[];
+  /**
+   * `false` offers no resources (`flowatlas mcp --no-resources`, P430);
+   * otherwise they are offered, unless the configuration's `mcp.resources`
+   * is `false`.
+   */
+  resources?: boolean;
   /** How often, in ms, a connected server looks for a graph, observed file or diff that changed; 0 never. */
   toolsPollMs?: number;
   /**
@@ -146,6 +152,15 @@ export interface ServerOptions extends DbHandleOptions {
   /** Compares the working tree with the built graph, from the command line, which builds (P387): `check_change`. */
   changeChecker?: ChangeChecker;
 }
+
+/**
+ * Whether the server offers its resources (P430): unless the configuration's
+ * `mcp.resources` or the command line's `--no-resources` says not. The
+ * command line cannot turn on what the configuration turned off, as with
+ * `alwaysLoad`.
+ */
+export const resourcesOffered = (settings: { resources?: boolean } | undefined, given?: boolean): boolean =>
+  given !== false && settings?.resources !== false;
 
 /** The shortest time between two background builds the server starts: `build --background` coalesces the rest. */
 export const REBUILD_EVERY_MS = 10_000;
@@ -216,7 +231,11 @@ export const createFlowatlasServer = (options: ServerOptions = {}): McpServer =>
 
   listing.capture(() => registerTools(server, context));
   registerPrompts(server, context);
-  registerResources(server, context, options.reasonCatalog, options.overview);
+  // Off when either says so (P430): with none registered the server declares no
+  // resources capability, so a client adds no tools of its own to list or read them.
+  if (resourcesOffered(handle.config?.mcp, options.resources)) {
+    registerResources(server, context, options.reasonCatalog, options.overview);
+  }
 
   // A closed connection lets go of the database (P199). On Windows a file held
   // open can be neither removed nor replaced, so a server that kept it after

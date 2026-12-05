@@ -1315,6 +1315,16 @@ export const mcpSettingsSchema = z.strictObject({
    * --upfront` says the same on the command line. Read while `alwaysLoad` is on.
    */
   upfront: z.array(toolNameSchema).optional(),
+  /**
+   * Whether the server offers its resources (P430): the overview, the reason
+   * catalogue and one per service. `false` declares no resources capability
+   * and lists none, as `flowatlas mcp --no-resources` does, so a client that
+   * adds tools of its own for every server with resources (Claude Code's
+   * resource list and read tools) adds none for this one. No answer, guide
+   * or card points at a resource; start_here, findings and check_contract
+   * answer what a service's resource holds.
+   */
+  resources: z.boolean().default(true),
 });
 
 /**
