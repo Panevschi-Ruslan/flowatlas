@@ -6,6 +6,35 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+## [0.8.0][] - 2026-12-06
+
+`@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. An assistant
+answers most questions about the services in the first request: prompt cards
+now cover a client class, any class named in backticks, what nothing calls in
+a service, and a contract question, where the card is `check_contract`'s own
+comparison of what is sent with what is read. A route with a few callers
+answers each caller's comparison in one call. Every request carries less: each
+fact is said once, a list says what a row without a fact means, and the
+graph server can stop offering resources (`mcp.resources: false`). Brokers are
+read more widely: NATS and MQTT as brokers of their own, Redis and custom
+buses subscribing by a pattern, RabbitMQ exchanges by their type, events
+emitted inside one process, subscription helpers read at their callers, and
+workers built on a broker's client alone. `build` says which source files it
+never read, and a checkout behind its upstream branch is said. On the agent
+benchmark (docs/benchmark.md) the assistant uses about a third of the tokens
+of Claude Code without the graph.
+
+### Migrating from 0.7.0
+
+- **No rebuild is needed.** The graph's `SCHEMA_VERSION` stays 8; the first
+  `build` after upgrading reads every repository again, since the stamp of
+  the tool that read it moved. `freshness.json` is written as format 2, and
+  format 1 is still read.
+- **Upgrade a team together.** The configuration schema is strict, so 0.7.0
+  refuses a configuration that uses a key added since: `mcp.resources`, and
+  a custom broker's `subscriptionSpelling` (with its `pattern`).
+
+
 ### Added
 
 - **A switch that stops the graph server offering resources (P430).**
@@ -8700,7 +8729,8 @@ called unused were being called through wrappers it could not read.
 
 The first published version of both `@flowatlas/cli` and `@flowatlas/markers`.
 
-[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.7.0...HEAD
+[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.5.0...v0.5.1

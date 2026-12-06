@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Panevschi-Ruslan/flowatlas/action@v0.7.0
+      - uses: Panevschi-Ruslan/flowatlas/action@v0.8.0
         with:
           publish: true
           repositories: |
