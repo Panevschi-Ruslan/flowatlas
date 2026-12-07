@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-28T16:22:58.114Z",
+  "configHash": "b08b17e331f5",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 41,
+      "edges": 29,
+      "types": 2,
+      "unresolved": 0,
+      "durationMs": 3976,
+      "packages": {
+        "name": "orders",
+        "runtime": [
+          "@golevelup/nestjs-rabbitmq",
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "amqplib",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 57,
+      "edges": 39,
+      "types": 3,
+      "unresolved": 1,
+      "durationMs": 4174,
+      "packages": {
+        "name": "shipping",
+        "runtime": [
+          "@golevelup/nestjs-rabbitmq",
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "amqplib",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 22,
+    "linked": 21,
+    "byPattern": 18,
+    "noConsumers": [],
+    "noProducers": [
+      "channel:payment.*"
+    ]
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 5,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 95,
+    "edges": 92,
+    "types": 5,
+    "missed": 1,
+    "sites": 1,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 1
+  }
+}

@@ -1,7 +1,7 @@
 {
   "settled": "3 consumers of CARD_MOVED, all listed",
   "channel": {
-    "id": "channel:board:*:events",
+    "id": "channel:board:${…}:events",
     "loc": "src/boards/boards.service.ts:15",
     "service": "boards-api"
   },
@@ -37,7 +37,7 @@
     }
   ],
   "total": 3,
-  "channelUsed": "channel:board:*:events",
+  "channelUsed": "channel:board:${…}:events",
   "type": "CARD_MOVED",
   "complete": true
 }

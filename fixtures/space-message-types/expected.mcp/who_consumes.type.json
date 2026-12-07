@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:space:*:events",
+    "id": "channel:space:${…}:events",
     "type": "channel",
-    "label": "space:*:events",
+    "label": "space:${…}:events",
     "loc": "src/spaces/spaces.service.ts:16",
     "service": "docs-api"
   },
@@ -11,12 +11,12 @@
       "id": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordJoin",
       "type": "consumer",
       "label": "AuditTrail.recordJoin",
-      "loc": "src/handlers/audit-trail.service.ts:34",
+      "loc": "src/handlers/audit-trail.service.ts:37",
       "service": "notify-worker",
       "kind": "event",
       "selectedIn": "AuditTrail.record",
       "via": "map",
-      "endLine": 36,
+      "endLine": 39,
       "reach": "alive",
       "from": "POST /spaces/:param/members (docs-api)"
     },
@@ -31,7 +31,7 @@
       "via": "switch",
       "endLine": 14,
       "reach": "alive",
-      "from": "event space:*:events"
+      "from": "event space:${…}:events"
     },
     {
       "id": "consumer:notify-worker#src/handlers/welcome.handlers.ts:WelcomeHandlers.greet",
@@ -48,11 +48,11 @@
     }
   ],
   "total": 3,
-  "channelUsed": "channel:space:*:events",
+  "channelUsed": "channel:space:${…}:events",
   "type": "MEMBER_JOINED",
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:space:*:events\", type: \"MEMBER_JOINED\"})",
+    "who_emits({channel: \"channel:space:${…}:events\", type: \"MEMBER_JOINED\"})",
     "impact({symbol: \"consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordJoin\"})",
     "get_source({symbol: \"consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordJoin\"})"
   ]

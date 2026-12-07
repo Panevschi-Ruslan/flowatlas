@@ -1,0 +1,22 @@
+{
+  "services": [
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs"
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "baseUrlEnv": ["SHIPPING_URL"]
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "baseUrlEnv": ["ORDERS_URL"]
+    }
+  ],
+  "output": ".flowatlas"
+}

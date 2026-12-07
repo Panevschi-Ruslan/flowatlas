@@ -32,11 +32,18 @@
     ]
   },
   "callers": 1,
+  "compared": [
+    {
+      "from": "ui_api_call:ops-web#src/reports.ts:7:26",
+      "response": {
+        "status": "unchecked",
+        "right": "type:catalog-api#DailyReport",
+        "note": "the sending side declares no named type"
+      }
+    }
+  ],
   "complete": false,
   "left": [
     "unsure: the answer is reshaped on the way out in a way not read (TotalsInterceptor: its map(...) answers this.withTotals(report), not an object written out), so a field said missing may be sent"
-  ],
-  "next": [
-    "check_contract({from: \"ui_api_call:ops-web#src/reports.ts:7:26\", to: \"entry:catalog-api:http:GET:/reports/daily\"})"
   ]
 }

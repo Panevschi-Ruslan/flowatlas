@@ -57,8 +57,19 @@
  * (P375). Its structured facts (`fails`, `access`, `decorators`, `signature`:
  * records and lists of records) are one node's, for the call that answers
  * about that node; the answer says once, in `note`, which went and which call
- * gives them. A list asked at `detail: 2` was paying for every exception any
- * code under each route can throw, on every row.
+ * gives them, and that the facts its rows show (`writes`, `requests`, `lands`,
+ * `reach`) are whole (P425). A list asked at `detail: 2` was paying for every
+ * exception any code under each route can throw, on every row.
+ *
+ * Rows that say a `verdict` and a `reason` say the reason most rows of their
+ * verdict share once, in the answer's `reasons` (P419), and keep only one
+ * that differs. An answer's `counts` goes where its `judged` says the same
+ * counts by kind, with how many of each kind were judged; `judged` is said
+ * by compact answers only (`COMPACT_ONLY_ANSWER`), so a verbose answer is as
+ * it was. A way in's `label` goes where it is the id said aloud, and stays
+ * where it names the path's parameters (`DELETE /prices/:id` beside
+ * `…:DELETE:/prices/:param`, P406): the names the service declares, which a
+ * pilot ran a list call beside `dead` for.
  *
  * A field it does not know is kept, so a field a later tool adds is handed on
  * whole. `verbose: true` on any tool skips this and answers as before.
@@ -115,6 +126,90 @@ export const VERBOSE_ONLY: ReadonlySet<string> = new Set(['confirm']);
 export const VERBOSE_ONLY_ANSWER: ReadonlySet<string> = new Set(['selectionUnread']);
 
 /**
+ * An answer's own fields only a compact answer says (P419), by tool: `dead`'s
+ * `judged`, how many of each kind its list judged, which says by kind what
+ * `counts` sums. A verbose answer stays the answer as it was (`counts`), and a
+ * compact one says `judged` in its place.
+ */
+export const COMPACT_ONLY_ANSWER: Readonly<Record<string, ReadonlySet<string>>> = { dead: new Set(['judged']) };
+
+/** The answer a tool wrote as a verbose answer says it: without the fields only a compact one says (P419). */
+export const verboseAnswer = <T>(tool: string, answer: T): T => {
+  const only = COMPACT_ONLY_ANSWER[tool];
+  if (only === undefined || !isPlain(answer) || !Object.keys(answer).some((key) => only.has(key))) return answer;
+  return Object.fromEntries(Object.entries(answer).filter(([key]) => !only.has(key))) as T;
+};
+
+/**
+ * Whether an answer's `counts`, its rows by verdict, is what its `judged`
+ * says by kind (P419): then `judged` says it, with how many were judged.
+ */
+const countsSaidByJudged = (answer: Plain): boolean => {
+  const { counts, judged } = answer;
+  if (!isPlain(counts) || !isPlain(judged)) return false;
+  const summed: Record<string, number> = {};
+  for (const byKind of Object.values(judged)) {
+    if (!isPlain(byKind)) return false;
+    for (const [verdict, count] of Object.entries(byKind)) if (verdict !== 'of' && typeof count === 'number') summed[verdict] = (summed[verdict] ?? 0) + count;
+  }
+  const keys = new Set([...Object.keys(counts), ...Object.keys(summed)]);
+  return [...keys].every((verdict) => counts[verdict] === summed[verdict]);
+};
+
+/** The list a call asked several things answers under, each an answer of its own. */
+const SEVERAL = 'answers';
+
+/**
+ * The answer with the reason most rows of a verdict share said once (P419),
+ * in `reasons` before the first list it is said for, and left out of each
+ * row giving it: `dead`'s rows, and the ways in a class declares, said "no
+ * http_calls/hits from any repo (may be a public API)" on every route. A row
+ * whose reason differs keeps its own; a reason one row alone gives stays on
+ * it, where saying it at the top would cost more. A row of the answer's own
+ * lists is judged where it says a `verdict` and a `reason`; the answers of a
+ * call asked several things are no rows: each says its own.
+ */
+const reasonsOnce = (answer: Plain): Plain => {
+  if ('reasons' in answer) return answer;
+  const judged = (row: unknown): row is Plain & { verdict: string; reason: string } =>
+    isPlain(row) && typeof row.verdict === 'string' && typeof row.reason === 'string';
+  const tally = new Map<string, Map<string, number>>();
+  for (const [key, value] of Object.entries(answer)) {
+    if (!Array.isArray(value) || key === SEVERAL) continue;
+    for (const row of value) {
+      if (!judged(row)) continue;
+      const byReason = tally.get(row.verdict) ?? new Map<string, number>();
+      byReason.set(row.reason, (byReason.get(row.reason) ?? 0) + 1);
+      tally.set(row.verdict, byReason);
+    }
+  }
+  const reasons: Record<string, string> = {};
+  for (const [verdict, byReason] of tally) {
+    let most = 1;
+    for (const [reason, count] of byReason) {
+      if (count <= most) continue;
+      most = count;
+      reasons[verdict] = reason;
+    }
+  }
+  if (Object.keys(reasons).length === 0) return answer;
+  const out: Plain = {};
+  for (const [key, value] of Object.entries(answer)) {
+    if (!Array.isArray(value) || key === SEVERAL || !value.some((row) => judged(row) && reasons[row.verdict] === row.reason)) {
+      out[key] = value;
+      continue;
+    }
+    if (!('reasons' in out)) out.reasons = reasons;
+    out[key] = value.map((row) => {
+      if (!judged(row) || reasons[row.verdict] !== row.reason) return row;
+      const { reason: _reason, ...rest } = row;
+      return rest;
+    });
+  }
+  return out;
+};
+
+/**
  * The tools whose compact rows keep where a declaration ends (P396), said in
  * `line` as `"12-40"`: a flow's steps and impact's rows, the code an agent
  * reads next, where the range saves a Read. Every other tool's rows say the
@@ -157,6 +252,8 @@ type Plain = Record<string, unknown>;
 /** What one compaction left out of a list's rows, said once at the top (P375), and whether it shortened a type (P379). */
 interface Pass {
   leftOut: Set<string>;
+  /** The facts a list's rows show whole (`SHOWN_FACTS`), named beside what went (P425). */
+  shown: Set<string>;
   typesCut: boolean;
   /** Whether rows keep where a declaration ends (P396). */
   ranges: boolean;
@@ -225,11 +322,26 @@ const isPlainFact = (value: unknown): boolean => {
   return scalar(value) || (Array.isArray(value) && value.every(scalar));
 };
 
-/** What the answer says when a list's rows left out their structured facts (P375). */
-export const listNote = (keys: readonly string[]): string => {
+/**
+ * The facts a list's row says whole, where it says them (P425): the tables it
+ * writes, where its requests land, whether it runs. The note names the ones
+ * the rows show as whole, so leaving out a signature does not read as these
+ * being cut.
+ */
+export const SHOWN_FACTS: readonly string[] = ['writes', 'requests', 'lands', 'reach'];
+
+/**
+ * What the answer says when a list's rows left out their structured facts
+ * (P375): which went, the calls that give them, and that the facts the rows
+ * show are whole (P425). "rows of a list leave out their structured facts
+ * (signature)" was read as the rows' `writes` being cut, and a pilot's agent
+ * read the class to check.
+ */
+export const listNote = (keys: readonly string[], shown: readonly string[] = []): string => {
   const named = [...keys].sort();
-  const shown = named.slice(0, NOTE_KEYS).join(', ') + (named.length > NOTE_KEYS ? ', ...' : '');
-  return `rows of a list leave out their structured facts (${shown}): get_flow({entry: id}) or impact({symbol: id}) at detail 2 gives one node's, verbose: true every row's`;
+  const left = named.slice(0, NOTE_KEYS).join(', ') + (named.length > NOTE_KEYS ? ', ...' : '');
+  const whole = SHOWN_FACTS.filter((fact) => shown.includes(fact));
+  return `rows leave out ${left}: get_flow({entry: id}) or impact({symbol: id}) at detail 2 gives one node's, verbose: true every row's${whole.length === 0 ? '' : `; shown whole: ${whole.join(', ')}`}`;
 };
 
 /** What the answer says when an edge's long inline type was said by its size (P379). */
@@ -489,6 +601,7 @@ const compactObject = (given: Plain, depth: number, under: readonly string[], pa
   const listRow = inList && depth > 0 && !isPlain(given.node) && !('children' in given) && typeof row.id === 'string';
   // A step of a tree (get_flow, who_calls), whose types are said as its edge's are (P379).
   const treeRow = isPlain(given.node) && ('children' in given || 'edge' in given);
+  if (listRow) for (const fact of SHOWN_FACTS) if (!isBlank(row[fact])) pass.shown.add(fact);
   const leftSays = Array.isArray(row.left) && row.left.length > 0;
   const ids = ID_KEYS.map((key) => row[key]).filter((value): value is string => typeof value === 'string');
   const fullIds = [...ids, ...metaIds(row.meta)];
@@ -502,6 +615,7 @@ const compactObject = (given: Plain, depth: number, under: readonly string[], pa
     if (key === 'endLine' && (endSaid || !pass.ranges)) continue;
     if (depth > 0 && VERBOSE_ONLY.has(key)) continue;
     if (depth === 0 && VERBOSE_ONLY_ANSWER.has(key)) continue;
+    if (depth === 0 && key === 'counts' && countsSaidByJudged(row)) continue;
     if (KEPT.has(key)) {
       out[key] = compactValue(value, depth + 1, inside, pass);
       continue;
@@ -561,11 +675,15 @@ const targetIdOf = (answer: unknown): string[] =>
 /** The answer with every fact its ids already say left out (see above); anything else as it was. */
 export const compactAnswer = <T>(answer: T, options: { tool?: string } = {}): T => {
   const ranges = options.tool === undefined || RANGE_TOOLS.has(options.tool);
-  const pass: Pass = { leftOut: new Set(), typesCut: false, ranges };
-  const out = compactValue(answer, 0, targetIdOf(answer), pass);
-  if (!isPlain(out)) return out as T;
+  const pass: Pass = { leftOut: new Set(), shown: new Set(), typesCut: false, ranges };
+  const compacted = compactValue(answer, 0, targetIdOf(answer), pass);
+  if (!isPlain(compacted)) return compacted as T;
+  // Each answer of a call asked several things says its own rows' reasons (P419).
+  const once = reasonsOnce(compacted);
+  const several = once[SEVERAL];
+  const out = Array.isArray(several) ? { ...once, [SEVERAL]: several.map((each) => (isPlain(each) ? reasonsOnce(each) : each)) } : once;
   const notes = [
-    ...(pass.leftOut.size === 0 ? [] : [listNote([...pass.leftOut])]),
+    ...(pass.leftOut.size === 0 ? [] : [listNote([...pass.leftOut], [...pass.shown])]),
     ...(pass.typesCut ? [TYPES_NOTE] : []),
   ];
   if (notes.length === 0) return out as T;

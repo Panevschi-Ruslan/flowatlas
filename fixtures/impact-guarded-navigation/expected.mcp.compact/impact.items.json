@@ -76,7 +76,7 @@
   "changing": [
     "entry:store-api:http:GET:/api/shops/items"
   ],
-  "reached": 54,
+  "reached": 57,
   "entriesByService": {
     "store-api": 1,
     "store-bot": 4,
@@ -86,9 +86,9 @@
     {
       "consumer": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
       "channels": [
-        "shop:*:closed",
-        "shop:*:orders",
-        "shop:*:paid"
+        "shop:${…}:closed",
+        "shop:${…}:orders",
+        "shop:${…}:paid"
       ],
       "ways": 5,
       "sample": [
@@ -110,10 +110,13 @@
   "reachedByService": {
     "store-api": 23,
     "store-web": 22,
-    "store-bot": 9
+    "store-bot": 12
   },
   "servicesWithoutEntry": [],
   "channels": [
+    "channel:shop:${…}:closed",
+    "channel:shop:${…}:orders",
+    "channel:shop:${…}:paid",
     "channel:shop:*:closed",
     "channel:shop:*:orders",
     "channel:shop:*:paid"

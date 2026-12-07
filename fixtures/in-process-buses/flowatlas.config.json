@@ -1,0 +1,17 @@
+{
+  "services": [{ "name": "catalog", "repo": "./catalog", "type": "nestjs" }],
+  "adapters": {
+    "broker": {
+      "custom": [
+        {
+          "name": "house-emitter",
+          "channelKind": "channel",
+          "producers": [{ "receiverType": ["EventEmitter2"], "method": "emit", "channelArg": 0, "payloadArg": 1, "kind": "event" }],
+          "subscribers": [{ "receiverType": ["EventEmitter2"], "method": "on", "channelArg": 0, "handlerArg": 1 }],
+          "consumers": ["OnEvent"]
+        }
+      ]
+    }
+  },
+  "output": ".flowatlas"
+}

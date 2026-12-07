@@ -277,6 +277,7 @@ export {
   DEAD_VERDICTS,
   deadChannels,
   deadEntries,
+  deadJudgedCounts,
   deadMethods,
   deadProviders,
   deadJudge,
@@ -294,6 +295,7 @@ export type {
   DeadConfidence,
   DeadEntry,
   DeadEvidence,
+  DeadListKind,
   DeadMethod,
   DeadOptions,
   DeadProvider,
@@ -329,6 +331,7 @@ export type { BoundaryFinding, HeldBack, Promoted, RoutesRead } from './analysis
 export { messageTypeFacts, messageTypesOn, unreachedHandler, unselectedSaid, type UnselectedOpen } from './analysis/message-types.js';
 export type { ChannelReceiver, MessageTypeFacts, MessageTypeLookup, TypeSelector, Unselected } from './analysis/message-types.js';
 export { joinMessageTypes } from './message-types.js';
+export { isPatternChannel, joinSubscribedPatterns, patternSelection } from './subscribed-pattern-link.js';
 export type {
   CollectedFindings,
   ContractBreak,

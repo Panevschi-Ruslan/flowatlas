@@ -14,7 +14,7 @@ Protocol.** It knows NestJS and Angular, React and Next.js, Vue and Nuxt, Svelte
 plain pages and the scripts they load, GraphQL, gRPC,
 Express, Fastify, Koa and Hono, Medusa, Strapi, Gatsby, tRPC, oRPC and Telegraf; TypeORM, Prisma, Drizzle, Mongoose,
 Sequelize, Kysely, Knex, MongoDB and node-postgres; Redis, Kafka, RabbitMQ,
-BullMQ and socket.io; AWS functions, APIs, queues and workflows as Terraform,
+NATS, MQTT, BullMQ and socket.io; AWS functions, APIs, queues and workflows as Terraform,
 the Serverless Framework, the CDK, SAM and CloudFormation deploy them, and the
 charts, kustomizations and helmfiles that route a request in a cluster; and
 OpenAPI and AsyncAPI documents for the services whose source you do not have.
@@ -27,7 +27,7 @@ a click to the collection it writes.
 
 ```sh
 npm install -g @flowatlas/cli
-flowatlas init --dir .   # find the repositories under here
+flowatlas init --dir .   # find the repositories under here, or this monorepo's applications
 flowatlas build          # read them all and join them
 flowatlas doctor         # what it could not read, and the one thing to change
 ```
@@ -218,8 +218,8 @@ after the first full run.
 
 #### On a private product (not reproducible)
 
-Run 2026-11-25: flowatlas 0.7.0, Claude Code with Claude Sonnet 5.5, prompt cards on (`flowatlas agents install
---instructions --hook`). **One session per question**: 25 questions, 4 setups, 100 sessions in all.
+Run 2026-12-06: flowatlas 0.8.0, Claude Code 2.1.333 with Claude Sonnet 5.5, prompt cards on (`flowatlas agents
+install --instructions --hook`). **One session per question**: 25 questions, 4 setups, 100 sessions in all.
 
 A private 5-repository product, asked 25 questions of these kinds (who calls this, what breaks if it
 changes, is it dead, which code handles this message, does a payload carry what its consumer reads, where a setting is
@@ -230,32 +230,40 @@ not by a model. The code is private, so this run cannot be repeated by a reader;
 
 | | Claude Code | Claude Code + flowatlas | Change |
 |---|---|---|---|
-| Fully correct answers | 23 / 25 | **25 / 25** | |
-| Tokens per question, average | 163k | **49k** | −70% (3.3× fewer) |
-| Tokens per question, median | 149k | **51k** | −66% |
+| Fully correct answers | 22 / 25 | **24 / 25** | |
+| Tokens per question, median | 123k | **26k** | −79% (4.7× fewer) |
+| Tokens per question, average | 121k | **48k** | −61% |
 | Questions answered in 1–2 turns | 2 / 25 | **20 / 25** | |
-| Turns per question, average | 9.6 | **2.1** | 4.6× fewer |
-| Tool calls per question, average | 8.6 | **1.1** | 8× fewer |
-| Time per question, average | 20 s | **7 s** | 3× faster |
-| Output tokens per question, average | 2,368 | **525** | −78% |
-| Cost of the 25 questions | $3.33 | **$1.25** | −62% |
+| Turns per question, average | 5.8 | **2.2** | 2.6× fewer |
+| Tool calls per question, average | 4.8 | **1.2** | 4× fewer |
+| Time per question, average | 14 s | **6 s** | 2.3× faster |
+| Output tokens per question, average | 1,432 | **439** | −69% |
+| Cost of the 25 questions | $2.15 | **$1.25** | −42% |
 
 ##### One repository open, asked about the whole product
 
 | | Claude Code | Claude Code + flowatlas |
 |---|---|---|
-| Fully correct answers | 6 / 25 (mean score 0.31) | **25 / 25** |
-| Tokens per question, average | 161k | **42k** (−74%) |
-| Turns per question, average | 9.8 | **1.9** |
+| Fully correct answers | 6 / 25 (mean score 0.24) | **24 / 25** |
+| Tokens per question, median | 85k | **26k** (−69%) |
+| Tokens per question, average | 95k | **42k** (−55%) |
+| Turns per question, average | 4.9 | **1.8** |
 
-##### Tokens per question by kind (five repositories open)
+##### Tokens per question by kind (five repositories open, average)
 
 | Kind | Claude Code | + flowatlas | Change |
 |---|---|---|---|
-| Reach: blast radius, callers, dead code | 221k | **37k** | −83% |
-| Messages and who handles them | 190k | **48k** | −75% |
-| Contracts and settings | 131k | **58k** | −56% |
-| Single-repository and text lookups | 73k | **50k** | −32% |
+| Reach: blast radius, callers, dead code | 145k | **53k** | −63% |
+| Messages and who handles them | 156k | **34k** | −78% |
+| Contracts and settings | 105k | **46k** | −56% |
+| Single-repository and text lookups | 59k | **44k** | −25% |
+
+The same questions on 2026-11-25 (flowatlas 0.7.0, Claude Code 2.1.331) gave 163k against 49k on average, −70%.
+Claude Code without the graph has become leaner since (163k → 121k a question), while the graph arm held (49k → 48k)
+and its median halved (51k → 26k): 14 of 25 questions are now answered in the first request, against 10. The one
+question not fully right with the graph is the same in both setups: the graph names every way in that breaks, but calls
+a bot's own route a webhook rather than the bot's way in, so from one repository the assistant left that bot out, and
+with every repository open it listed the route's controller beside it.
 
 Most of the tokens are the context the assistant sends again on every turn, read from its cache at a lower price, which
 is why the cost falls less than the tokens. Building the graph is not counted: on this product the first build took 20 s
@@ -296,7 +304,7 @@ pnpm flowatlas <command>            # or: cd packages/cli && npm link
 ## Getting started
 
 ```sh
-flowatlas init --dir .          # find the repositories under here and write the config
+flowatlas init --dir .          # find the repositories under here, or this monorepo's applications
 flowatlas build                 # read them all and join them
 flowatlas flow "POST /orders"   # follow one request through
 ```
@@ -328,7 +336,14 @@ place. Adding a sixth later is one more `link`.
 
 > `init` with no `--dir` looks in the *parent* directory, which is what you want
 > when the configuration lives inside one of the repositories. Pass `--dir .`
-> when it lives above them.
+> when it lives above them, or at the root of one monorepo: a directory holding
+> `.git` or declaring a workspace is read as the one repository it is, its
+> applications proposed. With no `--dir` at such a root whose parent holds no
+> other repository, `init` reads the root itself, and its first line says which
+> folder it chose and the `--dir` for the other. When `init` finds nothing it says where it looked and
+> writes nothing; `build` of a configuration with no services says so and exits
+> non-zero, and inside a checkout it never takes another project's
+> configuration from a folder above it.
 
 `build` writes three files under the output directory, `.flowatlas` by default:
 
@@ -393,7 +408,7 @@ read again and the others come from the cache.
 | `flowatlas impact <symbol>` | every way in, in any service, that could break if a symbol changes: the graph server's `impact` answer |
 | `flowatlas channel <name>` | who publishes to a channel and who handles it |
 | `flowatlas path <from> <to>` | how one node reaches another, by the shortest ways, across services; says when it is the other way round |
-| `uses: Panevschi-Ruslan/flowatlas/action@v0.7.0` | the GitHub Action: one pull request comment, kept up to date, saying what the change reaches across the repositories and whether it breaks a contract or a rule ([CI](docs/ci.md#the-action)) |
+| `uses: Panevschi-Ruslan/flowatlas/action@v0.8.0` | the GitHub Action: one pull request comment, kept up to date, saying what the change reaches across the repositories and whether it breaks a contract or a rule ([CI](docs/ci.md#the-action)) |
 | `flowatlas publish` / `flowatlas pull` | one graph for the team: CI publishes it, anybody pulls it and asks the whole project from one checkout; `build --on-pulled` and `diff --pulled` put your branch against everyone's main ([guide](docs/team.md)) |
 | `flowatlas report` | the page to read first: the services, what crosses between them, what most depends on, what is worth a second look, what was not read, and questions to ask; `--output .` writes ARCHITECTURE.md |
 | `flowatlas explain <name>` | everything the graph knows about one name, in the Markdown the graph server and the page's *Copy as prompt* write |
@@ -655,7 +670,7 @@ channel and type tools once the graph holds one, without restarting anything
 | `get_source` | the code of one symbol, and the only tool returning code |
 | `describe_for_prompt` | an entry, channel, symbol or gap, or a whole class, file or service, as bounded Markdown to paste into a prompt; the page's *Copy as prompt* writes the same text |
 | `cant_follow` | why the reading stopped: every step it could not follow, by cause and by package |
-| `dead` | whether a node is dead, with what could make that wrong, or a service's dead rows, verdict first |
+| `dead` | whether a node is dead, with what could make that wrong, or a service's dead rows, verdict first, with how many it judged |
 | `findings` | what looks broken between the services first (missing routes, fields never sent or returned, types never published, contract breaks, settings not set, CORS, …), each with its precision and nearest fix, then likely N+1 loops, unguarded routes and one-ended channels |
 | `check_rules` | the architecture rules in the configuration: each violation and where it crosses |
 | `test_pattern` | a draft extraction pattern run over code by the build's own reader: what it draws, or why it is refused |
@@ -779,6 +794,7 @@ reference](docs/CLI.md#switches).
 | registering the graph server in each repository | `init --no-mcp`, `link --no-mcp` |
 | the build cache: a repository whose files have not moved is not read again | `build --no-cache` |
 | the nine core tools load upfront in Claude Code | `mcp --no-always-load`, `"mcp": { "alwaysLoad": false }`; `--upfront` or `mcp.upfront` loads fewer |
+| the graph server offers its `flowatlas://` resources | `mcp --no-resources`, `"mcp": { "resources": false }` |
 | a session lists only the tools the project can answer | `mcp --all-tools`, `"mcp": { "tools": "all" }` |
 | prompt cards, whenever the hooks are installed | `agents install --hook --no-prompt-cards` |
 | hand-written shapes for packages that are not installed, and a package read from the repository that is its source | `"builtInShapes": false`, `"packageSources": false` |
@@ -1237,10 +1253,39 @@ prove, and the path is given so you can run it.
   your own reads the table each subclass states in a property you name
   (`fixtures/nest-mongo-tables`). Redis and cache-manager, outgoing requests and
   settings keys are leaves too.
-- **Channels** for Kafka, RabbitMQ, BullMQ and Redis pub/sub — both clients, and
+- **Channels** for Kafka, RabbitMQ, NATS, MQTT, NestJS TCP, BullMQ and Redis pub/sub — both clients, and
   every spelling of a subscribe verb, `pSubscribe` and `sSubscribe` among them
   (`fixtures/nest-kafka`, `fixtures/nest-rabbitmq`, `fixtures/nest-bullmq`,
-  `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`). A queue a service
+  `fixtures/nest-redis-pubsub`, `fixtures/nest-redis-v4`); a Redis pattern
+  subscription, and a NestJS handler on the Redis transport with `wildcards`
+  on, joins every channel its glob selects (`fixtures/redis-patterns`). Events emitted in
+  one process (`@nestjs/event-emitter`, `eventemitter2`) are each service's
+  own channels, and with the emitter's `wildcard` on, `@OnEvent('order.*')`
+  is joined to every event it selects (`fixtures/nest-event-emitter`); a
+  listener marked by a decorator of the repository's own that applies
+  `@OnEvent`, and an event name a helper of its own computes, are read too
+  (`fixtures/own-decorator-listeners`). A NestJS client or
+  handler is read under the transport it is registered with - TCP, the
+  framework's default, where none is written, its message patterns drawn as
+  channels and never as Kafka topics (`fixtures/nest-tcp`) - and a NATS
+  `orders.*` or `orders.>`, or an MQTT `orders/+/created` or `orders/#`, joins
+  every subject or topic it hears, a queue group or shared subscription kept on
+  its consumer (`fixtures/nest-nats`, `fixtures/nest-mqtt`). A native Kafka
+  producer and consumer are read too, and a consumer subscribed by a regular
+  expression joins every topic it selects, each branch of a choice on the
+  topic in its handler drawn on the topics it chooses (`fixtures/kafka-regex`).
+  A worker written on the client alone, with no web framework - a `kafkajs`
+  consumer group, an `amqplib` queue consumer, a NATS or MQTT subscriber, a
+  BullMQ worker - is its own type, `worker`, read for its publishes and its
+  subscriptions, which are its ways in; `sendToQueue` and `consume` on a plain
+  `amqplib` channel are joined by the queue's name, and a consumer of a queue
+  to what each `bindQueue(queue, exchange, key)` routes to it
+  (`fixtures/plain-workers`). A RabbitMQ
+  binding's key is read by its exchange's type: a pattern scoped to the
+  exchange on a topic exchange, every publish to it on a fanout one, a name on
+  a direct one (`fixtures/rabbit-topics`); a binding written in one service
+  feeds the queue's consumer in another, and an exchange's type declared in
+  one service is read in every other (`fixtures/rabbit-services`). A queue a service
   runs through a layer of its own is read where each caller names it: the
   broker's call is followed out through the layer's parameters and the queue
   its instance was built with, to the decorator that asked the container for
@@ -1270,7 +1315,20 @@ prove, and the path is given so you can run it.
   `fixtures/untyped-callers-framework-held-outside-writes`). socket.io is read
   from both ends under the namespace each end is on, whether a gateway declares
   it or the server opens it with `io.of('/live')` (`fixtures/socket-channels`,
-  `fixtures/socket-namespaces`). An in-house bus is described in configuration,
+  `fixtures/socket-namespaces`), and in a React application too: a socket kept
+  in a field or a variable and opened later with `io(`${base}/live`)`, with
+  `socket.io-client` not installed, its events read at each caller of the
+  class's own `on(event, cb)` helper, at a module's top (`<file>:top`) and in
+  every member of every class, a class component's constructor included, a
+  class named where it is held as the broker reader names it, and one opened
+  through a factory of the repository's own, `openAuthedSocket('/alerts')`
+  returning `io(`${base}${namespace}`)`, on the namespace its caller hands it
+  (`fixtures/browser-socket-field`); the same in a Svelte, SvelteKit, Vue or
+  plain browser application, a component's script included, a socket opened
+  with its options alone (`io({ path })`) on the root namespace and each call
+  of a chain (`socket.on(a, f).on(b, g)`) on the socket it starts from; and a
+  server's `serverSideEmit` to the other servers of its cluster joins the `on`
+  of their server (`fixtures/sveltekit-browser-socket`). An in-house bus is described in configuration,
   with locators for a name written as an option or stated once on a class, and a
   payload path for a message inside an envelope (`fixtures/object-channels`,
   `fixtures/fn-broker`). A publish is read wherever it is written, and a channel

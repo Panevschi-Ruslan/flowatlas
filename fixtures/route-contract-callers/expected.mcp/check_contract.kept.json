@@ -1,0 +1,36 @@
+{
+  "entry": "entry:pricing:http:POST:/items",
+  "reads": [
+    {
+      "field": "name",
+      "id": "pricing#src/pricing.controller.ts:PricingController.createItem",
+      "line": 13,
+      "layer": "handler"
+    },
+    {
+      "field": "quantity",
+      "id": "pricing#src/pricing.controller.ts:PricingController.createItem",
+      "line": 13,
+      "layer": "handler"
+    }
+  ],
+  "note": "no body shapes of this entry: flowatlas observe --shapes reads them from a HAR or @nestjs/observe batches",
+  "callers": 1,
+  "compared": [
+    {
+      "from": "http_out:gateway#src/pricing.client.ts:15:26",
+      "request": {
+        "status": "unchecked",
+        "left": "{name:string;quantity:number}",
+        "right": "type:pricing#CreatePriceItemDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "{name:string;quantity:number}",
+        "note": "the sending side declares no named type"
+      }
+    }
+  ],
+  "complete": true
+}

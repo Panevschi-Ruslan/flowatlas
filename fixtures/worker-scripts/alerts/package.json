@@ -1,0 +1,14 @@
+{
+  "name": "alerts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4",
+    "nats": "^2.29.3"
+  }
+}

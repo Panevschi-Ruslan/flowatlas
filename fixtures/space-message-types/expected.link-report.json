@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T16:00:43.865Z",
+  "builtAt": "2026-11-28T13:48:52.161Z",
   "configHash": "93bf054e22ea",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 30,
       "types": 6,
       "unresolved": 2,
-      "durationMs": 1025,
+      "durationMs": 0,
       "packages": {
         "name": "docs-api",
         "runtime": [
@@ -31,7 +31,7 @@
       "edges": 57,
       "types": 7,
       "unresolved": 2,
-      "durationMs": 1039,
+      "durationMs": 1084,
       "packages": {
         "name": "notify-worker",
         "runtime": [
@@ -50,7 +50,7 @@
       "edges": 8,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1009,
+      "durationMs": 1001,
       "packages": {
         "name": "realtime-gateway",
         "runtime": [
@@ -83,7 +83,7 @@
     "noConsumers": [],
     "noProducers": [],
     "unselectedTypes": [
-      "channel:space:*:events#QUOTA_WARNING"
+      "channel:space:${…}:events#QUOTA_WARNING"
     ]
   },
   "routes": {
@@ -111,8 +111,8 @@
       "symbol": "producer:docs-api#src/spaces/spaces.service.ts:37:5",
       "service": "docs-api",
       "meta": {
-        "type": "channel:space:*:events#QUOTA_WARNING",
-        "channel": "channel:space:*:events",
+        "type": "channel:space:${…}:events#QUOTA_WARNING",
+        "channel": "channel:space:${…}:events",
         "messageType": "QUOTA_WARNING",
         "sureness": "sure"
       }

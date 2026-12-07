@@ -1,4 +1,4 @@
-import type { GraphNode } from '@flowatlas/core';
+import { channelNameOf, inProcessServiceOf, type GraphNode } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import { isResolved, resolveEntryRef, resolveSymbol as resolveSymbolRef } from '@flowatlas/mcp';
 import { notFound } from '../exit.js';
@@ -98,5 +98,16 @@ export const resolveChannel = (db: GraphDb, name: string): GraphNode => {
   const id = channelIdOf(name);
   const node = db.node(id);
   if (node !== undefined) return node;
+  // A channel of a bus that lives in one process carries its service in its
+  // id (P408): the one service's channel of the name asked, or each one's.
+  const asked = name.trim().replace(/^channel:/, '');
+  const inProcess = db.nodesByType('channel').filter((channel) => inProcessServiceOf(channel) !== undefined && channelNameOf(channel) === asked);
+  if (inProcess.length === 1) return inProcess[0] as GraphNode;
+  if (inProcess.length > 1) {
+    throw notFound(`${JSON.stringify(asked)} is a channel of ${inProcess.length} services, each its own`, [
+      ...inProcess.map((channel) => channel.id).sort(),
+      'pass one of these ids',
+    ]);
+  }
   throw notFound(`no channel named ${JSON.stringify(id)}`, nearest(db, name.trim(), ['channel']));
 };

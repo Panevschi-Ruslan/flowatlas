@@ -146,7 +146,11 @@ with \`--resume <the run>\`. \`node scripts/bench-agent/run.mjs --dry\` checks t
 generator, the key and the scorers with no assistant at all, and is part of
 \`pnpm check\`. The graph arms run without prompt cards unless the run is started
 with \`--prompt-cards\` (P386), which installs the prompt hook too and says so in
-\`run.json\`; a full run then needs a pilot started the same way.
+\`run.json\`; a full run then needs a pilot started the same way. With
+\`--mcp-resources off\` (P430) no graph server offers resources
+(\`mcp.resources: false\`), so Claude Code adds none of its tools to list or
+read them; \`run.json\` says so, and a full run needs a pilot started the same
+way too.
 
 Each session's transcript stays in the work directory; what its turns went
 on - a ToolSearch, a skill read, \`start_here\`, a lookup before the question's
@@ -158,6 +162,9 @@ export const renderReport = ({ run, sessions, claims, notes, dir }) => {
   const lines = ['# Does flowatlas help an assistant? Measured', ''];
   lines.push(
     `Run \`${basename(dir)}\`: flowatlas ${run.flowatlas.version} (${run.flowatlas.commit}), ${run.assistant.name} ${run.assistant.version ?? ''}, model ${run.model ?? run.modelRequested}, seed ${run.seed}, ${run.reps} run${run.reps === 1 ? '' : 's'} a question an arm, ${run.started.slice(0, 10)}${run.kind === 'pilot' ? '. **A pilot**: one run each, eight questions, for the estimate; not a result to quote.' : '.'}`,
+    '',
+    // The guide line (P430): what the graph arms were given beyond the method's default.
+    `The graph arms' guide: ${run.guide ?? 'skill + instructions + search hook'}.`,
     '',
   );
   lines.push(METHOD, '## Results by kind', '', 'Each cell: median score (range) · fully right · median tool calls · tokens · time.', '');

@@ -205,10 +205,13 @@ const joined = (readings: readonly ChannelResolution[], fallback: string): Chann
   const via: ChannelVia = parts.some((part) => part.via === 'template')
     ? 'template'
     : (parts.at(-1) as ResolvedChannel).via;
+  // A part chosen from a table of names (P416) makes the whole address a choice; the fallback is a part's, not an address.
+  const chosen = parts.find((part) => part.chosen !== undefined)?.chosen;
   return {
     name: parts.map((part) => part.name).join(ADDRESS_SEPARATOR),
     names: [...new Set(names)],
     via,
+    ...(chosen === undefined ? {} : { chosen: { lookup: chosen.lookup } }),
   };
 };
 
@@ -240,6 +243,8 @@ const awaitingOf = (
       environment: reading.variable,
       ...(forms === undefined ? {} : { forms }),
       ...(otherwise === undefined ? {} : { otherwise }),
+      // Said as the consumer's row says it (R218): a default deeper than is read.
+      ...(reading.defaultUnread === undefined ? {} : { defaultUnread: reading.defaultUnread }),
     });
   }
   return awaited.some((each) => typeof each !== 'string') ? awaited : undefined;

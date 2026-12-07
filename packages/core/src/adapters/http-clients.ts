@@ -86,7 +86,7 @@ const receiverEvidence = (receiver: TsNode, client: HttpClientConfig): Described
   const origin = resolveTypeOrigin(receiver);
   if (origin !== null) return types.includes(origin.typeName) ? 'checked' : undefined;
   const stated = statedOrigin(receiver);
-  return stated !== undefined && types.includes(stated.typeName) ? 'stated' : undefined;
+  return stated?.typeName !== undefined && types.includes(stated.typeName) ? 'stated' : undefined;
 };
 
 /** How a call is the described client's, if it is. */

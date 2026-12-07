@@ -438,7 +438,7 @@ const filesOfReading = (options: RepoCacheOptions, config: FlowatlasConfig): str
   const { warm, rootDir, extractor, service } = options;
   if (extractor === NESTJS_EXTRACTOR) return repoFiles(warm);
   const roots = {
-    ...(service === undefined ? readerRootsOf(extractor) : sourceRootOptionsOf(service, rootDir, config)),
+    ...(service === undefined ? readerRootsOf(extractor) : sourceRootOptionsOf(service, rootDir, config, options.configDir)),
     ...(options.tsconfig === undefined ? {} : { tsconfig: options.tsconfig }),
   };
   return listRepoSources(rootDir, service?.readTestDirectories, roots);

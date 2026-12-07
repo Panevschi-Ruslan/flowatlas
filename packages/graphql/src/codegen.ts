@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { isDeclarationName } from '@flowatlas/core';
 import type { FileSystemHost, Project } from 'ts-morph';
 import { SyntaxKind } from 'ts-morph';
 import type { DocumentReading } from './documents.js';
@@ -238,7 +239,7 @@ const indexOf = (project: Project, dir: string, globs: readonly string[], genera
     paths = files
       .globSync(patterns)
       .map((path) => path.replace(/\\/g, '/'))
-      .filter((path) => (/\.(graphql|gql|graphqls)$/.test(path) || (SOURCE_DOCUMENT.test(path) && !path.endsWith('.d.ts') && !generated.includes(withoutExtension(path)))) && !path.includes('/node_modules/'));
+      .filter((path) => (/\.(graphql|gql|graphqls)$/.test(path) || (SOURCE_DOCUMENT.test(path) && !isDeclarationName(path) && !generated.includes(withoutExtension(path)))) && !path.includes('/node_modules/'));
   } catch {
     paths = [];
   }

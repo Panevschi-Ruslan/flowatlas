@@ -52,7 +52,7 @@ describe('a list answer stays lean at any detail', () => {
     // The plain facts that help choose among the rows stay.
     expect(answer.entries.find((row: { id: string }) => row.id === ROUTE).meta).toMatchObject({ controller: 'OrdersController' });
     expect(answer.target.meta.signature).toBeDefined();
-    expect(answer.note).toContain('(access, fails)');
+    expect(answer.note).toContain('leave out access, fails:');
     expect(answer.note).toContain('verbose: true');
   });
 

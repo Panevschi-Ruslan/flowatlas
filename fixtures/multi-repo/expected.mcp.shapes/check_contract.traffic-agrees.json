@@ -15,9 +15,40 @@
     }
   },
   "callers": 2,
+  "compared": [
+    {
+      "from": "http_out:billing#src/invoices/invoices.service.ts:33:7",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "hash_differs",
+        "left": "type:billing#OrderView",
+        "right": "type:@fx/contracts#OrderDto"
+      },
+      "unsettled": "the two ends name types of different shapes, and no field that differs was read"
+    },
+    {
+      "from": "http_out:gateway#src/clients/orders.client.ts:33:12",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "shared",
+        "left": "type:@fx/contracts#OrderDto",
+        "right": "type:@fx/contracts#OrderDto",
+        "note": "both sides import it from @fx/contracts"
+      },
+      "unsettled": "no named type on both ends, and no field read on either"
+    }
+  ],
   "complete": true,
   "next": [
-    "check_contract({from: \"http_out:billing#src/invoices/invoices.service.ts:33:7\", to: \"entry:orders:http:GET:/orders/:param\"})",
-    "check_contract({from: \"http_out:gateway#src/clients/orders.client.ts:33:12\", to: \"entry:orders:http:GET:/orders/:param\"})"
+    "get_type({type: \"type:billing#OrderView\"})",
+    "get_type({type: \"type:@fx/contracts#OrderDto\"})"
   ]
 }

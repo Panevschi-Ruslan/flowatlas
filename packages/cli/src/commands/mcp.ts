@@ -228,6 +228,7 @@ export const registerMcp = (program: Command): void => {
     .option('--all-tools', 'list every tool, not only those the project can answer')
     .option('--no-always-load', 'list no tool to load upfront: Claude Code defers every tool, the core ones too')
     .option('--upfront <tools>', 'only these core tools load upfront, comma-separated (who_calls,impact,search,get_flow); the rest load by ToolSearch')
+    .option('--no-resources', 'offer no resources: a client adds no tools of its own to list or read them')
     .action(
       async (options: {
         config?: string;
@@ -238,6 +239,7 @@ export const registerMcp = (program: Command): void => {
         allTools?: boolean;
         alwaysLoad?: boolean;
         upfront?: string;
+        resources?: boolean;
       }) => {
         if (options.install === true) {
           installMcp({
@@ -294,6 +296,8 @@ export const registerMcp = (program: Command): void => {
           // Commander reads `--no-always-load` as `alwaysLoad: false`, and true otherwise.
           ...(options.alwaysLoad === false ? { alwaysLoad: false } : {}),
           ...(options.upfront === undefined ? {} : { upfront: upfrontList(options.upfront) }),
+          // `--no-resources` reads as `resources: false` (P430); off when it or the configuration's `mcp.resources` says so.
+          ...(options.resources === false ? { resources: false } : {}),
         });
       },
     );

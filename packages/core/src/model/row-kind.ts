@@ -72,6 +72,10 @@ const NOTES: readonly string[] = [
   'framework-feature-off',
   // A plugin's server its framework's configuration does not enable: Strapi's (P335)
   'plugin-not-enabled',
+  // A consumer of a queue joined to the queue's bindings read in another service,
+  // and a binding read by the type another service declares its exchange with (R201)
+  'queue-bound-in-another-service',
+  'exchange-type-in-another-service',
   // A navigation out of the application, to an address with a host (P265)
   'navigation-external',
   // A navigation joined to a page under the locale segment a middleware puts in front (P291)
@@ -100,6 +104,12 @@ const NOTES: readonly string[] = [
   // written description won over, and one nothing in its services matches
   'pattern-shadowed',
   'pattern-unmatched',
+  // A described broker whose calls a reader built in reads already, read once by that reader (R203)
+  'description-redundant',
+  // Calls read on values a client handed back, by the package the source names, with it not installed (R206)
+  'receiver-handed-back',
+  // Calls read on receivers whose declaration writes a class of a package not installed (R210)
+  'receiver-type-stated',
   // Joins made by a rule rather than read (linker)
   'base-url-from-files',
   'base-url-from-name',
@@ -152,6 +162,10 @@ const NOTES: readonly string[] = [
   'store-shared',
   // A checkout that moved since the build (cli/doctor/checkout.ts, P230): the graph is of another commit.
   'checkout-moved',
+  // Source files added since the build that it never read (cli/doctor/checkout.ts, P413).
+  'files-unread',
+  // A checkout behind its upstream as of the last fetch (cli/doctor/checkout.ts, P414): the disk is behind the team.
+  'checkout-behind',
   // The edit hook's index not written beside the graph (cli/doctor/edit-index.ts, P396): the graph is whole.
   'edit-index-unwritten',
   // A declared failure no request answered in the observed window (cli/doctor/runtime.ts, P106):
@@ -221,6 +235,8 @@ const FINDINGS: readonly string[] = [
   's3-write-matches-nothing',
   'stream-no-writer',
   'subscription-matches-nothing',
+  // A subscription (or a publish) by a pattern that selects no channel of its scope (P407)
+  'pattern-selects-nothing',
   // A job added to a queue whose every handler names another (P271)
   'job-no-handler',
   // A type of message published on a channel whose consumers choose by type, none choosing it (P358)
@@ -251,6 +267,13 @@ const GAPS: readonly string[] = [
   // rule that fails its schema. Never a pass (I3).
   'rule-matches-nothing',
   'rule-invalid',
+  // A subscription pattern the linker cannot run (P407): a regular expression
+  // that does not compile, a wildcard where its transport forbids it, a part
+  // of it not read (P409).
+  'pattern-unreadable',
+  // A pattern selecting no channel read, beside a publish (or a listener) of
+  // its scope whose name was not read, which may be on a name it selects (R184)
+  'pattern-may-be-fed-by-unread',
   // Reading and the build (core/project.ts, cli/commands/build.ts)
   'file-not-parsed',
   'service-read-nothing',
@@ -289,6 +312,8 @@ const GAPS: readonly string[] = [
   'middleware-matcher-unread',
   'bootstrap-not-found',
   'application-root-unread',
+  // Ways in of shared code kept because which application registers them was not read (R190)
+  'shared-ways-in-unplaced',
   // What a route fails with (the failures pass, P87)
   'fails-filter-unread',
   'fails-interceptor-unread',
@@ -339,6 +364,18 @@ const GAPS: readonly string[] = [
   'channel-const-unresolved',
   'payload-type-unknown',
   'consumer-handler-unresolved',
+  // A subscription a description matches, written where no body the broker reading holds it (R191)
+  'subscription-unread',
+  // A call only a description needing the exact class reads, on a value a client handed back (R206)
+  'receiver-class-not-stated',
+  // Whether an emitter a class makes is that class's own or shared, not read: read as the service's bus (R203)
+  'bus-instance-unread',
+  // The transport a framework client or handler is registered with, not read: read as TCP, the default (P410, R185)
+  'nest-transport-unread',
+  // A binding on an exchange that routes by the message's headers, joined by its key as written (P411)
+  'exchange-by-headers',
+  // A queue's binding to an exchange whose queue, exchange or key is not read (P417)
+  'queue-binding-unread',
   // A stream of server-sent events whose relayed channel, or whose handler on
   // the screen, is not read (P359)
   'stream-relay-unread',
@@ -347,6 +384,8 @@ const GAPS: readonly string[] = [
   'bot-button-unplaced',
   // The type of a message, at a publish or where a consumer chooses by it, not read (P358)
   'message-type-unread',
+  // A consumer's choice on the topic a message arrived on, a branch of it not drawn (P412)
+  'topic-choice-unread',
   'start-from-environment',
   'start-name-unread',
   'starter-undescribed',
@@ -614,6 +653,7 @@ const RISK_OF: ReadonlyArray<readonly [Risk, readonly string[]]> = [
       's3-write-matches-nothing',
       'stream-no-writer',
       'subscription-matches-nothing',
+      'pattern-selects-nothing',
       'job-no-handler',
       'message-type-unselected',
       // A status traffic answered that no failure declares (P106): an

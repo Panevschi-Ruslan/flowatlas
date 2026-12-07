@@ -1,0 +1,3251 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T15:41:21.559Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:# (exchange audit)",
+      "type": "channel",
+      "label": "# (exchange audit)",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "audit"
+          },
+          "via": "fanout"
+        },
+        "patternSelects": [
+          "channel:audit",
+          "channel:audit.login"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:# (exchange orders)",
+      "type": "channel",
+      "label": "# (exchange orders)",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        },
+        "patternSelects": [
+          "channel:order.${…}",
+          "channel:order.cancelled",
+          "channel:order.created",
+          "channel:order.eu.shipped",
+          "channel:order.unknown"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:*.created (exchange orders)",
+      "type": "channel",
+      "label": "*.created (exchange orders)",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "*.created",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        },
+        "patternSelects": [
+          "channel:order.${…}",
+          "channel:order.created"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:audit",
+      "type": "channel",
+      "label": "audit",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 42,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:audit.login",
+      "type": "channel",
+      "label": "audit.login",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 38,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:invoice.created",
+      "type": "channel",
+      "label": "invoice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 52,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:notice.#",
+      "type": "channel",
+      "label": "notice.#",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "notice.#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq"
+          }
+        },
+        "patternSelects": [
+          "channel:notice.created",
+          "channel:notice.eu.sent"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:notice.*",
+      "type": "channel",
+      "label": "notice.*",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "notice.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq"
+          }
+        },
+        "patternSelects": [
+          "channel:notice.created"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:notice.created",
+      "type": "channel",
+      "label": "notice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 75,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:notice.eu.sent",
+      "type": "channel",
+      "label": "notice.eu.sent",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 76,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.# (exchange orders)",
+      "type": "channel",
+      "label": "order.# (exchange orders)",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        },
+        "patternSelects": [
+          "channel:order.${…}",
+          "channel:order.cancelled",
+          "channel:order.created",
+          "channel:order.eu.shipped",
+          "channel:order.unknown"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.${…}",
+      "type": "channel",
+      "label": "order.${…}",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 33,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 5
+      }
+    },
+    {
+      "id": "channel:order.* (exchange orders)",
+      "type": "channel",
+      "label": "order.* (exchange orders)",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        },
+        "patternSelects": [
+          "channel:order.${…}",
+          "channel:order.cancelled",
+          "channel:order.created",
+          "channel:order.unknown"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.*.shipped (exchange orders)",
+      "type": "channel",
+      "label": "order.*.shipped (exchange orders)",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.*.shipped",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        },
+        "patternSelects": [
+          "channel:order.${…}",
+          "channel:order.eu.shipped"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.cancelled",
+      "type": "channel",
+      "label": "order.cancelled",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:order.created",
+      "type": "channel",
+      "label": "order.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 2,
+        "consumers": 5
+      }
+    },
+    {
+      "id": "channel:order.eu.shipped",
+      "type": "channel",
+      "label": "order.eu.shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:order.unknown",
+      "type": "channel",
+      "label": "order.unknown",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:payment.*",
+      "type": "channel",
+      "label": "payment.*",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:payment.settled",
+      "type": "channel",
+      "label": "payment.settled",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 47,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.*",
+      "type": "channel",
+      "label": "stock.*",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "stock.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "stock"
+          },
+          "assumed": "the type of the exchange stock is not read: it is declared nowhere this reads"
+        },
+        "patternSelects": [
+          "channel:stock.low"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.low",
+      "type": "channel",
+      "label": "stock.low",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 57,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "consumer",
+      "label": "NoticesController.onAnyNotice",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "EventPattern",
+        "entryId": "entry:shipping:event:notice.#"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "type": "consumer",
+      "label": "NoticesController.onNotice",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "EventPattern",
+        "entryId": "entry:shipping:event:notice.*"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "consumer",
+      "label": "OrdersConsumer.onAudit",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:ignored",
+        "exchange": "audit"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "consumer",
+      "label": "OrdersConsumer.onCreated",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:*.created",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumer",
+      "label": "OrdersConsumer.onEveryOrder",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:order.#",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumer",
+      "label": "OrdersConsumer.onEverything",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:#",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "type": "consumer",
+      "label": "OrdersConsumer.onInvoice",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:invoice.created",
+        "exchange": "legacy"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumer",
+      "label": "OrdersConsumer.onOrderWord",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:order.*",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "type": "consumer",
+      "label": "OrdersConsumer.onPaymentWord",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:payment.*",
+        "exchange": "payments"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "type": "consumer",
+      "label": "OrdersConsumer.onSettled",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 56,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:payment.settled",
+        "exchange": "payments"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "type": "consumer",
+      "label": "OrdersConsumer.onStock",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:stock.*",
+        "exchange": "stock",
+        "exchangeUndeclared": [
+          {
+            "exchange": "stock",
+            "key": "stock.*"
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "consumer",
+      "label": "OrdersConsumer.onTwoKeys",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "RabbitSubscribe",
+        "entryId": "entry:shipping:event:order.created",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "entry:shipping:event:#",
+      "type": "entry",
+      "label": "event #",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "kind": "event",
+      "meta": {
+        "pattern": "#",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:*.created",
+      "type": "entry",
+      "label": "event *.created",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "kind": "event",
+      "meta": {
+        "pattern": "*.created",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:ignored",
+      "type": "entry",
+      "label": "event ignored",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "kind": "event",
+      "meta": {
+        "pattern": "ignored",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:invoice.created",
+      "type": "entry",
+      "label": "event invoice.created",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.created",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:notice.#",
+      "type": "entry",
+      "label": "event notice.#",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "pattern": "notice.#",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:shipping:event:notice.*",
+      "type": "entry",
+      "label": "event notice.*",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "notice.*",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:shipping:event:order.#",
+      "type": "entry",
+      "label": "event order.#",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.#",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:order.*",
+      "type": "entry",
+      "label": "event order.*",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.*",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:order.*.shipped",
+      "type": "entry",
+      "label": "event order.*.shipped",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.*.shipped",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:order.created",
+      "type": "entry",
+      "label": "event order.created",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.created",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:payment.*",
+      "type": "entry",
+      "label": "event payment.*",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51,
+      "kind": "event",
+      "meta": {
+        "pattern": "payment.*",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:payment.settled",
+      "type": "entry",
+      "label": "event payment.settled",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 56,
+      "kind": "event",
+      "meta": {
+        "pattern": "payment.settled",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:shipping:event:stock.*",
+      "type": "entry",
+      "label": "event stock.*",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.*",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "orders#node_modules/@golevelup/nestjs-rabbitmq:AmqpConnection",
+      "type": "provider",
+      "label": "AmqpConnection",
+      "repo": "orders",
+      "file": "node_modules/@golevelup/nestjs-rabbitmq",
+      "kind": "external",
+      "meta": {
+        "package": "@golevelup/nestjs-rabbitmq",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@golevelup/nestjs-rabbitmq:RabbitMQModule",
+      "type": "module",
+      "label": "RabbitMQModule",
+      "repo": "orders",
+      "file": "node_modules/@golevelup/nestjs-rabbitmq",
+      "kind": "external",
+      "meta": {
+        "package": "@golevelup/nestjs-rabbitmq",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "provider",
+      "label": "ClientProxy",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "module",
+      "label": "ClientsModule",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 15,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [
+          "OrdersService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService",
+      "type": "provider",
+      "label": "OrdersService",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 12,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.broadcast",
+      "type": "method",
+      "label": "OrdersService.broadcast",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 41,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.changed",
+      "type": "method",
+      "label": "OrdersService.changed",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.created",
+      "type": "method",
+      "label": "OrdersService.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.invoice",
+      "type": "method",
+      "label": "OrdersService.invoice",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 51,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.keyFor",
+      "type": "method",
+      "label": "OrdersService.keyFor",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 68,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.login",
+      "type": "method",
+      "label": "OrdersService.login",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 37,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.lowStock",
+      "type": "method",
+      "label": "OrdersService.lowStock",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 56,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.notice",
+      "type": "method",
+      "label": "OrdersService.notice",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 74,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "notice",
+              "type": "type:orders#Notice"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.settle",
+      "type": "method",
+      "label": "OrdersService.settle",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 46,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.shipped",
+      "type": "method",
+      "label": "OrdersService.shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.status",
+      "type": "method",
+      "label": "OrdersService.status",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 63,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "boolean"
+        }
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:22:12",
+      "type": "producer",
+      "label": "message order.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:27:12",
+      "type": "producer",
+      "label": "message order.eu.shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:33:12",
+      "type": "producer",
+      "label": "message order.${…}",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 33,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "template",
+        "method": "publish",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:38:12",
+      "type": "producer",
+      "label": "message audit.login",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 38,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "audit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:42:12",
+      "type": "producer",
+      "label": "message audit",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 42,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "audit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:47:12",
+      "type": "producer",
+      "label": "message payment.settled",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 47,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "payments"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:52:12",
+      "type": "producer",
+      "label": "message invoice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 52,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "legacy"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:57:12",
+      "type": "producer",
+      "label": "message stock.low",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 57,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "stock"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:65:12",
+      "type": "producer",
+      "label": "message order.created, order.cancelled, order.unknown",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "lookup",
+        "method": "publish",
+        "chosenOn": "lookup",
+        "exchange": "orders"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:75:5",
+      "type": "producer",
+      "label": "event notice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 75,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:76:5",
+      "type": "producer",
+      "label": "event notice.eu.sent",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 76,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {
+            "@golevelup/nestjs-rabbitmq": 9,
+            "@nestjs/microservices": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "orders",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:shipping",
+      "type": "repo",
+      "label": "shipping",
+      "repo": "shipping",
+      "meta": {
+        "stats": {
+          "files": 6,
+          "filesRead": 6,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "amqplib": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3001,
+            "file": "src/main.ts",
+            "line": 18
+          }
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "audit",
+              "type": "fanout",
+              "route": "every"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "legacy",
+              "type": "headers",
+              "route": "headers"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "notices",
+              "type": "topic",
+              "route": "pattern"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "orders",
+              "type": "topic",
+              "route": "pattern"
+            },
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "payments",
+              "type": "direct",
+              "route": "exact"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "shipping#node_modules/@golevelup/nestjs-rabbitmq:RabbitMQModule",
+      "type": "module",
+      "label": "RabbitMQModule",
+      "repo": "shipping",
+      "file": "node_modules/@golevelup/nestjs-rabbitmq",
+      "kind": "external",
+      "meta": {
+        "package": "@golevelup/nestjs-rabbitmq",
+        "external": true
+      }
+    },
+    {
+      "id": "shipping#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "shipping",
+      "file": "src/app.module.ts",
+      "line": 9,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "NoticesController"
+        ],
+        "providers": [
+          "ExchangeSetup",
+          "OrdersConsumer"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "shipping#src/messaging/exchange-setup.ts:ExchangeSetup",
+      "type": "provider",
+      "label": "ExchangeSetup",
+      "repo": "shipping",
+      "file": "src/messaging/exchange-setup.ts",
+      "line": 5,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shipping#src/messaging/exchange-setup.ts:ExchangeSetup.declare",
+      "type": "method",
+      "label": "ExchangeSetup.declare",
+      "repo": "shipping",
+      "file": "src/messaging/exchange-setup.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "channel",
+              "type": "type:amqplib#Channel"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shipping#src/shipping/notices.controller.ts:NoticesController",
+      "type": "provider",
+      "label": "NoticesController",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 10,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "method",
+      "label": "NoticesController.onAnyNotice",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "notice",
+              "type": "type:shipping#Notice"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "type": "method",
+      "label": "NoticesController.onNotice",
+      "repo": "shipping",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "notice",
+              "type": "type:shipping#Notice"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "text",
+            "line": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer",
+      "type": "provider",
+      "label": "OrdersConsumer",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 16,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "method",
+      "label": "OrdersConsumer.onAudit",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 47
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "method",
+      "label": "OrdersConsumer.onCreated",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 35
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "method",
+      "label": "OrdersConsumer.onEveryOrder",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "method",
+      "label": "OrdersConsumer.onEverything",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "type": "method",
+      "label": "OrdersConsumer.onInvoice",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 64
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "method",
+      "label": "OrdersConsumer.onOrderWord",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "type": "method",
+      "label": "OrdersConsumer.onPaymentWord",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 53
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "type": "method",
+      "label": "OrdersConsumer.onSettled",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 56,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 58
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "type": "method",
+      "label": "OrdersConsumer.onStock",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 70
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "method",
+      "label": "OrdersConsumer.onTwoKeys",
+      "repo": "shipping",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 41
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:# (exchange audit)",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "audit"
+          },
+          "via": "fanout"
+        }
+      }
+    },
+    {
+      "from": "channel:# (exchange orders)",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:*.created (exchange orders)",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "*.created",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:audit",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "meta": {
+        "via": "fanout",
+        "pattern": "#",
+        "because": [
+          "every publish of nestjs-rabbitmq on exchange audit reaches every binding of it, whatever its name"
+        ],
+        "patternChannel": "channel:# (exchange audit)"
+      }
+    },
+    {
+      "from": "channel:audit.login",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "meta": {
+        "via": "fanout",
+        "pattern": "#",
+        "because": [
+          "every publish of nestjs-rabbitmq on exchange audit reaches every binding of it, whatever its name"
+        ],
+        "patternChannel": "channel:# (exchange audit)"
+      }
+    },
+    {
+      "from": "channel:invoice.created",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62
+    },
+    {
+      "from": "channel:notice.#",
+      "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "notice.#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:notice.*",
+      "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "notice.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:notice.created",
+      "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "meta": {
+        "via": "pattern",
+        "pattern": "notice.#",
+        "because": [
+          "\"notice.created\" fits notice.#"
+        ],
+        "patternChannel": "channel:notice.#"
+      }
+    },
+    {
+      "from": "channel:notice.created",
+      "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13,
+      "meta": {
+        "via": "pattern",
+        "pattern": "notice.*",
+        "because": [
+          "\"notice.created\" fits notice.*"
+        ],
+        "patternChannel": "channel:notice.*"
+      }
+    },
+    {
+      "from": "channel:notice.eu.sent",
+      "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19,
+      "meta": {
+        "via": "pattern",
+        "pattern": "notice.#",
+        "because": [
+          "\"notice.eu.sent\" fits notice.#"
+        ],
+        "patternChannel": "channel:notice.#"
+      }
+    },
+    {
+      "from": "channel:order.# (exchange orders)",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.#",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:order.${…}",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "meta": {
+        "via": "pattern",
+        "pattern": "*.created",
+        "because": [
+          "a part of \"order.${…}\" is not read (${…}); some values of it fit *.created and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:*.created (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.${…}",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "every value of the part of \"order.${…}\" not read (${…}) fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.${…}",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "every value of the part of \"order.${…}\" not read (${…}) fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.${…}",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "a part of \"order.${…}\" is not read (${…}); some values of it fit order.* and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:order.* (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.${…}",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*.shipped",
+        "because": [
+          "a part of \"order.${…}\" is not read (${…}); some values of it fit order.*.shipped and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:order.*.shipped (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.* (exchange orders)",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:order.*.shipped (exchange orders)",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "order.*.shipped",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "orders"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:order.cancelled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "\"order.cancelled\" fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.cancelled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"order.cancelled\" fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.cancelled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.cancelled\" fits order.*"
+        ],
+        "patternChannel": "channel:order.* (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.created",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "meta": {
+        "via": "pattern",
+        "pattern": "*.created",
+        "because": [
+          "\"order.created\" fits *.created"
+        ],
+        "patternChannel": "channel:*.created (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.created",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "\"order.created\" fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.created",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"order.created\" fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.created",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.created\" fits order.*"
+        ],
+        "patternChannel": "channel:order.* (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.created",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39
+    },
+    {
+      "from": "channel:order.eu.shipped",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "\"order.eu.shipped\" fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.eu.shipped",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"order.eu.shipped\" fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.eu.shipped",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*.shipped",
+        "because": [
+          "\"order.eu.shipped\" fits order.*.shipped"
+        ],
+        "patternChannel": "channel:order.*.shipped (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.unknown",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.#",
+        "because": [
+          "\"order.unknown\" fits order.#"
+        ],
+        "patternChannel": "channel:order.# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.unknown",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"order.unknown\" fits #"
+        ],
+        "patternChannel": "channel:# (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:order.unknown",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "order.*",
+        "because": [
+          "\"order.unknown\" fits order.*"
+        ],
+        "patternChannel": "channel:order.* (exchange orders)"
+      }
+    },
+    {
+      "from": "channel:payment.*",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51
+    },
+    {
+      "from": "channel:payment.settled",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 56
+    },
+    {
+      "from": "channel:stock.*",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "stock.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "stock"
+          },
+          "assumed": "the type of the exchange stock is not read: it is declared nowhere this reads"
+        },
+        "exchangeUndeclared": "stock"
+      }
+    },
+    {
+      "from": "channel:stock.low",
+      "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "meta": {
+        "via": "pattern",
+        "pattern": "stock.*",
+        "because": [
+          "\"stock.low\" fits stock.*",
+          "the type of the exchange stock is not read: it is declared nowhere this reads"
+        ],
+        "patternChannel": "channel:stock.*"
+      }
+    },
+    {
+      "from": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "to": "shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#Notice"
+      ],
+      "returns": "void",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "to": "shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#Notice"
+      ],
+      "returns": "void",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 56
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68
+    },
+    {
+      "from": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39
+    },
+    {
+      "from": "entry:shipping:event:#",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 28,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:*.created",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 33,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:ignored",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 45,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:invoice.created",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:notice.#",
+      "to": "shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#Notice"
+      ],
+      "returns": "void",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "entry:shipping:event:notice.*",
+      "to": "shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#Notice"
+      ],
+      "returns": "void",
+      "file": "src/shipping/notices.controller.ts",
+      "line": 13
+    },
+    {
+      "from": "entry:shipping:event:order.#",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 23,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:order.*",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 18,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:order.*.shipped",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:order.created",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 39,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:payment.*",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 51,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:payment.settled",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 56,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "entry:shipping:event:stock.*",
+      "to": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 68,
+      "meta": {
+        "body": "type:shipping#OrderEvent"
+      }
+    },
+    {
+      "from": "orders#src/app.module.ts:AppModule",
+      "to": "orders#node_modules/@golevelup/nestjs-rabbitmq:RabbitMQModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 15,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "orders#src/app.module.ts:AppModule",
+      "to": "orders#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 15,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService",
+      "to": "orders#node_modules/@golevelup/nestjs-rabbitmq:AmqpConnection",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 15
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService",
+      "to": "orders#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 16
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.broadcast",
+      "to": "producer:orders#src/orders/orders.service.ts:42:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 42
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.changed",
+      "to": "producer:orders#src/orders/orders.service.ts:33:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 33
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.created",
+      "to": "producer:orders#src/orders/orders.service.ts:22:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.invoice",
+      "to": "producer:orders#src/orders/orders.service.ts:52:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 52
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.login",
+      "to": "producer:orders#src/orders/orders.service.ts:38:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 38
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.lowStock",
+      "to": "producer:orders#src/orders/orders.service.ts:57:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 57
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.notice",
+      "to": "producer:orders#src/orders/orders.service.ts:75:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 75
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.notice",
+      "to": "producer:orders#src/orders/orders.service.ts:76:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 76
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.settle",
+      "to": "producer:orders#src/orders/orders.service.ts:47:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 47
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.shipped",
+      "to": "producer:orders#src/orders/orders.service.ts:27:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.status",
+      "to": "orders#src/orders/orders.service.ts:OrdersService.keyFor",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/orders/orders.service.ts",
+      "line": 64
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.status",
+      "to": "producer:orders#src/orders/orders.service.ts:65:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 65
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:22:12",
+      "to": "channel:order.created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 22
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:27:12",
+      "to": "channel:order.eu.shipped",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:33:12",
+      "to": "channel:order.${…}",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 33
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:38:12",
+      "to": "channel:audit.login",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 38
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:42:12",
+      "to": "channel:audit",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 42
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:47:12",
+      "to": "channel:payment.settled",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 47
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:52:12",
+      "to": "channel:invoice.created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 52
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:57:12",
+      "to": "channel:stock.low",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 57
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:65:12",
+      "to": "channel:order.cancelled",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "because": [
+          "the name is chosen from keys[kind] when the code runs: one of order.created, order.cancelled, or order.unknown where the table holds no entry for the key"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:65:12",
+      "to": "channel:order.created",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "because": [
+          "the name is chosen from keys[kind] when the code runs: one of order.created, order.cancelled, or order.unknown where the table holds no entry for the key"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:65:12",
+      "to": "channel:order.unknown",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 65,
+      "meta": {
+        "because": [
+          "the name is chosen from keys[kind] when the code runs: one of order.created, order.cancelled, or order.unknown where the table holds no entry for the key"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:75:5",
+      "to": "channel:notice.created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#Notice"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 75
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:76:5",
+      "to": "channel:notice.eu.sent",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#Notice"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 76
+    },
+    {
+      "from": "shipping#src/app.module.ts:AppModule",
+      "to": "shipping#node_modules/@golevelup/nestjs-rabbitmq:RabbitMQModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 9,
+      "meta": {
+        "moduleKind": "external"
+      }
+    }
+  ],
+  "types": {
+    "type:amqplib#Channel": {
+      "name": "Channel",
+      "kind": "external",
+      "declaredIn": "amqplib",
+      "structuralHash": "fbc02b73d2177836",
+      "meta": {
+        "declKind": "external",
+        "package": "amqplib"
+      }
+    },
+    "type:orders#Notice": {
+      "name": "Notice",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/notices.ts",
+      "structuralHash": "c461f873ac5ecd5f",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#OrderEvent": {
+      "name": "OrderEvent",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/notices.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:shipping#Notice": {
+      "name": "Notice",
+      "kind": "object",
+      "declaredIn": "shipping#src/shipping/notices.controller.ts",
+      "structuralHash": "c461f873ac5ecd5f",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:shipping#OrderEvent": {
+      "name": "OrderEvent",
+      "kind": "object",
+      "declaredIn": "shipping#src/shipping/orders.consumer.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/shipping/orders.consumer.ts",
+      "line": 62,
+      "reason": "exchange-by-headers",
+      "level": "info",
+      "message": "OrdersConsumer.onInvoice is bound on the exchange legacy, which routes by the message's headers: it is joined by its key as written.",
+      "hint": "Which messages reach the handler is decided by the headers a publish sets and the binding's arguments, not by the key; check them where the join matters.",
+      "symbol": "OrdersConsumer.onInvoice",
+      "service": "shipping"
+    }
+  ]
+}

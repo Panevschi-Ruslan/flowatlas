@@ -1,7 +1,7 @@
 {
   "settled": "14 consumers, all listed",
   "channel": {
-    "id": "channel:board:*:events",
+    "id": "channel:board:${…}:events",
     "loc": "src/boards/boards.service.ts:15",
     "service": "boards-api"
   },

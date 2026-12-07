@@ -66,13 +66,13 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>359 fixtures</span>
-    <span>985 snapshot files</span>
+    <span>382 fixtures</span>
+    <span>1055 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
   <section data-area>
-    <h2>Channels and messages <span class="count" data-total="18">18</span></h2>
+    <h2>Channels and messages <span class="count" data-total="25">25</span></h2>
     <ul>
       <li class="fixture" data-search="aws-sdk-not-installed channels and messages a library catalogue that publishes through the aws sdk in a clone nobody has installed, which is how a serverless repository is usually first read: there is no `node_modules`, so every client is `any` to the checker and none of them can say which package declared it.">
         <div class="head">
@@ -114,6 +114,22 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>One subscription, written once, that reaches three channels — and three <code>@Consumes</code> on the handler that restate what it already says.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="in-process-buses channels and messages which emitter an in-process event goes through - the service's, a class's own, one instance's - and what it carries (r203, r209).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/in-process-buses">in-process-buses</a>
+          <span class="kind">one service</span>
+        </div>
+        <p>Which emitter an in-process event goes through - the service's, a class's own, one instance's - and what it carries (R203, R209).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="kafka-regex channels and messages the native kafka client (p412): a producer's `send` and `sendbatch`, and consumers subscribed by name and by regular expression, read with the p407 join.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/kafka-regex">kafka-regex</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>The native Kafka client (P412): a producer's <code>send</code> and <code>sendBatch</code>, and consumers subscribed by name and by regular expression, read with the P407 join.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="nest-broker-markers channels and messages the repo with no broker at all: `package.json` names `@nestjs/common` and `@nestjs/core` and nothing else.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-broker-markers">nest-broker-markers</a>
@@ -130,6 +146,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>Queues, where the channel is the <strong>queue name</strong> and the job name is metadata.</p>
         <p class="snapshots"><code>expected.graph.json</code></p>
       </li>
+      <li class="fixture" data-search="nest-event-emitter channels and messages events emitted inside one process (p408): `@nestjs/event-emitter` over `eventemitter2`, read with no configuration.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-event-emitter">nest-event-emitter</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>Events emitted inside one process (P408): <code>@nestjs/event-emitter</code> over <code>eventemitter2</code>, read with no configuration.</p>
+        <p class="snapshots"><code>expected.cli</code> <code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="nest-kafka channels and messages the channel-name resolver, end to end.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-kafka">nest-kafka</a>
@@ -137,6 +161,22 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>The channel-name resolver, end to end.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.graph.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nest-mqtt channels and messages mqtt read as a broker of its own (p410): a nestjs client the factory makes with `transport.mqtt`, an mqtt microservice's handlers and the native `mqtt` client are drawn under the `mqtt` description, and the topic filters they subscribe by with `+` and `#` are joined to every topic they hear.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-mqtt">nest-mqtt</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>MQTT read as a broker of its own (P410): a NestJS client the factory makes with <code>Transport.MQTT</code>, an MQTT microservice's handlers and the native <code>mqtt</code> client are drawn under the <code>mqtt</code> description, and the topic filters they subscribe by with <code>+</code> and <code>#</code> are joined to every topic they hear.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nest-nats channels and messages nats read as a broker of its own (p410): a nestjs client registered with `transport.nats`, a nats microservice's handlers and the native `nats` client are drawn under the `nats` description, and the subjects they subscribe by with `*` and `&gt;` are joined to every subject they hear.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-nats">nest-nats</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>NATS read as a broker of its own (P410): a NestJS client registered with <code>Transport.NATS</code>, a NATS microservice's handlers and the native <code>nats</code> client are drawn under the <code>nats</code> description, and the subjects they subscribe by with <code>*</code> and <code>&gt;</code> are joined to every subject they hear.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="nest-rabbitmq channels and messages `amqpconnection.publish(exchange, routingkey, msg)` and `@rabbitsubscribe`, plus a `clientproxy` on the rmq transport — the two ways a nest repo talks to rabbitmq, side by side, because the `nestjs-rabbitmq` adapter owns both.">
         <div class="head">
@@ -168,6 +208,22 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">2 services</span>
         </div>
         <p>The two shapes a description could name only at an argument index, and therefore could not name at all (R86).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="rabbit-services channels and messages a rabbitmq topology split across services (r201): an exchange and a queue's bindings are the broker's, so a binding written in one service feeds the queue's consumer in another, and an exchange's type declared in one service is read in every other.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/rabbit-services">rabbit-services</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A RabbitMQ topology split across services (R201): an exchange and a queue's bindings are the broker's, so a binding written in one service feeds the queue's consumer in another, and an exchange's type declared in one service is read in every other.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="rabbit-topics channels and messages rabbitmq exchanges read by their type (p411): a binding's routing key is a pattern on a topic exchange, ignored on a fanout one, a name on a direct one, and beside the point on a headers one.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/rabbit-topics">rabbit-topics</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>RabbitMQ exchanges read by their type (P411): a binding's routing key is a pattern on a topic exchange, ignored on a fanout one, a name on a direct one, and beside the point on a headers one.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="socket-channels channels and messages a nestjs gateway and a browser in another repository, joined on nothing but the event names they both write.">
@@ -1006,7 +1062,7 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
     </ul>
   </section>
   <section data-area>
-    <h2>Workspaces and monorepos <span class="count" data-total="5">5</span></h2>
+    <h2>Workspaces and monorepos <span class="count" data-total="6">6</span></h2>
     <ul>
       <li class="fixture" data-search="workspace-env-greedy-sides workspaces and monorepos three shapes read since p283.">
         <div class="head">
@@ -1048,10 +1104,18 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>A workspace package that reaches its own code through an alias only its own tsconfig defines (R141).</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="workspace-shared-library workspaces and monorepos a workspace that keeps one manifest for everything (r180), with three applications under `apps/` sharing one library, `libs/catalog`, through the `@store/catalog` alias the root tsconfig declares (r190).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/workspace-shared-library">workspace-shared-library</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A workspace that keeps one manifest for everything (R180), with three applications under <code>apps/</code> sharing one library, <code>libs/catalog</code>, through the <code>@store/catalog</code> alias the root tsconfig declares (R190).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
     </ul>
   </section>
   <section data-area>
-    <h2>NestJS <span class="count" data-total="39">39</span></h2>
+    <h2>NestJS <span class="count" data-total="40">40</span></h2>
     <ul>
       <li class="fixture" data-search="nest-addressing nestjs where a nestjs service's addresses are decided, and what it costs to read the wrong file (r89).">
         <div class="head">
@@ -1332,6 +1396,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>Three Nest controllers whose decorators arrive by three different routes, and one reader that used to read only the first of them.</p>
         <p class="snapshots"><code>expected.graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nest-tcp nestjs the framework's tcp transport read as its own (r185): a nestjs client or microservice on `transport.tcp`, or on no transport written - the framework's default - is drawn under the `nestjs-tcp` description, never under kafka's.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nest-tcp">nest-tcp</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>The framework's TCP transport read as its own (R185): a NestJS client or microservice on <code>Transport.TCP</code>, or on no transport written - the framework's default - is drawn under the <code>nestjs-tcp</code> description, never under Kafka's.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="nest-telegraf nestjs a bot whose handlers are declared with decorators.">
         <div class="head">
@@ -1721,7 +1793,7 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
     </ul>
   </section>
   <section data-area>
-    <h2>Everything else <span class="count" data-total="161">161</span></h2>
+    <h2>Everything else <span class="count" data-total="175">175</span></h2>
     <ul>
       <li class="fixture" data-search="alias-reads-keyed-fields-dotted-workspaces everything else fields read through what stands for their class and written by a key, a domain a terraform workspace with a dot in its name maps, and a bus grant under a statement id the files do not read.">
         <div class="head">
@@ -1826,6 +1898,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A booking service deployed with the Serverless Framework (<code>bookings</code>), and the page that books with it (<code>web</code>): plain HTML and the scripts it loads, with no <code>package.json</code> and no framework, configured as <code>browser</code> (P284).</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="browser-socket-field everything else a nestjs gateway and a react browser joined on socket.io events, with nothing installed in either (r210).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/browser-socket-field">browser-socket-field</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A NestJS gateway and a React browser joined on socket.io events, with nothing installed in either (R210).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="bun-env-modes-cdk-workspace-lockfile everything else servers `bun.serve` starts with no port, read by the files the script that runs them makes bun load, and a cdk app that is a member of a workspace whose lockfile pins the cdk's version (p348).">
         <div class="head">
@@ -2003,6 +2083,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>What P337 left open, read by P343: a compose setting written with no value, an included compose file's precedence, a Makefile's own exports, a script's export reaching a program of the project's own, and a port a Secret gives.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="custom-bus-patterns everything else a bus of the project's own, described in the configuration, that says how it subscribes by a pattern (r193): `tenant-bus` declares `subscriptionspelling.pattern` as `:`-separated segments with `*` for one segment, so its subscriptions are patterns as nats's or redis's are.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/custom-bus-patterns">custom-bus-patterns</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A bus of the project's own, described in the configuration, that says how it subscribes by a pattern (R193): <code>tenant-bus</code> declares <code>subscriptionSpelling.pattern</code> as <code>:</code>-separated segments with <code>*</code> for one segment, so its subscriptions are patterns as NATS's or Redis's are.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="custom-http everything else one repository built on a framework this tool has never heard of, read entirely from a description in `flowatlas.config.json`.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/custom-http">custom-http</a>
@@ -2035,6 +2123,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>A shop's order workers: four Lambda functions each reading an SQS queue, and two state machines, deployed with Terraform.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.mcp.compact</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="dev-dependency-clients everything else a broker client declared only in `devdependencies` (r205): `ingest` is a `kafkajs` consumer bundled into one file, so its manifest keeps `kafkajs` beside `esbuild` and `typescript`, and `src/main.ts` imports it.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/dev-dependency-clients">dev-dependency-clients</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A broker client declared only in <code>devDependencies</code> (R205): <code>ingest</code> is a <code>kafkajs</code> consumer bundled into one file, so its manifest keeps <code>kafkajs</code> beside <code>esbuild</code> and <code>typescript</code>, and <code>src/main.ts</code> imports it.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="dev-proxy-joins everything else front ends that call their own server with no host, and servers that forward a prefix of their paths to another service (p257): vite's `server.proxy`, an angular dev server's proxy configuration, nitro's `devproxy` and a nuxt route rule's `proxy`, next's `rewrites()`, and create react app's `&quot;proxy&quot;`.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/dev-proxy-joins">dev-proxy-joins</a>
@@ -2066,6 +2162,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>Servers whose port P315 left unread - started by a framework's own command, moved by several loaded environment files, offered by an example file, held by a callback's, a class's or a function's write, or loaded by a path built from the file's own directory - and a jobs service calling them on this machine (P321).</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="esm-and-commonjs-sources everything else typescript written as es modules (`.mts`) and commonjs modules (`.cts`), which the loader never opened before r216: neither service below had a route, a call or a queue in the graph, and nothing said why.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/esm-and-commonjs-sources">esm-and-commonjs-sources</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>TypeScript written as ES modules (<code>.mts</code>) and CommonJS modules (<code>.cts</code>), which the loader never opened before R216: neither service below had a route, a call or a queue in the graph, and nothing said why.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="fields-read-and-sent everything else which code reads or sends a field of a message or a request body, answered in one call (p368).">
         <div class="head">
@@ -2154,6 +2258,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>Routes and navigations written the ways P276 left unread (P288): a path a helper of the repository hands back, a screen a lazy loader's object holds, two applications in one service with pages at the same addresses, a navigation in a template's own handler, SvelteKit's plain links, Angular's template navigations and functional guards, and a factory that does more than hand back its object of functions.</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="gateway-client-lands everything else a search row for a gateway's client class says where its requests land (p423), so &quot;which service answers the requests this class sends&quot; is one call.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/gateway-client-lands">gateway-client-lands</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A search row for a gateway's client class says where its requests land (P423), so &quot;which service answers the requests this class sends&quot; is one call.</p>
+        <p class="snapshots"><code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.mcp.compact</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="gateway-served-at-deploy-choices everything else a shop's apis whose stage, region or address is chosen when they are deployed, and the plain page that calls each by the address it is served at (p298).">
         <div class="head">
@@ -2274,6 +2386,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>gRPC services and their callers, one contract shared by all of them (P274): <code>proto/shop.proto</code> at the top of the project declares <code>shop.CartService</code>, <code>shop.PaymentService</code>, <code>shop.CatalogService</code> and <code>shop.ShippingService</code>.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="handed-back-clients everything else broker clients a client hands back, with nothing installed (r206).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/handed-back-clients">handed-back-clients</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>Broker clients a client hands back, with nothing installed (R206).</p>
+        <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="handed-receivers everything else a plain page whose requests are opened on receivers the compiler knows nothing of, and a server whose request goes under a public address whose path serves nothing.">
         <div class="head">
@@ -2475,6 +2595,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>A plain-script page whose client globals a linter plugin declares in configurations written before spreads of other modules, and an Express service whose tsconfig extends a configuration installed inside it and names code above the directory the run reads.</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="nested-service-folders everything else a service whose folder holds two other services (r205): `server` is an express application (`main.ts`, `get /health`) with no `src` and no tsconfig, so its whole folder is its code, and `server/apps/orders` and `server/apps/billing` are express applications of their own, each configured as a service.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nested-service-folders">nested-service-folders</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>A service whose folder holds two other services (R205): <code>server</code> is an Express application (<code>main.ts</code>, <code>GET /health</code>) with no <code>src</code> and no tsconfig, so its whole folder is its code, and <code>server/apps/orders</code> and <code>server/apps/billing</code> are Express applications of their own, each configured as a service.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="nuxt-components everything else a nuxt 4 application whose templates, pages and modules name what they use (p255): child components by the path of their file, a layout and route middleware by name, a module's components, middleware and server directory, and a module's route turned on and off by the options the configuration hands it.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nuxt-components">nuxt-components</a>
@@ -2563,6 +2691,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>An oRPC service and the clients that call it (P58): the second library of the family <code>fixtures/trpc-router</code> and <code>fixtures/trpc-join</code> are about, read by the same tree walk and joined by the same path.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="own-decorator-listeners everything else a service's own decorators round `@onevent`, and event names its own helpers compute (r221).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/own-decorator-listeners">own-decorator-listeners</a>
+          <span class="kind">one service</span>
+        </div>
+        <p>A service's own decorators round <code>@OnEvent</code>, and event names its own helpers compute (R221).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="own-origin-requests everything else a server's own requests with no host (p263): a next route handler and a nitro route asking `fetch('/api/orders')`, which throws on the server as written, and nitro's `$fetch('/api/orders')`, which nitro answers from its own routes in process.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/own-origin-requests">own-origin-requests</a>
@@ -2586,6 +2722,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>What a pilot left open after P404 (P405).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.mcp.compact</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="plain-workers everything else services built on a broker's client alone, with no web framework (p415): each manifest declares a broker client and nothing else, so `init` and `link` type it `worker` and `build` reads it with the server reader - no routes to find, the broker passes as for any service, its subscriptions its ways in.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/plain-workers">plain-workers</a>
+          <span class="kind">5 services</span>
+        </div>
+        <p>Services built on a broker's client alone, with no web framework (P415): each manifest declares a broker client and nothing else, so <code>init</code> and <code>link</code> type it <code>worker</code> and <code>build</code> reads it with the server reader - no routes to find, the broker passes as for any service, its subscriptions its ways in.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="plugin-routes-instances-config-ports everything else the framework, write and instance items p327 left open (p329): a strapi local plugin's routers, a routes file written as a function, a route's policies and middlewares, the environment a start script sets; a gatsby local plugin's functions and the path prefix `gatsby serve --prefix-paths` adds; a `fastify start --config` file's port; a key a settings literal does not declare, laid over it through a getter and a parameter; and a field read for the instance a parameter property holds.">
         <div class="head">
@@ -2642,6 +2786,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A plain page whose request receivers are handed on through functions in between and handed instances made with different bases, addresses with a value written straight after the host, and a server writing the same addresses.</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="redis-patterns everything else subscriptions by pattern on redis pub/sub (p409), read with the p407 join.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/redis-patterns">redis-patterns</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>Subscriptions by pattern on Redis pub/sub (P409), read with the P407 join.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="registry-fields-caller-views everything else what p314 left open (p320): a store a class keeps in a static field that other modules add to, a registry's adding function written as a method of another module's class, a view the caller makes of a reader's entries before the route list maps them, a link of the application's own that puts a segment in front of a value no use hands as text, and a row of its own for a route list's entries not read.">
         <div class="head">
@@ -2706,6 +2858,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>What P280, P281 and P275 left open (P285), read together.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="route-contract-callers everything else a route's contract with its callers, answered in one call (p428).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/route-contract-callers">route-contract-callers</a>
+          <span class="kind">4 services</span>
+        </div>
+        <p>A route's contract with its callers, answered in one call (P428).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.mcp.compact</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="route-order everything else which of two routes answers a request, in routers that try routes in the order they are registered and in routers that rank them (p385).">
         <div class="head">
@@ -2851,6 +3011,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>A Remix <code>market</code>, read by both halves, whose three requests are each made by a route's <code>loader</code> on the server and by a click in the browser: every one is a <code>ui_api_call</code> and an <code>http_out</code> naming each other under <code>meta.sameCall</code> (P283).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="settings-topics-handed-queries everything else a worker whose topics come from settings parsed once from the environment, and a store whose queries are made on values a client hands back, with nothing installed (r212, r215).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/settings-topics-handed-queries">settings-topics-handed-queries</a>
+          <span class="kind">one service</span>
+        </div>
+        <p>A worker whose topics come from settings parsed once from the environment, and a store whose queries are made on values a client hands back, with nothing installed (R212, R215).</p>
+        <p class="snapshots"><code>expected.graph.json</code></p>
+      </li>
       <li class="fixture" data-search="shared-queues-and-resource-grants everything else queues kept where the code that uses them does not set them, a job named by an error caught at the queue's own call, a domain mapped onto a stage the workspace names, and a grant the cdk writes into a queue's own policy.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/shared-queues-and-resource-grants">shared-queues-and-resource-grants</a>
@@ -2889,6 +3057,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">one service</span>
         </div>
         <p>A SvelteKit application whose buttons are in <code>.svelte</code> components (P233).</p>
+        <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="sveltekit-browser-socket everything else a nestjs gateway and a sveltekit web service joined on socket.io events, with nothing installed in either (r220).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/sveltekit-browser-socket">sveltekit-browser-socket</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A NestJS gateway and a SvelteKit web service joined on socket.io events, with nothing installed in either (R220).</p>
         <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="sveltekit-layouts everything else a sveltekit application whose pages are wrapped by layouts up the route tree, each with a `load` of its own (p258).">
@@ -3001,6 +3177,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">2 services</span>
         </div>
         <p>A Vue single-page application and the NestJS service it calls, in two repositories (P233).</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="worker-scripts everything else workers written as scripts, classes that subscribe when they are made (r198), and helpers that subscribe to what their callers hand in (r199).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/worker-scripts">worker-scripts</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>Workers written as scripts, classes that subscribe when they are made (R198), and helpers that subscribe to what their callers hand in (R199).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="wrapped-spread-providers-tops everything else a react front end whose components are wrapped in calls and handed their client through spreads, clients of its own whose base is written on the instance, a nestjs service whose readers the injector makes from providers built by spreads, a call and an alias, and a plain-script page whose top only makes instances, its globals declared by a linter plugin that builds its configurations.">

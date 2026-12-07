@@ -1,4 +1,4 @@
-import type { DetailLevel, TypeEntry } from '@flowatlas/core';
+import { typeIdPattern, type DetailLevel, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -19,7 +19,7 @@ import {
 } from './common.js';
 
 /** The type ids a written type names: `type:a#B` and, in `type:x#Page<type:a#B>`, both. */
-export const typeIdsIn = (written: string): string[] => [...written.matchAll(/type:[^\s,;()[\]{}<>|&]+/g)].map((match) => match[0]);
+export const typeIdsIn = (written: string): string[] => [...written.matchAll(typeIdPattern())].map((match) => match[0]);
 
 /** Type ids mentioned by a type's fields, so nesting can be followed. */
 export const referencedIds = (entry: TypeEntry): string[] => {

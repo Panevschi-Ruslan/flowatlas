@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:board:*:events",
+    "id": "channel:board:${…}:events",
     "type": "channel",
-    "label": "board:*:events",
+    "label": "board:${…}:events",
     "loc": "src/boards/boards.service.ts:15",
     "service": "boards-api"
   },
@@ -53,7 +53,7 @@
   "type": "CARD_ARCHIVED",
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:board:*:events\", type: \"CARD_ARCHIVED\"})",
+    "who_emits({channel: \"channel:board:${…}:events\", type: \"CARD_ARCHIVED\"})",
     "impact({symbol: \"consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.bump\"})",
     "get_source({symbol: \"consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.bump\"})"
   ]

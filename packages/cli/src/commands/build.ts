@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   DEFAULT_OUTPUT,
+  dirStamps,
   FlowatlasError,
+  findConfig,
+  isDeclarationName,
   loadConfig,
   allDependencies,
   parseRepoGraph,
@@ -29,7 +32,9 @@ import {
   standInsFingerprintOfBuild,
   unmatchedPatternRows,
   standInsOfBuild,
+  type FileSelection,
   type FlowatlasConfig,
+  type LoadedConfig,
   type PackageJson,
   type RepoGraph,
   type ServiceConfig,
@@ -79,6 +84,8 @@ import {
 } from '../build/extractor.js';
 import { noReaderNote } from '../stacks.js';
 import { deploymentFiles } from '../build/deployment-files.js';
+import { devOnlyTransportLine, devOnlyTransportsOf, type DevOnlyTransport } from '../build/dev-evidence.js';
+import { handedBackLines, handedBackOf, type HandedBackReceivers } from '../build/handed-back.js';
 import { settingNamesOfProject, settingsOfProject } from '../build/settings/index.js';
 import {
   hashGraphFile,
@@ -216,6 +223,10 @@ export interface BuildResult extends LinkResult {
   readNothing: readonly ReadNothing[];
   /** Adapters each service has only through a workspace member it reaches. */
   armsLength: readonly ArmsLength[];
+  /** Transports each service has, or not, only through a package declared for its build (R205). */
+  devOnly?: readonly DevOnlyTransport[];
+  /** Services whose receivers were read on values a client handed back, or by a declared class, the package not installed (R206, R210). */
+  handedBack?: readonly HandedBackReceivers[];
   /**
    * `.flowatlas` directories an earlier version of this command left inside the
    * repositories it read, absolute. Named, never removed (R166).
@@ -327,6 +338,67 @@ export class BuildInputError extends FlowatlasError {
 }
 
 /**
+ * A configuration with no service in it (R182).
+ *
+ * Built anyway, it printed the ordinary summary with every count 0 and
+ * exited 0, which reads as a build that worked over a project with nothing in
+ * it - the one thing it never is. So it is one line, with the step that fills
+ * the configuration, and the exit code of a question that could not be asked.
+ */
+export class NothingToBuildError extends FlowatlasError {
+  constructor(configPath: string) {
+    super(
+      'nothing-to-build',
+      `Nothing to build: ${configPath} lists no services. Run \`flowatlas init --dir <the folder holding the repositories, or the repository>\` to find them, or \`flowatlas link <repo...>\` to name them.`,
+    );
+  }
+}
+
+const isBlankFile = (path: string): boolean => {
+  try {
+    return statSync(path).isFile() && readFileSync(path, 'utf8').trim() === '';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The configuration a build reads, found from `from` the way every command
+ * finds it, refused when it lists no service: an empty file is that too, not
+ * a file that is not JSON.
+ */
+export const loadBuildConfig = (from: string): LoadedConfig => {
+  const at = resolve(from);
+  const path = isDirectory(at) ? findConfig(at) : at;
+  if (path !== undefined && isBlankFile(path)) throw new NothingToBuildError(path);
+  const loaded = loadConfig(at);
+  if (loaded.config.services.length === 0) throw new NothingToBuildError(loaded.configPath);
+  return loaded;
+};
+
+/**
+ * The line a build starts with when it reads a configuration from a folder
+ * above the one it was asked in (R182): which file, so a build of another
+ * project's configuration is never silent. Nothing when the configuration was
+ * named, or is in that folder.
+ */
+export const configUsedLine = (config: string | undefined, cwd: string): string | undefined => {
+  const start = resolve(cwd, config ?? '.');
+  if (config !== undefined && !isDirectory(start)) return undefined;
+  const found = findConfig(start);
+  if (found === undefined || dirname(found) === start) return undefined;
+  return `configuration: ${found} (found above ${start})`;
+};
+
+const isDirectory = (path: string): boolean => {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+};
+
+/**
  * What the installed tool would write today.
  *
  * The `@flowatlas/*` packages are released together, so one version answers for
@@ -358,6 +430,8 @@ interface SurveyOptions {
   /** Where this service's graph is kept, under the build's output. */
   graphPath: string;
   config: FlowatlasConfig;
+  /** The configuration's folder, which every service's `repo` is resolved against. */
+  configDir: string;
   previous?: RepoCache;
   session?: ServiceSession;
   trustTimestamps?: boolean;
@@ -379,7 +453,7 @@ export const typeNameSourcesOf = (surveys: readonly RepoSurvey[], repoDirOf: (se
     return [
       {
         service: survey.service,
-        files: Object.keys(survey.files).filter((file) => NAME_FILES.test(file) && !file.endsWith('.d.ts')),
+        files: Object.keys(survey.files).filter((file) => NAME_FILES.test(file) && !isDeclarationName(file)),
         read: (file: string): string | undefined => {
           try {
             return readFileSync(join(dir, file), 'utf8');
@@ -394,18 +468,26 @@ export const typeNameSourcesOf = (surveys: readonly RepoSurvey[], repoDirOf: (se
 
 /** Everything planning needs to know about one repository, read from disk. */
 const surveyService = (options: SurveyOptions): RepoSurvey => {
-  const { service, repoDir, config, previous, session, graphPath } = options;
+  const { service, repoDir, config, configDir, previous, session, graphPath } = options;
   const extractor = EXTRACTORS.get(service.type) ?? null;
   const tsconfig = findTsconfig(repoDir, service.tsconfig);
   // Listed from disk even when the repository is already open: a file created
   // since it was opened is exactly the change the survey must not miss.
   const deployed = extractor === null ? [] : deploymentFiles(repoDir, { config, service });
-  const sources = listRepoSources(
-    repoDir,
-    service.readTestDirectories,
-    sourceRootOptionsOf(service, repoDir, config),
-  );
+  const roots = sourceRootOptionsOf(service, repoDir, config, configDir);
+  const sources = listRepoSources(repoDir, service.readTestDirectories, roots);
   const files = [...sources, ...deployed];
+  // How the files were chosen and where they are, for an answer to say a file
+  // was added since (P413): the directories' times taken now, before anything
+  // is read, so a file added during the build is one it did not read.
+  const select: FileSelection = {
+    ...(roots.tsconfig === undefined ? {} : { tsconfig: roots.tsconfig }),
+    ...(roots.deployed === undefined ? {} : { deployed: [...roots.deployed] }),
+    ...(roots.fallback === undefined ? {} : { fallback: roots.fallback }),
+    ...(roots.companions === undefined ? {} : { companions: [...roots.companions] }),
+    ...(roots.excluded === undefined ? {} : { excluded: [...roots.excluded] }),
+    ...(service.readTestDirectories === undefined ? {} : { readTestDirectories: [...service.readTestDirectories] }),
+  };
 
   return {
     service: service.name,
@@ -425,6 +507,8 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     files: stampFiles(repoDir, files, previous?.files, {
       ...(options.trustTimestamps === undefined ? {} : { trustTimestamps: options.trustTimestamps }),
     }),
+    dirs: dirStamps(repoDir, files),
+    select,
     graphPath,
     graphHash: existsSync(graphPath) ? hashGraphFile(graphPath) : null,
   };
@@ -1100,7 +1184,7 @@ const waitMsOf = (wait: string | number | undefined): number => {
  */
 export const buildProject = async (options: BuildOptions = {}): Promise<BuildResult> => {
   const waitMs = waitMsOf(options.wait);
-  const loaded = loadConfig(options.config ?? process.cwd());
+  const loaded = loadBuildConfig(options.config ?? process.cwd());
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   await mkdir(outputDir, { recursive: true });
   const lock = await acquireBuildLock(outputDir, waitMs);
@@ -1189,6 +1273,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
       repoDir: loaded.repoDir(service),
       graphPath: serviceGraphPath(outputDir, service.name),
       config: loaded.config,
+      configDir: loaded.rootDir,
       ...(now === undefined ? {} : { standIns: now }),
       ...(previous === undefined ? {} : { previous }),
       ...(session === undefined ? {} : { session }),
@@ -1265,6 +1350,11 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
 
   const silent = readNothing(loaded.config, (service) => loaded.repoDir(service), extracted);
   const armsLength = armsLengthOf(loaded.config, (service) => loaded.repoDir(service), extracted);
+  const devOnly = devOnlyTransportsOf(
+    loaded.config,
+    (service) => loaded.repoDir(service),
+    extracted.filter((item) => item.report.extractor !== null && !isDeclared(item.service)).map((item) => item.service),
+  );
   const rowFor = new Map(silent.map((found) => [found.service, [readNothingRow(found)]]));
   // Rules of the project's patterns nothing matched (P121), said once every
   // service a rule applies to has been read: a project-wide judgement, so it
@@ -1339,7 +1429,9 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
   saveBuildCache(cachePath, next);
   // What this graph was read from, for an answer to say when the code moved
   // since (P230); about the graph that is there, so not written over a kept one.
-  if (!keeping) writeFreshness(outputDir, result.project.builtAt, next, (name) => loaded.repoDir(name));
+  if (!keeping) {
+    writeFreshness(outputDir, result.project.builtAt, next, (name) => loaded.repoDir(name), (name) => surveys.find((survey) => survey.service === name));
+  }
   // The pages that describe or mention a node (P120, P234), read again against the graph just
   // written, so the tools name them without a separate run. Read-only: nothing in a page changes.
   if (!keeping && loaded.config.docs !== undefined) {
@@ -1380,6 +1472,8 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
     wrote: !keeping,
     readNothing: silent,
     armsLength,
+    devOnly,
+    handedBack: handedBackOf(extracted),
     leftovers,
     ...(editIndexError === undefined ? {} : { editIndexError }),
     plan,
@@ -1478,6 +1572,11 @@ export const tookOverLine = (result: Pick<BuildResult, 'tookOverLock'>): string 
     ? undefined
     : `took over the build lock left by pid ${result.tookOverLock.pid} (since ${result.tookOverLock.startedAt}), which is not running`;
 
+/** The summary's channels line: how many joined, of them how many only by a pattern (P407), and the one-sided. */
+export const channelsLine = (channels: Pick<LinkResult['report']['channels'], 'total' | 'linked' | 'byPattern' | 'noConsumers' | 'noProducers'>): string =>
+  `channels: ${channels.total} total, ${channels.linked} joined${channels.byPattern === undefined ? '' : ` (${channels.byPattern} by pattern)`}, ` +
+  `${channels.noConsumers.length} with no handler, ${channels.noProducers.length} with no publisher`;
+
 export const summariseBuild = (result: BuildResult): string[] => {
   const { report } = result;
   const lines: string[] = [];
@@ -1553,9 +1652,7 @@ export const summariseBuild = (result: BuildResult): string[] => {
     `ui calls: ${ui.total} total, ${ui.resolved} joined to a route, ${ui.unresolved} not` +
       (reasons === '' ? '' : ` (${reasons})`),
   );
-  lines.push(
-    `channels: ${channels.total} total, ${channels.linked} joined, ${channels.noConsumers.length} with no handler, ${channels.noProducers.length} with no publisher`,
-  );
+  lines.push(channelsLine(channels));
   lines.push(
     `routes: ${routes.total} total, ${routes.called} reached, ${routes.uncalled.length} never called` +
       (routes.duplicated.length === 0 ? '' : `, ${routes.duplicated.length} claimed by two handlers`),
@@ -1616,6 +1713,11 @@ export const summariseBuild = (result: BuildResult): string[] => {
   for (const [service, adapters] of bySideways) {
     lines.push(`${service} found at arm's length: ${adapters.join('; ')}`);
   }
+  // A transport switched on, or not, by a package declared only for the build (R205).
+  for (const found of result.devOnly ?? []) lines.push(devOnlyTransportLine(found));
+  // Receivers read by the package a client of it handed them back from, not
+  // installed (R206), or by the class their declaration names (R210).
+  for (const found of result.handedBack ?? []) lines.push(...handedBackLines(found));
   if (!result.wrote) {
     lines.push(
       `a repository could not be read, so ${result.graphPath} was left as the last build wrote it` +
@@ -1701,6 +1803,8 @@ export const registerBuild = (program: Command): void => {
         ...options,
         ...(options.config === undefined && dir !== undefined ? { config: dir } : {}),
       };
+      const used = configUsedLine(settings.config, process.cwd());
+      if (used !== undefined) process.stderr.write(`${used}\n`);
       if (options.background === true) {
         startInBackground(settings);
         return;
@@ -1781,7 +1885,7 @@ export const backgroundArgs = (settings: BuildOptions, configPath: string, outpu
 ];
 
 const startInBackground = (settings: BuildOptions): void => {
-  const loaded = loadConfig(settings.config ?? process.cwd());
+  const loaded = loadBuildConfig(settings.config ?? process.cwd());
   const outputDir = settings.out === undefined ? loaded.outputDir : resolve(settings.out);
   try {
     mkdirSync(outputDir, { recursive: true });

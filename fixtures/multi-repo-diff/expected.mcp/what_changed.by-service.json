@@ -122,8 +122,8 @@
         "changed": 1,
         "steps": [
           "~ client → orders POST /orders (body: +channel (required))",
-          "+ orders → order.gift-wrapped (topic) order.gift-wrapped",
-          "+ order.gift-wrapped (topic) → billing order.gift-wrapped"
+          "+ orders → order.gift-wrapped (channel) order.gift-wrapped",
+          "+ order.gift-wrapped (channel) → billing order.gift-wrapped"
         ]
       },
       "changed": 1

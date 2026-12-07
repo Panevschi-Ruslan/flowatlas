@@ -1,5 +1,6 @@
-import type { GraphEdge, GraphNode } from '@flowatlas/core';
+import { PUBLISHED_PATTERN_META, SUBSCRIBED_PATTERN_META, type GraphEdge, type GraphNode, type SubscriptionPattern } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
+import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
 import {
   channelToken,
   missingByGap,
@@ -426,5 +427,101 @@ describe('a subscription nothing here writes to (P204)', () => {
       { name: 'Acme.Shipping', token: 'Shipping' },
       { name: 'acme.*.billing', token: 'billing' },
     ]);
+  });
+});
+
+describe('a pattern that selects nothing (R204)', () => {
+  const pattern = (text: string): SubscriptionPattern => ({
+    kind: 'segments',
+    text,
+    delimiter: '.',
+    one: '*',
+    many: '**',
+    manyAt: 'anywhere',
+    manyMayBeEmpty: false,
+    scope: { adapter: 'shop-bus', service: 'orders' },
+  });
+  const channel = (text: string): GraphNode => ({ id: `channel:${text}`, type: 'channel', label: text, repo: 'orders' });
+  const end = (id: string, type: 'consumer' | 'producer', line: number): GraphNode => ({ id, type, label: id, repo: 'orders', file: 'src/o.ts', line, meta: { adapter: 'shop-bus' } });
+  /** The graph the subscribed-pattern join leaves: the pattern channels marked, the rows written. */
+  const joined = (given: { nodes: GraphNode[]; edges: GraphEdge[] }) => {
+    const nodes = new Map(given.nodes.map((node) => [node.id, node]));
+    const edges = new Map(given.edges.map((edge) => [`${edge.from} ${edge.type} ${edge.to}`, edge]));
+    const unresolved = joinSubscribedPatterns(nodes, edges);
+    return { nodes: [...nodes.values()], edges: [...edges.values()], unresolved };
+  };
+  const consumes = (from: string, to: string, text: string): GraphEdge => ({ from, to, type: 'consumes', confidence: 'static', meta: { [SUBSCRIBED_PATTERN_META]: pattern(text) } });
+  const noProducers = (id: string) => ({ ...(REPORT as object), channels: { noConsumers: [], noProducers: [id] } }) as never;
+
+  it('a handler subscribing by it is a channel consumed with nothing publishing, said by the pattern at its row', () => {
+    const project = joined({ nodes: [channel('payment.*'), end('consumer:orders#o', 'consumer', 12)], edges: [consumes('channel:payment.*', 'consumer:orders#o', 'payment.*')] });
+    expect(project.unresolved.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
+    // The survey lists the pattern's channel as having no producer; it is said once, as the pattern.
+    const signals = missingRepoSignals(project, noProducers('channel:payment.*'));
+    expect(signals.map((signal) => [signal.kind, signal.name, signal.token, signal.lacks, signal.pattern])).toEqual([['channel', 'payment.*', 'payment', 'producer', true]]);
+    expect(signals[0]?.places).toEqual([{ service: 'orders', file: 'src/o.ts', line: 12, gapId: 'gap:orders|src/o.ts|pattern-selects-nothing' }]);
+    expect(saySignal(signals[0]!)).toBe('channels matching payment.* are consumed by orders and nothing here publishes one');
+    // One kind with a channel of the same name published and never consumed, as an exact subscription would be.
+    const published: GraphNode = { id: 'channel:payment.requested', type: 'channel', label: 'payment.requested', repo: 'orders', file: 'src/p.ts', line: 3 };
+    const both = rankMissing(
+      missingRepoSignals({ ...project, nodes: [...project.nodes, published] }, { ...(REPORT as object), channels: { noConsumers: [published.id], noProducers: ['channel:payment.*'] } } as never),
+      SERVICES,
+    );
+    expect(both.map((group) => [group.token, group.kinds, group.places])).toEqual([['payment', ['channel'], 2]]);
+  });
+
+  it('a publish sent to it is a channel published with nobody consuming', () => {
+    const project = joined({
+      nodes: [channel('refund.*'), end('producer:orders#p', 'producer', 20)],
+      edges: [{ from: 'producer:orders#p', to: 'channel:refund.*', type: 'emits', confidence: 'static', meta: { [PUBLISHED_PATTERN_META]: pattern('refund.*') } }],
+    });
+    expect(project.unresolved.map((row) => row.reason)).toEqual(['pattern-selects-nothing']);
+    const signals = missingRepoSignals(project, { ...(REPORT as object), channels: { noConsumers: ['channel:refund.*'], noProducers: [] } } as never);
+    expect(signals.map((signal) => [signal.kind, signal.name, signal.lacks])).toEqual([['channel', 'refund.*', 'consumer']]);
+    expect(saySignal(signals[0]!)).toBe('channels matching refund.* are published to by orders and nobody here consumes one');
+  });
+
+  it('is no evidence where the pattern cannot be run, may be fed by a publish whose name was not read, or its row was accepted', () => {
+    const unreadable = joined({
+      nodes: [channel('**.*.paid'), end('consumer:orders#u', 'consumer', 30)],
+      edges: [{ from: 'channel:**.*.paid', to: 'consumer:orders#u', type: 'consumes', confidence: 'static', meta: { [SUBSCRIBED_PATTERN_META]: { ...pattern('**.*.paid'), manyAt: 'end' } } }],
+    });
+    expect(unreadable.unresolved.map((row) => row.reason)).toEqual(['pattern-unreadable']);
+    expect(missingRepoSignals(unreadable, noProducers('channel:**.*.paid'))).toEqual([]);
+    const fed = joined({
+      nodes: [channel('payment.*'), end('consumer:orders#o', 'consumer', 12), end('producer:orders#x', 'producer', 40)],
+      edges: [consumes('channel:payment.*', 'consumer:orders#o', 'payment.*')],
+    });
+    expect(fed.unresolved.map((row) => row.reason)).toEqual(['pattern-may-be-fed-by-unread']);
+    expect(missingRepoSignals(fed, noProducers('channel:payment.*'))).toEqual([]);
+    const accepted = joined({ nodes: [channel('payment.*'), end('consumer:orders#o', 'consumer', 12)], edges: [consumes('channel:payment.*', 'consumer:orders#o', 'payment.*')] });
+    expect(missingRepoSignals({ ...accepted, unresolved: [] }, noProducers('channel:payment.*'))).toEqual([]);
+  });
+});
+
+describe('a name kept with a part not read (R209)', () => {
+  const kept: GraphNode = { id: 'channel:stock:${…}:*', type: 'channel', label: 'stock:${…}:*', repo: 'orders', file: 'src/w.ts', line: 29 };
+  const listener: GraphNode = { id: 'consumer:orders#w', type: 'consumer', label: 'Watch.onStock', repo: 'orders', file: 'src/w.ts', line: 29 };
+  const other: GraphNode = { id: 'consumer:orders#v', type: 'consumer', label: 'Watch.onAny', repo: 'orders', file: 'src/v.ts', line: 5 };
+  const consumes = (to: string, line: number, file = 'src/w.ts'): GraphEdge => ({ from: kept.id, to, type: 'consumes', confidence: 'static', file, line });
+  const row = (reason: string): MissingRow => ({ reason, service: 'orders', file: 'src/w.ts', line: 29, symbol: 'Watch.listenTo', message: 'a part of it is not read' });
+  const report = { ...(REPORT as object), channels: { noConsumers: [], noProducers: [kept.id] } } as never;
+
+  it('is no channel with one end where a row says its part was not read, at the end that kept it', () => {
+    for (const reason of ['pattern-unreadable', 'channel-dynamic']) {
+      expect(missingRepoSignals({ nodes: [kept, listener], edges: [consumes(listener.id, 29)], unresolved: [row(reason)] }, report), reason).toEqual([]);
+    }
+  });
+
+  it('is still one where no row says so, or by the ends no row is about', () => {
+    expect(missingRepoSignals({ nodes: [kept, listener], edges: [consumes(listener.id, 29)], unresolved: [] }, report).map((signal) => signal.name)).toEqual(['stock:${…}:*']);
+    // A row of another reason at the place says nothing about the name.
+    expect(missingRepoSignals({ nodes: [kept, listener], edges: [consumes(listener.id, 29)], unresolved: [row('payload-type-unknown')] }, report)).toHaveLength(1);
+    // Of two ends, the one no row is about is still evidence, said alone.
+    const both = missingRepoSignals(
+      { nodes: [kept, listener, other], edges: [consumes(listener.id, 29), consumes(other.id, 5, 'src/v.ts')], unresolved: [row('pattern-unreadable')] },
+      report,
+    );
+    expect(both.map((signal) => signal.places)).toEqual([[{ service: 'orders', file: 'src/v.ts', line: 5 }]]);
   });
 });

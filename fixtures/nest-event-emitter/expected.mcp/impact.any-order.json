@@ -1,0 +1,69 @@
+{
+  "target": {
+    "id": "shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+    "type": "method",
+    "label": "OrderListeners.anyOrder",
+    "loc": "src/orders/order.listeners.ts:14",
+    "service": "shop",
+    "reach": "alive"
+  },
+  "entries": [
+    {
+      "id": "entry:shop:event:order.*",
+      "type": "entry",
+      "label": "event order.*",
+      "loc": "src/orders/order.listeners.ts:14",
+      "service": "shop",
+      "kind": "event",
+      "reach": "alive",
+      "by": "shop#src/orders/order.listeners.ts:OrderListeners.anyOrder"
+    }
+  ],
+  "total": 1,
+  "byKind": {
+    "consumers": {
+      "shop": [
+        "src/orders/order.listeners.ts"
+      ]
+    }
+  },
+  "reached": 13,
+  "entriesByService": {
+    "shop": 1
+  },
+  "throughChannels": [
+    {
+      "consumer": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "channels": [
+        "order.created",
+        "order.shipped"
+      ],
+      "ways": 2,
+      "sample": [
+        {
+          "id": "entry:shop:http:POST:/orders",
+          "by": "shop#src/orders/orders.controller.ts:OrdersController.create"
+        },
+        {
+          "id": "entry:shop:http:POST:/orders/:param/ship",
+          "by": "shop#src/orders/orders.controller.ts:OrdersController.ship"
+        }
+      ]
+    }
+  ],
+  "reachedByService": {
+    "shop": 13
+  },
+  "servicesWithoutEntry": [],
+  "channels": [
+    "channel:order.*@shop",
+    "channel:order.created@shop",
+    "channel:order.shipped@shop"
+  ],
+  "complete": true,
+  "next": [
+    "get_flow({entry: \"entry:shop:event:order.*\"})",
+    "describe_for_prompt({id: \"entry:shop:event:order.*\"})",
+    "impact({symbol: \"entry:shop:event:order.*\"})"
+  ]
+}

@@ -66,8 +66,20 @@
     ]
   },
   "callers": 1,
-  "complete": true,
-  "next": [
-    "check_contract({from: \"ui_api_call:shop-web#src/screens/StorePage.tsx:14:26\", to: \"entry:stores-api:http:GET:/stores/:param\"})"
-  ]
+  "compared": [
+    {
+      "from": "ui_api_call:shop-web#src/screens/StorePage.tsx:14:26",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "type:stores-api#StoreCard",
+        "note": "the sending side declares no named type"
+      }
+    }
+  ],
+  "complete": true
 }

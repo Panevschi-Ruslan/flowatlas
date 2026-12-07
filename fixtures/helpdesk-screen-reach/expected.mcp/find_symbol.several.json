@@ -45,9 +45,9 @@
           }
         },
         {
-          "id": "channel:desk:*:events#TICKET_REOPENED",
+          "id": "channel:desk:${…}:events#TICKET_REOPENED",
           "type": "channel",
-          "label": "desk:*:events#TICKET_REOPENED",
+          "label": "desk:${…}:events#TICKET_REOPENED",
           "loc": "src/tickets/tickets.service.ts:23",
           "service": "desk-api",
           "kind": "message_type",

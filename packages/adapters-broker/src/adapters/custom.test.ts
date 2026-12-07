@@ -1,5 +1,6 @@
-import { parseConfig } from '@flowatlas/core';
+import { matchSubscription, parseConfig } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
+import { readSubscribed } from '../subscribed.js';
 import { createCustomBrokerAdapter } from './index.js';
 
 /** The configuration as a person writes it, through the schema that validates it. */
@@ -39,6 +40,25 @@ describe('a bus described in configuration', () => {
   // A bus with no receiving side described is still a bus. Saying nothing here is
   // what leaves its channels reading as publishers with no handlers, which is a
   // fact about the configuration rather than about the project (R08).
+  it('subscribes by names unless it says how a pattern is written, then by that syntax (R193)', () => {
+    expect(busFrom({ name: 'house-bus' })).not.toHaveProperty('subscriptionSpelling');
+    expect(busFrom({ name: 'house-bus', subscriptionSpelling: { pattern: { kind: 'segments', delimiter: ':', one: '*' } } }).subscriptionSpelling).toEqual({
+      pattern: { kind: 'segments', delimiter: ':', one: '*', manyAt: 'end', manyMayBeEmpty: false },
+    });
+    expect(busFrom({ name: 'house-bus', subscriptionSpelling: { pattern: { kind: 'glob' } } }).subscriptionSpelling).toEqual({ pattern: { kind: 'glob' } });
+  });
+
+  it('reads a subscription by the syntax it declares, scoped to the bus (R193)', () => {
+    const spelling = busFrom({ name: 'house-bus', subscriptionSpelling: { pattern: { kind: 'segments', delimiter: ':', one: '*' } } }).subscriptionSpelling;
+    const pattern = readSubscribed(spelling, 'tenant:*:events', 'house-bus').pattern!;
+    expect(pattern).toMatchObject({ kind: 'segments', text: 'tenant:*:events', delimiter: ':', one: '*', scope: { adapter: 'house-bus' } });
+    expect(matchSubscription('tenant:a:events', pattern)).toMatchObject({ matches: true });
+    expect(matchSubscription('tenant:${\u2026}:events', pattern)).toMatchObject({ maybe: true });
+    expect(matchSubscription('tenant:a:b:events', pattern)).toEqual({ matches: false });
+    // Undeclared, the same name is a name.
+    expect(readSubscribed(busFrom({ name: 'house-bus' }).subscriptionSpelling, 'tenant:*:events', 'house-bus')).toEqual({ name: 'tenant:*:events' });
+  });
+
   it('describes no subscriptions when the configuration names none', () => {
     expect(busFrom({ name: 'house-bus' }).subscriberPatterns).toEqual([]);
   });

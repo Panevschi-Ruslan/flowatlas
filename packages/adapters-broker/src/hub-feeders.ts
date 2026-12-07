@@ -1,4 +1,4 @@
-import { evaluateExpression, isDiscriminatorField, type Confidence } from '@flowatlas/core';
+import { evaluateExpression, isDiscriminatorField, UNREAD_PART, type Confidence } from '@flowatlas/core';
 import type { CallExpression, Node as TsNode, ParameterDeclaration } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 
@@ -116,11 +116,11 @@ const stringsOf = (node: TsNode, depth = 0): string[] | undefined => {
   return undefined;
 };
 
-/** The parts of a channel name around its placeholders: `board:*:events` is `board:`, `:events`. */
+/** The parts of a channel name around its parts not read: `board:${…}:events` is `board:`, `:events`. */
 const fixedEnds = (name: string): { head: string; tail: string; open: boolean } => {
-  const first = name.indexOf('*');
+  const first = name.indexOf(UNREAD_PART);
   if (first < 0) return { head: name, tail: name, open: false };
-  return { head: name.slice(0, first), tail: name.slice(name.lastIndexOf('*') + 1), open: true };
+  return { head: name.slice(0, first), tail: name.slice(name.lastIndexOf(UNREAD_PART) + UNREAD_PART.length), open: true };
 };
 
 const startsWithTest = (literal: string): ChannelTest => (name) => {
@@ -136,14 +136,14 @@ const endsWithTest = (literal: string): ChannelTest => (name) => {
 };
 
 const includesTest = (literal: string): ChannelTest => (name) => {
-  if (name.split('*').some((part) => part.includes(literal))) return 'yes';
-  return name.includes('*') ? 'maybe' : 'no';
+  if (name.split(UNREAD_PART).some((part) => part.includes(literal))) return 'yes';
+  return name.includes(UNREAD_PART) ? 'maybe' : 'no';
 };
 
 const equalsTest = (literal: string): ChannelTest => (name) => {
   if (name === literal) return 'yes';
-  if (!name.includes('*')) return 'no';
-  const pattern = new RegExp(`^${name.split('*').map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^]*')}$`);
+  if (!name.includes(UNREAD_PART)) return 'no';
+  const pattern = new RegExp(`^${name.split(UNREAD_PART).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[^]*')}$`);
   return pattern.test(literal) ? 'maybe' : 'no';
 };
 
@@ -224,7 +224,10 @@ export const channelTestOf = (condition: TsNode, isChannel: (node: TsNode) => bo
         } catch {
           return MAYBE;
         }
-        return (name) => (regex.test(name.replace(/\*/g, 'x')) ? (name.includes('*') ? 'maybe' : 'yes') : name.includes('*') ? 'maybe' : 'no');
+        return (name) => {
+          const unread = name.includes(UNREAD_PART);
+          return regex.test(name.split(UNREAD_PART).join('x')) ? (unread ? 'maybe' : 'yes') : unread ? 'maybe' : 'no';
+        };
       }
       // `FAMILIES.includes(channel)`
       if (method === 'includes' && first !== undefined && names(first)) {
@@ -355,7 +358,7 @@ const functionNamed = (callee: TsNode): TsNode | undefined => {
 /** The keys a channel is routed to: those of the table's entry for it (`sure`), or the default where it has none. */
 type Routes = (name: string) => { readonly keys: readonly string[]; readonly sure: boolean } | undefined;
 
-/** A channel name, or a key of a routing table, with its placeholders written alike: `board:{id}:events` is `board:*:events`. */
+/** A channel name, or a key of a routing table, with its placeholders written alike: `board:{id}:events` and the channel `board:${…}:events` are `board:*:events`. */
 const family = (name: string): string => name.replace(/\$\{[^}]*\}|\{[^}]*\}|<[^>]*>|\[[^\]]*\]/g, '*');
 
 /**

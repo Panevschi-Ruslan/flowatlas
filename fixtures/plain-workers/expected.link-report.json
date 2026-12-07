@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-02T13:07:43.790Z",
+  "configHash": "7fe5f9d4e233",
+  "services": [
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 45,
+      "edges": 39,
+      "types": 4,
+      "unresolved": 0,
+      "durationMs": 0,
+      "packages": {
+        "name": "billing",
+        "runtime": [
+          "bullmq",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "dispatch",
+      "repo": "./dispatch",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 48,
+      "edges": 37,
+      "types": 4,
+      "unresolved": 1,
+      "durationMs": 0,
+      "packages": {
+        "name": "dispatch",
+        "runtime": [
+          "amqplib",
+          "nats"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "notifier",
+      "repo": "./notifier",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 27,
+      "edges": 20,
+      "types": 3,
+      "unresolved": 1,
+      "durationMs": 0,
+      "packages": {
+        "name": "notifier",
+        "runtime": [
+          "nats"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 31,
+      "edges": 22,
+      "types": 2,
+      "unresolved": 0,
+      "durationMs": 0,
+      "packages": {
+        "name": "orders",
+        "runtime": [
+          "bullmq",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 28,
+      "edges": 19,
+      "types": 3,
+      "unresolved": 0,
+      "durationMs": 0,
+      "packages": {
+        "name": "shipping",
+        "runtime": [
+          "amqplib",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 27,
+    "linked": 25,
+    "byPattern": 4,
+    "noConsumers": [],
+    "noProducers": [
+      "channel:dispatch.updates",
+      "channel:shipment.lost"
+    ]
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 15,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 157,
+    "edges": 139,
+    "types": 15,
+    "missed": 2,
+    "sites": 3,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

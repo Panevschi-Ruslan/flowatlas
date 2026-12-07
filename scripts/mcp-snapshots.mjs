@@ -45,6 +45,8 @@ import { checkedDeployedProject } from './deployed-fixture.mjs';
 import { readGraphFile, resolveNodeId } from './fixture-nodes.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The fixtures sit in this repository's own checkout: what it last fetched is no part of a snapshot (P414).
+process.env.FLOWATLAS_UPSTREAM = 'off';
 const fixture = join(root, 'fixtures', 'multi-repo');
 const outDir = join(fixture, 'expected.mcp');
 const update = process.argv.includes('--update');
@@ -157,8 +159,8 @@ const HELPER_CASES = [
  */
 const MESSAGE_TYPE_CASES = [
   ['who_consumes.type', 'who_consumes', { channel: 'space:<spaceId>:events', type: 'MEMBER_JOINED' }],
-  ['who_consumes.unselected', 'who_consumes', { channel: 'space:*:events', type: 'QUOTA_WARNING' }],
-  ['who_emits.type-unread', 'who_emits', { channel: 'space:*:events', type: 'DOC_ARCHIVED' }],
+  ['who_consumes.unselected', 'who_consumes', { channel: 'space:${…}:events', type: 'QUOTA_WARNING' }],
+  ['who_emits.type-unread', 'who_emits', { channel: 'space:${…}:events', type: 'DOC_ARCHIVED' }],
   ['search.message', 'search', { query: 'QUOTA_WARNING' }],
 ];
 
@@ -172,20 +174,20 @@ const MESSAGE_TYPE_CASES = [
  */
 const HUB_SUBJECT_CASES = [
   ['who_consumes.type-filter', 'who_consumes', { channel: 'board:<boardId>:events', type: 'CARD_MOVED' }],
-  ['who_consumes.type-set', 'who_consumes', { channel: 'board:*:events', type: 'CARD_ARCHIVED' }],
-  ['who_consumes.unselected', 'who_consumes', { channel: 'board:*:events', type: 'CARD_COMMENTED' }],
-  ['who_consumes.unreached', 'who_consumes', { channel: 'board:*:events', type: 'BOARD_RENAMED' }],
-  ['who_consumes.channel', 'who_consumes', { channel: 'board:*:events' }],
+  ['who_consumes.type-set', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_ARCHIVED' }],
+  ['who_consumes.unselected', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_COMMENTED' }],
+  ['who_consumes.unreached', 'who_consumes', { channel: 'board:${…}:events', type: 'BOARD_RENAMED' }],
+  ['who_consumes.channel', 'who_consumes', { channel: 'board:${…}:events' }],
   // Through another service's method, cast, the type read in brackets.
-  ['who_consumes.type-re-exposed', 'who_consumes', { channel: 'board:*:events', type: 'CARD_ADDED' }],
+  ['who_consumes.type-re-exposed', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_ADDED' }],
   // Through one instance of a generic stream class, on the channel the routing table hands the hub.
   ['who_consumes.type-generic-stream', 'who_consumes', { channel: 'crew:<crewId>:shifts', type: 'CREW_ASSIGNED' }],
   // The trap: a type handed to a helper that works the channel out inside is no channel, and no publish read carries it.
-  ['who_consumes.trap-type', 'who_consumes', { channel: 'board:*:events', type: 'CARD_PINNED' }],
+  ['who_consumes.trap-type', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_PINNED' }],
   ['who_consumes.trap-channel', 'who_consumes', { channel: 'CARD_PINNED' }],
   // Published only by a direct call to the project's own bus, which no broker description names.
-  ['who_consumes.helper-publish', 'who_consumes', { channel: 'board:*:orders', type: 'SCHEDULED_ALERT' }],
-  ['who_emits.helper-publish', 'who_emits', { channel: 'board:*:orders', type: 'SCHEDULED_ALERT' }],
+  ['who_consumes.helper-publish', 'who_consumes', { channel: 'board:${…}:orders', type: 'SCHEDULED_ALERT' }],
+  ['who_emits.helper-publish', 'who_emits', { channel: 'board:${…}:orders', type: 'SCHEDULED_ALERT' }],
   // The screens are joined to every channel the hub relays (P395): a type chosen is checked against all of them, held back where one is not read whole.
   ['findings.type-never-published', 'findings', { kind: 'type-never-published' }],
 ];
@@ -215,8 +217,8 @@ const COMPACT_CASES = [
 /** Message types chosen by screens' handlers through a stream wrapper, compact (P365), at both levels of detail. */
 const HUB_SUBJECT_COMPACT_CASES = [
   ['who_consumes.type-filter', 'who_consumes', { channel: 'board:<boardId>:events', type: 'CARD_MOVED', verbose: false }],
-  ['who_consumes.type-filter-detail', 'who_consumes', { channel: 'board:*:events', type: 'CARD_MOVED', detail: 2, verbose: false }],
-  ['who_consumes.channel', 'who_consumes', { channel: 'board:*:events', verbose: false }],
+  ['who_consumes.type-filter-detail', 'who_consumes', { channel: 'board:${…}:events', type: 'CARD_MOVED', detail: 2, verbose: false }],
+  ['who_consumes.channel', 'who_consumes', { channel: 'board:${…}:events', verbose: false }],
   ['search.message', 'search', { query: 'CARD_MOVED', verbose: false }],
 ];
 
@@ -325,12 +327,12 @@ const ANSWERS_SETTLE_COMPACT_CASES = ANSWERS_SETTLE_CASES.map(([name, tool, args
  * screens that refetch said to read nothing.
  */
 const PILOT_LEFT_OPEN_CASES = [
-  ['who_consumes.field-on-the-fifth-channel', 'who_consumes', { channel: 'tenant:*:events', type: 'STEP_READY', field: 'stepName' }],
-  ['who_emits.other-channels-ranked', 'who_emits', { channel: 'tenant:*:events', type: 'STEP_READY' }],
-  ['check_contract.dispatch-through-a-cast', 'check_contract', { channel: 'tenant:*:events', type: 'CALL_STAFF' }],
-  ['who_consumes.spread-set', 'who_consumes', { channel: 'tenant:*:events', type: 'RESYNC' }],
+  ['who_consumes.field-on-the-fifth-channel', 'who_consumes', { channel: 'tenant:${…}:events', type: 'STEP_READY', field: 'stepName' }],
+  ['who_emits.other-channels-ranked', 'who_emits', { channel: 'tenant:${…}:events', type: 'STEP_READY' }],
+  ['check_contract.dispatch-through-a-cast', 'check_contract', { channel: 'tenant:${…}:events', type: 'CALL_STAFF' }],
+  ['who_consumes.spread-set', 'who_consumes', { channel: 'tenant:${…}:events', type: 'RESYNC' }],
   ['list_entries.raw-path', 'list_entries', { in: 'KitsController' }],
-  ['who_consumes.reads-nothing', 'who_consumes', { channel: 'tenant:*:events', type: 'STEP_READY', field: 'step' }],
+  ['who_consumes.reads-nothing', 'who_consumes', { channel: 'tenant:${…}:events', type: 'STEP_READY', field: 'step' }],
 ];
 const PILOT_LEFT_OPEN_COMPACT_CASES = PILOT_LEFT_OPEN_CASES.map(([name, tool, args]) => [name, tool, { ...args, verbose: false }]);
 
@@ -399,7 +401,7 @@ const GUARDED_BOT = 'consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent'
 const GUARDED_CASES = [
   ['impact.items', 'impact', { symbol: GUARDED_ITEMS }],
   ['impact.tickets', 'impact', { symbol: GUARDED_TICKETS }],
-  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:*:orders' }],
+  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:${…}:orders' }],
   ['impact.guard-own-code', 'impact', { symbol: 'store-web#src/app/auth.service.ts:AuthService.role' }],
   ['find_symbol.navigated', 'find_symbol', { queries: ['DashboardComponent.loadData', 'TicketBoardComponent.routeAction', 'StoreBot.onStatusEvent'] }],
   // The bot takes messages from three channels: one row of throughChannels, its ways in each once, listed by the consumer (P378).
@@ -410,7 +412,7 @@ const GUARDED_CASES = [
 const GUARDED_COMPACT_CASES = [
   ['impact.items', 'impact', { symbol: GUARDED_ITEMS, verbose: false }],
   ['impact.tickets', 'impact', { symbol: GUARDED_TICKETS, verbose: false }],
-  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:*:orders', verbose: false }],
+  ['impact.items-across-channel', 'impact', { symbol: GUARDED_ITEMS, channel: 'shop:${…}:orders', verbose: false }],
   ['impact.items-across-consumer', 'impact', { symbol: GUARDED_ITEMS, channel: GUARDED_BOT, verbose: false }],
   ['who_calls.items', 'who_calls', { symbol: GUARDED_ITEMS, verbose: false }],
 ];
@@ -498,6 +500,20 @@ const REQUEST_CASES = [
 ];
 /** The same, compact: what an agent is handed. */
 const REQUEST_COMPACT_CASES = REQUEST_CASES.filter(([name]) => !name.startsWith('get_source')).map(([name, tool, args]) => [name, tool, { ...args, verbose: false }]);
+
+/**
+ * A search row for a client says where its requests land (P423): a gateway's
+ * client class landing on one service, one landing on two with a request
+ * joined to no route, a method found by words, and find_symbol's class row.
+ */
+const LANDS_CASES = [
+  ['search.client-class', 'search', { query: 'ShippingClient' }],
+  ['search.client-two-services', 'search', { query: 'FulfilmentClient' }],
+  ['search.client-method', 'search', { query: 'fulfilment place' }],
+  ['find_symbol.client-class', 'find_symbol', { query: 'FulfilmentClient' }],
+];
+/** The same, compact: what an agent is handed. */
+const LANDS_COMPACT_CASES = LANDS_CASES.map(([name, tool, args]) => [name, tool, { ...args, verbose: false }]);
 
 /**
  * Answers never falsely complete (P381): a route two services serve said
@@ -675,6 +691,30 @@ const FIELDS_CASES = [
   ['check_contract.channel', 'check_contract', { channel: 'order_updates' }],
   ['search.field', 'search', { query: 'label', kinds: ['fields'] }],
 ];
+/**
+ * A route's contract with its callers in one answer (P428): a route with one
+ * caller sending a renamed field, asked by the route said aloud with the
+ * services beside it; the same path served by another service, every field
+ * read; a route two services call, narrowed to one; one with four callers,
+ * the pair calls kept and the ones that differ counted.
+ */
+const ROUTE_CALLERS_CASES = [
+  ['check_contract.renamed', 'check_contract', { edge: 'POST /items', from: 'gateway', to: 'stock' }],
+  ['check_contract.kept', 'check_contract', { edge: 'POST /items', to: 'pricing' }],
+  ['check_contract.two-services', 'check_contract', { edge: 'POST /bins' }],
+  ['check_contract.from-worker', 'check_contract', { edge: 'POST /bins', from: 'worker' }],
+  ['check_contract.from-none', 'check_contract', { edge: 'POST /bins', from: 'pricing' }],
+  ['check_contract.many-callers', 'check_contract', { edge: 'POST /counts' }],
+  ['check_contract.not-served', 'check_contract', { edge: 'POST /counts', to: 'pricing' }],
+];
+/** The questions an agent asks, compact (P428): each settled in the one answer. */
+const ROUTE_CALLERS_COMPACT_CASES = [
+  ['check_contract.renamed', 'check_contract', { edge: 'POST /items', from: 'gateway', to: 'stock', verbose: false }],
+  ['check_contract.kept', 'check_contract', { edge: 'POST /items', to: 'pricing', verbose: false }],
+  ['check_contract.two-services', 'check_contract', { edge: 'POST /bins', verbose: false }],
+  ['check_contract.field', 'check_contract', { edge: 'POST /items', to: 'stock', field: 'qty', verbose: false }],
+  ['check_contract.many-callers', 'check_contract', { edge: 'POST /counts', verbose: false }],
+];
 /** The three questions compact (P365): what an agent is handed for each, in one call. */
 const FIELDS_COMPACT_CASES = [
   ['who_consumes.field', 'who_consumes', { channel: 'order_updates', type: 'ORDER_READY', field: 'label', verbose: false }],
@@ -792,9 +832,9 @@ const MISMATCH_COMPACT_CASES = [
  * row already answers.
  */
 const SCREEN_REACH_CASES = [
-  ['who_consumes.type-screens', 'who_consumes', { channel: 'desk:*:events', type: 'TICKET_ASSIGNED' }],
-  ['who_consumes.type-unreached', 'who_consumes', { channel: 'desk:*:events', type: 'TICKET_REOPENED' }],
-  ['who_emits.type-route', 'who_emits', { channel: 'desk:*:events', type: 'TICKET_ASSIGNED' }],
+  ['who_consumes.type-screens', 'who_consumes', { channel: 'desk:${…}:events', type: 'TICKET_ASSIGNED' }],
+  ['who_consumes.type-unreached', 'who_consumes', { channel: 'desk:${…}:events', type: 'TICKET_REOPENED' }],
+  ['who_emits.type-route', 'who_emits', { channel: 'desk:${…}:events', type: 'TICKET_ASSIGNED' }],
   ['who_calls.depth-drawn', 'who_calls', { symbol: 'desk-api#src/tickets/tickets.service.ts:TicketsService.assign', depth: 1 }],
   ['impact.reach', 'impact', { symbol: 'desk-api#src/tickets/tickets.service.ts:TicketsService.close' }],
   ['dead.several', 'dead', { ids: ['consumer:console#src/screens/QueueScreen.tsx:onQueueEvent', 'desk-api#src/tickets/tickets.service.ts:TicketsService.reopen'] }],
@@ -942,7 +982,7 @@ const RULES_CASES = [
 /**
  * A channel asked for as code writes it, of a server started on a database
  * alone (P360): `fixtures/folded-channels`, whose channels are named at run
- * time (`order:*:closed`). A placeholder and a value each answer for the one
+ * time (`order:${…}:closed`). A placeholder and a value each answer for the one
  * channel they denote, saying which; a name that fits several lists them; and
  * with no configuration `get_source` is not listed, so an answer that would
  * send the agent to read a step says the file and line instead.
@@ -962,6 +1002,22 @@ const databaseAloneCopy = () => {
   cpSync(join(foldedChannels, '.flowatlas'), copy, { recursive: true });
   return copy;
 };
+
+/**
+ * Events emitted in one process (P408): `fixtures/nest-event-emitter`, three
+ * services each with an emitter of its own. A channel asked by the name the
+ * code writes is the one service's, or each one's where two services emit
+ * it; a handler listening by `order.*` is a consumer of each event it
+ * selects, and what changing it breaks is walked back through the pattern
+ * to the publishes and the routes behind them.
+ */
+const inProcessEvents = join(root, 'fixtures', 'nest-event-emitter');
+const IN_PROCESS_CASES = [
+  ['who_consumes.order-shipped', 'who_consumes', { channel: 'order.shipped' }],
+  ['who_consumes.order-created', 'who_consumes', { channel: 'order.created' }],
+  ['who_emits.any-order', 'who_emits', { channel: 'channel:order.*@shop' }],
+  ['impact.any-order', 'impact', { symbol: 'shop#src/orders/order.listeners.ts:OrderListeners.anyOrder' }],
+];
 
 /**
  * A change not yet committed (P387): `fixtures/edit-breaks-other-repos` built,
@@ -1305,6 +1361,16 @@ const SUITES = [
     cases: FIELDS_COMPACT_CASES,
   },
   {
+    fixture: join(root, 'fixtures', 'route-contract-callers'),
+    outDir: join(root, 'fixtures', 'route-contract-callers', 'expected.mcp'),
+    cases: ROUTE_CALLERS_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'route-contract-callers'),
+    outDir: join(root, 'fixtures', 'route-contract-callers', 'expected.mcp.compact'),
+    cases: ROUTE_CALLERS_COMPACT_CASES,
+  },
+  {
     fixture: join(root, 'fixtures', 'findings-between-services'),
     outDir: join(root, 'fixtures', 'findings-between-services', 'expected.mcp'),
     cases: BETWEEN_CASES,
@@ -1393,6 +1459,16 @@ const SUITES = [
     fixture: join(root, 'fixtures', 'request-lands-on-route'),
     outDir: join(root, 'fixtures', 'request-lands-on-route', 'expected.mcp.compact'),
     cases: REQUEST_COMPACT_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'gateway-client-lands'),
+    outDir: join(root, 'fixtures', 'gateway-client-lands', 'expected.mcp'),
+    cases: LANDS_CASES,
+  },
+  {
+    fixture: join(root, 'fixtures', 'gateway-client-lands'),
+    outDir: join(root, 'fixtures', 'gateway-client-lands', 'expected.mcp.compact'),
+    cases: LANDS_COMPACT_CASES,
   },
   {
     fixture: join(root, 'fixtures', 'service-picks-the-symbol'),
@@ -1513,6 +1589,7 @@ const SUITES = [
     // `flowatlas mcp --db` with no configuration: no repository is known, so no code is served.
     noConfig: true,
   },
+  { fixture: inProcessEvents, outDir: join(inProcessEvents, 'expected.mcp'), cases: IN_PROCESS_CASES },
   {
     outDir: join(root, 'fixtures', 'multi-repo-deployed', 'expected.mcp'),
     cases: DEPLOYED_CASES,

@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-28T13:34:24.603Z",
+  "configHash": "8459c838690e",
+  "services": [
+    {
+      "name": "audit",
+      "repo": "./audit",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 11,
+      "edges": 6,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 1159,
+      "packages": {
+        "name": "audit",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "ioredis"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "notifier",
+      "repo": "./notifier",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 11,
+      "edges": 6,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 1143,
+      "packages": {
+        "name": "notifier",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "ioredis"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 77,
+      "edges": 61,
+      "types": 1,
+      "unresolved": 1,
+      "durationMs": 1613,
+      "packages": {
+        "name": "orders",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "redis"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 17,
+    "linked": 13,
+    "byPattern": 11,
+    "noConsumers": [
+      "channel:alerts:urgent"
+    ],
+    "noProducers": [
+      "channel:alerts:\\*",
+      "channel:invoice.*",
+      "channel:stock:${…}:*"
+    ]
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 3,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "reason": "pattern-selects-nothing",
+      "level": "info",
+      "message": "WatchService.onAlert takes messages by the pattern alerts:\\*, and no channel of redis-pubsub in the configured services matches it",
+      "hint": "Nothing read publishes on a channel the pattern selects. The publishers may be in a repository the configuration does not name, or outside any. Nothing to fix if they are.",
+      "symbol": "consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "meta": {
+        "pattern": "alerts:\\*",
+        "scope": {
+          "adapter": "redis-pubsub"
+        }
+      }
+    }
+  ],
+  "totals": {
+    "nodes": 97,
+    "edges": 88,
+    "types": 3,
+    "missed": 1,
+    "sites": 1,
+    "notes": 0,
+    "findings": 1,
+    "unresolved": 1
+  }
+}

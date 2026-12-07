@@ -1,0 +1,468 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-02T13:07:44.635Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:22:9",
+        "to": "consumer:billing#src/main.ts:BillingWorker.onPlaced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:22:9|emits|consumer:billing#src/main.ts:BillingWorker.onPlaced",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#OrderPlaced",
+        "symbol": "billing#src/main.ts:BillingWorker.onPlaced"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:22:9",
+        "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:22:9|emits|consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderPlaced",
+        "symbol": "shipping#src/main.ts:ShippingWorker.onPlaced"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "producer:orders#src/main.ts:22:9",
+            "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/main.ts:22:9|emits|consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderPlaced",
+            "symbol": "orders#src/main.ts:placeOrder"
+          },
+          "receiver": {
+            "service": "shipping",
+            "typeId": "type:shipping#OrderPlaced",
+            "symbol": "shipping#src/main.ts:ShippingWorker.onPlaced"
+          },
+          "typeId": "type:shipping#OrderPlaced",
+          "field": "total",
+          "expected": null,
+          "actual": "number",
+          "rule": null,
+          "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:23:9",
+        "to": "consumer:billing#src/receipts.ts:sendReceipt@src/receipts.ts:15",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:23:9|emits|consumer:billing#src/receipts.ts:sendReceipt@src/receipts.ts:15",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "{orderId:string;email:string}",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReceiptJob",
+        "symbol": "billing#src/receipts.ts:sendReceipt"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:38:9",
+        "to": "consumer:billing#src/chargebacks.ts:onOpened",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:38:9|emits|consumer:billing#src/chargebacks.ts:onOpened",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:openChargeback"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#OrderPlaced",
+        "symbol": "billing#src/chargebacks.ts:onOpened"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:42:9",
+        "to": "consumer:billing#src/charge.ts:charge",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:42:9|emits|consumer:billing#src/charge.ts:charge",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:closeChargeback"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#OrderPlaced",
+        "symbol": "billing#src/charge.ts:charge"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "producer:orders#src/main.ts:22:9",
+        "to": "consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:22:9|emits|consumer:shipping#src/main.ts:ShippingWorker.onPlaced",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/main.ts:placeOrder"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderPlaced",
+        "symbol": "shipping#src/main.ts:ShippingWorker.onPlaced"
+      },
+      "typeId": "type:shipping#OrderPlaced",
+      "field": "total",
+      "expected": null,
+      "actual": "number",
+      "rule": null,
+      "message": "sender orders sends `total: number`; receiver shipping declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "channel:dispatch.updates",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:dispatch.updates|consumes|consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:dispatch.updates is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:shipment.lost",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:shipment.lost|consumes|consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:shipment.lost is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:dispatch#src/main.ts:58:5",
+        "to": "consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/main.ts:58:5|emits|consumer:notifier#src/main.ts:NotifierWorker.onDispatched",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/main.ts:DispatchWorker.onRequested has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:dispatch#src/notices.ts:12:3",
+        "to": "consumer:notifier#src/alerts.ts:onDelayed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/notices.ts:12:3|emits|consumer:notifier#src/alerts.ts:onDelayed",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/notices.ts:announceDelay has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:dispatch#src/notices.ts:17:3",
+        "to": "consumer:notifier#src/alerts.ts:callback@34",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/notices.ts:17:3|emits|consumer:notifier#src/alerts.ts:callback@34",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/notices.ts:announceLoss has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:dispatch#src/notices.ts:22:3",
+        "to": "consumer:notifier#src/alerts.ts:alerts.ts:top",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/notices.ts:22:3|emits|consumer:notifier#src/alerts.ts:alerts.ts:top",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "notifier#src/alerts.ts:alerts.ts:top declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:dispatch#src/notices.ts:27:3",
+        "to": "consumer:notifier#src/main.ts:NotifierWorker.onDelivered",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/notices.ts:27:3|emits|consumer:notifier#src/main.ts:NotifierWorker.onDelivered",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/notices.ts:announceDelivery has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:dispatch#src/notices.ts:32:3",
+        "to": "consumer:notifier#src/alerts.ts:onDelayed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:dispatch#src/notices.ts:32:3|emits|consumer:notifier#src/alerts.ts:onDelayed",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "dispatch#src/notices.ts:announcePage has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:28:9",
+        "to": "consumer:billing#src/refunds.ts:handleRefund",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:28:9|emits|consumer:billing#src/refunds.ts:handleRefund",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:28:9|emits|consumer:billing#src/refunds.ts:handleRefund came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:33:9",
+        "to": "consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:33:9|emits|consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:33:9|emits|consumer:billing#src/disputes.ts:listenForDisputes.eachMessage@21 came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:38:9",
+        "to": "consumer:billing#src/chargebacks.ts:route",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:38:9|emits|consumer:billing#src/chargebacks.ts:route",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:38:9|emits|consumer:billing#src/chargebacks.ts:route came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:42:9",
+        "to": "consumer:billing#src/chargebacks.ts:route",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:42:9|emits|consumer:billing#src/chargebacks.ts:route",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:42:9|emits|consumer:billing#src/chargebacks.ts:route came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:47:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutSent",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:47:9|emits|consumer:billing#src/payouts.ts:onPayoutSent",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:47:9|emits|consumer:billing#src/payouts.ts:onPayoutSent came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:51:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutFailed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:51:9|emits|consumer:billing#src/payouts.ts:onPayoutFailed",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:51:9|emits|consumer:billing#src/payouts.ts:onPayoutFailed came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:56:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutHeld",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:56:9|emits|consumer:billing#src/payouts.ts:onPayoutHeld",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:56:9|emits|consumer:billing#src/payouts.ts:onPayoutHeld came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/main.ts:60:9",
+        "to": "consumer:billing#src/payouts.ts:onPayoutReversed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/main.ts:60:9|emits|consumer:billing#src/payouts.ts:onPayoutReversed",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/main.ts:60:9|emits|consumer:billing#src/payouts.ts:onPayoutReversed came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/main.ts:22:3",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/main.ts:22:3|emits|consumer:dispatch#src/main.ts:DispatchWorker.onRequested",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/main.ts:requestShipment has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/main.ts:27:3",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/main.ts:27:3|emits|consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/main.ts:reportDelay has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/main.ts:32:3",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/main.ts:32:3|emits|consumer:dispatch#src/main.ts:DispatchWorker.onUpdate",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/main.ts:assignCarrier has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/main.ts:37:3",
+        "to": "consumer:dispatch#src/main.ts:DispatchWorker.onBroadcast",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/main.ts:37:3|emits|consumer:dispatch#src/main.ts:DispatchWorker.onBroadcast",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/main.ts:broadcastShipment has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/returns.ts:12:3",
+        "to": "consumer:dispatch#src/returns.ts:onReturn",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/returns.ts:12:3|emits|consumer:dispatch#src/returns.ts:onReturn",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/returns.ts:requestReturn has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/returns.ts:17:3",
+        "to": "consumer:dispatch#src/returns.ts:startReturns.consume@22",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/returns.ts:17:3|emits|consumer:dispatch#src/returns.ts:startReturns.consume@22",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/returns.ts:cancelReturn has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:shipping#src/returns.ts:22:3",
+        "to": "consumer:dispatch#src/returns.ts:onAudit",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shipping#src/returns.ts:22:3|emits|consumer:dispatch#src/returns.ts:onAudit",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "shipping#src/returns.ts:auditReturn has Uint8Array<ArrayBufferLike> where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 5,
+    "shared": 0,
+    "identical": 3,
+    "hash_differs": 2,
+    "unchecked": 23,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "ignored": 0
+  }
+}

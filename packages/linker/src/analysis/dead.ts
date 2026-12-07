@@ -1107,6 +1107,86 @@ export const deadMethods = (db: GraphDb, options: DeadOptions = {}): DeadMethod[
   return rows.sort((a, b) => VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict] || byId(a.id, b.id));
 };
 
+/** What each `dead` list judges, by the kind `dead --kind` names. */
+export type DeadListKind = 'entries' | 'channels' | 'providers' | 'methods';
+
+/**
+ * How many nodes a `dead` list judged before it kept its rows (P419): what
+ * "27 of 60 routes" says after the 27. The same nodes, in the same scope, its
+ * list reads: for `entries` the http routes, the GraphQL fields and the
+ * handlers of a channel's messages, less the kinds something outside pulls,
+ * counted by the kind of way in each is (`{http: 60, event: 12}`: a handler
+ * is no route); for `channels` every channel with an end in the service (a
+ * type of message where it is listed: one is judged only where its consumers
+ * choose by type); for `providers` the classes but the controllers; for
+ * `methods` those of a class not from a library, each said under its own
+ * name. The rows' class filter is not applied: it chooses among what was
+ * judged.
+ */
+export const deadJudgedCounts = (
+  db: GraphDb,
+  report: LinkReport | undefined,
+  kind: DeadListKind,
+  options: DeadOptions = {},
+): Record<string, number> => {
+  switch (kind) {
+    case 'entries': {
+      const excluded = new Set<string>(EXTERNALLY_TRIGGERED);
+      const judged = new Map<string, string>();
+      for (const entry of [...db.nodesByType('entry', 'http'), ...db.nodesByType('entry', 'graphql')]) {
+        if (inService(entry, options.service)) judged.set(entry.id, entry.kind ?? 'http');
+      }
+      // A handler is judged by its channel's publishers, which the report reads.
+      if (report !== undefined) {
+        for (const channel of db.nodesByType('channel')) {
+          if (isMessageTypeNode(channel)) continue;
+          for (const edge of db.edgesFrom(channel.id, ['consumes'])) {
+            const entryId = db.node(edge.to)?.meta?.['entryId'];
+            const node = typeof entryId === 'string' ? db.node(entryId) : undefined;
+            if (node !== undefined && !excluded.has(node.kind ?? '') && inService(node, options.service)) judged.set(node.id, node.kind ?? 'event');
+          }
+        }
+      }
+      const counts: Record<string, number> = {};
+      for (const of of judged.values()) counts[of] = (counts[of] ?? 0) + 1;
+      return counts;
+    }
+    case 'channels': {
+      if (report === undefined) return { channels: 0 };
+      const inScope = (producers: readonly string[], consumers: readonly string[]): boolean =>
+        options.service === undefined || [...producers, ...consumers].includes(options.service);
+      let judged = 0;
+      for (const channel of db.nodesByType('channel')) {
+        if (isMessageTypeNode(channel)) continue;
+        const consumers = servicesOf(
+          db,
+          db.edgesFrom(channel.id, ['consumes']).map((edge) => edge.to),
+        );
+        if (inScope(producersOf(db, channel.id), consumers)) judged += 1;
+      }
+      for (const id of report.channels.unselectedTypes ?? []) {
+        const node = db.node(id);
+        if (node === undefined) continue;
+        const facts = messageTypeFacts(db, node);
+        const producers = servicesOf(db, facts.producers.map((producer) => producer.id));
+        const consumers = servicesOf(db, facts.receivers.map((receiver) => receiver.consumer.id));
+        if (inScope(producers, consumers)) judged += 1;
+      }
+      return { channels: judged };
+    }
+    case 'providers':
+      return { providers: db.nodesByType('provider').filter((provider) => inService(provider, options.service) && provider.kind !== 'controller').length };
+    case 'methods':
+      return {
+        methods: db.nodesByType('method').filter((method) => {
+          if (!inService(method, options.service)) return false;
+          const owner = ownerOf(method.id);
+          return (owner === undefined ? undefined : db.node(owner))?.kind !== 'external';
+        }).length,
+      };
+  }
+};
+
 /** The order verdicts are listed in: the claims to act on first. */
 export const VERDICT_ORDER: Readonly<Record<DeadVerdict, number>> = { dead: 0, 'likely-dead': 1, unknown: 2, alive: 3 };
 

@@ -365,6 +365,8 @@ export interface ChannelCrossing {
   /** The channel, or the message type of one, the consumer consumes. */
   from: GraphNode;
   depth: number;
+  /** The consumer is joined to it by a pattern resting on a part of its name not read (P407). */
+  maybe?: true;
 }
 
 export interface ReachReader {
@@ -624,7 +626,7 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
         const runs = reachOf(node)?.reach !== 'dead';
         for (const step of runs ? back : []) {
           const from = step.edge?.type === 'consumes' ? graph.node(step.id) : undefined;
-          if (from !== undefined) crossings.push({ consumer: node, from, depth });
+          if (from !== undefined) crossings.push({ consumer: node, from, depth, ...(step.edge?.meta?.['maybe'] === true ? { maybe: true as const } : {}) });
         }
       }
       if (!wayIn && back.length === 0) tops.push({ node, depth, ...(item.via === undefined ? {} : { via: item.via }) });

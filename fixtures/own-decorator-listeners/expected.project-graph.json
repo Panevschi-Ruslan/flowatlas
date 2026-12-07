@@ -1,0 +1,2088 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T12:43:01.337Z",
+  "services": [
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:${…}.updated@shop",
+      "type": "channel",
+      "label": "${…}.updated",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 28,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "${…}.updated"
+        },
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:*.created@shop",
+      "type": "channel",
+      "label": "*.created",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "*.created"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "*.created",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        },
+        "patternSelects": [
+          "channel:invoice.created@shop"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:account.billed@shop",
+      "type": "channel",
+      "label": "account.billed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "account.billed"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:account.closed@shop",
+      "type": "channel",
+      "label": "account.closed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "account.closed"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:account.opened@shop",
+      "type": "channel",
+      "label": "account.opened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "account.opened"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:account.paused@shop",
+      "type": "channel",
+      "label": "account.paused",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "account.paused"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:account.reopened@shop",
+      "type": "channel",
+      "label": "account.reopened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "account.reopened"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:audit.*.deleted@shop",
+      "type": "channel",
+      "label": "audit.*.deleted",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "audit.*.deleted"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "audit.*.deleted",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        },
+        "patternSelects": [
+          "channel:audit.invoice.deleted@shop"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:audit.invoice.deleted@shop",
+      "type": "channel",
+      "label": "audit.invoice.deleted",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "audit.invoice.deleted"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:invoice.created@shop",
+      "type": "channel",
+      "label": "invoice.created",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "invoice.created"
+        },
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:invoice.deleted@shop",
+      "type": "channel",
+      "label": "invoice.deleted",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "invoice.deleted"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:invoice.updated@shop",
+      "type": "channel",
+      "label": "invoice.updated",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "invoice.updated"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.counted@shop",
+      "type": "channel",
+      "label": "stock.counted",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "stock.counted"
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.north.counted@shop",
+      "type": "channel",
+      "label": "stock.north.counted",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 28,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "shop",
+          "name": "stock.north.counted"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "type": "consumer",
+      "label": "AuditListeners.created",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:*.created"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "type": "consumer",
+      "label": "AuditListeners.deleted",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:shop:event:audit.*.deleted"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "type": "consumer",
+      "label": "BatchListeners.billed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnBatchEvent",
+        "entryId": "entry:shop:event:account.billed"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "type": "consumer",
+      "label": "BatchListeners.closed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnBatchEvent",
+        "entryId": "entry:shop:event:account.closed"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "type": "consumer",
+      "label": "BatchListeners.counted",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnStockCounted",
+        "entryId": "entry:shop:event:stock.counted"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.fromSettings",
+      "type": "consumer",
+      "label": "BatchListeners.fromSettings",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 54,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnQuietEvent",
+        "entryId": null
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "consumer",
+      "label": "BatchListeners.invoiceChanged",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnRecordEvent",
+        "entryId": "entry:shop:event:invoice.updated"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "type": "consumer",
+      "label": "BatchListeners.invoiceCreated",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnRecordEvent",
+        "entryId": "entry:shop:event:invoice.created"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "type": "consumer",
+      "label": "BatchListeners.opened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnQuietEvent",
+        "entryId": "entry:shop:event:account.opened"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "type": "consumer",
+      "label": "BatchListeners.paused",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnEventWith",
+        "entryId": "entry:shop:event:account.paused"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "type": "consumer",
+      "label": "BatchListeners.reopened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "via": "OnAccountEvent",
+        "entryId": "entry:shop:event:account.reopened"
+      }
+    },
+    {
+      "id": "consumer:shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "type": "consumer",
+      "label": "RecordEvents.watchCounted",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 33,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:shop:event:stock.north.counted",
+        "subscriptions": [
+          {
+            "line": 33,
+            "column": 45,
+            "through": "this.events.on"
+          }
+        ]
+      }
+    },
+    {
+      "id": "entry:shop:event:*.created",
+      "type": "entry",
+      "label": "event *.created",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "*.created",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:account.billed",
+      "type": "entry",
+      "label": "event account.billed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10,
+      "kind": "event",
+      "meta": {
+        "pattern": "account.billed",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:account.closed",
+      "type": "entry",
+      "label": "event account.closed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "pattern": "account.closed",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:account.opened",
+      "type": "entry",
+      "label": "event account.opened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33,
+      "kind": "event",
+      "meta": {
+        "pattern": "account.opened",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:account.paused",
+      "type": "entry",
+      "label": "event account.paused",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38,
+      "kind": "event",
+      "meta": {
+        "pattern": "account.paused",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:account.reopened",
+      "type": "entry",
+      "label": "event account.reopened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43,
+      "kind": "event",
+      "meta": {
+        "pattern": "account.reopened",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:audit.*.deleted",
+      "type": "entry",
+      "label": "event audit.*.deleted",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "pattern": "audit.*.deleted",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:invoice.created",
+      "type": "entry",
+      "label": "event invoice.created",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.created",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:invoice.deleted",
+      "type": "entry",
+      "label": "event invoice.deleted",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.deleted",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:invoice.updated",
+      "type": "entry",
+      "label": "event invoice.updated",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.updated",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:stock.counted",
+      "type": "entry",
+      "label": "event stock.counted",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.counted",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:shop:event:stock.north.counted",
+      "type": "entry",
+      "label": "event stock.north.counted",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 33,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.north.counted",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "producer:shop#src/events/accounts.service.ts:11:5",
+      "type": "producer",
+      "label": "event account.billed",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 11,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "through": [
+          "RecordEvents.emitAccountEvent"
+        ]
+      }
+    },
+    {
+      "id": "producer:shop#src/events/accounts.service.ts:15:5",
+      "type": "producer",
+      "label": "event account.closed",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "through": [
+          "RecordEvents.emitAccountEvent"
+        ]
+      }
+    },
+    {
+      "id": "producer:shop#src/events/accounts.service.ts:19:5",
+      "type": "producer",
+      "label": "event invoice.created",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "through": [
+          "RecordEvents.emitRecordBatch"
+        ]
+      }
+    },
+    {
+      "id": "producer:shop#src/events/accounts.service.ts:23:5",
+      "type": "producer",
+      "label": "event audit.invoice.deleted",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "through": [
+          "RecordEvents.emitAudit"
+        ]
+      }
+    },
+    {
+      "id": "producer:shop#src/events/accounts.service.ts:28:5",
+      "type": "producer",
+      "label": "event ${…}.updated",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 28,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "template",
+        "method": "emit",
+        "through": [
+          "RecordEvents.emitRecordBatch"
+        ]
+      }
+    },
+    {
+      "id": "producer:shop#src/events/record-events.ts:28:5",
+      "type": "producer",
+      "label": "event stock.north.counted",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 28,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:shop",
+      "type": "repo",
+      "label": "shop",
+      "repo": "shop",
+      "meta": {
+        "stats": {
+          "files": 8,
+          "filesRead": 8,
+          "filesUnreadable": 0,
+          "classes": 5,
+          "skippedExternalCalls": {
+            "eventemitter2": 5
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "module",
+      "label": "EventEmitterModule",
+      "repo": "shop",
+      "file": "node_modules/@nestjs/event-emitter",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/event-emitter",
+        "external": true
+      }
+    },
+    {
+      "id": "shop#node_modules/eventemitter2:EventEmitter2",
+      "type": "provider",
+      "label": "EventEmitter2",
+      "repo": "shop",
+      "file": "node_modules/eventemitter2",
+      "kind": "external",
+      "meta": {
+        "package": "eventemitter2",
+        "external": true
+      }
+    },
+    {
+      "id": "shop#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "shop",
+      "file": "src/app.module.ts",
+      "line": 9,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [
+          "AccountsService",
+          "AuditListeners",
+          "BatchListeners",
+          "RecordEvents"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "shop#src/events/accounts.service.ts:AccountsService",
+      "type": "provider",
+      "label": "AccountsService",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/events/accounts.service.ts:AccountsService.bill",
+      "type": "method",
+      "label": "AccountsService.bill",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/accounts.service.ts:AccountsService.close",
+      "type": "method",
+      "label": "AccountsService.close",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/accounts.service.ts:AccountsService.createInvoices",
+      "type": "method",
+      "label": "AccountsService.createInvoices",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/accounts.service.ts:AccountsService.deleteInvoices",
+      "type": "method",
+      "label": "AccountsService.deleteInvoices",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/accounts.service.ts:AccountsService.updateAny",
+      "type": "method",
+      "label": "AccountsService.updateAny",
+      "repo": "shop",
+      "file": "src/events/accounts.service.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "entity",
+              "type": "string"
+            },
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/audit.listeners.ts:AuditListeners",
+      "type": "provider",
+      "label": "AuditListeners",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 4,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "type": "method",
+      "label": "AuditListeners.created",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "type": "method",
+      "label": "AuditListeners.deleted",
+      "repo": "shop",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners",
+      "type": "provider",
+      "label": "BatchListeners",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 8,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "type": "method",
+      "label": "BatchListeners.billed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "{accountId:string;total:number}[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "type": "method",
+      "label": "BatchListeners.closed",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "{accountId:string}[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "type": "method",
+      "label": "BatchListeners.counted",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.fromSettings",
+      "type": "method",
+      "label": "BatchListeners.fromSettings",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 54,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.idle",
+      "type": "method",
+      "label": "BatchListeners.idle",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 60,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "method",
+      "label": "BatchListeners.invoiceChanged",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "type": "method",
+      "label": "BatchListeners.invoiceCreated",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "type": "method",
+      "label": "BatchListeners.opened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "type": "method",
+      "label": "BatchListeners.paused",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "type": "method",
+      "label": "BatchListeners.reopened",
+      "repo": "shop",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/events/record-events.ts:RecordEvents",
+      "type": "provider",
+      "label": "RecordEvents",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 9,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shop#src/events/record-events.ts:RecordEvents.emitAccountEvent",
+      "type": "method",
+      "label": "RecordEvents.emitAccountEvent",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "string"
+            },
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/record-events.ts:RecordEvents.emitAudit",
+      "type": "method",
+      "label": "RecordEvents.emitAudit",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "entity",
+              "type": "string"
+            },
+            {
+              "name": "action",
+              "type": "type:shop#RecordAction"
+            },
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/record-events.ts:RecordEvents.emitCounted",
+      "type": "method",
+      "label": "RecordEvents.emitCounted",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "rows",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/record-events.ts:RecordEvents.emitRecordBatch",
+      "type": "method",
+      "label": "RecordEvents.emitRecordBatch",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "batch",
+              "type": "{entity:string;action:type:shop#RecordAction;rows:unknown[]}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "type": "method",
+      "label": "RecordEvents.watchCounted",
+      "repo": "shop",
+      "file": "src/events/record-events.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:*.created@shop",
+      "to": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "*.created",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:account.billed@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10,
+      "meta": {
+        "via": "OnBatchEvent"
+      }
+    },
+    {
+      "from": "channel:account.closed@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15,
+      "meta": {
+        "via": "OnBatchEvent"
+      }
+    },
+    {
+      "from": "channel:account.opened@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33,
+      "meta": {
+        "via": "OnQuietEvent"
+      }
+    },
+    {
+      "from": "channel:account.paused@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38,
+      "meta": {
+        "via": "OnEventWith"
+      }
+    },
+    {
+      "from": "channel:account.reopened@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43,
+      "meta": {
+        "via": "OnAccountEvent"
+      }
+    },
+    {
+      "from": "channel:audit.*.deleted@shop",
+      "to": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "audit.*.deleted",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "shop"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:audit.invoice.deleted@shop",
+      "to": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "meta": {
+        "via": "pattern",
+        "pattern": "audit.*.deleted",
+        "because": [
+          "\"audit.invoice.deleted\" fits audit.*.deleted"
+        ],
+        "patternChannel": "channel:audit.*.deleted@shop"
+      }
+    },
+    {
+      "from": "channel:invoice.created@shop",
+      "to": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "meta": {
+        "via": "pattern",
+        "pattern": "*.created",
+        "because": [
+          "\"invoice.created\" fits *.created"
+        ],
+        "patternChannel": "channel:*.created@shop"
+      }
+    },
+    {
+      "from": "channel:invoice.created@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21,
+      "meta": {
+        "via": "OnRecordEvent"
+      }
+    },
+    {
+      "from": "channel:invoice.deleted@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "via": "OnRecordEvent"
+      }
+    },
+    {
+      "from": "channel:invoice.updated@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "via": "OnRecordEvent"
+      }
+    },
+    {
+      "from": "channel:stock.counted@shop",
+      "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48,
+      "meta": {
+        "via": "OnStockCounted"
+      }
+    },
+    {
+      "from": "channel:stock.north.counted@shop",
+      "to": "consumer:shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/events/record-events.ts",
+      "line": 33
+    },
+    {
+      "from": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "to": "shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13
+    },
+    {
+      "from": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "to": "shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{accountId:string;total:number}[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{accountId:string}[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.fromSettings",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.fromSettings",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 54
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38
+    },
+    {
+      "from": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43
+    },
+    {
+      "from": "consumer:shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "to": "shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/events/record-events.ts",
+      "line": 33
+    },
+    {
+      "from": "entry:shop:event:*.created",
+      "to": "shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/audit.listeners.ts",
+      "line": 13,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:account.billed",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{accountId:string;total:number}[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 10,
+      "meta": {
+        "body": "{accountId:string;total:number}[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:account.closed",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{accountId:string}[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 15,
+      "meta": {
+        "body": "{accountId:string}[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:account.opened",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 33,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:account.paused",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 38,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:account.reopened",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 43,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:audit.*.deleted",
+      "to": "shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/audit.listeners.ts",
+      "line": 7,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:invoice.created",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 21,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:invoice.deleted",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:invoice.updated",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 27,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:stock.counted",
+      "to": "shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/batch.listeners.ts",
+      "line": 48,
+      "meta": {
+        "body": "unknown[]"
+      }
+    },
+    {
+      "from": "entry:shop:event:stock.north.counted",
+      "to": "shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/events/record-events.ts",
+      "line": 33
+    },
+    {
+      "from": "producer:shop#src/events/accounts.service.ts:11:5",
+      "to": "channel:account.billed@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "file": "src/events/accounts.service.ts",
+      "line": 11
+    },
+    {
+      "from": "producer:shop#src/events/accounts.service.ts:15:5",
+      "to": "channel:account.closed@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "file": "src/events/accounts.service.ts",
+      "line": 15
+    },
+    {
+      "from": "producer:shop#src/events/accounts.service.ts:19:5",
+      "to": "channel:invoice.created@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "file": "src/events/accounts.service.ts",
+      "line": 19
+    },
+    {
+      "from": "producer:shop#src/events/accounts.service.ts:23:5",
+      "to": "channel:audit.invoice.deleted@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "file": "src/events/accounts.service.ts",
+      "line": 23
+    },
+    {
+      "from": "producer:shop#src/events/accounts.service.ts:28:5",
+      "to": "channel:${…}.updated@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "file": "src/events/accounts.service.ts",
+      "line": 28
+    },
+    {
+      "from": "producer:shop#src/events/record-events.ts:28:5",
+      "to": "channel:stock.north.counted@shop",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown[]"
+      ],
+      "file": "src/events/record-events.ts",
+      "line": 28
+    },
+    {
+      "from": "shop#src/app.module.ts:AppModule",
+      "to": "shop#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 9,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService",
+      "to": "shop#src/events/record-events.ts:RecordEvents",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/events/accounts.service.ts",
+      "line": 8
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.bill",
+      "to": "producer:shop#src/events/accounts.service.ts:11:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events/accounts.service.ts",
+      "line": 11
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.bill",
+      "to": "shop#src/events/record-events.ts:RecordEvents.emitAccountEvent",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/accounts.service.ts",
+      "line": 11
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.close",
+      "to": "producer:shop#src/events/accounts.service.ts:15:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events/accounts.service.ts",
+      "line": 15
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.close",
+      "to": "shop#src/events/record-events.ts:RecordEvents.emitAccountEvent",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/accounts.service.ts",
+      "line": 15
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.createInvoices",
+      "to": "producer:shop#src/events/accounts.service.ts:19:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events/accounts.service.ts",
+      "line": 19
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.createInvoices",
+      "to": "shop#src/events/record-events.ts:RecordEvents.emitRecordBatch",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "{entity:string;action:type:shop#RecordAction;rows:unknown[]}"
+      ],
+      "returns": "void",
+      "file": "src/events/accounts.service.ts",
+      "line": 19
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.deleteInvoices",
+      "to": "producer:shop#src/events/accounts.service.ts:23:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events/accounts.service.ts",
+      "line": 23
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.deleteInvoices",
+      "to": "shop#src/events/record-events.ts:RecordEvents.emitAudit",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "type:shop#RecordAction",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/events/accounts.service.ts",
+      "line": 23
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.updateAny",
+      "to": "producer:shop#src/events/accounts.service.ts:28:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events/accounts.service.ts",
+      "line": 28
+    },
+    {
+      "from": "shop#src/events/accounts.service.ts:AccountsService.updateAny",
+      "to": "shop#src/events/record-events.ts:RecordEvents.emitRecordBatch",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "{entity:string;action:type:shop#RecordAction;rows:unknown[]}"
+      ],
+      "returns": "void",
+      "file": "src/events/accounts.service.ts",
+      "line": 28
+    },
+    {
+      "from": "shop#src/events/record-events.ts:RecordEvents",
+      "to": "shop#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/events/record-events.ts",
+      "line": 11
+    },
+    {
+      "from": "shop#src/events/record-events.ts:RecordEvents.emitCounted",
+      "to": "producer:shop#src/events/record-events.ts:28:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/events/record-events.ts",
+      "line": 28
+    }
+  ],
+  "types": {
+    "type:shop#RecordAction": {
+      "name": "RecordAction",
+      "kind": "enum",
+      "declaredIn": "shop#src/events/names.ts",
+      "structuralHash": "596a496f80dd43f3",
+      "members": [
+        "created",
+        "updated",
+        "deleted"
+      ],
+      "meta": {
+        "declKind": "enum",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/events/batch.listeners.ts",
+      "line": 54,
+      "reason": "channel-const-unresolved",
+      "hint": "The channel name cannot be read here. Annotate BatchListeners.fromSettings with the channel it uses.",
+      "symbol": "BatchListeners.fromSettings -> settings.closedEvent",
+      "service": "shop"
+    },
+    {
+      "file": "src/events/record-events.ts",
+      "line": 33,
+      "reason": "consumer-handler-unresolved",
+      "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
+      "symbol": "RecordEvents.watchCounted",
+      "service": "shop"
+    }
+  ]
+}

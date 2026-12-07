@@ -28,12 +28,15 @@ export const AGENT_QUESTIONS: readonly AgentQuestion[] = Object.freeze([
   { ask: 'who calls this route, method or handler, in any repository', short: 'who calls this', tool: 'who_calls({symbol})', command: 'flowatlas impact <symbol>' },
   { ask: 'what breaks if I change this, and whose', short: 'what breaks if it changes', tool: 'impact({symbol})', command: 'flowatlas impact <symbol> --entries-only' },
   { ask: 'follow a request end to end, across services', short: 'how a request flows', tool: 'get_flow({entry})', command: 'flowatlas flow "<VERB /path>"' },
+  // P422: a client's requests are one find_symbol call, where an agent searched and then walked a flow: each of its methods' `requests` names the route and the code handling it.
+  { ask: "which service answers this client's requests: where a class's or method's requests land", short: 'where a request lands', tool: 'find_symbol({query})', command: 'flowatlas explain <Class> --scope class' },
   { ask: 'who publishes or handles this message', short: 'who publishes or handles a message', tool: 'who_emits / who_consumes({channel})', command: 'flowatlas channel <name>' },
   // P382: a field of a body or a message is one call, where agents read every handler for it.
   { ask: "does each side still send what the other reads: a route's body, a message's fields", short: 'does each side send what the other reads', tool: 'check_contract({route} or {channel})', command: 'flowatlas contracts' },
   { ask: 'how does this reach that', short: 'how this reaches that', tool: 'get_flow({entry, to})', command: 'flowatlas path <from> <to>' },
   { ask: 'everything about one name, to hand on', short: 'all about a name', tool: 'describe_for_prompt({id})', command: 'flowatlas explain <name>' },
-  { ask: 'is this dead', short: 'is it dead', tool: 'dead({id})', command: 'flowatlas dead' },
+  // P420: a service's unused ways in are one call, where an agent listed them first and then asked dead.
+  { ask: 'is this dead, or what in a service does nothing call', short: 'what is dead', tool: 'dead({service, kind} or {id})', command: 'flowatlas dead --service <name>' },
   { ask: 'why does a flow stop', short: 'why a flow stops', tool: 'cant_follow', command: 'flowatlas doctor --unresolved' },
   { ask: 'is this branch safe to merge', short: 'is a branch safe', tool: 'what_changed({verdict: true})', command: 'flowatlas diff <base>' },
 ]);
@@ -52,6 +55,23 @@ export const AGENT_QUESTIONS: readonly AgentQuestion[] = Object.freeze([
 export const TEXT_IS_A_GREP = "A constant's value or log line is a grep; who sends, handles or calls is not.";
 
 /**
+ * What is unused is one call (P420): `dead` with a `service` and a `kind`
+ * answers every row nothing calls, with its totals. Asked which routes of a
+ * service nothing calls, an agent listed the service's ways in first and
+ * asked `dead` after it, a turn and the list's characters for nothing.
+ */
+export const DEAD_IS_ONE_CALL = 'Unused, uncalled or dead code is one `dead` call with `service` and `kind`: no list call first.';
+
+/**
+ * Where a client's requests land is one call (P422): `find_symbol` on the
+ * client answers its methods, each with `requests`, the route it lands on
+ * and the code handling it there. With no line on every turn naming
+ * `find_symbol`, an agent asked which service answers a client searched for
+ * it and walked a flow after, a turn and a flow's characters for nothing.
+ */
+export const REQUESTS_ARE_ONE_CALL = "Which service answers a client's requests is one `find_symbol` on the client.";
+
+/**
  * How to spend as few turns as an answer allows (P366): what every rendering
  * says, the short block read on every turn included. An agent that checks a
  * complete answer row by row, asks for one id at a time or waits for one call
@@ -62,14 +82,14 @@ export const TEXT_IS_A_GREP = "A constant's value or log line is a grep; who sen
  * repository it never opened (P382).
  */
 export const AGENT_HABITS: readonly string[] = Object.freeze([
-  'Before changing a route, handler, body type or message payload: `impact` first.',
-  // P396: a question about text in code went to find_symbol first and then to a grep anyway, a turn for nothing.
-  TEXT_IS_A_GREP,
+  // P422: "body type or message payload" said shorter, for the line on a client's requests.
+  'Before changing a route, handler, body or payload: `impact` first.',
   // P403: `settled` says what a whole answer adds up to; a right answer doubted cost a get_flow and a Read.
   'A `settled` or `complete: true` answer is whole: check no row; keep `reach: "maybe"` rows for what breaks.',
-  // P382: each tool's own key, where one `ids` was named for all and who_calls refused it.
-  'Several in one call: who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`; independent calls in one turn.',
-  'Answers are compact: `verbose: true` gives every field.',
+  DEAD_IS_ONE_CALL,
+  REQUESTS_ARE_ONE_CALL,
+  // P420: its own line, where it trailed the keys and read as one more of them; each tool's key is the skill's and the instructions' (P382).
+  'Independent calls go in one turn, and several names in one call, under the tool\'s plural key.',
 ]);
 
 /**
@@ -80,14 +100,19 @@ export const AGENT_HABITS: readonly string[] = Object.freeze([
  * differs.
  */
 export const AGENT_TERMINAL_HABITS: readonly string[] = Object.freeze([
-  'Before changing a route, handler, body type or message payload: `flowatlas impact <symbol>` first.',
-  TEXT_IS_A_GREP,
-  'An answer with `settled` or `complete: true` is the whole answer: check only what it lists as unread or unsure; keep `reach: "maybe"` rows when asked what breaks.',
-  'Answers are compact: `--verbose` gives every field; run independent commands in one turn.',
+  'Before changing a route, handler, body or payload: `flowatlas impact <symbol>` first.',
+  // P420: said as the server's guide says it since P403, shorter, to make room for the line on unused code.
+  'A `settled` or `complete: true` answer is whole: check no row; keep `reach: "maybe"` rows for what breaks.',
+  'Unused or dead code is one `flowatlas dead` (`--service`, `--kind`): no list command first.',
+  'Run independent commands in one turn.',
 ]);
 
 /** The rules the terminal guide states after its habits (P392). */
 export const AGENT_TERMINAL_RULES: readonly string[] = Object.freeze([
+  // P422: moved from the habits re-sent on every turn, for the question on a client's requests: the skill's description says it on every turn.
+  TEXT_IS_A_GREP,
+  // P420: moved from the habits re-sent on every turn, for the line on unused code: an answer that shortens a type or a row's facts says so in its `note`.
+  'Answers are compact: `--verbose` gives every field.',
   'One command per question: each takes the name as you have it (an id, `Class.method`, a route said aloud) and `--service` picks among same-named ones.',
   'Where an answer says the graph could not read something (`unresolvedOnPath`, `cant_follow`), search those files yourself.',
   'An answer with `stale` was built before the files it cites changed: run `flowatlas build` and ask again.',
@@ -95,12 +120,19 @@ export const AGENT_TERMINAL_RULES: readonly string[] = Object.freeze([
 
 /** The rules the full guide states after the habits, loaded when the guide is. */
 export const AGENT_RULES: readonly string[] = Object.freeze([
+  // P396: a question about text in code went to find_symbol first and then to a grep anyway, a turn for nothing.
+  // P422 moved it here from the habits re-sent on every turn: the server's instructions and the skill's description say it there.
+  TEXT_IS_A_GREP,
+  // P382: each tool's own key, where one `ids` was named for all and who_calls refused it. P420 moved it here from the habits.
+  'Several names in one call: who_calls and impact `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`.',
   // P382: one call per question, where "find the id first" taught a find_symbol call before the question's own tool.
   'One call per question: each tool takes the name as you have it (an id, `Class.method`, a route said aloud) and `service` picks among same-named ones; `start_here` is for a project you do not know.',
   // P368: a question about a field of a message or a body is one call, not a read of every handler.
   'Who reads or sends a field of a message or a body is one call: who_consumes or who_emits with `field`, or check_contract on a `route` or a `channel`.',
   'Where an answer says the graph could not read something (`unresolvedOnPath`, `cant_follow`), search those files yourself.',
   'An answer with `stale` was built before the files it cites changed: run `flowatlas build` and ask again.',
+  // P420: moved from the habits re-sent on every turn: the server's instructions say it on every turn, and an answer that shortens a type or a row's facts says so in its `note`.
+  'Answers are compact: `verbose: true` gives every field.',
 ]);
 
 /**

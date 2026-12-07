@@ -12,13 +12,16 @@ import { HandlerRegistry } from './welcome.handlers';
  */
 @Injectable()
 export class RegistryDispatcher implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   constructor(
     private readonly bus: SpaceBus,
     private readonly registry: HandlerRegistry,
   ) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('space:*:events', (event: SpaceEvent) => this.route(event));
+    this.bus.subscribe(`space:${this.scope}:events`, (event: SpaceEvent) => this.route(event));
   }
 
   route(event: SpaceEvent): void {

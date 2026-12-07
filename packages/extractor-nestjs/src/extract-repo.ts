@@ -10,6 +10,7 @@ import {
   countSources,
   conventionsFor,
   createProject,
+  nestedServicesOf,
   reportConventions,
   declarationShapesOf,
   GraphBuilder,
@@ -18,6 +19,7 @@ import {
   readResolvedPackageJson,
   closeStandIns,
   withoutOtherServicesWaysIn,
+  placeSharedWaysIn,
   reportSkippedTestDirectories,
   reportTsconfigReach,
   reportPatterns,
@@ -55,6 +57,7 @@ import type { NestExtractorPass } from './passes/types.js';
 import { NEST_SHAPES } from './shapes/index.js';
 import { wrappingCollectPass, wrappingEdgesPass } from './passes/wrapping.js';
 import { oneSidePerRequest } from './request-sides.js';
+import { readSharedPlacement } from './placement.js';
 
 export interface ExtractRepoOptions {
   /** Absolute path to the repository root. */
@@ -147,6 +150,8 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
   // What the frameworks detected here would have written for the compiler
   // (P240), asked of the registry before the project is opened.
   const conventions = conventionsFor(options.registry, options.rootDir, options.config);
+  // The services configured inside this one are read as themselves (R205).
+  const excluded = nestedServicesOf(options.rootDir, options.config, options.configDir);
   return createProject({
     rootDir: options.rootDir,
     ...(conventions.length === 0 ? {} : { conventions }),
@@ -156,6 +161,7 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
     ...(tsconfig === undefined ? {} : { tsconfig }),
     ...(readTestDirectories === undefined ? {} : { readTestDirectories }),
     ...(options.deployed === undefined ? {} : { deployed: options.deployed }),
+    ...(excluded === undefined ? {} : { excluded }),
     ...(standIns === undefined ? {} : { standIns }),
   });
 };
@@ -413,12 +419,15 @@ export const extractRepo = async (options: ExtractRepoOptions): Promise<RepoGrap
   // read, for its types and for the code it calls (P282).
   // Where both halves read a request, it is drawn on the side it runs on (P283).
   const built = adapters.frontend.length === 0 ? builder.build() : oneSidePerRequest(builder.build(), rootDir);
-  return withoutOtherServicesWaysIn(built, {
+  const own = withoutOtherServicesWaysIn(built, {
     rootDir,
     ...(options.config === undefined ? {} : { config: options.config }),
     ...(options.configDir === undefined ? {} : { configDir: options.configDir }),
     ...(options.service === undefined ? {} : { service: options.service }),
   });
+  // A way in written in a library this service shares with others is this
+  // service's only where one of its applications registers it (R190).
+  return placeSharedWaysIn(own, readSharedPlacement({ project, rootDir }), 'nestjs');
 };
 
 export const defaultOutputPath = (rootDir: string, output = '.flowatlas'): string =>

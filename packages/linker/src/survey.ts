@@ -1,9 +1,12 @@
-import { isMessageTypeNode, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { isMessageTypeNode, isPatternVia, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { cmp } from './order.js';
+import { patternSelection } from './subscribed-pattern-link.js';
 
 export interface ChannelSurvey {
   total: number;
   linked: number;
+  /** Of `linked`, those joined only because of a pattern (P407): absent when none. */
+  byPattern?: number;
   noConsumers: string[];
   noProducers: string[];
 }
@@ -40,14 +43,19 @@ export const surveyChannels = (
   const all = [...edges];
   const producersOf = tally(all, 'emits', 'to');
   const consumersOf = tally(all, 'consumes', 'from');
+  // The same, leaving out the ends a pattern joined (P407): what a channel would have by its name alone.
+  const byName = all.filter((edge) => !isPatternJoin(edge));
+  const namedProducersOf = tally(byName, 'emits', 'to');
+  const namedConsumersOf = tally(byName, 'consumes', 'from');
 
   const noConsumers: string[] = [];
   const noProducers: string[] = [];
   let linked = 0;
+  let byPattern = 0;
   let total = 0;
 
-  for (const channel of nodes) {
-    if (channel.type !== 'channel') continue;
+  const channels = [...nodes].filter((node) => node.type === 'channel');
+  for (const channel of channels) {
     // A type of message on a channel is asked about apart (P358): counted
     // here, it would be one more channel with no consumer for every type a
     // consumer takes without choosing.
@@ -56,16 +64,41 @@ export const surveyChannels = (
       continue;
     }
     total += 1;
-    const producers = producersOf.get(channel.id) ?? 0;
-    const consumers = consumersOf.get(channel.id) ?? 0;
+    let producers = producersOf.get(channel.id) ?? 0;
+    let consumers = consumersOf.get(channel.id) ?? 0;
     channel.meta = { ...channel.meta, producers, consumers };
-    if (producers > 0 && consumers > 0) linked += 1;
+    // A pattern's own channel (P407) has its other end in the channels it
+    // selects: a subscription's publishers are theirs, a publish's listeners
+    // theirs. Never "no publisher" while one channel it selects has one.
+    let pattern = false;
+    if (producers === 0) {
+      producers = patternSelection(channel, 'producers').reduce((sum, id) => sum + (producersOf.get(id) ?? 0), 0);
+      pattern = producers > 0;
+    }
+    if (consumers === 0) {
+      consumers = patternSelection(channel, 'consumers').reduce((sum, id) => sum + (consumersOf.get(id) ?? 0), 0);
+      pattern = pattern || consumers > 0;
+    }
+    if (producers > 0 && consumers > 0) {
+      linked += 1;
+      // Joined only because of a pattern: one end of it is there through a pattern alone.
+      if (pattern || (namedProducersOf.get(channel.id) ?? 0) === 0 || (namedConsumersOf.get(channel.id) ?? 0) === 0) byPattern += 1;
+    }
     if (consumers === 0) noConsumers.push(channel.id);
     if (producers === 0) noProducers.push(channel.id);
   }
 
-  return { total, linked, noConsumers: noConsumers.sort(cmp), noProducers: noProducers.sort(cmp) };
+  return {
+    total,
+    linked,
+    ...(byPattern === 0 ? {} : { byPattern }),
+    noConsumers: noConsumers.sort(cmp),
+    noProducers: noProducers.sort(cmp),
+  };
 };
+
+/** An edge the subscribed-pattern join drew (P407): `via: pattern` (or a fan-out's, P411) with the pattern it rests on. */
+const isPatternJoin = (edge: GraphEdge): boolean => isPatternVia(edge.meta?.['via']) && typeof edge.meta?.['pattern'] === 'string';
 
 /** The strings of a list kept on a node's meta, or none. */
 const stringsOf = (value: unknown): string[] =>

@@ -3,6 +3,7 @@ import {
   AdapterRegistry,
   adapterForceOf,
   type AdapterSlot,
+  nestedServicesOf,
   type FlowatlasConfig,
   type PackageJson,
   type ServiceConfig,
@@ -210,17 +211,22 @@ export const deployedRootsOf = (
 /**
  * Where a service's own code is, as the build's file listing is told it.
  *
- * The reading is told the same three things — the service's tsconfig, its
- * reader's fallback and its deployment's directories — and both hand them to
- * the core's `sourceRootsOf`, so a file one of them opens is a file the other
- * stamps (R170).
+ * The reading is told the same four things — the service's tsconfig, its
+ * reader's fallback, its deployment's directories and the services nested in
+ * it (R205) — and both hand them to the core, so a file one of them opens is a
+ * file the other stamps (R170).
  */
 export const sourceRootOptionsOf = (
   service: ServiceConfig,
   repoDir: string,
   config: FlowatlasConfig,
-): SourceRootOptions => ({
-  ...(service.tsconfig === undefined ? {} : { tsconfig: service.tsconfig }),
-  ...ROOTS_OF_READER.get(EXTRACTORS.get(service.type) ?? ''),
-  deployed: deployedRootsOf(service, repoDir, config),
-});
+  configDir: string | undefined,
+): SourceRootOptions => {
+  const excluded = nestedServicesOf(repoDir, config, configDir);
+  return {
+    ...(service.tsconfig === undefined ? {} : { tsconfig: service.tsconfig }),
+    ...ROOTS_OF_READER.get(EXTRACTORS.get(service.type) ?? ''),
+    deployed: deployedRootsOf(service, repoDir, config),
+    ...(excluded === undefined ? {} : { excluded }),
+  };
+};

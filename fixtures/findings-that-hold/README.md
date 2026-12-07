@@ -74,7 +74,7 @@ fetches `GET /categories/tree` and reads `label` and `children`.
 
 | Kind | Listed | Held back or counted |
 |---|---|---|
-| `type-never-published` | `ORDER_REFUNDED`, "which nothing publishes on the 2 channels it receives (shop:*:events, shop:*:orders)" | `ALERT_RAISED` on the feed: a channel it relays is not read |
+| `type-never-published` | `ORDER_REFUNDED`, "which nothing publishes on the 2 channels it receives (shop:${…}:events, shop:${…}:orders)" | `ALERT_RAISED` on the feed: a channel it relays is not read |
 | `answer-field-never-returned` | `rating` of `GET /stores/:param` | `distance` and `changesFromPrevious`, read behind a check that they are there (`guarded` in `check_contract`); the tree's reads, since `CategoryTree` is no shape read |
 | `contract-break` | `priceTier` sent as `string`, declared `number` | 7 warnings under `warnings`, listed by `findings({kind: "contract-break", severity: "warning"})` |
 | `field-never-sent` | `priority`, read by `handleJobQueued` under `JOB_QUEUED` | `attempt`: `handleBuildRetry`'s parameter says `BUILD_RETRIED`, the relay calls it for `BUILD_FAILED` |

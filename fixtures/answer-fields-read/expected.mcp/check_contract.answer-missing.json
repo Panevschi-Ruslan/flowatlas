@@ -31,8 +31,15 @@
     "unused": []
   },
   "callers": 1,
-  "complete": true,
-  "next": [
-    "check_contract({from: \"ui_api_call:shop-app#src/api.ts:23:26\", to: \"entry:shop-api:http:GET:/api/profile\"})"
-  ]
+  "compared": [
+    {
+      "from": "ui_api_call:shop-app#src/api.ts:23:26",
+      "response": {
+        "status": "unchecked",
+        "right": "type:shop-api#Profile",
+        "note": "the sending side declares no named type"
+      }
+    }
+  ],
+  "complete": true
 }

@@ -1,0 +1,20 @@
+{
+  "services": [
+    {
+      "name": "server",
+      "repo": "./server",
+      "type": "express"
+    },
+    {
+      "name": "orders",
+      "repo": "./server/apps/orders",
+      "type": "express"
+    },
+    {
+      "name": "billing",
+      "repo": "./server/apps/billing",
+      "type": "express"
+    }
+  ],
+  "output": ".flowatlas"
+}

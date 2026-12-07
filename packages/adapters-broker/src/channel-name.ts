@@ -1,16 +1,21 @@
 import {
   declarationOf,
+  environmentReadOf,
   evaluateExpression,
   foldedChoices,
   isRunTimeValue,
   MOST_CHOICES,
+  nameReadNowhere,
   packageNameOf,
+  settingsKeyOf,
   stableKey,
+  UNREAD_PART,
   type FlowatlasConfig,
+  type SettingsKey,
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
-import { environmentReadOf } from './environment.js';
+import { lookupChoiceOf, type LookupChoice } from './chosen-name.js';
 
 /**
  * Reading the name a call is addressed to.
@@ -21,7 +26,33 @@ import { environmentReadOf } from './environment.js';
  */
 
 /** How a channel name was arrived at. */
-export type ChannelVia = 'literal' | 'const' | 'enum' | 'shared-package' | 'pattern' | 'template';
+export type ChannelVia = 'literal' | 'const' | 'enum' | 'shared-package' | 'pattern' | 'template' | 'symbol' | 'lookup';
+
+/**
+ * A symbol a `const` holds, spelled as the language prints it (P408):
+ * `Symbol(order.paid)`, or `Symbol.for(order.paid)` for one from the
+ * registry. A bus that takes a symbol as a name compares it by identity, and
+ * every end that names the same `const` names the same symbol, so the
+ * declaration is the name both ends read. A symbol made where it is handed
+ * over is a new one every time, which nothing can listen to: not read.
+ */
+const symbolNameOf = (expr: TsNode): string | undefined => {
+  if (!Node.isIdentifier(expr) && !Node.isPropertyAccessExpression(expr)) return undefined;
+  const declaration = declarationOf(expr);
+  if (declaration === undefined || !Node.isVariableDeclaration(declaration)) return undefined;
+  if (declaration.getVariableStatement()?.getDeclarationKind() !== VariableDeclarationKind.Const) return undefined;
+  const made = declaration.getInitializer();
+  if (made === undefined || !Node.isCallExpression(made)) return undefined;
+  const callee = made.getExpression().getText();
+  if (callee !== 'Symbol' && callee !== 'Symbol.for') return undefined;
+  // A symbol with no description has nothing to be told apart by from another.
+  const [described] = made.getArguments();
+  if (described === undefined) return undefined;
+  const description = evaluateExpression(described);
+  return description.resolved && typeof description.value === 'string' && description.value !== ''
+    ? `${callee}(${description.value})`
+    : undefined;
+};
 
 export interface ResolvedChannel {
   /** The representative name: the sole one, or the pattern the set shares. */
@@ -33,6 +64,12 @@ export interface ResolvedChannel {
    */
   readonly names: readonly string[];
   readonly via: ChannelVia;
+  /**
+   * Where the name is chosen from a table of names when the code runs
+   * (P416): `names` is every name it may be, and a publish reaches one of
+   * them each time, which its edges say.
+   */
+  readonly chosen?: Omit<LookupChoice, 'names'>;
 }
 
 export interface UnresolvedChannel {
@@ -55,6 +92,12 @@ export interface UnresolvedChannel {
    */
   readonly otherwise?: string;
   /**
+   * For `channel-from-environment`, why a default the settings' schema may
+   * write for the variable is not read, with where it is written (R215): what
+   * a producer's awaiting part says in place of `otherwise` (R218).
+   */
+  readonly defaultUnread?: string;
+  /**
    * For `channel-dynamic`, where the name is read out of a collection by a key
    * the code works out when it runs (P268): `cache.get(queueNameOf(event))`.
    */
@@ -65,6 +108,8 @@ export interface UnresolvedChannel {
    * the instance or the argument it could not read past (P267).
    */
   readonly why?: string;
+  /** The settings object and the key the name was read under, where the value there is not read (R212). */
+  readonly settings?: SettingsKey;
 }
 
 export type ChannelResolution = ResolvedChannel | UnresolvedChannel;
@@ -121,7 +166,8 @@ const MOST_NAMES = MOST_CHOICES;
  *
  * The one string the hole evaluates to, then the closed set the code states —
  * a union in the type of whatever fills it, or a value folded from one through
- * plain string work. A hole neither can settle stays a hole and reads as `*`.
+ * plain string work. A hole neither can settle stays a hole and reads as
+ * `${…}` (UNREAD_PART, R183).
  *
  * There is deliberately no third source. An annotation was built for this and
  * removed before it shipped: every hole it could have named can be named in
@@ -140,9 +186,9 @@ const holeValuesOf = (template: TsNode): (string[] | undefined)[] => {
   });
 };
 
-/** The template read as one name, every hole a `*`. */
+/** The template read as one name, every hole not read a `${…}`. */
 const patternOf = (template: TsNode): string => {
-  if (!Node.isTemplateExpression(template)) return '*';
+  if (!Node.isTemplateExpression(template)) return UNREAD_PART;
   const head = template.getHead().getLiteralText();
   return (
     head +
@@ -150,7 +196,7 @@ const patternOf = (template: TsNode): string => {
       .getTemplateSpans()
       .map((span) => {
         const value = evaluateExpression(span.getExpression());
-        const piece = value.resolved && typeof value.value === 'string' ? value.value : '*';
+        const piece = value.resolved && typeof value.value === 'string' ? value.value : UNREAD_PART;
         return piece + span.getLiteral().getLiteralText();
       })
       .join('')
@@ -183,6 +229,9 @@ const isAddress = (value: object): boolean => {
   const values = Object.values(value);
   return values.length > 0 && values.every((each) => each === null || typeof each !== 'object');
 };
+
+/** Why a template none of whose parts is read is no channel (R183). */
+export const NO_PART_READ = 'No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one.';
 
 /**
  * Works out which channel a call is addressed to.
@@ -217,6 +266,13 @@ export const resolveChannelName = (
       text,
       variable: read.variable,
       ...(otherwise === undefined ? {} : { otherwise }),
+      // A default the settings' schema writes deeper than is read (R215).
+      ...(read.defaultUnread === undefined
+        ? {}
+        : {
+            defaultUnread: read.defaultUnread,
+            why: `${text} is a key of settings whose ${read.defaultUnread}, so what the code uses where ${read.variable} is not set is not said.`,
+          }),
     };
   }
 
@@ -226,17 +282,17 @@ export const resolveChannelName = (
   if (Node.isTemplateExpression(expr)) {
     const head = expr.getHead().getLiteralText();
     // Each hole contributes either the one string it reads as, the closed set
-    // of strings it can hold, or `*`. A hole with a set multiplies the names
+    // of strings it can hold, or `${…}`. A hole with a set multiplies the names
     // this address reaches; `holes` is what the annotation may narrow.
     const holes = holeValuesOf(expr);
     let names: string[] | undefined = [head];
     for (const [index, span] of expr.getTemplateSpans().entries()) {
       const tail = span.getLiteral().getLiteralText();
-      const pieces = holes[index] ?? ['*'];
+      const pieces = holes[index] ?? [UNREAD_PART];
       if (names === undefined || names.length * pieces.length > MOST_NAMES) {
         // More combinations than are worth listing. Keeping the first prefix
         // and dropping the rest would assert one family and hide the others —
-        // `${a}.${b}` over two values of `a` became `one.*` alone, and the
+        // `${a}.${b}` over two values of `a` became `one.${…}` alone, and the
         // edge said so. The whole address goes back to being a pattern.
         names = undefined;
         continue;
@@ -247,15 +303,20 @@ export const resolveChannelName = (
     // still one address.
     if (names !== undefined) names = [...new Set(names)];
     const pattern = names !== undefined && names.length === 1 ? (names[0] as string) : patternOf(expr);
-    // Nothing but holes names nothing.
-    if (pattern.replace(/[*]/g, '').trim() === '') return { unresolved: 'channel-dynamic', text };
+    // Nothing but holes, and the separators between them, names nothing: two
+    // publishes built as `${stream}.${name}` on two unrelated buses were one
+    // channel `*.*` (R183).
+    if (nameReadNowhere(pattern)) return { unresolved: 'channel-dynamic', text, why: NO_PART_READ };
     const reached = names ?? [pattern];
     return {
       name: pattern,
       names: reached,
-      via: reached.some((each) => each.includes('*')) ? 'template' : 'literal',
+      via: reached.some((each) => each.includes(UNREAD_PART)) ? 'template' : 'literal',
     };
   }
+
+  const symbol = symbolNameOf(expr);
+  if (symbol !== undefined) return { name: symbol, names: [symbol], via: 'symbol' };
 
   const value = evaluateExpression(expr);
   if (value.resolved) {
@@ -303,6 +364,16 @@ export const resolveChannelName = (
   const held = heldTemplateOf(expr);
   if (held !== undefined) return resolveChannelName(held, config);
 
+  // A name chosen from a table of names - written there, held in a `const`,
+  // or returned by a helper one call away: `keys[kind] || 'orders.unknown'`.
+  // Every name it may be is stated, so the publish reaches one of a known set
+  // (P416); a table not read whole is left to the readings below.
+  const choice = lookupChoiceOf(expr);
+  if (choice !== undefined) {
+    const { names, ...chosen } = choice;
+    return { name: names[0] as string, names, via: 'lookup', chosen };
+  }
+
   // A name looked up in a collection by a key worked out when the code runs:
   // the collection is filled at run time - from a listing of the account, a
   // cache - and which name it hands back is nowhere in the source (P268).
@@ -314,10 +385,21 @@ export const resolveChannelName = (
   // reporting one as an unreadable constant sent the reader off to move a
   // constant that does not exist (R140); which names hold a run-time value is
   // the core's answer, not this reader's.
-  if ((Node.isIdentifier(expr) || Node.isPropertyAccessExpression(expr)) && !isRunTimeValue(value)) {
-    return { unresolved: 'channel-const-unresolved', text };
-  }
-  return { unresolved: 'channel-dynamic', text };
+  const unread: UnresolvedChannel =
+    (Node.isIdentifier(expr) || Node.isPropertyAccessExpression(expr)) && !isRunTimeValue(value)
+      ? { unresolved: 'channel-const-unresolved', text }
+      : { unresolved: 'channel-dynamic', text };
+  // A key of a settings object built from the environment whose value is not
+  // a variable: the row names the object and the key, which is where to look (R212).
+  const settings = settingsKeyOf(expr);
+  if (settings === undefined) return unread;
+  // Settings some of whose keys are worked out when the code runs (R218): the
+  // key may be one of them, which is not the same as being no variable.
+  const why =
+    settings.computed === undefined
+      ? `${text} is the key ${settings.key} of ${settings.object}, a settings object built from the environment, and the value written under that key is read neither as a variable nor as a name.`
+      : `${text} is the key ${settings.key} of ${settings.object}, settings parsed from the environment whose keys are computed (${settings.computed}), so whether it is a variable, and which, is not read.`;
+  return { ...unread, settings, why };
 };
 
 /**

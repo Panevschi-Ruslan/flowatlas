@@ -12,10 +12,10 @@ Type-checked, never executed or deployed.
 
 | Write | Bucket (`s3/...`) | Key | Taken by |
 |---|---|---|---|
-| `PutObjectCommand` in `upload-cover.ts` | `library-cover-uploads`, from `process.env.UPLOADS_BUCKET` | `incoming/*.png` | `make-thumbnail`, `static` |
-| `getSignedUrl` of a `PutObjectCommand` in `sign-cover.ts` | the same | `incoming/*.png` | `make-thumbnail`, `heuristic`: `presigned` |
-| `Upload` (`@aws-sdk/lib-storage`) in `make-thumbnail.ts` | the same | `thumbnails/*.png` | `index-thumbnail`, onto `sqs/library-thumbnails` |
-| `CopyObjectCommand` in `make-thumbnail.ts` | `library-cover-archive`, a constant | `covers/*.png` | the bucket's EventBridge notification, onto `eventbridge/default/aws.s3/Object Created`, then `library-cover-archived` |
+| `PutObjectCommand` in `upload-cover.ts` | `library-cover-uploads`, from `process.env.UPLOADS_BUCKET` | `incoming/${…}.png` | `make-thumbnail`, `static` |
+| `getSignedUrl` of a `PutObjectCommand` in `sign-cover.ts` | the same | `incoming/${…}.png` | `make-thumbnail`, `heuristic`: `presigned` |
+| `Upload` (`@aws-sdk/lib-storage`) in `make-thumbnail.ts` | the same | `thumbnails/${…}.png` | `index-thumbnail`, onto `sqs/library-thumbnails` |
+| `CopyObjectCommand` in `make-thumbnail.ts` | `library-cover-archive`, a constant | `covers/${…}.png` | the bucket's EventBridge notification, onto `eventbridge/default/aws.s3/Object Created`, then `library-cover-archived` |
 | `DeleteObjectCommand` in `make-thumbnail.ts` | `library-cover-uploads` | not read | nothing: `s3-write-matches-nothing` (info) |
 
 Each write is a publisher on the bucket's channel, recorded as the event it

@@ -1,0 +1,15 @@
+{
+  "services": [
+    {
+      "name": "emitter",
+      "repo": "./emitter",
+      "type": "worker"
+    },
+    {
+      "name": "ingest",
+      "repo": "./ingest",
+      "type": "worker"
+    }
+  ],
+  "output": ".flowatlas"
+}

@@ -64,12 +64,12 @@ sequenceDiagram
     participant n_orders_OrdersController as OrdersController
     participant n_orders_OrdersService as OrdersService
   end
-  participant n_channel_order_created as order.created (topic)
+  participant n_channel_order_created as order.created (channel)
   box rgba(128,128,128,0.08) billing
     participant n_billing_InvoicesConsumer as InvoicesConsumer
     participant n_billing_GiftWrapConsumer as GiftWrapConsumer
   end
-  participant n_channel_order_gift_wrapped as order.gift-wrapped (topic)
+  participant n_channel_order_gift_wrapped as order.gift-wrapped (channel)
   n_caller->>n_gateway_GatewayController: POST /orders
   n_gateway_GatewayController->>n_gateway_OrdersClient: OrdersClient.create
   rect rgba(210,153,34,0.18)
@@ -91,8 +91,8 @@ sequenceDiagram
 ~ OrdersClient → OrdersController POST /orders (body: +channel (required))  · gateway/src/clients/orders.client.ts:21
 ~ OrdersController → OrdersService OrdersService.create (body: +channel (required))  · orders/src/orders/orders.controller.ts:25
   … 2 unchanged steps
-+ OrdersService → order.gift-wrapped (topic) order.gift-wrapped  · orders/src/orders/orders.service.ts:23
-+ order.gift-wrapped (topic) → GiftWrapConsumer order.gift-wrapped  · billing/src/invoices/gift-wrap.consumer.ts:15
++ OrdersService → order.gift-wrapped (channel) order.gift-wrapped  · orders/src/orders/orders.service.ts:23
++ order.gift-wrapped (channel) → GiftWrapConsumer order.gift-wrapped  · billing/src/invoices/gift-wrap.consumer.ts:15
 ```
 
 </details>
@@ -104,8 +104,8 @@ Ways in whose steps did not change: `event order.created` (billing)
 ## Docs this branch makes stale
 
 - `docs/flows.md:9` — flow `POST /orders` (sequence): **changed**
-  - `+ orders → order.gift-wrapped (topic) order.gift-wrapped`
-  - `+ order.gift-wrapped (topic) → billing order.gift-wrapped`
+  - `+ orders → order.gift-wrapped (channel) order.gift-wrapped`
+  - `+ order.gift-wrapped (channel) → billing order.gift-wrapped`
 - `docs/flows.md:33` — flow `GET /shipments/:id` (steps): **gone**
   - nearest: `entry:orders:http:GET:/shipments/:param/status`, `entry:orders:http:GET:/orders/:param`
 

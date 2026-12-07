@@ -16,6 +16,7 @@ import {
 } from '@flowatlas/core';
 import { cmp } from './order.js';
 import type { LinkReport } from './report.js';
+import { isPatternChannel } from './subscribed-pattern-link.js';
 
 /**
  * The repository that is probably missing from the project (P122).
@@ -104,6 +105,8 @@ export interface MissingSignal {
   lacks?: 'consumer' | 'producer';
   /** For a subscription (P204): what is read, a stream by its name or events by a rule's pattern. */
   reads?: 'stream' | 'rule';
+  /** For a channel (R204): the name is a pattern a handler subscribes by (or a publish is sent to) that selects no channel read. */
+  pattern?: true;
   places: MissingPlace[];
 }
 
@@ -307,15 +310,24 @@ const peersOfRow = (row: MissingRow): Array<{ name: string; count: number }> => 
 class Signals {
   readonly #by = new Map<string, MissingSignal>();
 
-  add(kind: MissingKind, name: string, token: string, place: MissingPlace, lacks?: MissingSignal['lacks'], reads?: MissingSignal['reads']): void {
+  add(
+    kind: MissingKind,
+    name: string,
+    token: string,
+    place: MissingPlace,
+    lacks?: MissingSignal['lacks'],
+    reads?: MissingSignal['reads'],
+    pattern?: MissingSignal['pattern'],
+  ): void {
     if (missingKeyOf(token) === '') return;
-    const key = `${kind}\u0000${name}\u0000${lacks ?? ''}\u0000${reads ?? ''}`;
+    const key = `${kind}\u0000${name}\u0000${lacks ?? ''}\u0000${reads ?? ''}\u0000${pattern === true ? 'pattern' : ''}`;
     const signal = this.#by.get(key) ?? {
       kind,
       name,
       token,
       ...(lacks === undefined ? {} : { lacks }),
       ...(reads === undefined ? {} : { reads }),
+      ...(pattern === true ? { pattern } : {}),
       places: [],
     };
     this.#by.set(key, signal);
@@ -414,6 +426,17 @@ export const subscriptionSources = (node: Pick<GraphNode, 'meta'>): Array<{ name
 };
 
 /**
+ * The rows that say an end kept the name it subscribes or publishes by with a
+ * part not read (R209): a pattern with a part worked out at run time, a name
+ * built when the code runs. The channel drawn for that end is no evidence of
+ * a repository nobody added; the row says the end among what could not be read.
+ */
+const UNREAD_NAME_REASONS: ReadonlySet<string> = new Set(['pattern-unreadable', 'channel-dynamic']);
+
+/** One end's place, to meet a row written at it. */
+const endKey = (service: string | undefined, file: string | undefined, line: number | undefined): string => `${service ?? ''}\u0000${file ?? ''}\u0000${line ?? ''}`;
+
+/**
  * Every signal the graph and the report hold (pure).
  *
  * `target-route-not-found` is not one: its service is configured, and what is
@@ -427,6 +450,12 @@ export const missingRepoSignals = (project: MissingRepoProject, report?: Pick<Li
     const id = text(row.symbol) ?? text(row.node);
     return id === undefined ? undefined : nodes.get(id);
   };
+  /** The channel drawn for the pattern an end subscribes (publishes) by: labelled with the pattern, carrying its transport's words. */
+  const patternChannelOf = (end: GraphNode, said: string): GraphNode | undefined =>
+    (project.edges ?? [])
+      .filter((edge) => (end.type === 'producer' ? edge.type === 'emits' && edge.from === end.id : edge.type === 'consumes' && edge.to === end.id))
+      .map((edge) => nodes.get(end.type === 'producer' ? edge.to : edge.from))
+      .find((channel): channel is GraphNode => channel !== undefined && isPatternChannel(channel) && channel.label === said);
 
   // A setting no service claims, and the hosts its values name (P77).
   for (const row of project.unresolved) {
@@ -479,15 +508,29 @@ export const missingRepoSignals = (project: MissingRepoProject, report?: Pick<Li
   }
 
   // A channel with one end.
+  // The places a row says a name was kept with a part not read (R209): the
+  // end there is said by that row, among what could not be read.
+  const unreadNameAt = new Set(
+    project.unresolved.filter((row) => UNREAD_NAME_REASONS.has(row.reason)).map((row) => endKey(text(row.service), text(row.file), row.line ?? undefined)),
+  );
   const ends = (id: string, type: 'emits' | 'consumes'): GraphNode[] =>
     (project.edges ?? [])
       .filter((edge) => edge.type === type && (type === 'emits' ? edge.to === id : edge.from === id))
-      .map((edge) => nodes.get(type === 'emits' ? edge.from : edge.to))
-      .filter((node): node is GraphNode => node !== undefined);
+      .flatMap((edge) => {
+        const node = nodes.get(type === 'emits' ? edge.from : edge.to);
+        if (node === undefined) return [];
+        const unread = unreadNameAt.has(endKey(node.repo, edge.file ?? node.file, edge.line ?? node.line));
+        return unread ? [] : [node];
+      });
   const channelSignal = (id: string, lacks: 'consumer' | 'producer'): void => {
     const channel = nodes.get(id);
-    if (channel === undefined) return;
+    // A pattern's own channel (P407) is said from its row below (R204): one selecting nothing is a pattern
+    // with one end; one that cannot be run, or may be fed by a name not read, is no evidence at all.
+    if (channel === undefined || isPatternChannel(channel)) return;
+    const all = (project.edges ?? []).some((edge) => edge.type === (lacks === 'consumer' ? 'emits' : 'consumes') && (lacks === 'consumer' ? edge.to === id : edge.from === id));
     const there = ends(id, lacks === 'consumer' ? 'emits' : 'consumes');
+    // Every end there kept the name with a part not read, a row saying so (R209): none is evidence.
+    if (all && there.length === 0) return;
     // A declared stream something reads and nothing writes is its `stream-no-writer` row's, a subscription (P204): one fact, one kind.
     if (lacks === 'producer' && there.length > 0 && channel.meta?.[CHANNEL_DECLARED_META] !== undefined) return;
     for (const node of there.length === 0 ? [channel] : there) signals.add('channel', channel.label, channelToken(channel), placeOfNode(node), lacks);
@@ -514,6 +557,19 @@ export const missingRepoSignals = (project: MissingRepoProject, report?: Pick<Li
     if (row.reason === 'subscription-matches-nothing') {
       for (const source of subscriptionSources(node)) signals.add('subscription', source.name, source.token, placeOfRow(row), 'producer', 'rule');
     }
+  }
+
+  // A pattern that selects no channel read (P407, R204): a handler subscribing
+  // by it is consumed with nothing here publishing, as a channel consumed by
+  // its name is, and a publish sent to it is published with nobody here
+  // listening. Said by the pattern, at its row's place, gap id and all.
+  for (const row of project.unresolved) {
+    if (row.reason !== 'pattern-selects-nothing') continue;
+    const end = nodeOf(row);
+    const said = row.meta?.['pattern'];
+    if (end === undefined || typeof said !== 'string') continue;
+    const channel = patternChannelOf(end, said);
+    signals.add('channel', said, channelToken(channel ?? { label: said }), placeOfRow(row), end.type === 'producer' ? 'consumer' : 'producer', undefined, true);
   }
 
   // A deployment that starts or roots something no configured service declares.
@@ -635,9 +691,13 @@ const SAYS: { readonly [K in MissingKind]: (signal: MissingSignal, by: string) =
   deployment: (signal, by) => `${signal.name} is deployed or named by ${by} and no configured service deploys it`,
   package: (signal, by) => `${signal.name} is imported by ${by} and is not installed`,
   channel: (signal, by) =>
-    signal.lacks === 'producer'
-      ? `channel ${signal.name} is consumed by ${by} and nothing here publishes it`
-      : `channel ${signal.name} is published by ${by} and nobody here consumes it`,
+    signal.pattern === true
+      ? signal.lacks === 'producer'
+        ? `channels matching ${signal.name} are consumed by ${by} and nothing here publishes one`
+        : `channels matching ${signal.name} are published to by ${by} and nobody here consumes one`
+      : signal.lacks === 'producer'
+        ? `channel ${signal.name} is consumed by ${by} and nothing here publishes it`
+        : `channel ${signal.name} is published by ${by} and nobody here consumes it`,
   subscription: (signal, by) =>
     signal.reads === 'rule'
       ? `events from ${signal.name} are taken by ${by} (${plural(signal.places.length, 'rule')}) and nothing here publishes one`

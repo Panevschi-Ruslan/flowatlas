@@ -1,8 +1,60 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-23T14:49:26.668Z",
+  "generatedAt": "2026-11-29T16:25:55.736Z",
   "edges": [
+    {
+      "edge": {
+        "from": "producer:planner#src/boards/boards.service.ts:11:11",
+        "to": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:planner#src/boards/boards.service.ts:11:11|emits|consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "planner",
+        "typeId": "string",
+        "symbol": "planner#src/boards/boards.service.ts:BoardsService.addCard"
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "Request",
+        "symbol": "gateway#src/objects/board-feed.ts:BoardFeed.fetch"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "producer:planner#src/boards/boards.service.ts:11:11",
+            "to": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+            "type": "emits"
+          },
+          "edgeKey": "producer:planner#src/boards/boards.service.ts:11:11|emits|consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+          "direction": "payload",
+          "sender": {
+            "service": "planner",
+            "typeId": "string",
+            "symbol": "planner#src/boards/boards.service.ts:BoardsService.addCard"
+          },
+          "receiver": {
+            "service": "gateway",
+            "typeId": "Request",
+            "symbol": "gateway#src/objects/board-feed.ts:BoardFeed.fetch"
+          },
+          "typeId": "Request",
+          "field": "",
+          "expected": "Request",
+          "actual": "string",
+          "rule": null,
+          "message": "sender planner sends `string` where receiver gateway expects `Request`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
     {
       "edge": {
         "from": "producer:planner#src/boards/boards.service.ts:12:11",
@@ -54,9 +106,60 @@
         }
       ],
       "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:planner#src/boards/boards.service.ts:16:11",
+        "to": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+        "type": "emits"
+      },
+      "edgeKey": "producer:planner#src/boards/boards.service.ts:16:11|emits|consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "planner",
+        "typeId": "string",
+        "symbol": "planner#src/boards/boards.service.ts:BoardsService.raiseAlert"
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "string",
+        "symbol": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut"
+      },
+      "findings": [],
+      "rulesApplied": []
     }
   ],
   "findings": [
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "producer:planner#src/boards/boards.service.ts:11:11",
+        "to": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:planner#src/boards/boards.service.ts:11:11|emits|consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "direction": "payload",
+      "sender": {
+        "service": "planner",
+        "typeId": "string",
+        "symbol": "planner#src/boards/boards.service.ts:BoardsService.addCard"
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "Request",
+        "symbol": "gateway#src/objects/board-feed.ts:BoardFeed.fetch"
+      },
+      "typeId": "Request",
+      "field": "",
+      "expected": "Request",
+      "actual": "string",
+      "rule": null,
+      "message": "sender planner sends `string` where receiver gateway expects `Request`",
+      "ignored": false,
+      "ignoredBy": null
+    },
     {
       "severity": "error",
       "kind": "type_mismatch",
@@ -415,12 +518,12 @@
     }
   ],
   "summary": {
-    "edges": 1,
+    "edges": 3,
     "shared": 0,
-    "identical": 0,
-    "hash_differs": 1,
+    "identical": 1,
+    "hash_differs": 2,
     "unchecked": 27,
-    "errors": 1,
+    "errors": 2,
     "warnings": 0,
     "infos": 0,
     "ignored": 0

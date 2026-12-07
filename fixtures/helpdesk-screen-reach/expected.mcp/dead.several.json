@@ -10,7 +10,7 @@
       "verdict": "alive",
       "reason": "something publishes what it consumes",
       "evidence": {
-        "via": "channel:desk:*:events"
+        "via": "channel:desk:${…}:events"
       },
       "from": "screen /queue"
     },

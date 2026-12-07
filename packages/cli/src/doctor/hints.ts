@@ -330,6 +330,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'An interceptor around these routes handles their errors in a way this cannot read: a catchError(...) whose callback calls a helper or is a method, a try/catch around next.handle(), a promise .catch(), an installed interceptor. What the routes fail with is listed as assumed. Map an error in catchError(...) with throwError(() => new SomeException()), a throw, a rethrow (throwError(() => err)) or a value (of(...)), branching on instanceof, and the routes behind it say what they really answer.',
   'application-root-unread': () =>
     'Hand the factory call the root module class itself. An address is only an address within one application, so an application nobody can name shares an address space with every other one in this service, and where two of them serve one path the file that loses it contributes no node at all.',
+  'shared-ways-in-unplaced': () =>
+    'A way in or a publish written in a library this service shares with others is drawn only in the services whose application registers its class, read from each root module through imports, providers and controllers. Here a root module or a part of a module tree could not be read, or a module is loaded lazily (LazyModuleLoader), so the shared ways in and publishes nothing was seen to register are kept, as if this service ran them. Write the module lists in place, in consts or in what a configuring method returns, and hand the factory the root module itself.',
 
   // Routes (adapters-entry)
   'route-path-dynamic': () =>
@@ -510,10 +512,34 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     `The const naming this channel could not be read. Move it to a package listed in sharedPackages, or annotate ${named(row)} with @Emits('<channel>').`,
   'payload-type-unknown': () =>
     'The call carries no payload argument, so nothing describes what travels on this channel. Pass a typed value.',
+  'nest-transport-unread': () =>
+    "The framework's client or handler shapes are the same on every transport, and the transport this one is registered with is not read, or it is on several; it is read under the framework's TCP transport, the one it takes where none is written (R185). Register the client, or create the microservice, with a transport written as Transport.<NAME> in place or in a constant.",
+  'exchange-by-headers': () =>
+    "The handler is bound on an exchange that routes by the message's headers, so which messages reach it is decided by the headers a publish sets and the binding's arguments, not by the key. It is joined by the key as written; check the headers where the join matters.",
+  'queue-binding-unread': () =>
+    "A queue is bound to an exchange, and the queue, the exchange or the key of the binding is not read (P417). Where the exchange is not read, the key is joined as a name, and as a pattern only as a guess; where the key is not read, the binding is joined to nothing; where the queue is not read, and is not held in the same variable a consumer of it reads, the binding is joined to no consumer. Write each as a literal or a const, and declare a queue the broker names in the function or class that consumes it.",
+  'queue-bound-in-another-service': () =>
+    "A consumer of a queue is joined to the queue's bindings read in another service of the project (R201): a binding is the broker's, so one written in a setup or publishing service feeds the queue's consumer wherever it runs. The same broker is assumed, as it is for every channel's name; each edge says the service and the place its binding was read at. Nothing to fix.",
+  'exchange-type-in-another-service': () =>
+    "A binding is on an exchange its own service declares nowhere, so the exchange's type is taken from the services that declare it (R201): a key is read as a pattern on a topic exchange, a name on a direct one, nothing on a fanout one. The same broker is assumed. Declare the exchange in this service too, with the same type, where the two may run against different brokers.",
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
+  'bus-instance-unread': () =>
+    "An emitter a class makes for itself and keeps is that class's own: its events reach its own listeners alone, so they are joined inside the class. This one is handed out, or set to something else as well, so whether it is shared is not read, and its events are read as the service's bus, joined to every listener of the same name in the service (R203). Keep the emitter inside the class, or inject the service's.",
+  'description-redundant': (row) =>
+    `The broker described in the configuration${typeof row.meta?.['description'] === 'string' ? ` as ${row.meta['description']}` : ''} matches calls a reader built into flowatlas reads already, so they are read once, by that reader, and the description reads nothing of them (R203). Remove it from adapters.broker.custom, or narrow it to the calls nothing else reads.`,
+  'receiver-handed-back': (row) =>
+    `The receivers of these calls are values a client${typeof row.meta?.['package'] === 'string' ? ` of ${row.meta['package']}` : ''} handed back - \`kafka.consumer()\`, \`conn.createChannel()\` - with the package not installed, so they are read by the package the source names them from, their class not known (R206), and their edges are heuristic. Install the service's dependencies and build again to read them by their types.`,
+  'receiver-type-stated': (row) =>
+    `The receivers of these calls are declared with a class${typeof row.meta?.['package'] === 'string' ? ` of ${row.meta['package']}` : ''} - \`private socket: Socket | null\` - with the package not installed, so they are read by the class the source writes rather than one a compiler checked (R210), and their edges are heuristic. Install the service's dependencies and build again to read them by their types.`,
+  'receiver-class-not-stated': (row) =>
+    `The only description of this call reads it on ${Array.isArray(row.meta?.['classes']) ? (row.meta['classes'] as string[]).join(' or ') : 'one class'}, and its receiver is a value a client handed back with the package not installed, so which class it is is not known and the call is not read (R206). Install the service's dependencies and build again, or annotate the value with its class.`,
+  'subscription-unread': () =>
+    "A subscription a broker description matches is written where the reading holds no body - a class nothing names, such as one held by a let, assigned to a property of another value, placed after a spread in an array or returned among several classes, or a method of an object no walk names - so no consumer is drawn for it. Name the class: bind it to a const, put it in a property of a const object or an element of a const array, export it (export default, export =, module.exports, exports.X), or return it as the one class a function returns; or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
   'message-type-unread': () =>
     'The type of this message is not written where it is sent, or the choice a consumer makes on it is not one the code states. Write the type as a literal, a constant or an enum member at the send, and choose on it with a switch, an if or a record written out.',
+  'topic-choice-unread': () =>
+    "A consumer's handler chooses on the topic a message arrived on, and a branch of the choice is drawn on nothing: its case is not a topic the code states, the subscription neither names nor selects the topic, or the branch calls no method of the class. The subscription's own consumer still takes every topic it subscribes to. Write the case as a literal or a constant, and call a method of the class in the branch.",
   'message-type-unselected': () =>
     'This type of message is published on a channel whose consumers choose what to do by type, and none of them chooses it. Handle it, or stop publishing it.',
   'message-type-differs': () =>
@@ -783,6 +809,14 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'checkout-moved': () =>
     'The graph describes the commit each repository was on when it was built. Run flowatlas build after a checkout or a merge, or flowatlas hook install to have it rebuilt in the background every time.',
 
+  // Source files added since the build that it never read (doctor/checkout.ts, P413), asked at doctor time.
+  'files-unread': () =>
+    'The build never read these files, so nothing in them is in the graph: a caller there is missing from who_calls, impact and dead. Run flowatlas build; the graph server says the same as `unread` on an answer, and mcp.rebuild: on-change rebuilds on it.',
+
+  // A checkout behind its upstream as of the last fetch (doctor/checkout.ts, P414), asked of git at doctor time.
+  'checkout-behind': () =>
+    "The graph describes the code on this disk, and the remote-tracking branch has commits this checkout does not, as of the last fetch (flowatlas never fetches). Pull, then run flowatlas build; or flowatlas pull for the team's graph, built from what was merged.",
+
   // The edit hook's index missing beside the graph, or recorded as not written (doctor/edit-index.ts, P396).
   'edit-index-unwritten': () =>
     'The edit hook reads edits.json, which build writes beside the graph; without it the hook says nothing after an edit. Run flowatlas build: its summary names why the index could not be written, and an issue with that line helps fix the reading.',
@@ -840,6 +874,13 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'A function reads a table\'s stream or a stream, and nothing the configured services write lands on it. The writer may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
   'subscription-matches-nothing': () =>
     'A rule takes events by a pattern that nothing the configured services publish matches. A rule for events from outside - another account, a partner, the platform itself - is a way in, not a fault. Nothing to fix if that is what it is.',
+  'pattern-selects-nothing': () =>
+    'A handler takes messages by a pattern (or a publish is sent to one), and no channel of its transport the configured services publish on (or listen on) matches it. The other side may be in a repository the configuration does not name, or outside any. Nothing to fix if it is.',
+  'pattern-may-be-fed-by-unread': () =>
+    'A handler takes messages by a pattern (or a publish is sent to one) that selects no channel read, and a publish (or a listener) of the same transport and exchange has a name that was not read: it may be on a name the pattern selects (R184). So may a publish of the same transport whose exchange was not read (R195). Nothing is joined. Write that name as a literal or a const, or annotate the call with the channel it uses, and the pattern is matched against it.',
+  // Every reason a reader writes (R204): each row says its own in its message and what to write in its hint.
+  'pattern-unreadable': () =>
+    'A subscription pattern cannot be run, or never hears what it is written for: a regular expression that does not compile or is built from a value not read; a part of the pattern worked out when the code runs (P409); a wildcard where its transport does not allow it, spelled as nothing, or where a bus that walks a name once never registers or never gets past it; a separator spelled as nothing; or a listener on a symbol on an emitter with wildcards on, which never registers it (P408). It is joined to no channel it would select. Each row says which, and what to write instead.',
   'invoker-not-read': () =>
     'A permission lets a service run the function, and what that service runs it on is not read. The function is still a way in of its own, so nothing reaching it in the graph does not mean nothing runs it. Nothing to fix.',
   'iot-action-not-read': () =>
@@ -1018,7 +1059,7 @@ export const FINDING_LABELS: Readonly<Record<string, readonly [one: string, many
   'message-type-unselected': ['type of message no handler selects', 'types of message no handler selects'],
   'stream-no-writer': ['stream nothing writes to', 'streams nothing writes to'],
   'subscription-matches-nothing': ['rule nothing published matches', 'rules nothing published matches'],
-  'failure-seen-undeclared': ['status seen that the code does not declare', 'statuses seen that the code does not declare'],
+  'pattern-selects-nothing': ['pattern selecting no channel', 'patterns selecting no channel'],  'failure-seen-undeclared': ['status seen that the code does not declare', 'statuses seen that the code does not declare'],
   'batch-failures-unreported': ['batch reporting failures its handler never returns', 'batches reporting failures their handlers never return'],
   'batch-failures-ignored': ['batch failures a mapping ignores', 'batch failures mappings ignore'],
   'queue-visibility-short': ['queue hiding a message too briefly', 'queues hiding a message too briefly'],

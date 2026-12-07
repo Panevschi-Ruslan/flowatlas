@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-27T19:24:31.282Z",
+  "configHash": "366293eab70c",
+  "services": [
+    {
+      "name": "alerts",
+      "repo": "./alerts",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 26,
+      "edges": 18,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 929,
+      "packages": {
+        "name": "alerts",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "mqtt",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "sensors",
+      "repo": "./sensors",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 22,
+      "edges": 17,
+      "types": 1,
+      "unresolved": 2,
+      "durationMs": 939,
+      "packages": {
+        "name": "sensors",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "mqtt",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 8,
+    "linked": 8,
+    "byPattern": 7,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 2,
+    "called": 0,
+    "uncalled": [
+      "entry:sensors:http:POST:/readings/eu",
+      "entry:sensors:http:POST:/readings/us"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 2,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 47,
+    "edges": 47,
+    "types": 2,
+    "missed": 2,
+    "sites": 2,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

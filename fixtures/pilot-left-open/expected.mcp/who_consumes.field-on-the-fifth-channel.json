@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:tenant:*:events",
+    "id": "channel:tenant:${…}:events",
     "type": "channel",
-    "label": "tenant:*:events",
+    "label": "tenant:${…}:events",
     "loc": "src/steps/steps.controller.ts:58",
     "service": "desk-api"
   },
@@ -29,7 +29,7 @@
   ],
   "complete": true,
   "next": [
-    "check_contract({channel: \"channel:tenant:*:events\", type: \"STEP_READY\", field: \"stepName\"})",
-    "who_emits({channel: \"channel:tenant:*:events\", type: \"STEP_READY\", field: \"stepName\"})"
+    "check_contract({channel: \"channel:tenant:${…}:events\", type: \"STEP_READY\", field: \"stepName\"})",
+    "who_emits({channel: \"channel:tenant:${…}:events\", type: \"STEP_READY\", field: \"stepName\"})"
   ]
 }

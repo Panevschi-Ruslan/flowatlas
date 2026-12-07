@@ -1,7 +1,24 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { PULLED_DIR } from './db.js';
-import { checkoutLine, checkoutsMoved, citedFiles, freshnessPathFor, readFreshness, staleOf, type Freshness, type Stale } from '@flowatlas/core';
+import {
+  behindLine,
+  checkoutLine,
+  checkoutsBehind,
+  checkoutsMoved,
+  citedFiles,
+  freshnessPathFor,
+  readFreshness,
+  staleOf,
+  unreadByService,
+  unreadIn,
+  unreadLine,
+  type Freshness,
+  type Stale,
+  type Unread,
+  type UnreadService,
+} from '@flowatlas/core';
 
 /** What the server knows of one database's freshness file, read again when the file changes. */
 interface Read {
@@ -44,21 +61,118 @@ export const staleFor = (dbPath: string, answer: object): StaleRef | undefined =
   return stale === undefined ? undefined : { ...stale, fix: 'run flowatlas build' };
 };
 
+/** `unread` as an answer says it: source files added since the build that the graph never read, and what to do. */
+export type UnreadRef = Unread & { fix: string; rebuilding?: true };
+
+/** What a tool was asked, as far as which services its answer draws on: kept for the call by the tool listing. */
+export interface Asked {
+  tool?: string;
+  service?: string;
+  callersIn?: string;
+}
+
+const asking = new AsyncLocalStorage<Asked>();
+
+/** Runs one tool call with what it was asked at hand, for `unread` to know which services it draws on (P413). */
+export const askedAs = <T>(asked: Asked, run: () => T): T => asking.run(asked, run);
+
 /**
- * The answer with `stale` beside it when its files moved, and `rebuilding`
- * when that started a background build (`mcp.rebuild: on-change`); the answer
- * itself otherwise.
+ * The tools whose answer is about what reaches a thing, or what nothing does
+ * (P413 D3): a caller added in any service is the one they would have named,
+ * so every service is looked at unless `callersIn` keeps one.
  */
-export const withStale = (handle: { path: string; onStale?: (() => boolean) | undefined }, answer: object): object => {
-  if (typeof (answer as { error?: unknown }).error === 'string') return answer;
-  const stale = staleFor(handle.path, answer);
-  if (stale === undefined) return answer;
+const REACH_TOOLS: ReadonlySet<string> = new Set(['who_calls', 'impact', 'dead', 'findings', 'who_emits', 'who_consumes', 'cant_follow']);
+
+/** The tools that say unread files in a line of their own (`start_here.added`), not as `unread`. */
+const SAYS_UNREAD_ITSELF: ReadonlySet<string> = new Set(['start_here']);
+
+/** How long one look for unread files stands (P413): a burst of calls stats the directories once. */
+export const UNREAD_RECHECK_MS = 2000;
+
+const unreadLooks = new Map<string, { at: number; freshness: Freshness | undefined; found: UnreadService[] }>();
+
+/**
+ * The services holding source files added since the build, beside the
+ * database at `dbPath`, looked for at most once every `UNREAD_RECHECK_MS`
+ * and again at once when a build writes new freshness. None for the team's
+ * pulled graph (P236): nothing here says what its checkouts hold.
+ */
+export const unreadBeside = (dbPath: string, now = Date.now()): UnreadService[] => {
+  if (basename(dirname(dbPath)) === PULLED_DIR) return [];
+  const freshness = freshnessBeside(dbPath);
+  const known = unreadLooks.get(dbPath);
+  if (known !== undefined && known.freshness === freshness && now - known.at < UNREAD_RECHECK_MS) return known.found;
+  const found = unreadByService(freshness);
+  unreadLooks.set(dbPath, { at: now, freshness, found });
+  return found;
+};
+
+/**
+ * The services an answer draws on (P413 §4): those of the files it cites and
+ * those it was asked about; every one (undefined) for a question about what
+ * reaches a thing, or an answer that cites and names nothing, as a "not found"
+ * or an empty list does.
+ */
+const servicesDrawnOn = (answer: object, asked: Asked): ReadonlySet<string> | undefined => {
+  if (asked.tool !== undefined && REACH_TOOLS.has(asked.tool) && asked.callersIn === undefined) return undefined;
+  const services = new Set(citedFiles(answer).map((cited) => cited.service));
+  if (asked.service !== undefined) services.add(asked.service);
+  if (asked.callersIn !== undefined) services.add(asked.callersIn);
+  return services.size === 0 ? undefined : services;
+};
+
+/**
+ * Whether a service the answer draws on holds a source file added since the
+ * build (P413): `unread` beside the answer when one does, and nothing
+ * otherwise, so a current answer does not grow (P230 D2).
+ */
+export const unreadFor = (dbPath: string, answer: object, asked: Asked = asking.getStore() ?? {}): UnreadRef | undefined => {
+  const found = unreadBeside(dbPath);
+  if (found.length === 0) return undefined;
+  const unread = unreadIn(freshnessBeside(dbPath), found, servicesDrawnOn(answer, asked));
+  return unread === undefined ? undefined : { ...unread, fix: 'run flowatlas build' };
+};
+
+/**
+ * The answer with `stale` beside it when its files moved, `unread` when a
+ * service it draws on gained a source file since the build, and `rebuilding`
+ * on each when that started a background build (`mcp.rebuild: on-change`);
+ * the answer itself otherwise. An error says `unread` too, since "not found"
+ * is an answer about absence, and never `stale`, citing nothing.
+ */
+export const withStale = (handle: { path: string; onStale?: (() => boolean) | undefined }, answer: object, asked: Asked = asking.getStore() ?? {}): object => {
+  const failed = typeof (answer as { error?: unknown }).error === 'string';
+  const stale = failed ? undefined : staleFor(handle.path, answer);
+  const itself = (asked.tool !== undefined && SAYS_UNREAD_ITSELF.has(asked.tool)) || 'unread' in answer;
+  const unread = itself ? undefined : unreadFor(handle.path, answer, asked);
+  if (stale === undefined && unread === undefined) return answer;
   const rebuilding = handle.onStale?.() === true;
-  return { ...answer, stale: rebuilding ? { ...stale, rebuilding: true } : stale };
+  const marked = <T extends object>(said: T): T | (T & { rebuilding: true }) => (rebuilding ? { ...said, rebuilding: true as const } : said);
+  return {
+    ...answer,
+    ...(stale === undefined ? {} : { stale: marked(stale) }),
+    ...(unread === undefined ? {} : { unread: marked(unread) }),
+  };
 };
 
 /** One line per service whose checkout moved since the build: another commit, or another branch. */
 export const checkoutLines = (dbPath: string): string[] => checkoutsMoved(freshnessBeside(dbPath)).map(checkoutLine);
+
+/** One line per service holding source files added since the build that the graph never read (P413). */
+export const unreadLines = (dbPath: string): string[] => unreadBeside(dbPath).map(unreadLine);
+
+/**
+ * One line per checkout behind its upstream branch as of the last fetch
+ * (P414), naming the services in it, those of `service` alone when one is
+ * given. Never a fetch: git counts from the remote-tracking ref it holds. None
+ * for the team's pulled graph, which names its own commit (P236).
+ */
+export const behindLines = (dbPath: string, service?: string): string[] => {
+  if (basename(dirname(dbPath)) === PULLED_DIR) return [];
+  return checkoutsBehind(freshnessBeside(dbPath))
+    .filter((item) => service === undefined || item.services.includes(service))
+    .map((item) => behindLine(item));
+};
 
 /**
  * When the graph asked is the team's (P236), where it came from and when it

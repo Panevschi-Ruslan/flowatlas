@@ -76,7 +76,15 @@ flowatlas init --dir .    # look under this directory instead
 > when it lives above them. It looks one level down, at each directory with a
 > `package.json`, and at each directory of plain pages and the scripts they
 > load with no manifest and nothing that builds them, which it offers as
-> `browser`.
+> `browser`. A `--dir` that is itself one repository's root - it holds `.git`,
+> or declares a workspace (`pnpm-workspace.yaml`, `workspaces`, `nx.json`,
+> `turbo.json`, `lerna.json`) - is read as that one repository instead, so
+> `flowatlas init --dir .` at the root of a monorepo proposes its applications.
+> When nothing is found, `init` says where it looked and writes nothing.
+> With no `--dir` at the root of a monorepo whose parent holds no other
+> repository, `init` reads that root, as `--dir .` would; when the parent
+> does hold others, it looks at them, as before. Its first line says which
+> it chose and the `--dir` for the other.
 
 Over a copy of `fixtures/multi-repo`, with its configuration deleted, it
 proposes this:

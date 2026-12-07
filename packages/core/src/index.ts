@@ -43,6 +43,17 @@ export {
   isHttpMethod,
   isTypeId,
   makeChannelId,
+  makeInProcessChannelId,
+  channelNameOf,
+  inProcessOwnerOf,
+  inProcessInstanceOf,
+  BUS_INSTANCE_UNREAD_META,
+  DECORATED_VIA_META,
+  ON_EVERY_INSTANCE_META,
+  BUS_INSTANCES_META,
+  inProcessServiceOf,
+  CHOSEN_ON_META,
+  IN_PROCESS_CHANNEL_META,
   makeConfigKeyId,
   entryReferenceOf,
   makeEntryId,
@@ -81,7 +92,7 @@ export {
   UNREAD_SPAN,
   wasRead,
 } from './ids.js';
-export type { DeployedEntryKind, HttpMethod, ReachedAs, SiteLeafType } from './ids.js';
+export type { ChosenOn, DeployedEntryKind, HttpMethod, ReachedAs, SiteLeafType } from './ids.js';
 export { whenFree } from './when-free.js';
 export {
   CONTROLLER_ORDER_META,
@@ -197,6 +208,7 @@ export {
   entryProcedureSchema,
   entryRegistrySchema,
   findConfig,
+  searchConfig,
   flowatlasConfigSchema,
   infraModuleSchema,
   loadConfig,
@@ -255,6 +267,7 @@ export type {
   EntryProcedureConfig,
   EntryProcedureDescription,
   EntryRegistryConfig,
+  ConfigSearch,
   FlowatlasConfig,
   McpSettings,
   InfraModuleConfig,
@@ -326,6 +339,56 @@ export type {
   PatternMatch,
 } from './channel-pattern.js';
 export {
+  CONSUMED_QUEUE_META,
+  EXCHANGE_FACTS_META,
+  EXCHANGE_UNDECLARED_BESIDE_META,
+  EXCHANGE_UNDECLARED_MARKS_META,
+  guessMarksOf,
+  metaOfMarks,
+  EXCHANGE_UNDECLARED_META,
+  exchangeFactsOf,
+  undeclaredBindingsOf,
+} from './exchange-bindings.js';
+export type {
+  DeclaredExchange,
+  ExchangeFacts,
+  ExchangeRouteOf,
+  GuessMark,
+  KeySpelling,
+  RecordedQueueBinding,
+  UndeclaredBinding,
+} from './exchange-bindings.js';
+export {
+  FANOUT_VIA,
+  isMaybeMatch,
+  isPatternVia,
+  isSelected,
+  isSubscriptionPattern,
+  matchSubscription,
+  nameReadNowhere,
+  PATTERN_MAY_BE_FED_META,
+  PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
+  PATTERN_SELECTS_META,
+  PATTERN_VIA,
+  patternLimit,
+  patternProblem,
+  patternText,
+  PUBLISHED_PATTERN_META,
+  scopeSaid,
+  SUBSCRIBED_PATTERN_META,
+  TOKEN_NAME_META,
+  UNREAD_PART,
+} from './subscription-pattern.js';
+export type {
+  GlobPattern,
+  MatchHow,
+  PatternScope,
+  RegexPattern,
+  SegmentsPattern,
+  SubscriptionMatch,
+  SubscriptionPattern,
+} from './subscription-pattern.js';
+export {
   addressOnly,
   hostOf,
   innerServiceName,
@@ -395,6 +458,7 @@ export {
   suppliedWith,
 } from './adapters/manifest.js';
 export type { PackageJson } from './adapters/manifest.js';
+export { devOnlyDependencies, sourceImportersOf, withoutDevDependencies } from './dev-dependencies.js';
 
 export { addEntryWrapping, addWrappingEdges, WRAPPING_LAYERS, WRAPPING_SCOPES } from './adapters/wrapping.js';
 export type {
@@ -517,7 +581,7 @@ export { boundedConfigHost, installsHiddenAbove } from './installs-above.js';
 export { extendedPackageConfig, tsconfigReachOf, type TsconfigReach } from './tsconfig-reach.js';
 export type { PathExists } from './upward-walk.js';
 export type { ExtentPackage, WorkspacePackage } from './workspace.js';
-export { applicationLibraryDirs, readServiceManifest, workspaceApplicationOf } from './workspace-application.js';
+export { applicationLibraryDirs, readServiceManifest, whyNoWorkspaceApplication, workspaceApplicationOf } from './workspace-application.js';
 export type { WorkspaceApplication } from './workspace-application.js';
 
 export {
@@ -535,7 +599,10 @@ export {
   TSCONFIG_NOT_READ_ABOVE_REASON,
   TSCONFIG_READ_ABOVE_REASON,
   skippedTestDirectories,
+  nestedServiceDirs,
+  nestedServicesOf,
   sourceRootsOf,
+  SOURCE_EXTENSIONS,
   TSCONFIG_CANDIDATES,
   UNREADABLE_FILE_REASON,
   packageSpecifierParts,
@@ -564,6 +631,8 @@ export { forgetPackageIndexes, NEVER_A_SOURCE, packageIndexOf, rangeIncludes, se
 export type { PackageIndex, PackageIndexInput, PackageSource, PackageSourceOrigin } from './package-index.js';
 export { otherServiceDirs, withoutOtherServicesWaysIn } from './other-services.js';
 export type { OtherServicesOptions } from './other-services.js';
+export { placeSharedWaysIn, SHARED_WAYS_IN_UNPLACED } from './shared-ways-in.js';
+export type { SharedWayInJudge, SharedWayInPlacement } from './shared-ways-in.js';
 export {
   closeStandIns,
   hashShapeFile,
@@ -615,7 +684,7 @@ export type {
 } from './stand-ins.js';
 export { RXJS_DECLARATION_SHAPE, RXJS_SHAPE } from './rxjs-shape.js';
 
-export { isTestDirectory, isTestFile, isTestName } from './test-files.js';
+export { isDeclarationName, isTestDirectory, isTestFile, isTestName } from './test-files.js';
 
 export { docsAbove, jsDocCallsIn, jsDocCallsMarkers, namesGivenTo, takesNames, type JsDocCall } from './markers.js';
 export type { MarkerNames, RecordedMarker, RefusedArg } from './markers.js';
@@ -624,6 +693,7 @@ export { definePass } from './passes.js';
 export type { ExtractorPass } from './passes.js';
 
 export { buildClassIndex, ClassIndex } from './class-index.js';
+export { classHeldAs } from './class-held-as.js';
 export {
   factoryMembers,
   functionAt,
@@ -680,6 +750,14 @@ export {
 export type { StaticValue } from './static-value.js';
 
 export { resolveStaticString, settingKeyIn, takenMember, type TakenMember } from './static-string.js';
+export {
+  environmentReadOf,
+  settingsKeyOf,
+  settingsKeyReadOf,
+  type EnvironmentRead,
+  type SettingsKey,
+  type SettingsKeyRead,
+} from './settings-environment.js';
 export type {
   SettingBehind,
   StaticString,
@@ -755,6 +833,7 @@ export {
   idsOfTypeRef,
   isPrimitiveName,
   parseTypeRef,
+  typeIdPattern,
 } from './types/type-ref.js';
 export type { PrimitiveName, TypeRef, TypeRefAst, TypeRefField } from './types/type-ref.js';
 
@@ -1133,7 +1212,7 @@ export type { FrameworkCall, FrameworkCallTime } from './framework-calls.js';
 export { branchTestsOf, takenAlong, testsAVerb } from './parameter-branches.js';
 export type { BranchTest, Taken as BranchTaken } from './parameter-branches.js';
 export { importOf, statedOrigin } from './stated-origin.js';
-export type { StatedOrigin } from './stated-origin.js';
+export type { HandedBy, StatedOrigin } from './stated-origin.js';
 export { conditionsHold } from './adapters/conditions.js';
 export type { DescriptionCondition } from './adapters/conditions.js';
 export { describedRequestsAt, httpVerbOf } from './adapters/http-clients.js';
@@ -1191,17 +1270,24 @@ export {
   checkoutsMoved,
   citedFiles,
   contentHash,
+  dirStamps,
   FRESHNESS_FILE,
   FRESHNESS_FORMAT_VERSION,
   freshnessPathFor,
   freshnessSchema,
   headOf,
   MAX_CITED_FILES,
+  MAX_UNREAD_DIRS,
   readFreshness,
   staleOf,
+  unreadByService,
+  unreadIn,
+  unreadLine,
 } from './freshness.js';
-export type { Checkout, CheckoutMoved, CitedFile, Freshness, FreshnessService, Stale } from './freshness.js';
-export { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES, agentQuestionsLine, TEXT_IS_A_GREP } from './agent-guide.js';
+export type { Checkout, CheckoutMoved, CitedFile, FileSelection, Freshness, FreshnessService, Stale, Unread, UnreadService } from './freshness.js';
+export { agoOf, behindLine, checkoutsBehind, UPSTREAM_ENV, upstreamOf } from './upstream.js';
+export type { CheckoutBehind, GitRunner, Upstream } from './upstream.js';
+export { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES, agentQuestionsLine, DEAD_IS_ONE_CALL, REQUESTS_ARE_ONE_CALL, TEXT_IS_A_GREP } from './agent-guide.js';
 export type { AgentQuestion } from './agent-guide.js';
 export { attachNotes, DEFAULT_NOTE_TAGS, leadingNotes, MAX_NOTE_CHARS, MAX_NOTES, NOTES_META, projectText } from './notes.js';
 export type { SourceText } from './notes.js';

@@ -1,0 +1,306 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-03T12:18:52.221Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:web#src/features/alerts.ts:19:3",
+        "to": "consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/features/alerts.ts:19:3|emits|consumer:live#src/alerts.gateway.ts:AlertsGateway.acknowledge",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "web",
+        "typeId": "{id:string}",
+        "symbol": "web#src/features/alerts.ts:acknowledgeAlert"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "{id:string}",
+        "symbol": "live#src/alerts.gateway.ts:AlertsGateway.acknowledge"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/live-socket.ts:63:5",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.addLike",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/live-socket.ts:63:5|emits|consumer:live#src/live.gateway.ts:LiveGateway.addLike",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "web",
+        "typeId": "type:web#LikeChanged",
+        "symbol": "web#src/services/live-socket.ts:LiveSocket.addLike"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.addLike"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/live-socket.ts:67:5",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.removeLike",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/live-socket.ts:67:5|emits|consumer:live#src/live.gateway.ts:LiveGateway.removeLike",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "web",
+        "typeId": "type:web#LikeChanged",
+        "symbol": "web#src/services/live-socket.ts:LiveSocket.removeLike"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.removeLike"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/live-socket.ts:71:5",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.typing",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/live-socket.ts:71:5|emits|consumer:live#src/live.gateway.ts:LiveGateway.typing",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/live-socket.ts:LiveSocket.startTyping"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.typing"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/live-socket.ts:75:5",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/live-socket.ts:75:5|emits|consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/live-socket.ts:LiveSocket.watchPost"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.watch"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/presence.ts:14:30",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/presence.ts:14:30|emits|consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/presence.ts:presence.ts:top"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.watch"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/relays.ts:17:7",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.removeLike",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/relays.ts:17:7|emits|consumer:live#src/live.gateway.ts:LiveGateway.removeLike",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/relays.ts:relays.Liker.unlike"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.removeLike"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:web#src/services/relays.ts:41:7",
+        "to": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:web#src/services/relays.ts:41:7|emits|consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "{postId:string}",
+        "symbol": "web#src/services/relays.ts:makeWatcher().watch"
+      },
+      "receiver": {
+        "service": "live",
+        "typeId": "type:live#PostRef",
+        "symbol": "live#src/live.gateway.ts:LiveGateway.watch"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:live#src/alerts.gateway.ts:11:5",
+        "to": "channel:alerts/alert:cleared",
+        "type": "emits"
+      },
+      "edgeKey": "channel:alerts/alert:cleared|emits|producer:live#src/alerts.gateway.ts:11:5",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:alerts/alert:cleared is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/alerts.gateway.ts:15:5",
+        "to": "consumer:web#src/features/alerts.ts:onRaised",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/alerts.gateway.ts:15:5|emits|consumer:web#src/features/alerts.ts:onRaised",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/features/alerts.ts:onRaised declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/inbox.gateway.ts:10:5",
+        "to": "consumer:web#src/features/inbox.ts:watchInbox",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/inbox.gateway.ts:10:5|emits|consumer:web#src/features/inbox.ts:watchInbox",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/features/inbox.ts:watchInbox declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:16:5",
+        "to": "consumer:web#src/screens/post-likes.ts:watchPost",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:16:5|emits|consumer:web#src/screens/post-likes.ts:watchPost",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/screens/post-likes.ts:watchPost declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:21:5",
+        "to": "consumer:web#src/screens/post-likes.ts:watchPost",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:21:5|emits|consumer:web#src/screens/post-likes.ts:watchPost",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/screens/post-likes.ts:watchPost declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:21:5",
+        "to": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:21:5|emits|consumer:web#src/services/relays.ts:fallbacks[0].onRemoved",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/services/relays.ts:fallbacks[0].onRemoved declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:26:5",
+        "to": "consumer:web#src/services/presence.ts:showTyping",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:26:5|emits|consumer:web#src/services/presence.ts:showTyping",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/services/presence.ts:showTyping declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:35:5",
+        "to": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:35:5|emits|consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/screens/latest-comment.tsx:LatestComment.onPosted declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:live#src/live.gateway.ts:35:5",
+        "to": "consumer:web#src/screens/post-likes.ts:watchPost",
+        "type": "emits"
+      },
+      "edgeKey": "producer:live#src/live.gateway.ts:35:5|emits|consumer:web#src/screens/post-likes.ts:watchPost",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "consumer:web#src/screens/post-likes.ts:watchPost declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    }
+  ],
+  "summary": {
+    "edges": 8,
+    "shared": 0,
+    "identical": 3,
+    "hash_differs": 5,
+    "unchecked": 9,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

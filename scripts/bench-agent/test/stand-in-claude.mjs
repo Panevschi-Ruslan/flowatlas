@@ -32,6 +32,7 @@ const askServer = (server, tool) =>
   new Promise((done) => {
     const child = spawn(server.command, server.args, { env: { ...process.env, ...server.env }, stdio: ['pipe', 'pipe', 'ignore'] });
     let buffer = '';
+    let offers = false;
     const timer = setTimeout(() => {
       child.kill();
       done({ status: 'failed' });
@@ -44,12 +45,13 @@ const askServer = (server, tool) =>
         const message = JSON.parse(buffer.slice(0, end));
         buffer = buffer.slice(end + 1);
         if (message.id === 1) {
+          offers = message.result?.capabilities?.resources !== undefined;
           child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
           child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: tool, arguments: {} } })}\n`);
         } else if (message.id === 2) {
           clearTimeout(timer);
           child.kill();
-          done({ status: message.error === undefined ? 'connected' : 'failed', text: message.result?.content?.[0]?.text ?? '' });
+          done({ status: message.error === undefined ? 'connected' : 'failed', text: message.result?.content?.[0]?.text ?? '', resources: offers });
         }
       }
     });
@@ -66,11 +68,15 @@ if (count !== undefined) {
 const limitAfter = process.env['STAND_IN_LIMIT_AFTER'];
 
 const servers = [];
+/** The tools Claude Code adds once any server it starts declares resources (P430), named on its init line as it names them. */
+const RESOURCE_TOOLS = ['ListMcpResourcesTool', 'ReadMcpResourceTool', 'ReadMcpResourceDirTool'];
+let resources = false;
 const tools = [{ type: 'tool_use', id: 'call-grep', name: 'Grep', input: { pattern: 'stand-in' } }];
 const results = [{ type: 'tool_result', tool_use_id: 'call-grep', content: 'No matches found' }];
 for (const [name, server] of Object.entries(config.mcpServers ?? {})) {
   const answer = await askServer(server, 'start_here');
   servers.push({ name, status: answer.status });
+  resources ||= answer.resources === true;
   tools.push({ type: 'tool_use', id: `call-${name}`, name: `mcp__${name}__start_here`, input: {} });
   results.push({ type: 'tool_result', tool_use_id: `call-${name}`, content: [{ type: 'text', text: answer.text ?? '' }] });
 }
@@ -80,7 +86,13 @@ if (flag('--allowedTools').split(',').includes('Bash(flowatlas:*)')) {
   tools.push({ type: 'tool_use', id: 'call-terminal', name: 'Bash', input: { command } });
   results.push({ type: 'tool_result', tool_use_id: 'call-terminal', content: ran.status === 0 ? ran.stdout : `exit ${ran.status}: ${ran.stderr}`, is_error: ran.status !== 0 });
 }
-say({ type: 'system', subtype: 'init', model: 'stand-in-model', mcp_servers: servers });
+say({
+  type: 'system',
+  subtype: 'init',
+  model: 'stand-in-model',
+  tools: ['Bash', 'Glob', 'Grep', 'Read', ...(resources ? RESOURCE_TOOLS : []), ...servers.map((server) => `mcp__${server.name}__start_here`)],
+  mcp_servers: servers,
+});
 say({ type: 'assistant', message: { id: 'turn-1', content: tools, usage: { input_tokens: 10, output_tokens: 5 } } });
 say({ type: 'user', message: { content: results } });
 if (limitAfter !== undefined && seen >= Number(limitAfter)) {

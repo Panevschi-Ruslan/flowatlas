@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-entries",
-  "generatedAt": "2026-11-23T14:42:01.367Z",
+  "generatedAt": "2026-11-28T13:49:56.969Z",
   "nodes": [
     {
       "id": "channel:order.created",
@@ -11,9 +11,9 @@
       "file": "src/events/events.controller.ts",
       "line": 6,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ]
       }
     },
@@ -25,9 +25,9 @@
       "file": "src/events/events.controller.ts",
       "line": 11,
       "meta": {
-        "channelKind": "topic",
+        "channelKind": "channel",
         "adapters": [
-          "nestjs-kafka"
+          "nestjs-tcp"
         ]
       }
     },
@@ -41,7 +41,7 @@
       "kind": "event",
       "meta": {
         "kind": "event",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "EventPattern",
         "entryId": "entry:nest-entries:event:order.created"
       }
@@ -56,7 +56,7 @@
       "kind": "rpc",
       "meta": {
         "kind": "rpc",
-        "adapter": "nestjs-kafka",
+        "adapter": "nestjs-tcp",
         "decorator": "MessagePattern",
         "entryId": "entry:nest-entries:rpc:{\"cmd\":\"sum\"}"
       }

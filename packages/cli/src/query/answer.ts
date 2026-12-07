@@ -1,5 +1,5 @@
 import type { GraphDb } from '@flowatlas/linker';
-import { staleFor, type FlowNode, type SourceRoots, type StaleRef } from '@flowatlas/mcp';
+import { staleFor, unreadFor, type FlowNode, type SourceRoots, type StaleRef, type UnreadRef } from '@flowatlas/mcp';
 import { querySettings, type Format, type QueryOptions, type QuerySettings } from '../options.js';
 import { getRenderer } from '../render/index.js';
 import type { RenderOptions } from '../render/types.js';
@@ -63,15 +63,32 @@ export interface Answer {
 export const staleLine = (stale: StaleRef): string =>
   `built before ${stale.files} of the ${stale.of} files this answer cites changed (${stale.first}${stale.files > 1 ? ' and others' : ''}): run flowatlas build`;
 
-/** Whether an answer's files moved since the build; undefined when they did not, or when nothing can say. */
-const staleOfAnswer = (settings: QuerySettings, answer: Answer): StaleRef | undefined => {
-  let dbPath: string;
+/** The line a command says when a service its answer draws on holds source files the build never read (P413). */
+export const unreadLine = (unread: UnreadRef): string =>
+  `built before ${unread.files} source file${unread.files === 1 ? ' was' : 's were'} added that the graph never read (${unread.first}${unread.files > 1 ? ' and others' : ''}): run flowatlas build`;
+
+/** The database a command asks, or undefined when none is configured. */
+const dbPathOf = (settings: QuerySettings): string | undefined => {
   try {
-    dbPath = dbPathFor(settings);
+    return dbPathFor(settings);
   } catch {
     return undefined;
   }
-  return staleFor(dbPath, { tree: answer.tree });
+};
+
+/** Whether an answer's files moved since the build; undefined when they did not, or when nothing can say. */
+const staleOfAnswer = (settings: QuerySettings, answer: Answer): StaleRef | undefined => {
+  const dbPath = dbPathOf(settings);
+  return dbPath === undefined ? undefined : staleFor(dbPath, { tree: answer.tree });
+};
+
+/**
+ * Whether a service the answer draws on (those of the files it cites, or
+ * every one when it cites none) gained a source file the build never read.
+ */
+const unreadOfAnswer = (settings: QuerySettings, answer: Answer): UnreadRef | undefined => {
+  const dbPath = dbPathOf(settings);
+  return dbPath === undefined ? undefined : unreadFor(dbPath, { tree: answer.tree }, {});
 };
 
 /** Formats that carry no code, whatever level was asked for. */
@@ -96,7 +113,13 @@ export const present = (
   // still gets clean data, and carried in the data as the tools carry it.
   const stale = staleOfAnswer(settings, answer);
   if (stale !== undefined) notes.push(staleLine(stale));
-  const extra = stale === undefined ? answer.extra : { ...answer.extra, stale };
+  // A service it draws on holds a source file added since the build (P413): said the same way.
+  const unread = unreadOfAnswer(settings, answer);
+  if (unread !== undefined) notes.push(unreadLine(unread));
+  const extra =
+    stale === undefined && unread === undefined
+      ? answer.extra
+      : { ...answer.extra, ...(stale === undefined ? {} : { stale }), ...(unread === undefined ? {} : { unread }) };
   const codeless = CODELESS.has(settings.format);
   if (settings.detail >= 3 && codeless) notes.push(`source omitted for ${settings.format}`);
 

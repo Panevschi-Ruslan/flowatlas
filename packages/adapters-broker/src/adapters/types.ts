@@ -1,4 +1,4 @@
-import type { BrokerAdapter, DescriptionCondition, NameLocator } from '@flowatlas/core';
+import type { BrokerAdapter, DescriptionCondition, NameLocator, SegmentsPattern } from '@flowatlas/core';
 
 export interface ConsumerPattern {
   /** Decorator that marks the method as receiving. */
@@ -20,6 +20,11 @@ export interface ConsumerPattern {
    * decorator — with one list that can name all three and say which to try first.
    */
   channel: readonly NameLocator[];
+  /**
+   * Where the decorator names the exchange its binding is on (P411), for a
+   * transport whose subscriptions bind on one: `@RabbitSubscribe({ exchange })`.
+   */
+  exchange?: readonly NameLocator[];
   /** Argument naming one unit of work, when the transport has them. */
   nameArgIndex?: number;
   /**
@@ -108,10 +113,76 @@ export interface SubscriberPattern {
   nameArg?: number;
   /** Where the message sits in what the handler is handed, as on a decorated handler (R133). */
   payloadPath?: readonly string[];
+  /**
+   * The verb takes a name even on a transport whose subscriptions are spelled
+   * as patterns (`subscriptionSpelling`): Redis's plain and sharded verbs,
+   * beside the pattern verb whose argument is a glob (P409).
+   */
+  byName?: true;
+  /**
+   * Every argument from `channelArg` up to the first function names a
+   * channel (R200): `subscribe('a', 'b')` and `psubscribe('a*', 'b*')` on a
+   * client that takes each name or pattern as an argument of its own. The
+   * handler is the function that follows them, where one does.
+   */
+  restChannels?: true;
+  /**
+   * The channel argument is a queue, which the bindings of the transport's
+   * exchange routing feed (P417): `channel.consume(queue, onMessage)` takes
+   * what is sent to the queue by its name and what each
+   * `bindQueue(queue, exchange, key)` routes to it from an exchange.
+   */
+  bindsQueue?: true;
   /** Method that registers a handler separately, e.g. an event listener. */
   listenerMethod?: string;
+  /**
+   * The function a call hands over is told the subscription's outcome rather
+   * than each message (R207), on a client from one of `packages`:
+   * `redis.subscribe('a', (err, count) => …)`, whose messages arrive at the
+   * `listenerMethod` listener as they do for a call with no function. Where
+   * the receiver's package is not read, a function whose first parameter has
+   * one of `parameters`' names is one; any other is a row, never a guess.
+   */
+  completion?: {
+    readonly packages: readonly string[];
+    readonly parameters: readonly string[];
+  };
+  /**
+   * A call on the same receiver, after the subscription, that hands over the
+   * handler as one property of an options object (P412): `consumer.run({
+   * eachMessage })` after `consumer.subscribe({ topics })`. The properties
+   * are tried in order; the handler is handed every message of every topic
+   * the receiver subscribes to.
+   */
+  runner?: {
+    readonly method: string;
+    readonly arg: number;
+    readonly handlers: readonly string[];
+    /**
+     * Where the topic sits in what each handler property is handed, for a
+     * handler that chooses on it (R200): `eachBatch` is handed a batch, whose
+     * topic is `batch.topic`. A property not named here reads `topic`.
+     */
+    readonly topicAt?: Readonly<Record<string, readonly string[]>>;
+  };
   /** Event name that listener is registered for. */
   listenerEvent?: string;
+  /**
+   * An options object the call takes, and what its properties say (P410):
+   * `nc.subscribe('orders.*', { queue: 'workers', callback })` hands over the
+   * handler as one property and names the group its subscribers share as
+   * another. A handler found here is read as one handed to `handlerArg` is;
+   * none written there leaves the subscription to whatever reads it - a loop
+   * over it, a listener - as it was.
+   */
+  options?: {
+    /** The argument the options object is. */
+    readonly arg: number;
+    /** The property holding the handler. */
+    readonly handler?: string;
+    /** The property naming the group whose members share the messages. */
+    readonly group?: string;
+  };
   /**
    * Restricts the pattern to receivers of one of these declared types, for a bus
    * a project wrote itself: there is no package to point at, so the type as
@@ -177,14 +248,189 @@ export interface EndpointCarrier {
    */
   readonly opens: readonly string[];
   /**
+   * The names each package exports a function that opens an endpoint under,
+   * read from its import where the package is not installed and the checker
+   * cannot say which declaration a name is (R210): `io`, `connect` and the
+   * default export of a browser client are one function. `default` stands for
+   * a default import.
+   */
+  readonly exports?: Readonly<Record<string, readonly string[]>>;
+  /**
    * Events whose listener is handed a connection on the endpoint of the value
    * the listener was registered on.
    */
   readonly connection: readonly string[];
 }
 
+/**
+ * The transports of a framework that carries several, which a client or a
+ * server says it is registered with (P410).
+ *
+ * One framework's client and handler shapes - `client.emit(...)`,
+ * `@EventPattern(...)` - are written the same whichever transport carries
+ * them, so the shapes alone cannot say which description a call belongs to.
+ * The transport the client was registered with (`ClientsModule.register([{
+ * name, transport }])`, `ClientProxyFactory.create({ transport })`) and the
+ * one the server was created with (`createMicroservice(App, { transport })`)
+ * can. A description that claims a transport here reads the shared shapes only
+ * where that transport is read; one with `otherwise` reads them where no
+ * description claims what is read, or nothing is.
+ */
+export interface RegisteredTransport {
+  /** The framework's names for the transports this description carries: `NATS`, `MQTT`. */
+  readonly names: readonly string[];
+  /** Whether the shared shapes are read here where no description claims the transport, or it is not read. */
+  readonly otherwise: boolean;
+  /**
+   * The option of a server's options, or of a handler decorator's extras,
+   * naming the group whose members share the messages: `queue` on a NATS
+   * server, where every subscription joins one queue group.
+   */
+  readonly groupOption?: string;
+}
+
+/**
+ * A transport's pattern syntax, one row per kind of core's
+ * `SubscriptionPattern` (P407): the values a reader fills a pattern of that
+ * kind with, the text and the scope aside.
+ *
+ * - `segments` (P410): a name split on a character, whole segments
+ *   wildcards - NATS, MQTT. A name is a pattern where a segment is one.
+ * - `glob` (P409): a pattern over characters, `*` `?` `[..]` `[^..]` and
+ *   `\` escapes - Redis. A name is a pattern where it holds one of them.
+ * - `regex` (P412): a regular expression the code writes as one - a
+ *   literal, a `const` holding one, `new RegExp` with arguments it states -
+ *   beside names written as strings - Kafka. A string is never a pattern.
+ */
+export type PatternSpelling =
+  | ({ readonly kind: 'segments' } & Pick<SegmentsPattern, 'delimiter' | 'one' | 'many' | 'manyAt' | 'manyMayBeEmpty' | 'hiddenFirst'>)
+  | { readonly kind: 'glob' }
+  | { readonly kind: 'regex' };
+
+/**
+ * How a subscription on this transport writes a pattern (P410, P409): the
+ * pattern syntax, the prefix that makes a subscription shared, and the option
+ * that turns patterns on for the framework's handlers where the transport
+ * has one.
+ */
+export interface SubscriptionSpelling {
+  readonly pattern: PatternSpelling;
+  /**
+   * The boolean option of a framework server's options (or a handler's
+   * extras) without which its handlers' names are names, not patterns:
+   * `wildcards` on Redis. Absent: a handler's name is read by `pattern` as
+   * any subscription's is.
+   */
+  readonly handlersOption?: string;
+  /**
+   * The prefix of a shared subscription, followed by the group and the
+   * filter: `$share/workers/orders/#` is `orders/#`, its messages shared
+   * by the members of `workers`.
+   */
+  readonly sharedPrefix?: string;
+  /**
+   * Where a subscription binds on an exchange (P411): its key is read by the
+   * exchange's type, and a pattern is scoped to that exchange.
+   */
+  readonly exchange?: ExchangeRouting;
+}
+
+/**
+ * How a transport that routes through exchanges reads a binding's key (P411):
+ * what each type of exchange makes of it, and where an exchange's type is
+ * declared. An exchange whose type is not read keeps its keys as names, and a
+ * key holding a wildcard is joined as a pattern only as a guess, saying so.
+ */
+export interface ExchangeRouting {
+  /** What each type of exchange does with a binding's key; a type not listed is one this does not read. */
+  readonly types: Readonly<Record<string, ExchangeRoute>>;
+  /** Module calls handed the exchanges in their options: `Module.forRoot({ exchanges: [{ name, type }] })`. */
+  readonly modules: readonly ExchangeModule[];
+  /** Calls that declare one exchange: `channel.assertExchange(name, type)`. */
+  readonly calls: readonly ExchangeCall[];
+  /**
+   * The options of a server of the framework's transport that bind its
+   * handlers' patterns on an exchange, where the spelling's `handlersOption`
+   * turns them on.
+   */
+  readonly server?: ExchangeServer;
+  /**
+   * Calls that bind a queue to an exchange by a key (P417):
+   * `channel.bindQueue(queue, exchange, key)`. A subscription that reads a
+   * queue (`bindsQueue`) takes what each binding of its queue routes.
+   */
+  readonly bindings?: readonly QueueBindingCall[];
+  /**
+   * Calls that declare a queue and answer its name (P417):
+   * `const { queue } = await channel.assertQueue('jobs')`; an empty name asks
+   * the broker to choose one.
+   */
+  readonly queues?: readonly QueueDeclarationCall[];
+}
+
+export interface QueueBindingCall {
+  readonly method: string;
+  readonly queueArg: number;
+  readonly exchangeArg: number;
+  readonly keyArg: number;
+  readonly receiverPackages: readonly string[];
+}
+
+export interface QueueDeclarationCall {
+  readonly method: string;
+  readonly nameArg: number;
+  /** The property of the answer holding the queue's name. */
+  readonly answers: string;
+  readonly receiverPackages: readonly string[];
+}
+
+/**
+ * What an exchange's type makes of a binding's key: a pattern (`pattern`), a
+ * name compared whole (`exact`), nothing - every publish to the exchange
+ * reaches every binding (`every`) - or nothing the code states, the message's
+ * headers deciding (`headers`).
+ */
+export type ExchangeRoute = 'pattern' | 'exact' | 'every' | 'headers';
+
+export interface ExchangeModule {
+  /** The module class: `RabbitMQModule`. */
+  readonly class: string;
+  /** Its static methods taking the options, or a factory answering them in `useFactory`. */
+  readonly methods: readonly string[];
+  /** The option listing the exchanges, and each entry's name and type. */
+  readonly list: string;
+  readonly name: string;
+  readonly type: string;
+  /** The option naming the type of an entry that names none, and the type where it is not written either. */
+  readonly defaultType: { readonly option: string; readonly otherwise: string };
+}
+
+export interface ExchangeCall {
+  readonly method: string;
+  readonly nameArg: number;
+  readonly typeArg: number;
+  readonly receiverPackages: readonly string[];
+}
+
+export interface ExchangeServer {
+  /** The framework's name for the transport: `RMQ`. */
+  readonly transport: string;
+  /** The option naming the exchange, and the one whose value it falls back on (the queue). */
+  readonly exchange: string;
+  readonly exchangeFallback: string;
+  /** The option naming its type, and the type where it is not written. */
+  readonly type: string;
+  readonly defaultType: string;
+  /** Where the framework's own dispatch lets the many-segments wildcard stand. */
+  readonly manyAt: 'anywhere' | 'end';
+}
+
 export interface BrokerSpec extends BrokerAdapter {
   consumerPatterns: ConsumerPattern[];
+  /** The framework transports whose shared client and handler shapes this description reads (P410). */
+  registeredTransport?: RegisteredTransport;
+  /** How a subscription writes a pattern and a shared group on this transport (P410). */
+  subscriptionSpelling?: SubscriptionSpelling;
   subscriberPatterns?: SubscriberPattern[];
   channelPrefix?: ChannelPrefix;
   /**
@@ -204,4 +450,60 @@ export interface BrokerSpec extends BrokerAdapter {
    * be said about — the library talking to itself, drawn as architecture.
    */
   reservedChannels?: readonly string[];
+  /**
+   * A bus that lives inside one process (P408): its channels are the
+   * service's own, and its names may be patterns where a setting says so.
+   */
+  inProcess?: InProcessBus;
+  /**
+   * Methods on the receiver of one of `subscriberPatterns` that take every
+   * channel the bus carries, handed only the function to run (P369): an
+   * emitter's `onAny(listener)`.
+   */
+  everyChannelMethods?: readonly string[];
 }
+
+/**
+ * Where a bus that lives in one process keeps the setting that turns patterns
+ * on and the character its names are split on, and how its patterns are
+ * spelled (P408).
+ *
+ * The settings are read off the calls that make the bus: a module's static
+ * call (`Module.forRoot({ … })`) and a construction (`new Bus({ … })`), each
+ * handed the options as its first argument, from one of `packages`.
+ */
+export interface InProcessBus {
+  readonly packages: readonly string[];
+  readonly settingsAt: readonly InProcessSettingsSite[];
+  /** The option that turns patterns on, a boolean. */
+  readonly wildcardKey: string;
+  /** The option naming the separator, a string. */
+  readonly delimiterKey: string;
+  /** What the bus does where an option is not written. */
+  readonly defaults: { readonly wildcard: boolean; readonly delimiter: string };
+  /** The spelling of a pattern once patterns are on: the core's segments row. */
+  readonly pattern: {
+    readonly one: string;
+    readonly many: string;
+    readonly manyAt: 'anywhere' | 'end';
+    readonly manyMayBeEmpty: boolean;
+    /** How the bus walks a name against a pattern, where not the backtracking reading (core's `walk`). */
+    readonly walk?: 'single-pass';
+  };
+  /**
+   * With patterns on, the bus never registers a listener on a token (a
+   * symbol): it keeps listeners by the segments of their names, and a token
+   * has none. A publish of a token is still one segment to its patterns.
+   */
+  readonly tokenListenersNeedPatternsOff?: boolean;
+  /**
+   * A list handed where a name goes is one name: with patterns on, its
+   * entries are the name's segments; with them off, the list's text, its
+   * entries joined by `offJoiner`.
+   */
+  readonly listName?: { readonly offJoiner: string };
+}
+
+export type InProcessSettingsSite =
+  | { readonly kind: 'static-call'; readonly class: string; readonly method: string }
+  | { readonly kind: 'construct'; readonly class: string };

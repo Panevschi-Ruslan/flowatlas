@@ -1,6 +1,7 @@
 import { hasAnyDependency, type CustomBrokerConfig, type NameLocator } from '@flowatlas/core';
 import { awsBrokerAdapters } from './aws.js';
-import type { BrokerSpec, ConsumerPattern, SubscriberPattern } from './types.js';
+import { eventEmitter } from './event-emitter.js';
+import type { BrokerSpec, ConsumerPattern, PatternSpelling, SubscriberPattern } from './types.js';
 
 /**
  * The transports this package knows.
@@ -91,14 +92,105 @@ const CLIENT_PROXY_CONSUMERS = [
   { decorator: 'MessagePattern', channel: FIRST_ARGUMENT, kind: 'rpc' },
 ];
 
-const kafka: BrokerSpec = {
-  name: 'nestjs-kafka',
-  detect: (pkg) => hasAnyDependency(pkg, ['kafkajs', '@nestjs/microservices']),
-  producerPatterns: CLIENT_PROXY_PRODUCERS,
+/**
+ * The shapes every transport of the framework shares (P410): a call or a
+ * handler matched by one of these belongs to the description of the transport
+ * its client or server was registered with, not to every description listing
+ * it. See `RegisteredTransport`.
+ */
+const SHARED_BY_TRANSPORTS: ReadonlySet<object> = new Set<object>([...CLIENT_PROXY_PRODUCERS, ...CLIENT_PROXY_CONSUMERS]);
+
+/** Whether a described shape is one every transport of the framework writes the same (P410). */
+export const isSharedByTransports = (pattern: object): boolean => SHARED_BY_TRANSPORTS.has(pattern);
+
+/** The framework's transport layer: its clients and its handlers, whichever transport carries them. */
+const MICROSERVICES_PACKAGES = ['@nestjs/microservices'];
+
+/**
+ * The framework's TCP transport (R185): the one a microservice or a client is
+ * on where its options name no transport - the framework's default - or name
+ * `Transport.TCP`, and the one the client-proxy shapes are read under where
+ * no transport is read at all, the framework's default being the likeliest.
+ * A transport written and not read is read here too, with a
+ * `nest-transport-unread` row saying so.
+ *
+ * Its channels are the handlers' patterns - a name or a record the client
+ * sends to and a handler is registered under, compared whole, never a topic a
+ * broker keeps - so they are drawn as the generic `channel`, and keep the
+ * spelling the code writes (`{"cmd":"sum"}` for `{ cmd: 'sum' }`). The
+ * server matches a pattern exactly: no wildcard is read in one.
+ */
+const nestTcp: BrokerSpec = {
+  name: 'nestjs-tcp',
+  detect: (pkg) => hasAnyDependency(pkg, MICROSERVICES_PACKAGES),
+  producerPatterns: [...CLIENT_PROXY_PRODUCERS],
   consumerDecorators: ['EventPattern', 'MessagePattern'],
   consumerPatterns: CLIENT_PROXY_CONSUMERS,
-  channelKind: 'topic',
+  channelKind: 'channel',
+  registeredTransport: { names: ['TCP'], otherwise: true },
 };
+
+/** The native Kafka client. */
+const KAFKA_PACKAGES = ['kafkajs'];
+
+/**
+ * Kafka: the framework's client-proxy shapes where a client or a server is
+ * registered with `Transport.KAFKA` (P410) - a transport left out is TCP's,
+ * and so is one not read (R185) - and the native client (P412). Its producer
+ * sends to the topic an options object names, one topic or one per entry of a
+ * batch; its consumer subscribes to topics by name or by a regular expression
+ * and is handed every message through the handler its `run` takes. Detected
+ * by the native client; a read `Transport.KAFKA` brings it in without it.
+ */
+const kafka: BrokerSpec = {
+  name: 'nestjs-kafka',
+  detect: (pkg) => hasAnyDependency(pkg, KAFKA_PACKAGES),
+  producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
+    // `producer.send({ topic, messages: [{ value }] })`.
+    {
+      method: 'send',
+      channelArg: -1,
+      channel: [{ kind: 'argument-property', index: 0, key: 'topic' }],
+      payload: [{ kind: 'argument-path', index: 0, path: ['messages', '0', 'value'] }],
+      kind: 'message',
+      receiverPackages: KAFKA_PACKAGES,
+    },
+    // `producer.sendBatch({ topicMessages: [{ topic, messages }] })`: one publish per entry.
+    {
+      method: 'sendBatch',
+      channelArg: -1,
+      channel: [{ kind: 'argument-path', index: 0, path: ['topicMessages', '*', 'topic'] }],
+      payload: [{ kind: 'argument-path', index: 0, path: ['topicMessages', '*', 'messages', '0', 'value'] }],
+      kind: 'message',
+      receiverPackages: KAFKA_PACKAGES,
+    },
+  ],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  subscriberPatterns: [
+    // `consumer.subscribe({ topic })` or `({ topics: [...] })`, each a name
+    // or a regular expression; then `consumer.run({ eachMessage })`.
+    {
+      method: 'subscribe',
+      channelArg: -1,
+      channel: [
+        { kind: 'argument-property', index: 0, key: 'topic' },
+        { kind: 'argument-path', index: 0, path: ['topics', '*'] },
+      ],
+      // A batch's handler is handed the batch, whose topic is `batch.topic` (R200).
+      runner: { method: 'run', arg: 0, handlers: ['eachMessage', 'eachBatch'], topicAt: { eachMessage: ['topic'], eachBatch: ['batch', 'topic'] } },
+      receiverPackages: KAFKA_PACKAGES,
+      kind: 'message',
+    },
+  ],
+  channelKind: 'topic',
+  registeredTransport: { names: ['KAFKA'], otherwise: false },
+  subscriptionSpelling: { pattern: { kind: 'regex' } },
+};
+
+/** The AMQP clients a worker is written on with no framework (P415). */
+const AMQP_CLIENTS = ['amqplib', 'amqp-connection-manager'];
 
 const rabbitmq: BrokerSpec = {
   name: 'nestjs-rabbitmq',
@@ -114,6 +206,14 @@ const rabbitmq: BrokerSpec = {
       kind: 'message',
       receiverPackages: ['@golevelup/nestjs-rabbitmq', 'amqplib', 'amqp-connection-manager'],
     },
+    // `channel.sendToQueue(queue, content)`: straight to a queue, by its name (P415).
+    { method: 'sendToQueue', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: AMQP_CLIENTS },
+  ],
+  // `channel.consume(queue, onMessage)`: a queue read by its name, the handler
+  // its second argument (P415). A queue's name is a name, never a key pattern.
+  subscriberPatterns: [
+    // The queue is also fed by the bindings read beside it (P417).
+    { method: 'consume', channelArg: 0, handlerArg: 1, byName: true, bindsQueue: true, receiverPackages: AMQP_CLIENTS, kind: 'message' },
   ],
   consumerDecorators: ['EventPattern', 'MessagePattern', 'RabbitSubscribe'],
   consumerPatterns: [
@@ -121,10 +221,55 @@ const rabbitmq: BrokerSpec = {
     {
       decorator: 'RabbitSubscribe',
       channel: [{ kind: 'argument-property', index: 0, key: 'routingKey' }],
+      exchange: [{ kind: 'argument-property', index: 0, key: 'exchange' }],
       kind: 'message',
     },
   ],
   channelKind: 'exchange',
+  // The framework's shared shapes are read here only where the client or the
+  // server is registered with `Transport.RMQ` (P411); elsewhere they are the
+  // description's that reads them where no transport is said.
+  registeredTransport: { names: ['RMQ'], otherwise: false },
+  // A binding's key is read by its exchange's type (P411): on a topic
+  // exchange `.` splits it into words, `*` is one word and `#` any number of
+  // them, none included, anywhere in the key.
+  subscriptionSpelling: {
+    pattern: { kind: 'segments', delimiter: '.', one: '*', many: '#', manyAt: 'anywhere', manyMayBeEmpty: true },
+    // A server of the framework's RMQ transport binds its handlers' patterns
+    // only with `wildcards` on; without it a handler's pattern is a name.
+    handlersOption: 'wildcards',
+    exchange: {
+      types: { topic: 'pattern', direct: 'exact', fanout: 'every', headers: 'headers' },
+      modules: [
+        {
+          class: 'RabbitMQModule',
+          methods: ['forRoot', 'forRootAsync'],
+          list: 'exchanges',
+          name: 'name',
+          type: 'type',
+          // An entry with no type is the module's default type, `topic` unless it says otherwise.
+          defaultType: { option: 'defaultExchangeType', otherwise: 'topic' },
+        },
+      ],
+      calls: [{ method: 'assertExchange', nameArg: 0, typeArg: 1, receiverPackages: AMQP_CLIENTS }],
+      // `channel.bindQueue(queue, exchange, key)` on a plain channel, and the
+      // name of the queue `assertQueue` answers - the broker's own where it is '' (P417).
+      bindings: [{ method: 'bindQueue', queueArg: 0, exchangeArg: 1, keyArg: 2, receiverPackages: AMQP_CLIENTS }],
+      queues: [{ method: 'assertQueue', nameArg: 0, answers: 'queue', receiverPackages: AMQP_CLIENTS }],
+      // With `wildcards` on, the server binds each handler's pattern as a key
+      // of its exchange (the queue's name where none is written), `topic`
+      // unless `exchangeType` says otherwise; its own dispatch lets `#` stand
+      // last only.
+      server: {
+        transport: 'RMQ',
+        exchange: 'exchange',
+        exchangeFallback: 'queue',
+        type: 'exchangeType',
+        defaultType: 'topic',
+        manyAt: 'end',
+      },
+    },
+  },
 };
 
 const bullmq: BrokerSpec = {
@@ -260,30 +405,55 @@ const REDIS_PACKAGES = ['ioredis', 'redis'];
  * one line here rather than one line per verb.
  */
 const subscribeVerb = (prefix: string): SubscriberPattern => ({
-  method: prefix === '' ? 'subscribe' : [`${prefix}subscribe`, `${prefix}Subscribe`],
+  // The second client also declares each command under its wire name in
+  // capitals, `PSUBSCRIBE`: the same method by another name (P409).
+  method: prefix === ''
+    ? ['subscribe', 'SUBSCRIBE']
+    : [`${prefix}subscribe`, `${prefix}Subscribe`, `${prefix.toUpperCase()}SUBSCRIBE`],
+  // The pattern verb's argument is a glob (the description's spelling); the
+  // plain and sharded verbs take a name (P409).
+  ...(prefix === 'p' ? {} : { byName: true as const }),
   channelArg: 0,
+  // One client takes each channel or pattern as an argument of its own,
+  // `subscribe('a', 'b')`; the other a list, read element by element (R200).
+  restChannels: true,
   // One client hands the listener to the subscribe call itself, the other
   // registers it separately on the same connection. Both are described, and a
   // call site uses one of them.
   handlerArg: 1,
   listenerMethod: 'on',
   listenerEvent: `${prefix}message`,
+  // On the first client the function a call hands over is told how the
+  // subscription went, `(err, count)`; the messages still arrive at the
+  // listener (R207).
+  completion: { packages: ['ioredis'], parameters: ['err', 'error', 'e'] },
   receiverPackages: REDIS_PACKAGES,
   kind: 'message',
 });
 
+/**
+ * Redis pub/sub: both clients, and the framework's Redis transport - a client
+ * registered with `Transport.REDIS`, the handlers of a server created with
+ * it (P409). The pattern verb subscribes by a glob over characters, the `:`
+ * no boundary; so do the framework's handlers where the server's
+ * `wildcards` option is on, as the framework then subscribes each of them
+ * with the pattern verb.
+ */
 const redisPubSub: BrokerSpec = {
   name: 'redis-pubsub',
   detect: (pkg) => hasAnyDependency(pkg, REDIS_PACKAGES),
   producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
     { method: 'publish', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: REDIS_PACKAGES },
   ],
-  consumerDecorators: [],
-  consumerPatterns: [],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
   // Receiving here is a call, not a decorator: one call names the channel and
   // either that call or another registers what runs when a message arrives.
   subscriberPatterns: ['', 'p', 's'].map(subscribeVerb),
   channelKind: 'channel',
+  registeredTransport: { names: ['REDIS'], otherwise: false },
+  subscriptionSpelling: { pattern: { kind: 'glob' }, handlersOption: 'wildcards' },
 };
 
 /**
@@ -319,6 +489,11 @@ const socketio: BrokerSpec = {
   detect: (pkg) => hasAnyDependency(pkg, ['@nestjs/websockets', 'socket.io', 'socket.io-client']),
   producerPatterns: [
     { method: 'emit', channelArg: 0, payloadArg: 1, kind: 'event', receiverPackages: SOCKET_PACKAGES },
+    // An event one server sends the other servers of its cluster, through the
+    // adapter between them (R220): `io.serverSideEmit('config_reload')`, heard
+    // on each other server's `io.on('config_reload', …)` - a server's `on`,
+    // which the subscription below already reads. A server's call only.
+    { method: 'serverSideEmit', channelArg: 0, payloadArg: 1, kind: 'event', receiverPackages: ['socket.io'] },
   ],
   consumerDecorators: ['SubscribeMessage'],
   consumerPatterns: [
@@ -349,6 +524,9 @@ const socketio: BrokerSpec = {
     carriedBy: {
       packages: [...SOCKET_PACKAGES, '@socket.io/component-emitter'],
       opens: ['io', 'lookup', 'of', 'socket'],
+      // `socket.io-client` exports one opening function as `io`, `connect`
+      // and its default; read from the import with nothing installed (R210).
+      exports: { 'socket.io-client': ['io', 'connect', 'lookup', 'default'] },
       connection: ['connection', 'connect'],
     },
   },
@@ -396,14 +574,100 @@ const nitroTasks: BrokerSpec = {
   channelKind: 'channel',
 };
 
+/** The packages of the NATS client: the current split ones and the earlier single one (P410). */
+const NATS_PACKAGES = ['nats', '@nats-io/transport-node', '@nats-io/nats-core'];
+
+/**
+ * NATS (P410): the framework's NATS transport - a client registered with
+ * `Transport.NATS`, the handlers of a server created with it - and the native
+ * client. A subject is split on `.`; `*` is one token and `>` one or more,
+ * last only. A queue group - the native `{ queue }`, the framework's server
+ * `queue` option or a handler's extras - is kept on the consumer: its members
+ * share the messages rather than each hearing all of them.
+ */
+const nats: BrokerSpec = {
+  name: 'nats',
+  detect: (pkg) => hasAnyDependency(pkg, NATS_PACKAGES),
+  producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
+    { method: 'publish', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: NATS_PACKAGES },
+    { method: 'request', channelArg: 0, payloadArg: 1, kind: 'rpc', receiverPackages: NATS_PACKAGES },
+  ],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  // `nc.subscribe(subject, { queue, callback })`, or read in a loop over the
+  // subscription it answers, where the method holding the loop handles it.
+  subscriberPatterns: [
+    {
+      method: 'subscribe',
+      channelArg: 0,
+      options: { arg: 1, handler: 'callback', group: 'queue' },
+      receiverPackages: NATS_PACKAGES,
+      kind: 'message',
+    },
+  ],
+  channelKind: 'topic',
+  registeredTransport: { names: ['NATS'], otherwise: false, groupOption: 'queue' },
+  subscriptionSpelling: {
+    pattern: { kind: 'segments', delimiter: '.', one: '*', many: '>', manyAt: 'end', manyMayBeEmpty: false },
+  },
+};
+
+const MQTT_PACKAGES = ['mqtt'];
+
+/**
+ * MQTT (P410): the framework's MQTT transport and the native client. A topic
+ * is split on `/`; `+` is one level and `#` any number, none included, last
+ * only; a topic whose first level starts with `$` is heard by no wildcard
+ * there. `$share/<group>/<filter>` is the filter, its messages shared by the
+ * group's members.
+ */
+const mqtt: BrokerSpec = {
+  name: 'mqtt',
+  detect: (pkg) => hasAnyDependency(pkg, MQTT_PACKAGES),
+  producerPatterns: [
+    ...CLIENT_PROXY_PRODUCERS,
+    { method: 'publish', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: MQTT_PACKAGES },
+    { method: 'publishAsync', channelArg: 0, payloadArg: 1, kind: 'message', receiverPackages: MQTT_PACKAGES },
+  ],
+  consumerDecorators: ['EventPattern', 'MessagePattern'],
+  consumerPatterns: CLIENT_PROXY_CONSUMERS,
+  // `client.subscribe(topic | topics[] | { [topic]: options })`, the messages
+  // arriving at the client's one `message` listener.
+  subscriberPatterns: [
+    {
+      method: ['subscribe', 'subscribeAsync'],
+      channelArg: -1,
+      channel: [
+        { kind: 'argument', index: 0 },
+        { kind: 'argument-path', index: 0, path: ['[key]'] },
+      ],
+      listenerMethod: 'on',
+      listenerEvent: 'message',
+      receiverPackages: MQTT_PACKAGES,
+      kind: 'message',
+    },
+  ],
+  channelKind: 'topic',
+  registeredTransport: { names: ['MQTT'], otherwise: false },
+  subscriptionSpelling: {
+    pattern: { kind: 'segments', delimiter: '/', one: '+', many: '#', manyAt: 'end', manyMayBeEmpty: true, hiddenFirst: '$' },
+    sharedPrefix: '$share/',
+  },
+};
+
 export const brokerAdapters: readonly BrokerSpec[] = [
+  nestTcp,
   kafka,
   rabbitmq,
   bullmq,
   redisPubSub,
   socketio,
   nitroTasks,
+  eventEmitter,
   ...awsBrokerAdapters,
+  nats,
+  mqtt,
 ];
 
 /**
@@ -476,8 +740,25 @@ export const createCustomBrokerAdapter = (config: CustomBrokerConfig): BrokerSpe
     kind: subscriber.kind,
   })),
   channelKind: config.channelKind,
+  // Its subscriptions are patterns where the description says how one is
+  // written (R193); else a name is a name, as R183 left it.
+  ...(config.subscriptionSpelling === undefined ? {} : { subscriptionSpelling: { pattern: spellingOf(config.subscriptionSpelling.pattern) } }),
 });
 
-export { bullmq, kafka, rabbitmq, redisPubSub, socketio };
+/** A described pattern syntax as the reader takes it: a segment syntax's optional parts left out where unwritten. */
+const spellingOf = (pattern: NonNullable<CustomBrokerConfig['subscriptionSpelling']>['pattern']): PatternSpelling =>
+  pattern.kind !== 'segments'
+    ? { kind: pattern.kind }
+    : {
+        kind: 'segments',
+        delimiter: pattern.delimiter,
+        one: pattern.one,
+        ...(pattern.many === undefined ? {} : { many: pattern.many }),
+        manyAt: pattern.manyAt,
+        manyMayBeEmpty: pattern.manyMayBeEmpty,
+        ...(pattern.hiddenFirst === undefined ? {} : { hiddenFirst: pattern.hiddenFirst }),
+      };
+
+export { bullmq, eventEmitter, kafka, mqtt, nats, nestTcp, rabbitmq, redisPubSub, socketio };
 export { awsBrokerAdapters } from './aws.js';
-export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, SubscriberPattern } from './types.js';
+export type { BrokerSpec, ChannelPrefix, ConsumerPattern, EndpointCarrier, InProcessBus, InProcessSettingsSite, RegisteredTransport, SubscriberPattern, SubscriptionSpelling } from './types.js';

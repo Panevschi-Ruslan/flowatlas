@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { parseJsonc, readWorkerToml, type SettingNames } from '@flowatlas/core';
+import { isDeclarationName, parseJsonc, readWorkerToml, type SettingNames } from '@flowatlas/core';
 import { parseAllDocuments } from 'yaml';
 import { envFileReading, isComposeFile, isExampleEnvFile } from './files.js';
 
@@ -132,7 +132,7 @@ const schemaIn = (dir: string): string | undefined => {
         }
         continue;
       }
-      if (!/\.(ts|js|mts)$/.test(entry.name) || entry.name.endsWith('.d.ts')) continue;
+      if (!/\.(ts|js|mts|cts)$/.test(entry.name) || isDeclarationName(entry.name)) continue;
       const text = textOf(path);
       if (text !== undefined && text.includes('ConfigModule') && SCHEMA.test(text)) return relative(dir, path).split(sep).join('/');
     }
@@ -180,7 +180,7 @@ const sourceMatching = (dir: string, test: (text: string) => boolean): { file: s
         }
         continue;
       }
-      if (!/\.(ts|js|mts|mjs|cjs)$/.test(entry.name) || entry.name.endsWith('.d.ts')) continue;
+      if (!/\.(ts|js|mts|cts|mjs|cjs)$/.test(entry.name) || isDeclarationName(entry.name)) continue;
       const text = textOf(path);
       if (text !== undefined && test(text)) return { file: relative(dir, path).split(sep).join('/'), text };
     }

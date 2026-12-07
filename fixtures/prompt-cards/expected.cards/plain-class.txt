@@ -1,0 +1,5 @@
+prompt: In shop-api, which methods of `OrdersService` do the routes reach?
+---
+flowatlas, from the graph of every repository (built just now): each answer below is what the call above it returns, complete unless it says otherwise. Call a tool only for what this does not say.
+find_symbol({query: "shop-api#src/orders/orders.service.ts:OrdersService"}):
+{"matches":[{"id":"shop-api#src/orders/orders.service.ts:OrdersService","type":"provider","line":16,"kind":"injectable","reach":"alive","from":"GET /api/orders/:param","ways":2},{"id":"shop-api#src/orders/orders.service.ts:OrdersService.cancel","line":25,"reach":"alive","from":"POST /api/orders/:param/cancel"},{"id":"shop-api#src/orders/orders.service.ts:OrdersService.findOne","line":20,"reach":"alive","from":"GET /api/orders/:param","ways":2}],"total":3,"complete":true,"next":["impact({symbol: \"shop-api#src/orders/orders.service.ts:OrdersService\"})","describe_for_prompt({id: \"shop-api#src/orders/orders.service.ts:OrdersService\", scope: \"class\"})"]}

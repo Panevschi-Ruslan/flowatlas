@@ -1,0 +1,87 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-28T13:51:01.828Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:billing#src/invoices/invoices.service.ts:19:27",
+        "to": "consumer:calculator#src/math/math.controller.ts:MathController.sum",
+        "type": "emits"
+      },
+      "edgeKey": "producer:billing#src/invoices/invoices.service.ts:19:27|emits|consumer:calculator#src/math/math.controller.ts:MathController.sum",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "billing",
+        "typeId": "number[]",
+        "symbol": "billing#src/invoices/invoices.service.ts:InvoicesService.total"
+      },
+      "receiver": {
+        "service": "calculator",
+        "typeId": "number[]",
+        "symbol": "calculator#src/math/math.controller.ts:MathController.sum"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:billing#src/invoices/invoices.service.ts:19:27",
+        "to": "consumer:calculator#src/math/math.controller.ts:MathController.sum",
+        "type": "emits"
+      },
+      "edgeKey": "producer:billing#src/invoices/invoices.service.ts:19:27|emits|consumer:calculator#src/math/math.controller.ts:MathController.sum",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "calculator",
+        "typeId": "number",
+        "symbol": "calculator#src/math/math.controller.ts:MathController.sum"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "number",
+        "symbol": "billing#src/invoices/invoices.service.ts:InvoicesService.total"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:billing#src/invoices/invoices.service.ts:24:5",
+        "to": "consumer:calculator#src/math/math.controller.ts:MathController.onInvoice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:billing#src/invoices/invoices.service.ts:24:5|emits|consumer:calculator#src/math/math.controller.ts:MathController.onInvoice",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "billing",
+        "typeId": "type:billing#InvoiceCreated",
+        "symbol": "billing#src/invoices/invoices.service.ts:InvoicesService.created"
+      },
+      "receiver": {
+        "service": "calculator",
+        "typeId": "type:calculator#InvoiceCreated",
+        "symbol": "calculator#src/math/math.controller.ts:MathController.onInvoice"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [],
+  "summary": {
+    "edges": 3,
+    "shared": 0,
+    "identical": 3,
+    "hash_differs": 0,
+    "unchecked": 0,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

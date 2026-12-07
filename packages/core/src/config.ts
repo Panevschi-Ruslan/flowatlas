@@ -1,9 +1,11 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { isUniversalMethod } from './adapters/db.js';
 import { ConfigInvalidError, ConfigNotFoundError } from './errors.js';
 import { expandGlob } from './glob.js';
+import { isWithinDir } from './ids.js';
+import { checkoutTopOf } from './upward-walk.js';
 import { ENTRY_KINDS } from './model/nodes.js';
 import { requestReadingSchema } from './request.js';
 import { ruleSchema, rulesSettingsSchema } from './rule-config.js';
@@ -588,6 +590,52 @@ export const customConsumerSchema = z.strictObject({
   describedBy: describedBySchema,
 });
 
+/**
+ * How a project's own bus writes a subscription by pattern (R193), in the
+ * shapes the built-in descriptions use (P407): a name split on a delimiter,
+ * whole segments wildcards (`tenant:*:events`); a glob over characters; or a
+ * regular expression the code writes as one. Left out, a subscription's name
+ * is a name, `*` a character like any other (R183).
+ */
+const customSegmentsSpellingSchema = z
+  .strictObject({
+    kind: z.literal('segments'),
+    /** What separates the segments: `.`, `:`, `/`. */
+    delimiter: z.string().min(1),
+    /** The segment that matches exactly one segment. */
+    one: z.string().min(1),
+    /** The segment that matches several, where the bus has one. */
+    many: z.string().min(1).optional(),
+    /** Where `many` may stand. */
+    manyAt: z.enum(['anywhere', 'end']).default('end'),
+    /** Whether `many` may match no segment at all. */
+    manyMayBeEmpty: z.boolean().default(false),
+    /** A first segment starting with this is matched by no wildcard. */
+    hiddenFirst: z.string().min(1).optional(),
+  })
+  .superRefine((spelling, ctx) => {
+    const wildcards: Array<['one' | 'many', string]> = [['one', spelling.one], ...(spelling.many === undefined ? [] : [['many', spelling.many] as ['many', string]])];
+    for (const [key, value] of wildcards) {
+      if (value.includes(spelling.delimiter)) {
+        ctx.addIssue({ code: 'custom', path: [key], message: `a wildcard is a whole segment, so it cannot hold the delimiter ${JSON.stringify(spelling.delimiter)}.` });
+      }
+    }
+    if (spelling.many !== undefined && spelling.many === spelling.one) {
+      ctx.addIssue({ code: 'custom', path: ['many'], message: 'many and one are different wildcards: write each its own segment.' });
+    }
+    if (spelling.many === undefined && (spelling.manyAt !== 'end' || spelling.manyMayBeEmpty)) {
+      ctx.addIssue({ code: 'custom', path: ['many'], message: 'manyAt and manyMayBeEmpty say where many stands: write many as well.' });
+    }
+  });
+
+export const customSubscriptionSpellingSchema = z.strictObject({
+  pattern: z.discriminatedUnion('kind', [
+    customSegmentsSpellingSchema,
+    z.strictObject({ kind: z.literal('glob') }),
+    z.strictObject({ kind: z.literal('regex') }),
+  ]),
+});
+
 export const customBrokerSchema = z.strictObject({
   name: z.string().min(1),
   channelKind: z.enum(['topic', 'queue', 'exchange', 'channel']).default('channel'),
@@ -596,6 +644,8 @@ export const customBrokerSchema = z.strictObject({
   consumers: z.array(z.union([z.string().min(1), customConsumerSchema])).default([]),
   /** Calls that start receiving, for a bus that has no decorator to mark one. */
   subscribers: z.array(customSubscriberSchema).default([]),
+  /** How a subscription writes a pattern, where the bus subscribes by one (R193). Left out, names are names. */
+  subscriptionSpelling: customSubscriptionSpellingSchema.optional(),
 });
 
 /**
@@ -1265,6 +1315,16 @@ export const mcpSettingsSchema = z.strictObject({
    * --upfront` says the same on the command line. Read while `alwaysLoad` is on.
    */
   upfront: z.array(toolNameSchema).optional(),
+  /**
+   * Whether the server offers its resources (P430): the overview, the reason
+   * catalogue and one per service. `false` declares no resources capability
+   * and lists none, as `flowatlas mcp --no-resources` does, so a client that
+   * adds tools of its own for every server with resources (Claude Code's
+   * resource list and read tools) adds none for this one. No answer, guide
+   * or card points at a resource; start_here, findings and check_contract
+   * answer what a service's resource holds.
+   */
+  resources: z.boolean().default(true),
 });
 
 /**
@@ -1792,17 +1852,79 @@ export const parseConfig = (data: unknown, source = CONFIG_FILENAME): FlowatlasC
   return result.data;
 };
 
-/** Walks up from `startDir` looking for a configuration file. */
-export const findConfig = (startDir: string = process.cwd()): string | undefined => {
-  let dir = resolve(startDir);
+/** Where a search for the configuration ended, and what it walked past (R182). */
+export interface ConfigSearch {
+  /** The configuration to use; nothing when none was found. */
+  readonly path: string | undefined;
+  /** The top of the checkout the search started in: the nearest directory holding `.git`. Nothing outside one. */
+  readonly checkoutTop: string | undefined;
+  /** Configurations above that checkout that were not used, because no service of theirs is in it. */
+  readonly passed: readonly string[];
+}
+
+const realOrSpelled = (path: string): string => {
+  try {
+    return realpathSync.native(path);
+  } catch {
+    return path;
+  }
+};
+
+/**
+ * Whether a configuration above a checkout is that checkout's project: one of
+ * its services' repositories is in the checkout, or holds it. A file that
+ * cannot be read as a configuration is no project's.
+ */
+const claimsCheckout = (configPath: string, checkoutTop: string): boolean => {
+  let services: unknown;
+  try {
+    services = (JSON.parse(readFileSync(configPath, 'utf8')) as { services?: unknown }).services;
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(services)) return false;
+  const top = realOrSpelled(checkoutTop);
+  return services.some((service: unknown) => {
+    const repo = (service as { repo?: unknown } | null)?.repo;
+    if (typeof repo !== 'string' || repo === '') return false;
+    const repoDir = realOrSpelled(isAbsolute(repo) ? repo : resolve(dirname(configPath), repo));
+    return isWithinDir(top, repoDir) || isWithinDir(repoDir, top);
+  });
+};
+
+/**
+ * Walks up from `startDir` looking for a configuration file (R182).
+ *
+ * Inside a checkout, the first one at or below the checkout's top is used, as
+ * a tool finds its own configuration. Above the top a configuration belongs to
+ * whatever folder holds it - the folder holding several repositories, which
+ * is the layout this tool is for, or another project altogether - so one up
+ * there is used only when it lists a service in this checkout; any other is
+ * walked past and named, never built silently. Outside a checkout the first
+ * one found is used.
+ */
+export const searchConfig = (startDir: string = process.cwd()): ConfigSearch => {
+  const start = resolve(startDir);
+  // Asked of the disk afresh: a checkout made since the last search is one.
+  const checkoutTop = checkoutTopOf(start, (path) => existsSync(path));
+  const passed: string[] = [];
+  let dir = start;
+  let above = false;
   for (;;) {
     const candidate = join(dir, CONFIG_FILENAME);
-    if (existsSync(candidate)) return candidate;
+    if (existsSync(candidate)) {
+      if (!above || checkoutTop === undefined || claimsCheckout(candidate, checkoutTop)) return { path: candidate, checkoutTop, passed };
+      passed.push(candidate);
+    }
+    if (checkoutTop !== undefined && dir === checkoutTop) above = true;
     const parent = dirname(dir);
-    if (parent === dir) return undefined;
+    if (parent === dir) return { path: undefined, checkoutTop, passed };
     dir = parent;
   }
 };
+
+/** The configuration a search from `startDir` uses: see {@link searchConfig}. */
+export const findConfig = (startDir: string = process.cwd()): string | undefined => searchConfig(startDir).path;
 
 const isFile = (path: string): boolean => {
   try {
@@ -1830,8 +1952,13 @@ export const loadConfig = (
   options: LoadConfigOptions = {},
 ): LoadedConfig => {
   const start = resolve(from);
-  const configPath = isFile(start) ? start : findConfig(start);
-  if (configPath === undefined) throw new ConfigNotFoundError(start);
+  // A path that is neither a file nor a folder was named and is missing: it is
+  // refused, never taken as a place to search upward from, which would read
+  // another project's configuration in its stead (R197).
+  if (!isFile(start) && !isDirectory(start)) throw new ConfigNotFoundError(start, undefined, true);
+  const search = isFile(start) ? undefined : searchConfig(start);
+  const configPath = search === undefined ? start : search.path;
+  if (configPath === undefined) throw new ConfigNotFoundError(start, search);
 
   let raw: unknown;
   try {

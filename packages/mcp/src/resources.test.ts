@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { causeOfRow, kindOfRow, ROW_KINDS, SCHEMA_VERSION, type ProjectGraph } from '@flowatlas/core';
@@ -7,7 +7,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { reasonCatalogOf } from './resources.js';
-import { createFlowatlasServer } from './server.js';
+import { createFlowatlasServer, resourcesOffered } from './server.js';
 import { edge, entry, node } from './test-graph.js';
 
 /** The resources (P96): the reason catalogue, the services, and one service read whole. */
@@ -126,5 +126,64 @@ describe('the resources (P96)', () => {
     expect((await bare.listResources()).resources.map((item) => item.uri)).toEqual(['flowatlas://reasons', 'flowatlas://services']);
     // The catalogue needs no database.
     expect((await read(bare, 'flowatlas://reasons')).source).toBe('causes');
+  });
+});
+
+describe('resources off (P430)', () => {
+  const opened: Client[] = [];
+  afterAll(async () => {
+    for (const each of opened) await each.close();
+  });
+
+  /** A configuration of one service whose `mcp` block is `mcp`, beside a graph of its own. */
+  const configWith = (mcp: unknown): { configPath: string; dbPath: string } => {
+    const directory = mkdtempSync(join(tmpdir(), 'flowatlas-p430-resources-'));
+    mkdirSync(join(directory, 'orders'));
+    const configPath = join(directory, 'flowatlas.config.json');
+    writeFileSync(configPath, JSON.stringify({ services: [{ name: 'orders', repo: './orders' }], mcp }));
+    const dbPath = join(directory, 'graph.db');
+    writeGraphDb(graph, report(), dbPath);
+    return { configPath, dbPath };
+  };
+
+  const open = async (options: Parameters<typeof createFlowatlasServer>[0]): Promise<Client> => {
+    const connected = await connect({ toolsPollMs: 0, ...options });
+    opened.push(connected);
+    return connected;
+  };
+
+  it('declares the resources capability by default, the configuration saying nothing or true', async () => {
+    expect(client.getServerCapabilities()?.resources).toBeDefined();
+    const on = await open(configWith({ resources: true }));
+    expect(on.getServerCapabilities()?.resources).toBeDefined();
+    expect((await on.listResources()).resources.length).toBeGreaterThan(0);
+  });
+
+  it('with mcp.resources false declares no resources capability and lists no resource or template', async () => {
+    const none = await open(configWith({ resources: false }));
+    const capabilities = none.getServerCapabilities();
+    expect(capabilities?.resources).toBeUndefined();
+    // The tools and prompts are what they were.
+    expect(capabilities?.tools).toBeDefined();
+    expect(capabilities?.prompts).toBeDefined();
+    await expect(none.listResources()).rejects.toThrow(/Method not found/);
+    await expect(none.listResourceTemplates()).rejects.toThrow(/Method not found/);
+    await expect(none.readResource({ uri: 'flowatlas://reasons' })).rejects.toThrow(/Method not found/);
+    expect((await none.listTools()).tools.length).toBeGreaterThan(0);
+  });
+
+  it('with --no-resources (resources: false) too, on a database alone; the command line cannot turn them back on', async () => {
+    const { configPath, dbPath } = configWith({ resources: false });
+    const dbAlone = await open({ dbPath, resources: false });
+    expect(dbAlone.getServerCapabilities()?.resources).toBeUndefined();
+    const forced = await open({ configPath, dbPath, resources: true });
+    expect(forced.getServerCapabilities()?.resources).toBeUndefined();
+    expect(resourcesOffered(undefined)).toBe(true);
+    expect(resourcesOffered({ resources: true }, false)).toBe(false);
+    expect(resourcesOffered({ resources: false }, true)).toBe(false);
+  });
+
+  it('refuses a setting that is not a boolean, naming it', () => {
+    expect(() => createFlowatlasServer(configWith({ resources: 'no' }))).toThrow(/mcp\.resources/);
   });
 });

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T12:43:01.337Z",
+  "configHash": "1c7c4600c4fd",
+  "services": [
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 74,
+      "edges": 56,
+      "types": 1,
+      "unresolved": 2,
+      "durationMs": 921,
+      "packages": {
+        "name": "shop",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 14,
+    "linked": 7,
+    "byPattern": 3,
+    "noConsumers": [
+      "channel:${…}.updated@shop"
+    ],
+    "noProducers": [
+      "channel:account.opened@shop",
+      "channel:account.paused@shop",
+      "channel:account.reopened@shop",
+      "channel:invoice.deleted@shop",
+      "channel:invoice.updated@shop",
+      "channel:stock.counted@shop"
+    ]
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 1,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 74,
+    "edges": 58,
+    "types": 1,
+    "missed": 2,
+    "sites": 2,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

@@ -12,6 +12,9 @@ type Handler = (event: SpaceEvent) => void;
  */
 @Injectable()
 export class AuditTrail implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   private readonly handlers: Partial<Record<SpaceEvent['type'], Handler>> = {
     DOC_PUBLISHED: (event) => this.recordPublish(event),
     MEMBER_JOINED: this.recordJoin.bind(this),
@@ -20,7 +23,7 @@ export class AuditTrail implements OnModuleInit {
   constructor(private readonly bus: SpaceBus) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('space:*:events', (event: SpaceEvent) => this.record(event));
+    this.bus.subscribe(`space:${this.scope}:events`, (event: SpaceEvent) => this.record(event));
   }
 
   record(event: SpaceEvent): void {

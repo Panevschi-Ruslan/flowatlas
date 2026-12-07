@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:49:12.441Z",
+  "builtAt": "2026-11-28T13:48:44.751Z",
   "services": [
     {
       "name": "api",
@@ -202,28 +202,28 @@
           {
             "name": "Emits",
             "args": [
-              "order:*:opened"
+              "order:${…}:opened"
             ]
           },
           {
             "name": "Emits",
             "args": [
-              "order:*:on-hold"
+              "order:${…}:on-hold"
             ]
           },
           {
             "name": "Emits",
             "args": [
-              "order:*:closed"
+              "order:${…}:closed"
             ]
           }
         ]
       }
     },
     {
-      "id": "channel:order:*:*:archived",
+      "id": "channel:order:${…}:${…}:archived",
       "type": "channel",
-      "label": "order:*:*:archived",
+      "label": "order:${…}:${…}:archived",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 37,
@@ -237,9 +237,9 @@
       }
     },
     {
-      "id": "channel:order:*:closed",
+      "id": "channel:order:${…}:closed",
       "type": "channel",
-      "label": "order:*:closed",
+      "label": "order:${…}:closed",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 26,
@@ -253,9 +253,9 @@
       }
     },
     {
-      "id": "channel:order:*:on-hold",
+      "id": "channel:order:${…}:on-hold",
       "type": "channel",
-      "label": "order:*:on-hold",
+      "label": "order:${…}:on-hold",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 26,
@@ -269,9 +269,9 @@
       }
     },
     {
-      "id": "channel:order:*:opened",
+      "id": "channel:order:${…}:opened",
       "type": "channel",
-      "label": "order:*:opened",
+      "label": "order:${…}:opened",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 26,
@@ -290,13 +290,13 @@
       "label": "LifecycleProjections.onClosed",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 26,
+      "line": 30,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "house-bus",
         "decorator": "pSubscribe",
-        "entryId": "entry:worker:event:order:*:closed"
+        "entryId": "entry:worker:event:order:${…}:closed"
       }
     },
     {
@@ -305,13 +305,13 @@
       "label": "LifecycleProjections.onHeld",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 25,
+      "line": 29,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "house-bus",
         "decorator": "pSubscribe",
-        "entryId": "entry:worker:event:order:*:on-hold"
+        "entryId": "entry:worker:event:order:${…}:on-hold"
       }
     },
     {
@@ -320,13 +320,13 @@
       "label": "LifecycleProjections.onOpened",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24,
+      "line": 28,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "house-bus",
         "decorator": "pSubscribe",
-        "entryId": "entry:worker:event:order:*:opened"
+        "entryId": "entry:worker:event:order:${…}:opened"
       }
     },
     {
@@ -346,48 +346,48 @@
       }
     },
     {
-      "id": "entry:worker:event:order:*:closed",
+      "id": "entry:worker:event:order:${…}:closed",
       "type": "entry",
-      "label": "event order:*:closed",
+      "label": "event order:${…}:closed",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 26,
+      "line": 30,
       "kind": "event",
       "meta": {
-        "pattern": "order:*:closed",
+        "pattern": "order:${…}:closed",
         "adapter": "house-bus"
       }
     },
     {
-      "id": "entry:worker:event:order:*:on-hold",
+      "id": "entry:worker:event:order:${…}:on-hold",
       "type": "entry",
-      "label": "event order:*:on-hold",
+      "label": "event order:${…}:on-hold",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 25,
+      "line": 29,
       "kind": "event",
       "meta": {
-        "pattern": "order:*:on-hold",
+        "pattern": "order:${…}:on-hold",
         "adapter": "house-bus"
       }
     },
     {
-      "id": "entry:worker:event:order:*:opened",
+      "id": "entry:worker:event:order:${…}:opened",
       "type": "entry",
-      "label": "event order:*:opened",
+      "label": "event order:${…}:opened",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24,
+      "line": 28,
       "kind": "event",
       "meta": {
-        "pattern": "order:*:opened",
+        "pattern": "order:${…}:opened",
         "adapter": "house-bus"
       }
     },
     {
       "id": "producer:api#src/orders/orders.service.ts:26:5",
       "type": "producer",
-      "label": "event order:*:closed, order:*:on-hold, order:*:opened",
+      "label": "event order:${…}:closed, order:${…}:on-hold, order:${…}:opened",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 26,
@@ -402,7 +402,7 @@
     {
       "id": "producer:api#src/orders/orders.service.ts:37:5",
       "type": "producer",
-      "label": "event order:*:*:archived",
+      "label": "event order:${…}:${…}:archived",
       "repo": "api",
       "file": "src/orders/orders.service.ts",
       "line": 37,
@@ -551,7 +551,7 @@
       "label": "LifecycleProjections",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 19,
+      "line": 20,
       "kind": "injectable",
       "meta": {
         "module": "AppModule"
@@ -561,6 +561,31 @@
       "id": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onClosed",
       "type": "method",
       "label": "LifecycleProjections.onClosed",
+      "repo": "worker",
+      "file": "src/projections/lifecycle.service.ts",
+      "line": 41,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:worker#LifecycleEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 42
+          }
+        ]
+      }
+    },
+    {
+      "id": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onHeld",
+      "type": "method",
+      "label": "LifecycleProjections.onHeld",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
       "line": 37,
@@ -583,37 +608,12 @@
       }
     },
     {
-      "id": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onHeld",
-      "type": "method",
-      "label": "LifecycleProjections.onHeld",
-      "repo": "worker",
-      "file": "src/projections/lifecycle.service.ts",
-      "line": 33,
-      "meta": {
-        "signature": {
-          "params": [
-            {
-              "name": "event",
-              "type": "type:worker#LifecycleEvent"
-            }
-          ],
-          "returns": "void"
-        },
-        "fieldsRead": [
-          {
-            "field": "orderId",
-            "line": 34
-          }
-        ]
-      }
-    },
-    {
       "id": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onModuleInit",
       "type": "method",
       "label": "LifecycleProjections.onModuleInit",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 23,
+      "line": 27,
       "meta": {
         "signature": {
           "params": [],
@@ -631,7 +631,7 @@
       "label": "LifecycleProjections.onOpened",
       "repo": "worker",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 29,
+      "line": 33,
       "meta": {
         "signature": {
           "params": [
@@ -645,7 +645,7 @@
         "fieldsRead": [
           {
             "field": "orderId",
-            "line": 30
+            "line": 34
           }
         ]
       }
@@ -725,28 +725,28 @@
       "line": 26
     },
     {
-      "from": "channel:order:*:closed",
+      "from": "channel:order:${…}:closed",
       "to": "consumer:worker#src/projections/lifecycle.service.ts:LifecycleProjections.onClosed",
       "type": "consumes",
       "confidence": "static",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 26
+      "line": 30
     },
     {
-      "from": "channel:order:*:on-hold",
+      "from": "channel:order:${…}:on-hold",
       "to": "consumer:worker#src/projections/lifecycle.service.ts:LifecycleProjections.onHeld",
       "type": "consumes",
       "confidence": "static",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 25
+      "line": 29
     },
     {
-      "from": "channel:order:*:opened",
+      "from": "channel:order:${…}:opened",
       "to": "consumer:worker#src/projections/lifecycle.service.ts:LifecycleProjections.onOpened",
       "type": "consumes",
       "confidence": "static",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24
+      "line": 28
     },
     {
       "from": "consumer:worker#src/projections/lifecycle.service.ts:LifecycleProjections.onClosed",
@@ -758,7 +758,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 26
+      "line": 30
     },
     {
       "from": "consumer:worker#src/projections/lifecycle.service.ts:LifecycleProjections.onHeld",
@@ -770,7 +770,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 25
+      "line": 29
     },
     {
       "from": "consumer:worker#src/projections/lifecycle.service.ts:LifecycleProjections.onOpened",
@@ -782,7 +782,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24
+      "line": 28
     },
     {
       "from": "entry:api:http:POST:/orders/:param/state",
@@ -802,7 +802,7 @@
       }
     },
     {
-      "from": "entry:worker:event:order:*:closed",
+      "from": "entry:worker:event:order:${…}:closed",
       "to": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onClosed",
       "type": "handles",
       "confidence": "static",
@@ -811,10 +811,10 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 26
+      "line": 30
     },
     {
-      "from": "entry:worker:event:order:*:on-hold",
+      "from": "entry:worker:event:order:${…}:on-hold",
       "to": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onHeld",
       "type": "handles",
       "confidence": "static",
@@ -823,10 +823,10 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 25
+      "line": 29
     },
     {
-      "from": "entry:worker:event:order:*:opened",
+      "from": "entry:worker:event:order:${…}:opened",
       "to": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onOpened",
       "type": "handles",
       "confidence": "static",
@@ -835,11 +835,11 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24
+      "line": 28
     },
     {
       "from": "producer:api#src/orders/orders.service.ts:26:5",
-      "to": "channel:order:*:closed",
+      "to": "channel:order:${…}:closed",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -850,7 +850,7 @@
     },
     {
       "from": "producer:api#src/orders/orders.service.ts:26:5",
-      "to": "channel:order:*:on-hold",
+      "to": "channel:order:${…}:on-hold",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -861,7 +861,7 @@
     },
     {
       "from": "producer:api#src/orders/orders.service.ts:26:5",
-      "to": "channel:order:*:opened",
+      "to": "channel:order:${…}:opened",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -872,7 +872,7 @@
     },
     {
       "from": "producer:api#src/orders/orders.service.ts:37:5",
-      "to": "channel:order:*:*:archived",
+      "to": "channel:order:${…}:${…}:archived",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -887,7 +887,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 21
+      "line": 25
     },
     {
       "from": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onModuleInit",
@@ -900,7 +900,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24
+      "line": 28
     },
     {
       "from": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onModuleInit",
@@ -912,7 +912,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 26
+      "line": 30
     },
     {
       "from": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onModuleInit",
@@ -924,7 +924,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 25
+      "line": 29
     },
     {
       "from": "worker#src/projections/lifecycle.service.ts:LifecycleProjections.onModuleInit",
@@ -936,7 +936,7 @@
       ],
       "returns": "void",
       "file": "src/projections/lifecycle.service.ts",
-      "line": 24
+      "line": 28
     }
   ],
   "types": {

@@ -2,7 +2,7 @@ import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { compactAnswer } from './compact.js';
+import { COMPACT_ONLY_ANSWER, compactAnswer } from './compact.js';
 import { nextWithoutRepeats, settledAnswer } from './settled.js';
 import { createFlowatlasServer } from './server.js';
 
@@ -48,13 +48,17 @@ const QUESTIONS: Array<[string, Record<string, unknown>]> = [
 ];
 
 describe('compact answers at the boundary (P365)', () => {
-  it('lists verbose on every tool, and output schemas that require no field', async () => {
+  // P427: `verbose` is said once in the instructions and listed on no tool; every tool still takes it.
+  it('takes verbose on every tool, said in the instructions and listed on none, and output schemas that require no field', async () => {
     const { tools } = await client.listTools();
+    expect(client.getInstructions()).toContain('`verbose: true` gives every field');
     for (const tool of tools) {
       const properties = (tool.inputSchema.properties ?? {}) as Record<string, unknown>;
-      expect(properties.verbose, tool.name).toEqual({ type: 'boolean' });
+      expect(properties.verbose, tool.name).toBeUndefined();
       if (tool.outputSchema !== undefined) expect(JSON.stringify(tool.outputSchema), tool.name).not.toContain('"required"');
     }
+    const whole = await client.callTool({ name: 'start_here', arguments: { verbose: true } });
+    expect(whole.isError, 'start_here').toBeFalsy();
   });
 
   it('answers compact by default, the whole answer compacted, and whole with verbose: true', async () => {
@@ -65,8 +69,16 @@ describe('compact answers at the boundary (P365)', () => {
       const short = await ask(name, args);
       expect(short.isError, name).toBeUndefined();
       // Compacted, and settled where it is whole, with no call repeating it (P403): nothing here reaches the size cap.
-      const said = settledAnswer(name, compactAnswer(nextWithoutRepeats(name, JSON.parse(full.content[0]!.text)), { tool: name }));
-      expect(JSON.parse(short.content[0]!.text), name).toEqual(said);
+      const said = settledAnswer(name, compactAnswer(nextWithoutRepeats(name, JSON.parse(full.content[0]!.text)), { tool: name })) as Record<string, unknown>;
+      const answered = JSON.parse(short.content[0]!.text) as Record<string, unknown>;
+      // What only a compact answer says (P419): `dead`'s `judged`, which says by kind the `counts` a verbose one sums.
+      if (name in COMPACT_ONLY_ANSWER) {
+        expect(answered.judged, name).toBeDefined();
+        expect(answered.counts, name).toBeUndefined();
+        delete answered.judged;
+        delete said.counts;
+      }
+      expect(answered, name).toEqual(said);
       expect(short.structuredContent, name).toEqual(JSON.parse(short.content[0]!.text));
       whole += full.content[0]!.text.length;
       compact += short.content[0]!.text.length;

@@ -106,7 +106,7 @@ import { describedRequestOf } from './leaves/http-clients.js';
 import { hostCallOf } from './leaves/fragment.js';
 import { namesNoTable, readSqlArgument, type SqlArgument } from './leaves/sql-argument.js';
 import { handedBackBy } from './leaves/handed-back.js';
-import { handedOverOrigin, unconfirmedHandover } from './leaves/handover.js';
+import { clientHandedBackOrigin, handedOverOrigin, unconfirmedHandover } from './leaves/handover.js';
 import { dataLayerOf } from './leaves/silence.js';
 import { statedOrigin } from './leaves/stated.js';
 import { bodyParameterOf, bodyWrittenIn } from './leaves/request-body.js';
@@ -988,6 +988,8 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     resolved: TypeOrigin | null;
     fromSource: boolean;
     statedIn?: SourceFile;
+    /** The receiver is a value a client of the library handed back, read by its package alone (R212). */
+    handedBack?: true;
   } => {
     const resolved = resolveOrigin(receiver);
     if (descriptorFor(resolved) !== undefined) return { origin: resolved, resolved, fromSource: false };
@@ -1033,6 +1035,13 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
           ...(opener.statedIn === undefined ? {} : { statedIn: opener.statedIn }),
         };
       }
+    }
+    // A value a client of a described library handed back, the library not
+    // installed: `client` of `await pool.connect()`, `db.collection('carts')`.
+    // Read by the stated origin the brokers read it by (R212), the package alone.
+    const fromClient = resolved === null ? clientHandedBackOrigin(receiver) : null;
+    if (fromClient !== null && descriptorFor(fromClient) !== undefined) {
+      return { origin: fromClient, resolved, fromSource: true, handedBack: true };
     }
     return { origin: resolved, resolved, fromSource: false };
   };
@@ -1141,8 +1150,12 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     if (!Node.isPropertyAccessExpression(callee)) return false;
     const receiver = callee.getExpression();
     const method = callee.getName();
-    const { origin, resolved, fromSource, statedIn } = originOf(receiver);
+    const { origin, resolved, fromSource, statedIn, handedBack } = originOf(receiver);
     const descriptor = descriptorFor(origin);
+    // On a value handed back, whose class nothing states, only what the
+    // library's description lists as touching data is a query: `client.query`
+    // is, `client.release()` is not (R212).
+    if (handedBack === true && descriptor !== undefined && operationOf(descriptor, method) === null) return false;
 
     // A data layer is something a class depends on. A call on `this` is a class
     // reaching into itself, which says nothing about whether what it stores can
@@ -1164,6 +1177,19 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     const statement = descriptor === undefined ? undefined : statementOf(call, method, descriptor);
     if (statement === 'fragment') {
       ctx.countExternalCall(`${origin?.package ?? descriptor?.package ?? 'unknown'}.${method}`);
+      return true;
+    }
+    // A driver whose every query is a statement in its text reads that text
+    // only off the calls its description lists: `pool.connect()`,
+    // `client.release()`, `pool.end()` and `pool.on('error', …)` manage the
+    // connection and touch no table, so they are counted rather than drawn as
+    // a query whose text could not be read (R215).
+    if (
+      statement === undefined &&
+      descriptor?.tableOverride?.kind === 'sql-parse' &&
+      operationOf(descriptor, method) === null
+    ) {
+      ctx.countExternalCall(`${origin?.package ?? descriptor.package}.${method}`);
       return true;
     }
 

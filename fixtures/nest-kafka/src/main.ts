@@ -6,8 +6,8 @@ import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
-  // `Transport.KAFKA` here is the source half of the `nestjs-kafka` detection
-  // rule (§7); `kafkajs` in `package.json` is the other half.
+  // `Transport.KAFKA` here brings in the `nestjs-kafka` description on its
+  // own (R185); `kafkajs` in `package.json` does too.
   app.connectMicroservice<MicroserviceOptions>({
     transport: Transport.KAFKA,
     options: {

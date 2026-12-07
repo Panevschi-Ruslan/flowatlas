@@ -54,6 +54,8 @@ import { clientChecksFixtureProject, diffFixtureProject, verdictsFixtureProject 
 import { makeDeployedProject, SHIPPED } from './deployed-fixture.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+// The fixtures sit in this repository's own checkout: what it last fetched is no part of a snapshot (P414).
+process.env.FLOWATLAS_UPSTREAM = 'off';
 const fixture = join(root, 'fixtures', 'multi-repo');
 const outDir = join(fixture, 'expected.cli');
 const update = process.argv.includes('--update');
@@ -410,8 +412,23 @@ const foldedConfig = join(foldedFixture, 'flowatlas.config.json');
  * which is the part a producer reaching several channels used to get wrong.
  */
 const FOLDED_CASES = [
-  ['expected.channel.closed.tree.txt', (io) => runChannel('order:*:closed', { config: foldedConfig, color: false, ascii: true, format: 'tree' }, io)],
+  ['expected.channel.closed.tree.txt', (io) => runChannel('order:${…}:closed', { config: foldedConfig, color: false, ascii: true, format: 'tree' }, io)],
   ['expected.doctor.txt', (io) => runDoctorCommand({ config: foldedConfig }, io)],
+];
+
+const inProcessFixture = join(root, 'fixtures', 'nest-event-emitter');
+const inProcessConfig = join(inProcessFixture, 'flowatlas.config.json');
+
+/**
+ * Events emitted in one process (P408). The channel query asks by the name
+ * the code writes, which is the shop's own `order.shipped`: its handlers by
+ * name and by the patterns `order.*` and `**`. The health check counts every
+ * channel as the build does - joined by a pattern, none missing its other
+ * half for it - with the two names `billing` and `warehouse` leave plain.
+ */
+const IN_PROCESS_CASES = [
+  ['channel.order-shipped.tree.txt', (io) => runChannel('order.shipped', { config: inProcessConfig, color: false, ascii: true, format: 'tree' }, io)],
+  ['doctor.txt', (io) => runDoctorCommand({ config: inProcessConfig }, io)],
 ];
 
 const hollowFixture = join(root, 'fixtures', 'next-hollow');
@@ -469,7 +486,7 @@ const GUARDED_TARGET = 'store-api#src/items.service.ts:ItemsService.listByShop';
 const GUARDED_CASES = [
   ['impact.items.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree' }, io)],
   ['impact.tickets.tree.txt', (io) => runImpact('store-api#src/tickets.service.ts:TicketsService.acknowledge', { ...guardedPlain, format: 'tree' }, io)],
-  ['impact.items-across-channel.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree', channel: 'shop:*:orders' }, io)],
+  ['impact.items-across-channel.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree', channel: 'shop:${…}:orders' }, io)],
   ['impact.items-across-consumer.tree.txt', (io) => runImpact(GUARDED_TARGET, { ...guardedPlain, format: 'tree', channel: 'StoreBot.onStatusEvent' }, io)],
 ];
 
@@ -1328,6 +1345,7 @@ const SUITES = [
   { dir: join(contractsFixture, 'expected.cli'), owned: true, cases: SPEC_CASES },
   { dir: doctorFixture, owned: false, cases: DOCTOR_CASES },
   { dir: foldedFixture, owned: false, cases: FOLDED_CASES },
+  { dir: join(inProcessFixture, 'expected.cli'), owned: true, cases: IN_PROCESS_CASES },
   { dir: hollowFixture, owned: false, cases: HOLLOW_CASES },
   { dir: socketFixture, owned: false, cases: SOCKET_CASES },
   { dir: lambdaFixture, owned: false, cases: LAMBDA_CASES },

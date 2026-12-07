@@ -1,0 +1,9 @@
+{
+  "error": "no route of pricing answers \"POST /counts\"",
+  "servedBy": [
+    "entry:stock:http:POST:/counts"
+  ],
+  "next": [
+    "check_contract({edge: \"entry:stock:http:POST:/counts\"})"
+  ]
+}

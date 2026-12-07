@@ -1,0 +1,28 @@
+{
+  "query": "FulfilmentClient",
+  "counts": {
+    "classes": 1
+  },
+  "results": {
+    "classes": [
+      {
+        "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient",
+        "type": "provider",
+        "line": 10,
+        "kind": "injectable",
+        "reach": "alive",
+        "from": "GET /api/delivery/orders/:param",
+        "ways": 4,
+        "lands": [
+          "orders",
+          "shipping",
+          "1 request joined to no route"
+        ]
+      }
+    ]
+  },
+  "complete": true,
+  "next": [
+    "find_symbol({query: \"FulfilmentClient\"})"
+  ]
+}

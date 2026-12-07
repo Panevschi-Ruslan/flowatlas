@@ -15,6 +15,9 @@ import { RoomDirectory } from './room-directory.service';
  */
 @Injectable()
 export class PushService implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', 'STEP_READY']);
 
   constructor(
@@ -24,7 +27,7 @@ export class PushService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
-    this.bus.subscribe('tenant:*:events', (raw: string) => this.onEvent(raw));
+    this.bus.subscribe(`tenant:${this.scope}:events`, (raw: string) => this.onEvent(raw));
   }
 
   private onEvent(raw: string): void {

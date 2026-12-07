@@ -33,8 +33,8 @@ the shared fixture manifest.
 ```
 POST /boards/:param/cards                         planner
   BoardsService.addCard
-    producer  message board:*:activity            emits, static
-      channel:board:*:activity
+    producer  message board:${…}:activity            emits, static
+      channel:board:${…}:activity
         consumer  GET /boards/:boardId/activity   relay of GET /boards/:param/activity (gateway),
                                                   served by BoardFeed.fetch
         consumer  handleActivity                  board-web, via that route
@@ -74,7 +74,15 @@ Each is a `producer` (`meta.adapter: "durable-object"`, `meta.method`,
 `meta.objectClass`) that `emits` to `channel:durable-object:PresenceHub`
 (`meta.heldBy`, `meta.binding`); neither route is a stream. `AlertsRelay` holds
 streams too, but nothing writes to it through its stub and a subscription feeds
-it, so it is no hub.
+it, so it is no hub. That subscription, made in its constructor, is read as one
+in a method (R198): `AlertsRelay.fanOut` is a consumer of `alerts:global`.
+`BoardFeed.fetch` hands the worker's helper `listen` its channel and a callback
+that does more than hand the message on: read at that call (R199), the method
+stands for the callback, a consumer of `board:${…}:activity` beside the route's
+relay, with a `consumer-handler-unresolved` row. Each consumer drawn behind a
+stream route on a channel the route relays names that route in
+`meta.relayedBy` (R207): `AlertsRelay.fanOut`, `BoardFeed.fetch`, and the
+digest worker's `DigestFeed.fetch` and `TeamFeed.fetch`.
 
 ## The plain worker — `digest-worker/src/worker.ts`
 
@@ -86,7 +94,7 @@ worker's `fetch` read for that branch alone:
 | Test | Route | Object | Relays |
 |---|---|---|---|
 | `url.pathname === '/digest/stream'` | `GET /digest/stream` | `DigestFeed` | `channel:digest:daily` |
-| `url.pathname.match(/^\/teams\/([^/]+)\/feed$/)`, held in `team` | `GET /teams/:param/feed` | `TeamFeed` | `channel:team:*:feed` |
+| `url.pathname.match(/^\/teams\/([^/]+)\/feed$/)`, held in `team` | `GET /teams/:param/feed` | `TeamFeed` | `channel:team:${…}:feed` |
 | `url.pathname.endsWith('/watch')` | none | `DigestFeed` | — : `route-path-dynamic` at `worker.ts:24` |
 
 Each route has a consumer of its own (`consumer:…:default.fetch@GET …`), since

@@ -1,7 +1,7 @@
 {
   "settled": "no consumer of STEP_READY reads stepName; on status_feed code does (alsoOn)",
   "channel": {
-    "id": "channel:tenant:*:events",
+    "id": "channel:tenant:${…}:events",
     "loc": "src/steps/steps.controller.ts:58",
     "service": "desk-api"
   },

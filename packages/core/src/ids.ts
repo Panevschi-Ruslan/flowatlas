@@ -22,6 +22,10 @@ import type { EntryKind } from './model/nodes.js';
  *                                          which is how something that knows
  *                                          only a deployed name points at one
  *   channel  channel:<name>              — never repo-prefixed
+ *            channel:<name>@<service>    — a channel of a bus that lives in one
+ *                                          process (P408): the service is part
+ *                                          of the name, since nothing outside
+ *                                          the process can reach it
  *            channel:<name>#<value>      — one type of message on that channel:
  *                                          a channel node of kind
  *                                          `message_type` (P358)
@@ -631,6 +635,114 @@ export const makeChannelId = (name: string): string => {
     throw new InvalidChannelNameError(String(name));
   }
   return `channel:${value}`;
+};
+
+/**
+ * On a channel of a bus that lives in one process (P408): `{ service, name }`,
+ * the service it is in and the name the code writes, apart; and `owner`
+ * (`file:Class`) where the bus is an emitter one class makes for itself and
+ * keeps (R203), its channels that class's alone; and `instance`, the holder a
+ * caller tells one instance of it apart by (R209).
+ */
+export const IN_PROCESS_CHANNEL_META = 'inProcessChannel';
+
+/**
+ * Where the code chooses, when it runs, among names it states, and how
+ * (P412, P416): on a consumer, `topic` - its handler chooses a branch on the
+ * topic a message arrived on; on a producer, `lookup` - the name it publishes
+ * to is chosen from a table of names, each of its edges one name it may be,
+ * joined `heuristic` with why.
+ */
+export const CHOSEN_ON_META = 'chosenOn';
+
+/** The ways a choice among stated names is read: see {@link CHOSEN_ON_META}. */
+export type ChosenOn = 'topic' | 'lookup';
+
+/**
+ * `channel:<name>@<service>` — a channel of a bus that lives inside one
+ * process (P408).
+ *
+ * Still no repository prefix, and still one node for every end that writes
+ * the name (I6): the ends that can reach such a channel are the ones in the
+ * same process, so the service is part of the name the transport itself
+ * owns, as a socket's namespace is part of an event's. Written after the
+ * name, so the name the code writes still reads first; a service name holds
+ * no `@` (an entry's id already splits on it), so the last `@` is where the
+ * service starts. The two parts are kept apart on the node, under
+ * `IN_PROCESS_CHANNEL_META`, and are read from there, never from the id.
+ * A channel of an emitter one class keeps (R203) has the class after the
+ * service, `channel:<name>@<service>#<file>:<Class>`; one instance of that
+ * class's that a caller tells apart (R209) has its holder after the class,
+ * `channel:<name>@<service>#<file>:<Class>@<holder>`.
+ */
+export const makeInProcessChannelId = (name: string, service: string, owner?: string, instance?: string): string => {
+  const value = typeof name === 'string' ? name.trim() : '';
+  if (value === '') throw new InvalidChannelNameError(String(name));
+  // A class's own emitter (R203): its class after the service, as a symbol id writes one; one instance's, its holder after that (R209).
+  const own = owner === undefined ? '' : `#${owner}${instance === undefined ? '' : `@${instance}`}`;
+  return makeChannelId(`${value}@${required('service', service)}${own}`);
+};
+
+/**
+ * The instance of a class's own emitter an in-process channel is on (R209),
+ * by the holder a caller tells it apart by, or `undefined`: the class's
+ * channel, every instance's.
+ */
+export const inProcessInstanceOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { instance?: unknown } | undefined;
+  return inProcess !== undefined && inProcess !== null && typeof inProcess.instance === 'string' ? inProcess.instance : undefined;
+};
+
+/**
+ * On an edge read at a caller of a class's own emitter (R209): why the
+ * instance it goes through is not told apart, so it is on the class's
+ * channel, every instance's.
+ */
+export const BUS_INSTANCE_UNREAD_META = 'busInstanceUnread';
+
+/**
+ * On a consumer marked by a decorator of the repository's own that applies
+ * one a description knows, and on its edges (R221): that decorator's name, as
+ * written on the handler; a list where several different ones mark it.
+ */
+export const DECORATED_VIA_META = 'via';
+
+/**
+ * On an edge the linker moved from a class's own channel onto each channel of
+ * an instance of it (R209): written in the class, or through an instance not
+ * told apart, so it is on every instance's.
+ */
+export const ON_EVERY_INSTANCE_META = 'onEveryInstance';
+
+/**
+ * On a consumer that takes every channel of a class's own emitter (R211):
+ * the instances it is registered on, where the method that registers it is
+ * called only on instances a caller tells apart. It takes the channels of
+ * those instances and the class's own; absent, every instance's.
+ */
+export const BUS_INSTANCES_META = 'busInstances';
+
+/** The class whose own emitter an in-process channel is on (R203), as `file:Class`, or `undefined`. */
+export const inProcessOwnerOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { owner?: unknown } | undefined;
+  return inProcess !== undefined && inProcess !== null && typeof inProcess.owner === 'string' ? inProcess.owner : undefined;
+};
+
+/**
+ * The name a channel is addressed by as the code writes it: an in-process
+ * channel's own name without its service, any other channel's id without its
+ * `channel:` prefix.
+ */
+export const channelNameOf = (node: { readonly id: string; readonly label: string; readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { name?: unknown } | undefined;
+  if (inProcess !== undefined && inProcess !== null && typeof inProcess.name === 'string') return inProcess.name;
+  return node.id.startsWith('channel:') ? node.id.slice('channel:'.length) : node.label;
+};
+
+/** The service an in-process channel is in (P408), or `undefined` for any other channel. */
+export const inProcessServiceOf = (node: { readonly meta?: Readonly<Record<string, unknown>> | null | undefined }): string | undefined => {
+  const inProcess = node.meta?.[IN_PROCESS_CHANNEL_META] as { service?: unknown } | undefined;
+  return inProcess !== undefined && inProcess !== null && typeof inProcess.service === 'string' ? inProcess.service : undefined;
 };
 
 /** `type:<repo>#<TypeName>` */

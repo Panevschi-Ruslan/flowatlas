@@ -1,7 +1,7 @@
 import { methodNamedOn, packageOfSpecifier, resolveTypeOrigin, type ClassMethod, type TypeOrigin } from '@flowatlas/core';
 import type { CallExpression, ClassDeclaration, Node as TsNode, Type } from 'ts-morph';
 import { Node } from 'ts-morph';
-import { importOf, statedOrigin } from './stated-origin.js';
+import { importOf, statedOrigin, type HandedBy } from './stated-origin.js';
 
 /**
  * Reading one publishing or subscribing call site.
@@ -35,18 +35,19 @@ export const methodMatches = (name: string, method: string | readonly string[]):
  * rather than yes: a method name alone is not evidence of anything.
  */
 export const receiverMatches = (
-  origin: Pick<TypeOrigin, 'package' | 'typeName'> | null,
+  origin: { readonly package: TypeOrigin['package']; readonly typeName?: string } | null,
   pattern: { receiverType?: string | readonly string[]; receiverPackages?: readonly string[] },
 ): boolean => {
   if (pattern.receiverType === undefined && pattern.receiverPackages === undefined) return false;
   if (origin === null) return false;
   // Both, where a pattern names both: a library declares many classes, and the
-  // same method name on two of them is two different calls.
+  // same method name on two of them is two different calls. A value a client
+  // handed back has no class the source states (R206), so it is never the one
+  // a pattern naming a class names.
   const typeMatches =
     pattern.receiverType === undefined ||
-    (typeof pattern.receiverType === 'string' ? [pattern.receiverType] : pattern.receiverType).includes(
-      origin.typeName,
-    );
+    (origin.typeName !== undefined &&
+      (typeof pattern.receiverType === 'string' ? [pattern.receiverType] : pattern.receiverType).includes(origin.typeName));
   const packageMatches =
     pattern.receiverPackages === undefined ||
     (origin.package != null && pattern.receiverPackages.includes(origin.package));
@@ -71,6 +72,69 @@ export const receiverEvidence = (
   const origin = resolveTypeOrigin(receiver);
   if (origin !== null) return receiverMatches(origin, pattern) ? 'checked' : undefined;
   return receiverMatches(statedOrigin(receiver) ?? null, pattern) ? 'stated' : undefined;
+};
+
+/**
+ * The call a receiver was handed back by, where the checker resolved nothing
+ * and the source states it only as a value a client of a package handed back
+ * (R206): `kafka.consumer()` for a `consumer` of a `kafkajs` not installed.
+ */
+export const handedBackBy = (receiver: TsNode): (HandedBy & { readonly package: string }) | undefined => {
+  if (resolveTypeOrigin(receiver) !== null) return undefined;
+  const stated = statedOrigin(receiver);
+  return stated?.handedBy === undefined ? undefined : { ...stated.handedBy, package: stated.package };
+};
+
+/**
+ * The class a receiver's declaration writes, where the checker resolved
+ * nothing and the source states the receiver by a type it wrote rather than a
+ * construction (R210): `private socket: Socket | null` with `Socket` imported
+ * from a package that is not installed.
+ */
+export const declaredAs = (receiver: TsNode): { readonly package: string; readonly typeName: string } | undefined => {
+  if (resolveTypeOrigin(receiver) !== null) return undefined;
+  const stated = statedOrigin(receiver);
+  return stated?.declared === true && stated.typeName !== undefined ? { package: stated.package, typeName: stated.typeName } : undefined;
+};
+
+/**
+ * How a receiver is the one a library's pattern names, for a reader that is
+ * not the service reader (R210): the browser's socket. A publish takes what
+ * the source states, as `receiverEvidence` does; a subscription takes it only
+ * where the receiver was handed back (R206) or its declaration writes its
+ * class, as the service reader's subscriptions do, never on a bare `new X`.
+ */
+export const libraryEvidence = (
+  receiver: TsNode,
+  pattern: { receiverType?: string | readonly string[]; receiverPackages?: readonly string[] },
+  subscribes: boolean,
+): ReceiverEvidence | undefined => {
+  if (receiverIsFrom(receiver, pattern)) return 'checked';
+  if (subscribes && handedBackBy(receiver) === undefined && declaredAs(receiver) === undefined) return undefined;
+  return receiverEvidence(receiver, pattern) === 'stated' ? 'stated' : undefined;
+};
+
+/**
+ * The classes the descriptions of a call's method and of its receiver's
+ * package need, where its receiver was handed back by a client (R206) and so
+ * has no class: what a description that reads only an exact class could not
+ * read. Empty where nothing like that is described.
+ */
+export const classesNeeded = (
+  receiver: TsNode,
+  method: string,
+  patterns: Iterable<{ method: string | readonly string[]; receiverType?: string | readonly string[]; receiverPackages?: readonly string[] }>,
+): { readonly by: HandedBy & { readonly package: string }; readonly classes: readonly string[] } | undefined => {
+  const candidates = [...patterns].filter(
+    (pattern) => pattern.receiverType !== undefined && pattern.receiverPackages !== undefined && methodMatches(method, pattern.method),
+  );
+  if (candidates.length === 0) return undefined;
+  const by = handedBackBy(receiver);
+  if (by === undefined) return undefined;
+  const classes = candidates
+    .filter((pattern) => pattern.receiverPackages?.includes(by.package) === true)
+    .flatMap((pattern) => (typeof pattern.receiverType === 'string' ? [pattern.receiverType] : [...(pattern.receiverType ?? [])]));
+  return classes.length === 0 ? undefined : { by, classes: [...new Set(classes)] };
 };
 
 /**
@@ -166,7 +230,8 @@ export const targetOfHandler = (
   owner: ClassDeclaration,
 ): ClassMethod | undefined => {
   const body =
-    Node.isArrowFunction(handler) || Node.isFunctionExpression(handler)
+    // A method of an options object, `{ async eachMessage(payload) { … } }` (P412).
+    Node.isArrowFunction(handler) || Node.isFunctionExpression(handler) || Node.isMethodDeclaration(handler)
       ? handler.getBody()
       : undefined;
   if (body === undefined) return undefined;

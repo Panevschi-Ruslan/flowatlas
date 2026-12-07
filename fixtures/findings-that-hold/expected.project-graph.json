@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:51:35.342Z",
+  "builtAt": "2026-11-28T13:23:51.914Z",
   "services": [
     {
       "name": "stores-api",
@@ -652,9 +652,9 @@
       }
     },
     {
-      "id": "channel:shop:*:events",
+      "id": "channel:shop:${…}:events",
       "type": "channel",
-      "label": "shop:*:events",
+      "label": "shop:${…}:events",
       "repo": "stores-api",
       "file": "src/audit/audit.service.ts",
       "line": 11,
@@ -668,15 +668,15 @@
       }
     },
     {
-      "id": "channel:shop:*:events#ALERT_RAISED",
+      "id": "channel:shop:${…}:events#ALERT_RAISED",
       "type": "channel",
-      "label": "shop:*:events#ALERT_RAISED",
+      "label": "shop:${…}:events#ALERT_RAISED",
       "repo": "stores-api",
       "file": "src/audit/audit.service.ts",
       "line": 15,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:events",
+        "channel": "channel:shop:${…}:events",
         "messageType": "ALERT_RAISED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -699,15 +699,15 @@
       }
     },
     {
-      "id": "channel:shop:*:events#AUDIT_ENTRY_CREATED",
+      "id": "channel:shop:${…}:events#AUDIT_ENTRY_CREATED",
       "type": "channel",
-      "label": "shop:*:events#AUDIT_ENTRY_CREATED",
+      "label": "shop:${…}:events#AUDIT_ENTRY_CREATED",
       "repo": "stores-api",
       "file": "src/audit/audit.service.ts",
       "line": 11,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:events",
+        "channel": "channel:shop:${…}:events",
         "messageType": "AUDIT_ENTRY_CREATED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -730,9 +730,9 @@
       }
     },
     {
-      "id": "channel:shop:*:orders",
+      "id": "channel:shop:${…}:orders",
       "type": "channel",
-      "label": "shop:*:orders",
+      "label": "shop:${…}:orders",
       "repo": "stores-api",
       "file": "src/live/live.controller.ts",
       "line": 20,
@@ -746,15 +746,15 @@
       }
     },
     {
-      "id": "channel:shop:*:orders#ORDER_PLACED",
+      "id": "channel:shop:${…}:orders#ORDER_PLACED",
       "type": "channel",
-      "label": "shop:*:orders#ORDER_PLACED",
+      "label": "shop:${…}:orders#ORDER_PLACED",
       "repo": "stores-api",
       "file": "src/orders/orders.service.ts",
       "line": 11,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:orders",
+        "channel": "channel:shop:${…}:orders",
         "messageType": "ORDER_PLACED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -777,15 +777,15 @@
       }
     },
     {
-      "id": "channel:shop:*:orders#ORDER_SHIPPED",
+      "id": "channel:shop:${…}:orders#ORDER_SHIPPED",
       "type": "channel",
-      "label": "shop:*:orders#ORDER_SHIPPED",
+      "label": "shop:${…}:orders#ORDER_SHIPPED",
       "repo": "stores-api",
       "file": "src/orders/orders.service.ts",
       "line": 15,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:orders",
+        "channel": "channel:shop:${…}:orders",
         "messageType": "ORDER_SHIPPED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -1017,7 +1017,7 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "relay": "entry:stores-api:http:GET:/shops/:param/feed",
-        "entryId": "entry:stores-api:event:shop:*:orders",
+        "entryId": "entry:stores-api:event:shop:${…}:orders",
         "decorator": "subscribe",
         "subscriptions": [
           {
@@ -1045,7 +1045,7 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "relay": "entry:stores-api:http:GET:/shops/:param/stream",
-        "entryId": "entry:stores-api:event:shop:*:orders",
+        "entryId": "entry:stores-api:event:shop:${…}:orders",
         "decorator": "subscribe",
         "subscriptions": [
           {
@@ -1094,28 +1094,28 @@
       }
     },
     {
-      "id": "entry:stores-api:event:shop:*:events",
+      "id": "entry:stores-api:event:shop:${…}:events",
       "type": "entry",
-      "label": "event shop:*:events",
+      "label": "event shop:${…}:events",
       "repo": "stores-api",
       "file": "src/live/live.controller.ts",
       "line": 21,
       "kind": "event",
       "meta": {
-        "pattern": "shop:*:events",
+        "pattern": "shop:${…}:events",
         "adapter": "redis-pubsub"
       }
     },
     {
-      "id": "entry:stores-api:event:shop:*:orders",
+      "id": "entry:stores-api:event:shop:${…}:orders",
       "type": "entry",
-      "label": "event shop:*:orders",
+      "label": "event shop:${…}:orders",
       "repo": "stores-api",
       "file": "src/live/live.controller.ts",
       "line": 20,
       "kind": "event",
       "meta": {
-        "pattern": "shop:*:orders",
+        "pattern": "shop:${…}:orders",
         "adapter": "redis-pubsub"
       }
     },
@@ -1163,7 +1163,7 @@
           "message"
         ],
         "relays": [
-          "channel:shop:*:orders"
+          "channel:shop:${…}:orders"
         ],
         "relaysUnread": "1 subscription(s) behind GET /shops/:param/feed name a channel not read"
       }
@@ -1196,8 +1196,8 @@
           "message"
         ],
         "relays": [
-          "channel:shop:*:events",
-          "channel:shop:*:orders"
+          "channel:shop:${…}:events",
+          "channel:shop:${…}:orders"
         ]
       }
     },
@@ -1408,7 +1408,7 @@
     {
       "id": "producer:stores-api#src/audit/audit.service.ts:11:11",
       "type": "producer",
-      "label": "message shop:*:events",
+      "label": "message shop:${…}:events",
       "repo": "stores-api",
       "file": "src/audit/audit.service.ts",
       "line": 11,
@@ -1427,7 +1427,7 @@
     {
       "id": "producer:stores-api#src/audit/audit.service.ts:15:11",
       "type": "producer",
-      "label": "message shop:*:events",
+      "label": "message shop:${…}:events",
       "repo": "stores-api",
       "file": "src/audit/audit.service.ts",
       "line": 15,
@@ -1522,7 +1522,7 @@
     {
       "id": "producer:stores-api#src/orders/orders.service.ts:11:11",
       "type": "producer",
-      "label": "message shop:*:orders",
+      "label": "message shop:${…}:orders",
       "repo": "stores-api",
       "file": "src/orders/orders.service.ts",
       "line": 11,
@@ -1541,7 +1541,7 @@
     {
       "id": "producer:stores-api#src/orders/orders.service.ts:15:11",
       "type": "producer",
-      "label": "message shop:*:orders",
+      "label": "message shop:${…}:orders",
       "repo": "stores-api",
       "file": "src/orders/orders.service.ts",
       "line": 15,
@@ -2867,7 +2867,7 @@
       }
     },
     {
-      "from": "channel:shop:*:events",
+      "from": "channel:shop:${…}:events",
       "to": "consumer:shop-web#src/screens/AuditLog.tsx:handleLive",
       "type": "consumes",
       "confidence": "static",
@@ -2880,7 +2880,7 @@
       }
     },
     {
-      "from": "channel:shop:*:events",
+      "from": "channel:shop:${…}:events",
       "to": "consumer:stores-api#src/live/live.controller.ts:LiveController.stream",
       "type": "consumes",
       "confidence": "static",
@@ -2888,7 +2888,7 @@
       "line": 21
     },
     {
-      "from": "channel:shop:*:events#AUDIT_ENTRY_CREATED",
+      "from": "channel:shop:${…}:events#AUDIT_ENTRY_CREATED",
       "to": "consumer:shop-web#src/screens/AuditLog.tsx:handleLive",
       "type": "consumes",
       "confidence": "static",
@@ -2900,7 +2900,7 @@
       }
     },
     {
-      "from": "channel:shop:*:orders",
+      "from": "channel:shop:${…}:orders",
       "to": "consumer:shop-web#src/screens/AuditLog.tsx:handleFeed",
       "type": "consumes",
       "confidence": "static",
@@ -2913,7 +2913,7 @@
       }
     },
     {
-      "from": "channel:shop:*:orders",
+      "from": "channel:shop:${…}:orders",
       "to": "consumer:shop-web#src/screens/AuditLog.tsx:handleLive",
       "type": "consumes",
       "confidence": "static",
@@ -2926,7 +2926,7 @@
       }
     },
     {
-      "from": "channel:shop:*:orders",
+      "from": "channel:shop:${…}:orders",
       "to": "consumer:stores-api#src/live/live.controller.ts:LiveController.feed",
       "type": "consumes",
       "confidence": "static",
@@ -2934,7 +2934,7 @@
       "line": 30
     },
     {
-      "from": "channel:shop:*:orders",
+      "from": "channel:shop:${…}:orders",
       "to": "consumer:stores-api#src/live/live.controller.ts:LiveController.stream",
       "type": "consumes",
       "confidence": "static",
@@ -2942,7 +2942,7 @@
       "line": 20
     },
     {
-      "from": "channel:shop:*:orders#ORDER_PLACED",
+      "from": "channel:shop:${…}:orders#ORDER_PLACED",
       "to": "consumer:shop-web#src/screens/AuditLog.tsx:handleLive",
       "type": "consumes",
       "confidence": "static",
@@ -3078,7 +3078,7 @@
       }
     },
     {
-      "from": "entry:stores-api:event:shop:*:events",
+      "from": "entry:stores-api:event:shop:${…}:events",
       "to": "stores-api#src/live/live.controller.ts:LiveController.stream",
       "type": "handles",
       "confidence": "static",
@@ -3093,7 +3093,7 @@
       }
     },
     {
-      "from": "entry:stores-api:event:shop:*:orders",
+      "from": "entry:stores-api:event:shop:${…}:orders",
       "to": "stores-api#src/live/live.controller.ts:LiveController.feed",
       "type": "handles",
       "confidence": "static",
@@ -3108,7 +3108,7 @@
       }
     },
     {
-      "from": "entry:stores-api:event:shop:*:orders",
+      "from": "entry:stores-api:event:shop:${…}:orders",
       "to": "stores-api#src/live/live.controller.ts:LiveController.stream",
       "type": "handles",
       "confidence": "static",
@@ -3344,7 +3344,7 @@
     },
     {
       "from": "producer:stores-api#src/audit/audit.service.ts:11:11",
-      "to": "channel:shop:*:events",
+      "to": "channel:shop:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3355,7 +3355,7 @@
     },
     {
       "from": "producer:stores-api#src/audit/audit.service.ts:11:11",
-      "to": "channel:shop:*:events#AUDIT_ENTRY_CREATED",
+      "to": "channel:shop:${…}:events#AUDIT_ENTRY_CREATED",
       "type": "emits",
       "confidence": "static",
       "file": "src/audit/audit.service.ts",
@@ -3366,7 +3366,7 @@
     },
     {
       "from": "producer:stores-api#src/audit/audit.service.ts:15:11",
-      "to": "channel:shop:*:events",
+      "to": "channel:shop:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3377,7 +3377,7 @@
     },
     {
       "from": "producer:stores-api#src/audit/audit.service.ts:15:11",
-      "to": "channel:shop:*:events#ALERT_RAISED",
+      "to": "channel:shop:${…}:events#ALERT_RAISED",
       "type": "emits",
       "confidence": "static",
       "file": "src/audit/audit.service.ts",
@@ -3476,7 +3476,7 @@
     },
     {
       "from": "producer:stores-api#src/orders/orders.service.ts:11:11",
-      "to": "channel:shop:*:orders",
+      "to": "channel:shop:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3487,7 +3487,7 @@
     },
     {
       "from": "producer:stores-api#src/orders/orders.service.ts:11:11",
-      "to": "channel:shop:*:orders#ORDER_PLACED",
+      "to": "channel:shop:${…}:orders#ORDER_PLACED",
       "type": "emits",
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
@@ -3498,7 +3498,7 @@
     },
     {
       "from": "producer:stores-api#src/orders/orders.service.ts:15:11",
-      "to": "channel:shop:*:orders",
+      "to": "channel:shop:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3509,7 +3509,7 @@
     },
     {
       "from": "producer:stores-api#src/orders/orders.service.ts:15:11",
-      "to": "channel:shop:*:orders#ORDER_SHIPPED",
+      "to": "channel:shop:${…}:orders#ORDER_SHIPPED",
       "type": "emits",
       "confidence": "static",
       "file": "src/orders/orders.service.ts",
@@ -4454,12 +4454,12 @@
       "file": "src/audit/audit.service.ts",
       "line": 15,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects ALERT_RAISED on shop:*:events: 1 consumer chooses other types (handleLive); handleFeed chooses it and receives channels not all read (1 subscription(s) behind GET /shops/:param/feed name a channel not read)",
+      "message": "no code that runs selects ALERT_RAISED on shop:${…}:events: 1 consumer chooses other types (handleLive); handleFeed chooses it and receives channels not all read (1 subscription(s) behind GET /shops/:param/feed name a channel not read)",
       "symbol": "producer:stores-api#src/audit/audit.service.ts:15:11",
       "service": "stores-api",
       "meta": {
-        "type": "channel:shop:*:events#ALERT_RAISED",
-        "channel": "channel:shop:*:events",
+        "type": "channel:shop:${…}:events#ALERT_RAISED",
+        "channel": "channel:shop:${…}:events",
         "messageType": "ALERT_RAISED",
         "sureness": "unsure",
         "heldBecause": "handleFeed chooses ALERT_RAISED, and 1 subscription(s) behind GET /shops/:param/feed name a channel not read"
@@ -4533,12 +4533,12 @@
       "file": "src/orders/orders.service.ts",
       "line": 15,
       "reason": "message-type-unselected",
-      "message": "no code that runs selects ORDER_SHIPPED on shop:*:orders: 2 consumers choose other types (handleFeed, handleLive)",
+      "message": "no code that runs selects ORDER_SHIPPED on shop:${…}:orders: 2 consumers choose other types (handleFeed, handleLive)",
       "symbol": "producer:stores-api#src/orders/orders.service.ts:15:11",
       "service": "stores-api",
       "meta": {
-        "type": "channel:shop:*:orders#ORDER_SHIPPED",
-        "channel": "channel:shop:*:orders",
+        "type": "channel:shop:${…}:orders#ORDER_SHIPPED",
+        "channel": "channel:shop:${…}:orders",
         "messageType": "ORDER_SHIPPED",
         "sureness": "sure"
       }

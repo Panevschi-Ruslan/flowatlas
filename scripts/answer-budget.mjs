@@ -82,13 +82,24 @@ const connect = async (fixtureDir, extra = {}) => {
 const modelVisible = (tools) => JSON.stringify(tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })));
 
 /**
+ * How Claude Code shows a tool it defers (P427): its name alone, one a line,
+ * in the list of tools ToolSearch can load, as `mcp__<server>__<tool>`; its
+ * description and input schema reach the model only once it is loaded.
+ */
+const deferredNames = (tools) => tools.map((tool) => `mcp__flowatlas__${tool.name}`).join('\n');
+
+/**
  * The overhead every turn carries, measured on one fixture: the instructions;
  * the guide block `flowatlas agents install --instructions` writes into a
  * team's AGENTS.md or CLAUDE.md and the skill's description, both read every
  * turn; and the listing a model reads, for the core tools the server lists to
  * load upfront (P380: read every turn too), the tools the project is offered,
  * and all of them. `listingCore` is measured on the tools the listing marks
- * `anthropic/alwaysLoad`, which must be exactly `CORE_TOOLS`.
+ * `anthropic/alwaysLoad`, which must be exactly `CORE_TOOLS`;
+ * `listingDeferred` is the names of the project's other tools as Claude Code
+ * lists them on every turn (P427). No output schema is measured: Claude Code
+ * hands the model a tool's name, description and input schema, never the
+ * schema its answer fits (P382).
  */
 const measureFixed = async () => {
   const fixture = join(root, 'fixtures', budget.fixedOn);
@@ -113,7 +124,12 @@ const measureFixed = async () => {
       guideBlockClaude: sharedBlock({ ...guide, registered: true }, 'claude-md').length,
       skillDescription: guideDescription(guide).length,
       listingCore: modelVisible(every.filter((tool) => tool._meta?.[ALWAYS_LOAD_KEY] === true)).length,
+      listingDeferred: deferredNames(listed.filter((tool) => tool._meta?.[ALWAYS_LOAD_KEY] !== true)).length,
       upfront: every.filter((tool) => tool._meta?.[ALWAYS_LOAD_KEY] === true).map((tool) => tool.name),
+      // What each core tool costs a model on every turn: its name, description and input schema (P427).
+      perCore: every
+        .filter((tool) => tool._meta?.[ALWAYS_LOAD_KEY] === true)
+        .map((tool) => ({ name: tool.name, read: modelVisible([tool]).length, description: tool.description?.length ?? 0, inputSchema: JSON.stringify(tool.inputSchema).length })),
       listingDefault: modelVisible(listed).length,
       listingAll: modelVisible(every).length,
     };
@@ -225,7 +241,7 @@ const mismatched = [];
 const before = budget.recorded ?? {};
 const after = {};
 const fixedBefore = budget.fixed ?? {};
-const { upfront, ...fixed } = await measureFixed();
+const { upfront, perCore, ...fixed } = await measureFixed();
 // The upfront set is the core set, and its listing fits the ceiling written by hand (P380), whatever was recorded.
 if ([...upfront].sort().join() !== [...CORE_TOOLS].sort().join()) problems.push(`the tools listed to load upfront (${upfront.join(', ')}) are not the core tools (${CORE_TOOLS.join(', ')})`);
 // Every variant of the instructions within their ceiling (P382): a server on a database alone sent 2,535.
@@ -295,8 +311,10 @@ const delta = (now, was) => (was === undefined || now === was ? '' : ` (was ${wa
 const printTable = () => {
   console.log('Fixed overhead          chars  tokens (est. characters / 4)');
   for (const [part, chars] of Object.entries(fixed)) console.log(`  ${part.padEnd(20)}${pad(chars, 7)}${pad(tokensOf(chars), 7)}${delta(chars, fixedBefore[part])}`);
-  const perTurn = fixed.instructions + fixed.guideBlock + fixed.skillDescription + fixed.listingCore;
-  console.log(`  ${'every turn'.padEnd(20)}${pad(perTurn, 7)}${pad(tokensOf(perTurn), 7)}  instructions + guide block + skill description + core tools, upfront`);
+  const perTurn = fixed.instructions + fixed.guideBlock + fixed.skillDescription + fixed.listingCore + fixed.listingDeferred;
+  console.log(`  ${'every turn'.padEnd(20)}${pad(perTurn, 7)}${pad(tokensOf(perTurn), 7)}  instructions + guide block + skill description + core tools, upfront + the other tools' names`);
+  console.log(`  ${'core tools, each'.padEnd(20)}${pad('read', 7)}  description  input schema`);
+  for (const tool of perCore) console.log(`    ${tool.name.padEnd(18)}${pad(tool.read, 7)}${pad(tool.description, 13)}${pad(tool.inputSchema, 14)}`);
   console.log(`  ${'longest instructions'.padEnd(20)}${pad(longest.chars, 7)}${pad(tokensOf(longest.chars), 7)}  of ${variants.length} variants: from a ${longest.name} (at most ${INSTRUCTIONS_MAX})`);
   console.log('');
   console.log(`${'Per question'.padEnd(34)}${pad('chars', 7)}${pad('tokens', 7)}${pad('rows', 6)}  complete  calls`);

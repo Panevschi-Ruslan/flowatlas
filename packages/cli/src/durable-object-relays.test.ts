@@ -40,7 +40,7 @@ describe('routes handing their request to a per-scope object (P361)', () => {
       streamFrom: 'content-type',
       servedBy: [{ class: 'BoardFeed', binding: 'BOARD_FEEDS', method: 'fetch', via: 'config' }],
     });
-    expect(relaysOf(id)).toEqual(['channel:board:*:activity']);
+    expect(relaysOf(id)).toEqual(['channel:board:${…}:activity']);
   });
 
   it('reads a subscription the object opens in its constructor, where it feeds the streams the object holds', () => {
@@ -75,7 +75,7 @@ describe('routes handing their request to a per-scope object (P361)', () => {
     const pattern = 'entry:digest-worker:http:GET:/teams/:param/feed';
     expect(digest.nodes.find((each) => each.id === exact)?.meta).toMatchObject({ adapter: 'worker-fetch', stream: 'sse', servedBy: [{ class: 'DigestFeed' }] });
     expect(relaysOf(exact, digest)).toEqual(['channel:digest:daily']);
-    expect(relaysOf(pattern, digest)).toEqual(['channel:team:*:feed']);
+    expect(relaysOf(pattern, digest)).toEqual(['channel:team:${…}:feed']);
     const unnamed = digest.unresolved.filter((row) => row.reason === 'route-path-dynamic');
     expect(unnamed.map((row) => [row.file, row.line])).toEqual([['src/worker.ts', 24]]);
   });

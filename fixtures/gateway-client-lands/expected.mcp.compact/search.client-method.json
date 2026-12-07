@@ -1,0 +1,27 @@
+{
+  "query": "fulfilment place",
+  "best": [
+    {
+      "id": "gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place",
+      "line": 17,
+      "reach": "dead",
+      "from": "POST /api/delivery/orders",
+      "throughDead": true,
+      "matched": [
+        "fulfilment",
+        "place"
+      ],
+      "lands": [
+        "POST /orders (orders)"
+      ]
+    }
+  ],
+  "complete": false,
+  "left": [
+    "fuzzy: ranked by the words fulfilment, place; 9 hold fewer"
+  ],
+  "next": [
+    "impact({symbol: \"gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place\"})",
+    "get_source({symbol: \"gateway#src/clients/fulfilment.client.ts:FulfilmentClient.place\"})"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "channel": {
+    "id": "channel:order.*@shop",
+    "type": "channel",
+    "label": "order.*",
+    "loc": "src/orders/order.listeners.ts:14",
+    "service": "shop"
+  },
+  "producers": [],
+  "total": 0,
+  "pattern": "order.*",
+  "selects": [
+    {
+      "channel": "channel:order.created@shop",
+      "producers": [
+        "producer:shop#src/orders/orders.service.ts:12:5"
+      ]
+    },
+    {
+      "channel": "channel:order.shipped@shop",
+      "producers": [
+        "producer:shop#src/orders/orders.service.ts:17:5"
+      ]
+    }
+  ],
+  "complete": true,
+  "next": [
+    "who_consumes({channel: \"channel:order.*@shop\"})"
+  ]
+}

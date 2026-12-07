@@ -7,5 +7,8 @@ export default defineConfig({
     // Several tests read the multi-repo fixture graph, which is generated and
     // therefore not committed. Build it once if the checkout has none.
     globalSetup: ['../../scripts/fixture-graph.mjs'],
+    // The fixtures sit in this repository's own checkout: what it last fetched is
+    // no part of an answer a test compares (P414). Tests of it turn it back on.
+    env: { FLOWATLAS_UPSTREAM: 'off' },
   },
 });

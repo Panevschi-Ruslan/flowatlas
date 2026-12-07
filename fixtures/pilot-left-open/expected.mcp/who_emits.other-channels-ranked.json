@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:tenant:*:events",
+    "id": "channel:tenant:${…}:events",
     "type": "channel",
-    "label": "tenant:*:events",
+    "label": "tenant:${…}:events",
     "loc": "src/steps/steps.controller.ts:58",
     "service": "desk-api"
   },
@@ -10,7 +10,7 @@
     {
       "id": "producer:desk-api#src/steps/steps.service.ts:20:5",
       "type": "producer",
-      "label": "event tenant:*:events",
+      "label": "event tenant:${…}:events",
       "loc": "src/steps/steps.service.ts:20",
       "service": "desk-api",
       "kind": "event",
@@ -23,15 +23,15 @@
   "type": "STEP_READY",
   "alsoOn": [
     {
-      "channel": "channel:session:*:closed",
+      "channel": "channel:session:${…}:closed",
       "count": 1
     },
     {
-      "channel": "channel:session:*:paid",
+      "channel": "channel:session:${…}:paid",
       "count": 1
     },
     {
-      "channel": "channel:session:*:split",
+      "channel": "channel:session:${…}:split",
       "count": 1
     },
     {
@@ -41,7 +41,7 @@
   ],
   "complete": true,
   "next": [
-    "who_consumes({channel: \"channel:tenant:*:events\", type: \"STEP_READY\"})",
+    "who_consumes({channel: \"channel:tenant:${…}:events\", type: \"STEP_READY\"})",
     "impact({symbol: \"producer:desk-api#src/steps/steps.service.ts:20:5\"})",
     "get_source({symbol: \"producer:desk-api#src/steps/steps.service.ts:20:5\"})"
   ]

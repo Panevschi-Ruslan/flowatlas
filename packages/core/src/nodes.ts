@@ -28,5 +28,12 @@ export const packageOfFile = (filePath: string): string | undefined =>
 /** Path used inside ids for a class that lives in an installed package. */
 export const externalFilePath = (pkg: string): string => `node_modules/${pkg}`;
 
+/**
+ * The name a class is known by: its own, or `default` for the class a file
+ * exports as its default with no name (`export default class { … }`, R214),
+ * as the expression forms are named - the one class declaration the language
+ * lets go unnamed, and only one per file. A declaration with no name anywhere
+ * else is not valid code, kept apart by its line.
+ */
 export const className = (declaration: ClassDeclaration): string =>
-  declaration.getName() ?? `<anonymous@${lineOf(declaration)}>`;
+  declaration.getName() ?? (declaration.isDefaultExport() ? 'default' : `<anonymous@${lineOf(declaration)}>`);

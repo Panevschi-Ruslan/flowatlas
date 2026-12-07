@@ -52,11 +52,23 @@
     ]
   },
   "callers": 1,
+  "compared": [
+    {
+      "from": "ui_api_call:ops-web#src/products.ts:10:26",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "type:catalog-api#ProductCard",
+        "note": "the sending side declares no named type"
+      }
+    }
+  ],
   "complete": false,
   "left": [
     "unread: interceptor ClassSerializerInterceptor was not read for the fields it reads"
-  ],
-  "next": [
-    "check_contract({from: \"ui_api_call:ops-web#src/products.ts:10:26\", to: \"entry:catalog-api:http:GET:/products/:param\"})"
   ]
 }

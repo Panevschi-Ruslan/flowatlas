@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:58:43.693Z",
+  "builtAt": "2026-12-01T15:54:24.993Z",
   "services": [
     {
       "name": "planner",
@@ -415,7 +415,7 @@
           "redis-pubsub"
         ],
         "producers": 1,
-        "consumers": 2
+        "consumers": 3
       }
     },
     {
@@ -450,9 +450,9 @@
       }
     },
     {
-      "id": "channel:board:*:activity",
+      "id": "channel:board:${…}:activity",
       "type": "channel",
-      "label": "board:*:activity",
+      "label": "board:${…}:activity",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 11,
@@ -462,19 +462,19 @@
           "redis-pubsub"
         ],
         "producers": 1,
-        "consumers": 2
+        "consumers": 3
       }
     },
     {
-      "id": "channel:board:*:activity#CARD_ADDED",
+      "id": "channel:board:${…}:activity#CARD_ADDED",
       "type": "channel",
-      "label": "board:*:activity#CARD_ADDED",
+      "label": "board:${…}:activity#CARD_ADDED",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 11,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:board:*:activity",
+        "channel": "channel:board:${…}:activity",
         "messageType": "CARD_ADDED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -598,9 +598,9 @@
       }
     },
     {
-      "id": "channel:team:*:feed",
+      "id": "channel:team:${…}:feed",
       "type": "channel",
-      "label": "team:*:feed",
+      "label": "team:${…}:feed",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 12,
@@ -614,15 +614,15 @@
       }
     },
     {
-      "id": "channel:team:*:feed#CARD_ADDED",
+      "id": "channel:team:${…}:feed#CARD_ADDED",
       "type": "channel",
-      "label": "team:*:feed#CARD_ADDED",
+      "label": "team:${…}:feed#CARD_ADDED",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 12,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:team:*:feed",
+        "channel": "channel:team:${…}:feed",
         "messageType": "CARD_ADDED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -892,6 +892,9 @@
             "column": 44,
             "through": "client.subscribe"
           }
+        ],
+        "relayedBy": [
+          "entry:digest-worker:http:GET:/digest/stream"
         ]
       }
     },
@@ -907,13 +910,16 @@
         "kind": "message",
         "adapter": "redis-pubsub",
         "decorator": "subscribe",
-        "entryId": "entry:digest-worker:event:team:*:feed",
+        "entryId": "entry:digest-worker:event:team:${…}:feed",
         "subscriptions": [
           {
             "line": 14,
             "column": 51,
             "through": "client.subscribe"
           }
+        ],
+        "relayedBy": [
+          "entry:digest-worker:http:GET:/teams/:param/feed"
         ]
       }
     },
@@ -990,6 +996,49 @@
         "adapter": "durable-object",
         "relay": "entry:gateway:http:GET:/boards/:param/presence",
         "entryId": null
+      }
+    },
+    {
+      "id": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "consumer",
+      "label": "AlertsRelay.fanOut",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:gateway:event:alerts:global",
+        "relayedBy": [
+          "entry:gateway:http:GET:/alerts/stream"
+        ]
+      }
+    },
+    {
+      "id": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "consumer",
+      "label": "BoardFeed.fetch",
+      "repo": "gateway",
+      "file": "src/objects/board-feed.ts",
+      "line": 21,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:gateway:event:board:${…}:activity",
+        "subscriptions": [
+          {
+            "line": 21,
+            "column": 49,
+            "through": "client.subscribe"
+          }
+        ],
+        "relayedBy": [
+          "entry:gateway:http:GET:/boards/:param/activity"
+        ]
       }
     },
     {
@@ -1102,15 +1151,15 @@
       }
     },
     {
-      "id": "entry:digest-worker:event:team:*:feed",
+      "id": "entry:digest-worker:event:team:${…}:feed",
       "type": "entry",
-      "label": "event team:*:feed",
+      "label": "event team:${…}:feed",
       "repo": "digest-worker",
       "file": "src/team-feed.ts",
       "line": 14,
       "kind": "event",
       "meta": {
-        "pattern": "team:*:feed",
+        "pattern": "team:${…}:feed",
         "adapter": "redis-pubsub"
       }
     },
@@ -1176,8 +1225,34 @@
           }
         ],
         "relays": [
-          "channel:team:*:feed"
+          "channel:team:${…}:feed"
         ]
+      }
+    },
+    {
+      "id": "entry:gateway:event:alerts:global",
+      "type": "entry",
+      "label": "event alerts:global",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "alerts:global",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:gateway:event:board:${…}:activity",
+      "type": "entry",
+      "label": "event board:${…}:activity",
+      "repo": "gateway",
+      "file": "src/objects/board-feed.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "pattern": "board:${…}:activity",
+        "adapter": "redis-pubsub"
       }
     },
     {
@@ -1244,7 +1319,7 @@
           }
         ],
         "relays": [
-          "channel:board:*:activity"
+          "channel:board:${…}:activity"
         ]
       }
     },
@@ -1615,6 +1690,41 @@
       }
     },
     {
+      "id": "gateway#src/objects/alerts-relay.ts:AlertsRelay",
+      "type": "provider",
+      "label": "AlertsRelay",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 12,
+      "kind": "injectable"
+    },
+    {
+      "id": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "method",
+      "label": "AlertsRelay.fanOut",
+      "repo": "gateway",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 31,
+            "why": "handed to frame"
+          }
+        ]
+      }
+    },
+    {
       "id": "gateway#src/objects/board-feed.ts:BoardFeed",
       "type": "provider",
       "label": "BoardFeed",
@@ -1639,7 +1749,13 @@
             }
           ],
           "returns": "Response"
-        }
+        },
+        "fieldsRead": [
+          {
+            "field": "url",
+            "line": 16
+          }
+        ]
       }
     },
     {
@@ -1958,7 +2074,7 @@
     {
       "id": "producer:planner#src/boards/boards.service.ts:11:11",
       "type": "producer",
-      "label": "message board:*:activity",
+      "label": "message board:${…}:activity",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 11,
@@ -1977,7 +2093,7 @@
     {
       "id": "producer:planner#src/boards/boards.service.ts:12:11",
       "type": "producer",
-      "label": "message team:*:feed",
+      "label": "message team:${…}:feed",
       "repo": "planner",
       "file": "src/boards/boards.service.ts",
       "line": 12,
@@ -2381,7 +2497,15 @@
       "line": 20
     },
     {
-      "from": "channel:board:*:activity",
+      "from": "channel:alerts:global",
+      "to": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20
+    },
+    {
+      "from": "channel:board:${…}:activity",
       "to": "consumer:board-web#src/screens/BoardScreen.tsx:handleActivity",
       "type": "consumes",
       "confidence": "static",
@@ -2394,7 +2518,7 @@
       }
     },
     {
-      "from": "channel:board:*:activity",
+      "from": "channel:board:${…}:activity",
       "to": "consumer:gateway#src/index.ts:GET /boards/:boardId/activity@14",
       "type": "consumes",
       "confidence": "static",
@@ -2402,7 +2526,15 @@
       "line": 8
     },
     {
-      "from": "channel:board:*:activity#CARD_ADDED",
+      "from": "channel:board:${…}:activity",
+      "to": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/objects/board-feed.ts",
+      "line": 21
+    },
+    {
+      "from": "channel:board:${…}:activity#CARD_ADDED",
       "to": "consumer:board-web#src/screens/BoardScreen.tsx:handleActivity",
       "type": "consumes",
       "confidence": "static",
@@ -2476,7 +2608,7 @@
       }
     },
     {
-      "from": "channel:team:*:feed",
+      "from": "channel:team:${…}:feed",
       "to": "consumer:board-web#src/live/digest.ts:onTeamCard",
       "type": "consumes",
       "confidence": "static",
@@ -2489,7 +2621,7 @@
       }
     },
     {
-      "from": "channel:team:*:feed",
+      "from": "channel:team:${…}:feed",
       "to": "consumer:digest-worker#src/team-feed.ts:TeamFeed.fetch",
       "type": "consumes",
       "confidence": "static",
@@ -2497,7 +2629,7 @@
       "line": 14
     },
     {
-      "from": "channel:team:*:feed",
+      "from": "channel:team:${…}:feed",
       "to": "consumer:digest-worker#src/worker.ts:default.fetch@GET /teams/:param/feed",
       "type": "consumes",
       "confidence": "static",
@@ -2623,6 +2755,30 @@
       "line": 21
     },
     {
+      "from": "consumer:gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "to": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "to": "gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "Request"
+      ],
+      "returns": "Response",
+      "file": "src/objects/board-feed.ts",
+      "line": 21
+    },
+    {
       "from": "digest-worker#src/digest-feed.ts:DigestFeed.fetch",
       "to": "cache_op:digest-worker#src/digest-feed.ts:12:11",
       "type": "caches",
@@ -2665,7 +2821,7 @@
       "line": 13
     },
     {
-      "from": "entry:digest-worker:event:team:*:feed",
+      "from": "entry:digest-worker:event:team:${…}:feed",
       "to": "digest-worker#src/team-feed.ts:TeamFeed.fetch",
       "type": "handles",
       "confidence": "static",
@@ -2690,6 +2846,30 @@
       "type": "handles",
       "confidence": "static",
       "file": "src/worker.ts",
+      "line": 21
+    },
+    {
+      "from": "entry:gateway:event:alerts:global",
+      "to": "gateway#src/objects/alerts-relay.ts:AlertsRelay.fanOut",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/objects/alerts-relay.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:gateway:event:board:${…}:activity",
+      "to": "gateway#src/objects/board-feed.ts:BoardFeed.fetch",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "Request"
+      ],
+      "returns": "Response",
+      "file": "src/objects/board-feed.ts",
       "line": 21
     },
     {
@@ -3114,7 +3294,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:11:11",
-      "to": "channel:board:*:activity",
+      "to": "channel:board:${…}:activity",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3125,7 +3305,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:11:11",
-      "to": "channel:board:*:activity#CARD_ADDED",
+      "to": "channel:board:${…}:activity#CARD_ADDED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -3136,7 +3316,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:12:11",
-      "to": "channel:team:*:feed",
+      "to": "channel:team:${…}:feed",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3147,7 +3327,7 @@
     },
     {
       "from": "producer:planner#src/boards/boards.service.ts:12:11",
-      "to": "channel:team:*:feed#CARD_ADDED",
+      "to": "channel:team:${…}:feed#CARD_ADDED",
       "type": "emits",
       "confidence": "static",
       "file": "src/boards/boards.service.ts",
@@ -3639,6 +3819,14 @@
       "message": "A browser holds this route open as a stream of server-sent events, and the route hands its request to a per-scope object whose class is not read: wrangler.jsonc binds LEDGER to the class LedgerFeed of the worker ledger-worker, whose code is read with that worker.",
       "hint": "Annotate the handler with @Consumes('<channel>') for what LedgerFeed relays.",
       "symbol": "GET /ledger/stream"
+    },
+    {
+      "file": "src/objects/board-feed.ts",
+      "line": 21,
+      "reason": "consumer-handler-unresolved",
+      "hint": "The listener does more than delegate, so the chain stops at the method that registered it.",
+      "symbol": "BoardFeed.fetch",
+      "service": "gateway"
     }
   ]
 }

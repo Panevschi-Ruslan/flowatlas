@@ -5,7 +5,7 @@
   "heldBack": {
     "type-never-published": {
       "count": 1,
-      "why": "1 publish(es) on board:*:events send a type not read"
+      "why": "1 publish(es) on board:${…}:events send a type not read"
     },
     "sse-event-unhandled": {
       "count": 3,

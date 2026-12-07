@@ -34,6 +34,20 @@
       "verb": "POST"
     },
     {
+      "text": "/api/reports/:param",
+      "kind": "route",
+      "id": "entry:shop-api:http:GET:/api/reports/:param",
+      "service": "shop-api",
+      "verb": "GET"
+    },
+    {
+      "text": "/api/reports/:param/export",
+      "kind": "route",
+      "id": "entry:shop-api:http:POST:/api/reports/:param/export",
+      "service": "shop-api",
+      "verb": "POST"
+    },
+    {
       "text": "/api/reports/daily",
       "kind": "route",
       "id": "entry:shop-api:http:GET:/api/reports/daily",
@@ -41,11 +55,31 @@
       "verb": "GET"
     },
     {
+      "text": "/api/reports/weekly",
+      "kind": "route",
+      "id": "entry:shop-api:http:GET:/api/reports/weekly",
+      "service": "shop-api",
+      "verb": "GET"
+    },
+    {
+      "text": "/orders/:param/hold",
+      "kind": "route",
+      "id": "entry:stock-api:http:POST:/orders/:param/hold",
+      "service": "stock-api",
+      "verb": "POST"
+    },
+    {
       "text": "/orders/:param/reserved",
       "kind": "route",
       "id": "entry:stock-api:http:GET:/orders/:param/reserved",
       "service": "stock-api",
       "verb": "GET"
+    },
+    {
+      "text": "Mails",
+      "kind": "client",
+      "id": "mailer#src/mail/mails.service.ts:Mails",
+      "service": "mailer"
     },
     {
       "text": "Mails.audit",
@@ -68,8 +102,14 @@
     {
       "text": "ORDER_CANCELLED",
       "kind": "type",
-      "id": "channel:shop:*:orders#ORDER_CANCELLED",
+      "id": "channel:shop:${…}:orders#ORDER_CANCELLED",
       "service": null
+    },
+    {
+      "text": "OrderMailDispatcher",
+      "kind": "client",
+      "id": "mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher",
+      "service": "mailer"
     },
     {
       "text": "OrderMailDispatcher.dispatch",
@@ -84,22 +124,49 @@
       "service": "mailer"
     },
     {
+      "text": "OrdersApiService",
+      "kind": "client",
+      "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService",
+      "service": "shop-web"
+    },
+    {
       "text": "OrdersApiService.cancelOrder",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.cancelOrder",
-      "service": "shop-web"
+      "service": "shop-web",
+      "requests": [
+        "entry:shop-api:http:POST:/api/orders/:param/cancel"
+      ]
     },
     {
       "text": "OrdersApiService.getOrder",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.getOrder",
-      "service": "shop-web"
+      "service": "shop-web",
+      "requests": [
+        "entry:shop-api:http:GET:/api/orders/:param"
+      ]
     },
     {
       "text": "OrdersApiService.reservedStock",
       "kind": "client",
       "id": "shop-web#src/app/orders-api.service.ts:OrdersApiService.reservedStock",
-      "service": "shop-web"
+      "service": "shop-web",
+      "requests": [
+        "entry:stock-api:http:GET:/orders/:param/reserved"
+      ]
+    },
+    {
+      "text": "OrdersController",
+      "kind": "client",
+      "id": "shop-api#src/orders/orders.controller.ts:OrdersController",
+      "service": "shop-api"
+    },
+    {
+      "text": "OrdersController",
+      "kind": "client",
+      "id": "stock-api#src/orders/orders.controller.ts:OrdersController",
+      "service": "stock-api"
     },
     {
       "text": "OrdersController.cancel",
@@ -120,6 +187,18 @@
       "service": "stock-api"
     },
     {
+      "text": "OrdersController.hold",
+      "kind": "handler",
+      "id": "stock-api#src/orders/orders.controller.ts:OrdersController.hold",
+      "service": "stock-api"
+    },
+    {
+      "text": "OrdersPageComponent",
+      "kind": "client",
+      "id": "shop-web#src/app/orders-page.component.ts:OrdersPageComponent",
+      "service": "shop-web"
+    },
+    {
       "text": "OrdersPageComponent.cancel",
       "kind": "method",
       "id": "shop-web#src/app/orders-page.component.ts:OrdersPageComponent.cancel",
@@ -130,6 +209,12 @@
       "kind": "method",
       "id": "shop-web#src/app/orders-page.component.ts:OrdersPageComponent.ngOnInit",
       "service": "shop-web"
+    },
+    {
+      "text": "OrdersService",
+      "kind": "client",
+      "id": "shop-api#src/orders/orders.service.ts:OrdersService",
+      "service": "shop-api"
     },
     {
       "text": "OrdersService.cancel",
@@ -144,9 +229,45 @@
       "service": "shop-api"
     },
     {
+      "text": "ReportsController",
+      "kind": "client",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController",
+      "service": "shop-api"
+    },
+    {
       "text": "ReportsController.daily",
       "kind": "handler",
       "id": "shop-api#src/reports/reports.controller.ts:ReportsController.daily",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController.exportOne",
+      "kind": "handler",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.exportOne",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController.one",
+      "kind": "handler",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.one",
+      "service": "shop-api"
+    },
+    {
+      "text": "ReportsController.weekly",
+      "kind": "handler",
+      "id": "shop-api#src/reports/reports.controller.ts:ReportsController.weekly",
+      "service": "shop-api"
+    },
+    {
+      "text": "ShopBus",
+      "kind": "client",
+      "id": "mailer#src/bus/shop-bus.service.ts:ShopBus",
+      "service": "mailer"
+    },
+    {
+      "text": "ShopBus",
+      "kind": "client",
+      "id": "shop-api#src/bus/shop-bus.service.ts:ShopBus",
       "service": "shop-api"
     },
     {
@@ -174,15 +295,30 @@
       "service": "shop-api"
     },
     {
+      "text": "StockApiService",
+      "kind": "client",
+      "id": "shop-web#src/app/stock-api.service.ts:StockApiService",
+      "service": "shop-web"
+    },
+    {
+      "text": "StockApiService.holdStock",
+      "kind": "client",
+      "id": "shop-web#src/app/stock-api.service.ts:StockApiService.holdStock",
+      "service": "shop-web",
+      "requests": [
+        "entry:stock-api:http:POST:/orders/:param/hold"
+      ]
+    },
+    {
       "text": "audit",
       "kind": "channel",
       "id": "channel:audit",
       "service": null
     },
     {
-      "text": "shop:*:orders",
+      "text": "shop:${…}:orders",
       "kind": "channel",
-      "id": "channel:shop:*:orders",
+      "id": "channel:shop:${…}:orders",
       "service": null
     }
   ]

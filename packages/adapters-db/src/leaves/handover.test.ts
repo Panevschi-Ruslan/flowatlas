@@ -1,7 +1,7 @@
 import { Node, Project, SyntaxKind, type Node as TsNode } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { dbAdapters, handedOverIn, handovers, type Handover } from '../descriptors/index.js';
-import { handedOver, unconfirmedHandover } from './handover.js';
+import { clientHandedBackOrigin, handedOver, unconfirmedHandover } from './handover.js';
 
 /**
  * What the method call named `method` was made on.
@@ -218,5 +218,41 @@ describe('reading knex in a project that reaches it through its ORM', () => {
     // Detection would carry a row saying the knex reader found nothing in every
     // such project that never calls `getKnex()`.
     expect(knexAdapter.detect({ dependencies: { '@medusajs/framework': '2.0.0' } })).toBe(false);
+  });
+});
+
+/**
+ * The stated origin the brokers read a handed-back client by, serving the
+ * data layer too (R212): the same reading, so a value a client hands back is
+ * followed the same way in both.
+ */
+describe('a value a client of a library handed back, nothing installed', () => {
+  it('reads a client a pool hands back, and a collection a client’s database hands back, by the package', () => {
+    const pooled = `
+      import { Pool } from 'pg';
+      const pool = new Pool({});
+      export async function list() { const client = await pool.connect(); return client.query('select 1'); }
+    `;
+    expect(clientHandedBackOrigin(receiverOf(pooled, 'query'))).toEqual({ package: 'pg', typeName: '', typeArgs: [], isLocal: false });
+    const chained = `
+      import { MongoClient } from 'mongodb';
+      const mongo = new MongoClient('mongodb://localhost');
+      export const list = () => mongo.db('shop').collection('carts').find({});
+    `;
+    expect(clientHandedBackOrigin(receiverOf(chained, 'find'))?.package).toBe('mongodb');
+  });
+
+  it('reads nothing of a client the source constructs itself, which its own statement reads, nor of a value no client handed back', () => {
+    const constructed = `
+      import { Pool } from 'pg';
+      const pool = new Pool({});
+      export const list = () => pool.query('select 1');
+    `;
+    expect(clientHandedBackOrigin(receiverOf(constructed, 'query'))).toBeNull();
+    const local = `
+      declare function connect(): { query(sql: string): unknown };
+      export const list = () => connect().query('select 1');
+    `;
+    expect(clientHandedBackOrigin(receiverOf(local, 'query'))).toBeNull();
   });
 });

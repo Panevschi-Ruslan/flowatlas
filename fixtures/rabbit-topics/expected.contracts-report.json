@@ -1,0 +1,738 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-28T16:23:01.150Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.created"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.created"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.created"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.created"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:22:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:22:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.created"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.shipped"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.shipped"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:27:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:27:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.shipped"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:33:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:33:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.changed"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:33:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:33:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.changed"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:33:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:33:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.changed"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:33:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:33:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.changed"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:33:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:33:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.changed"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:38:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:38:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.login"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:42:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:42:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.broadcast"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onAudit"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:47:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:47:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.settle"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onSettled"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:52:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:52:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.invoice"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onInvoice"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:57:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:57:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.lowStock"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onStock"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onCreated"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEveryOrder"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onEverything"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onOrderWord"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:65:12",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:65:12|emits|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.status"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#OrderEvent",
+        "symbol": "shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onTwoKeys"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:75:5",
+        "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:75:5|emits|consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#Notice",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.notice"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#Notice",
+        "symbol": "shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:75:5",
+        "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:75:5|emits|consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onNotice",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#Notice",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.notice"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#Notice",
+        "symbol": "shipping#src/shipping/notices.controller.ts:NoticesController.onNotice"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders/orders.service.ts:76:5",
+        "to": "consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders/orders.service.ts:76:5|emits|consumer:shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#Notice",
+        "symbol": "orders#src/orders/orders.service.ts:OrdersService.notice"
+      },
+      "receiver": {
+        "service": "shipping",
+        "typeId": "type:shipping#Notice",
+        "symbol": "shipping#src/shipping/notices.controller.ts:NoticesController.onAnyNotice"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "channel:payment.*",
+        "to": "consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:payment.*|consumes|consumer:shipping#src/shipping/orders.consumer.ts:OrdersConsumer.onPaymentWord",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:payment.* is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    }
+  ],
+  "summary": {
+    "edges": 32,
+    "shared": 0,
+    "identical": 32,
+    "hash_differs": 0,
+    "unchecked": 1,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

@@ -1,0 +1,3025 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-02T17:57:23.111Z",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "module",
+      "label": "EventEmitterModule",
+      "repo": "catalog",
+      "file": "node_modules/@nestjs/event-emitter",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/event-emitter",
+        "external": true
+      }
+    },
+    {
+      "id": "catalog#node_modules/eventemitter2:EventEmitter2",
+      "type": "provider",
+      "label": "EventEmitter2",
+      "repo": "catalog",
+      "file": "node_modules/eventemitter2",
+      "kind": "external",
+      "meta": {
+        "package": "eventemitter2",
+        "external": true
+      }
+    },
+    {
+      "id": "catalog#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "catalog",
+      "file": "src/app.module.ts",
+      "line": 13,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [
+          "OrderListeners",
+          "OrdersService",
+          "PriceFeed",
+          "Shelves",
+          "StockFeed",
+          "Ticker"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin",
+      "type": "provider",
+      "label": "Bin",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 8,
+      "kind": "injectable"
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "method",
+      "label": "Bin.emptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 48,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.fill",
+      "type": "method",
+      "label": "Bin.fill",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.filled",
+      "type": "method",
+      "label": "Bin.filled",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.post",
+      "type": "method",
+      "label": "Bin.post",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 25,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.setup",
+      "type": "method",
+      "label": "Bin.setup",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.trace",
+      "type": "method",
+      "label": "Bin.trace",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 34,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.watchAll",
+      "type": "method",
+      "label": "Bin.watchAll",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.watchEmptied",
+      "type": "method",
+      "label": "Bin.watchEmptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 44,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bin.ts:Bin.watchFilled",
+      "type": "method",
+      "label": "Bin.watchFilled",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bins.ts:Rack",
+      "type": "provider",
+      "label": "Rack",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 19,
+      "kind": "injectable"
+    },
+    {
+      "id": "catalog#src/bins/bins.ts:Rack.load",
+      "type": "method",
+      "label": "Rack.load",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bins.ts:emptyLeft",
+      "type": "function",
+      "label": "emptyLeft",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/bins/bins.ts:fillRight",
+      "type": "function",
+      "label": "fillRight",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/orders/order.listeners.ts:OrderListeners",
+      "type": "provider",
+      "label": "OrderListeners",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "type": "method",
+      "label": "OrderListeners.counted",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:catalog#PlacedOrder"
+            },
+            {
+              "name": "attempt",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "total",
+            "line": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "type": "method",
+      "label": "OrderListeners.placed",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:catalog#PlacedOrder"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "type": "method",
+      "label": "OrderListeners.repriced",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "change",
+              "type": "{sku:string;amount:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/orders/orders.controller.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "catalog",
+      "file": "src/orders/orders.controller.ts",
+      "line": 5,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/orders/orders.controller.ts:OrdersController.place",
+      "type": "method",
+      "label": "OrdersController.place",
+      "repo": "catalog",
+      "file": "src/orders/orders.controller.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:catalog#PlacedOrder"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "in": "catalog#src/orders/orders.service.ts:OrdersService.place",
+            "line": 16,
+            "why": "handed to this.events.emit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/orders/orders.controller.ts:OrdersController.reprice",
+      "type": "method",
+      "label": "OrdersController.reprice",
+      "repo": "catalog",
+      "file": "src/orders/orders.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "change",
+              "type": "{sku:string;amount:number}"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "amount",
+            "line": 16
+          },
+          {
+            "field": "sku",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/orders/orders.service.ts:OrdersService",
+      "type": "provider",
+      "label": "OrdersService",
+      "repo": "catalog",
+      "file": "src/orders/orders.service.ts",
+      "line": 9,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/orders/orders.service.ts:OrdersService.place",
+      "type": "method",
+      "label": "OrdersService.place",
+      "repo": "catalog",
+      "file": "src/orders/orders.service.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:catalog#PlacedOrder"
+            },
+            {
+              "name": "source",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/orders/orders.service.ts:OrdersService.reprice",
+      "type": "method",
+      "label": "OrdersService.reprice",
+      "repo": "catalog",
+      "file": "src/orders/orders.service.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/prices/price.feed.ts:PriceFeed",
+      "type": "provider",
+      "label": "PriceFeed",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 15,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "method",
+      "label": "PriceFeed.anyPrice",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "change",
+              "type": "type:catalog#PriceChange"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "amount",
+            "line": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/prices/price.feed.ts:PriceFeed.audit",
+      "type": "method",
+      "label": "PriceFeed.audit",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "change",
+              "type": "type:catalog#PriceChange"
+            }
+          ],
+          "returns": "void"
+        },
+        "markers": [
+          {
+            "name": "Consumes",
+            "args": [
+              "price.changed"
+            ]
+          }
+        ],
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 40
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/prices/price.feed.ts:PriceFeed.change",
+      "type": "method",
+      "label": "PriceFeed.change",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            },
+            {
+              "name": "amount",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/prices/price.feed.ts:PriceFeed.onModuleInit",
+      "type": "method",
+      "label": "PriceFeed.onModuleInit",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "type": "method",
+      "label": "PriceFeed.trace",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "value",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf",
+      "type": "provider",
+      "label": "Shelf",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 10,
+      "kind": "injectable"
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "method",
+      "label": "Shelf.count",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 35,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.listen",
+      "type": "method",
+      "label": "Shelf.listen",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "listener",
+              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.post",
+      "type": "method",
+      "label": "Shelf.post",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "name",
+              "type": "string"
+            },
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelf.ts:Shelf.restock",
+      "type": "method",
+      "label": "Shelf.restock",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves",
+      "type": "provider",
+      "label": "Shelves",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 19,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.fillBack",
+      "type": "method",
+      "label": "Shelves.fillBack",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.fillFront",
+      "type": "method",
+      "label": "Shelves.fillFront",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "method",
+      "label": "Shelves.spareRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.start",
+      "type": "method",
+      "label": "Shelves.start",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.watch",
+      "type": "method",
+      "label": "Shelves.watch",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 43,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "shelf",
+              "type": "type:catalog#Shelf"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "method",
+      "label": "Shelves.watched",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 47,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "function",
+      "label": "backRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "function",
+      "label": "frontRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/stock/stock.feed.ts:StockFeed",
+      "type": "provider",
+      "label": "StockFeed",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 5,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/stock/stock.feed.ts:StockFeed.onModuleInit",
+      "type": "method",
+      "label": "StockFeed.onModuleInit",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "type": "method",
+      "label": "StockFeed.recount",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/stock/stock.feed.ts:StockFeed.restock",
+      "type": "method",
+      "label": "StockFeed.restock",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "catalog#src/tickers/ticker.ts:Ticker",
+      "type": "provider",
+      "label": "Ticker",
+      "repo": "catalog",
+      "file": "src/tickers/ticker.ts",
+      "line": 5,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "catalog#src/tickers/ticker.ts:Ticker.tick",
+      "type": "method",
+      "label": "Ticker.tick",
+      "repo": "catalog",
+      "file": "src/tickers/ticker.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "count",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "channel:emptied@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "type": "channel",
+      "label": "emptied",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "emptied",
+          "owner": "src/bins/bin.ts:Bin",
+          "instance": "src/bins/bins.ts:left"
+        },
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "type": "channel",
+      "label": "filled",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "filled",
+          "owner": "src/bins/bin.ts:Bin",
+          "instance": "src/bins/bins.ts:left"
+        },
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right",
+      "type": "channel",
+      "label": "filled",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 12,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "filled",
+          "owner": "src/bins/bin.ts:Bin",
+          "instance": "src/bins/bins.ts:right"
+        },
+        "producers": 2,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:loaded@catalog#src/bins/bin.ts:Bin",
+      "type": "channel",
+      "label": "loaded",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 24,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "loaded",
+          "owner": "src/bins/bin.ts:Bin"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:order.placed@catalog",
+      "type": "channel",
+      "label": "order.placed",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "order.placed"
+        },
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:price.*@catalog#src/prices/price.feed.ts:PriceFeed",
+      "type": "channel",
+      "label": "price.*",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 20,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "price.*",
+          "owner": "src/prices/price.feed.ts:PriceFeed"
+        },
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "price.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "catalog",
+            "bus": "src/prices/price.feed.ts:PriceFeed"
+          }
+        },
+        "patternSelects": [
+          "channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:price.changed@catalog",
+      "type": "channel",
+      "label": "price.changed",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "price.changed"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed",
+      "type": "channel",
+      "label": "price.changed",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 25,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "price.changed",
+          "owner": "src/prices/price.feed.ts:PriceFeed"
+        },
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:price.changed@catalog#src/stock/stock.feed.ts:StockFeed",
+      "type": "channel",
+      "label": "price.changed",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "price.changed",
+          "owner": "src/stock/stock.feed.ts:StockFeed"
+        },
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "type": "channel",
+      "label": "restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 25,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "restocked",
+          "owner": "src/shelves/shelf.ts:Shelf",
+          "instance": "src/shelves/shelves.ts:Shelves.spare"
+        },
+        "producers": 0,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "type": "channel",
+      "label": "restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "restocked",
+          "owner": "src/shelves/shelf.ts:Shelf",
+          "instance": "src/shelves/shelves.ts:back"
+        },
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "type": "channel",
+      "label": "restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "restocked",
+          "owner": "src/shelves/shelf.ts:Shelf",
+          "instance": "src/shelves/shelves.ts:front"
+        },
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:tick@catalog",
+      "type": "channel",
+      "label": "tick",
+      "repo": "catalog",
+      "file": "src/tickers/ticker.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "event-emitter"
+        ],
+        "inProcessChannel": {
+          "service": "catalog",
+          "name": "tick"
+        },
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "consumer",
+      "label": "Bin.emptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 45,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:emptied",
+        "bus": "src/bins/bin.ts:Bin"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/bins/bin.ts:Bin.filled",
+      "type": "consumer",
+      "label": "Bin.filled",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:filled",
+        "bus": "src/bins/bin.ts:Bin"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "type": "consumer",
+      "label": "Bin.trace",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "onAny",
+        "entryId": null,
+        "everyChannelOf": "event-emitter",
+        "bus": "src/bins/bin.ts:Bin",
+        "busInstances": [
+          "src/bins/bins.ts:left"
+        ],
+        "subscriptions": [
+          {
+            "line": 13,
+            "column": 20,
+            "through": "Bin.onAny"
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "type": "consumer",
+      "label": "OrderListeners.counted",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:catalog:event:order.placed"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "type": "consumer",
+      "label": "OrderListeners.placed",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:catalog:event:order.placed"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "type": "consumer",
+      "label": "OrderListeners.repriced",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "OnEvent",
+        "entryId": "entry:catalog:event:price.changed"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "consumer",
+      "label": "PriceFeed.anyPrice",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:price.*",
+        "bus": "src/prices/price.feed.ts:PriceFeed"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.audit",
+      "type": "consumer",
+      "label": "PriceFeed.audit",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 38,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "Consumes",
+        "entryId": null,
+        "bus": "src/prices/price.feed.ts:PriceFeed"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "type": "consumer",
+      "label": "PriceFeed.trace",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "onAny",
+        "entryId": null,
+        "everyChannelOf": "event-emitter",
+        "bus": "src/prices/price.feed.ts:PriceFeed",
+        "subscriptions": [
+          {
+            "line": 21,
+            "column": 22,
+            "through": "PriceFeed.onAny"
+          }
+        ]
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumer",
+      "label": "Shelf.count",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "consumer",
+      "label": "Shelves.spareRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumer",
+      "label": "Shelves.watched",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "consumer",
+      "label": "backRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "consumer",
+      "label": "frontRestocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:restocked",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "type": "consumer",
+      "label": "StockFeed.recount",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "decorator": "on",
+        "entryId": "entry:catalog:event:price.changed",
+        "bus": "src/stock/stock.feed.ts:StockFeed"
+      }
+    },
+    {
+      "id": "entry:catalog:event:emptied",
+      "type": "entry",
+      "label": "event emptied",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 45,
+      "kind": "event",
+      "meta": {
+        "pattern": "emptied",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:event:filled",
+      "type": "entry",
+      "label": "event filled",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "filled",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:event:order.placed",
+      "type": "entry",
+      "label": "event order.placed",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "pattern": "order.placed",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:event:price.*",
+      "type": "entry",
+      "label": "event price.*",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "price.*",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:event:price.changed",
+      "type": "entry",
+      "label": "event price.changed",
+      "repo": "catalog",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "pattern": "price.changed",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:event:restocked",
+      "type": "entry",
+      "label": "event restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "restocked",
+        "adapter": "event-emitter"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "catalog",
+      "file": "src/orders/orders.controller.ts",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders/prices",
+      "type": "entry",
+      "label": "POST /orders/prices",
+      "repo": "catalog",
+      "file": "src/orders/orders.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/prices",
+        "rawPath": "/orders/prices",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "producer:catalog#src/bins/bin.ts:31:5",
+      "type": "producer",
+      "label": "event filled",
+      "repo": "catalog",
+      "file": "src/bins/bin.ts",
+      "line": 31,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/bins/bin.ts:Bin"
+      }
+    },
+    {
+      "id": "producer:catalog#src/bins/bins.ts:12:3",
+      "type": "producer",
+      "label": "event filled",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/bins/bin.ts:Bin",
+        "through": [
+          "Bin.post"
+        ]
+      }
+    },
+    {
+      "id": "producer:catalog#src/bins/bins.ts:16:3",
+      "type": "producer",
+      "label": "event emptied",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/bins/bin.ts:Bin",
+        "through": [
+          "Bin.post"
+        ]
+      }
+    },
+    {
+      "id": "producer:catalog#src/bins/bins.ts:24:5",
+      "type": "producer",
+      "label": "event loaded",
+      "repo": "catalog",
+      "file": "src/bins/bins.ts",
+      "line": 24,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/bins/bin.ts:Bin",
+        "through": [
+          "Bin.post"
+        ]
+      }
+    },
+    {
+      "id": "producer:catalog#src/orders/orders.service.ts:16:5",
+      "type": "producer",
+      "label": "event order.placed",
+      "repo": "catalog",
+      "file": "src/orders/orders.service.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:catalog#src/orders/orders.service.ts:21:5",
+      "type": "producer",
+      "label": "event price.changed",
+      "repo": "catalog",
+      "file": "src/orders/orders.service.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:catalog#src/prices/price.feed.ts:25:5",
+      "type": "producer",
+      "label": "event price.changed",
+      "repo": "catalog",
+      "file": "src/prices/price.feed.ts",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/prices/price.feed.ts:PriceFeed"
+      }
+    },
+    {
+      "id": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "type": "producer",
+      "label": "event restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelf.ts",
+      "line": 32,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/shelves/shelf.ts:Shelf"
+      }
+    },
+    {
+      "id": "producer:catalog#src/shelves/shelves.ts:34:5",
+      "type": "producer",
+      "label": "event restocked",
+      "repo": "catalog",
+      "file": "src/shelves/shelves.ts",
+      "line": 34,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/shelves/shelf.ts:Shelf",
+        "through": [
+          "Shelf.post"
+        ]
+      }
+    },
+    {
+      "id": "producer:catalog#src/stock/stock.feed.ts:18:5",
+      "type": "producer",
+      "label": "event price.changed",
+      "repo": "catalog",
+      "file": "src/stock/stock.feed.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit",
+        "bus": "src/stock/stock.feed.ts:StockFeed"
+      }
+    },
+    {
+      "id": "producer:catalog#src/tickers/ticker.ts:14:5",
+      "type": "producer",
+      "label": "event tick",
+      "repo": "catalog",
+      "file": "src/tickers/ticker.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "event-emitter",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 12,
+          "filesRead": 12,
+          "filesUnreadable": 0,
+          "classes": 12,
+          "skippedExternalCalls": {
+            "eventemitter2": 17
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3001,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "catalog#src/app.module.ts:AppModule",
+      "to": "catalog#node_modules/@nestjs/event-emitter:EventEmitterModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 13,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "catalog#src/bins/bin.ts:Bin.fill",
+      "to": "producer:catalog#src/bins/bin.ts:31:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 31
+    },
+    {
+      "from": "catalog#src/bins/bin.ts:Bin.setup",
+      "to": "catalog#src/bins/bin.ts:Bin.watchFilled",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 22
+    },
+    {
+      "from": "catalog#src/bins/bin.ts:Bin.watchAll",
+      "to": "catalog#src/bins/bin.ts:Bin.trace",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 13
+    },
+    {
+      "from": "catalog#src/bins/bin.ts:Bin.watchEmptied",
+      "to": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 45
+    },
+    {
+      "from": "catalog#src/bins/bin.ts:Bin.watchFilled",
+      "to": "catalog#src/bins/bin.ts:Bin.filled",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 18
+    },
+    {
+      "from": "catalog#src/bins/bins.ts:Rack.load",
+      "to": "catalog#src/bins/bin.ts:Bin.post",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bins.ts",
+      "line": 24
+    },
+    {
+      "from": "catalog#src/bins/bins.ts:Rack.load",
+      "to": "producer:catalog#src/bins/bins.ts:24:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/bins/bins.ts",
+      "line": 24
+    },
+    {
+      "from": "catalog#src/bins/bins.ts:emptyLeft",
+      "to": "producer:catalog#src/bins/bins.ts:16:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/bins/bins.ts",
+      "line": 16
+    },
+    {
+      "from": "catalog#src/bins/bins.ts:fillRight",
+      "to": "producer:catalog#src/bins/bins.ts:12:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/bins/bins.ts",
+      "line": 12
+    },
+    {
+      "from": "catalog#src/orders/orders.controller.ts:OrdersController",
+      "to": "catalog#src/orders/orders.service.ts:OrdersService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.controller.ts",
+      "line": 7
+    },
+    {
+      "from": "catalog#src/orders/orders.controller.ts:OrdersController.place",
+      "to": "catalog#src/orders/orders.service.ts:OrdersService.place",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder",
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "catalog#src/orders/orders.controller.ts:OrdersController.reprice",
+      "to": "catalog#src/orders/orders.service.ts:OrdersService.reprice",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "catalog#src/orders/orders.service.ts:OrdersService",
+      "to": "catalog#node_modules/eventemitter2:EventEmitter2",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 12
+    },
+    {
+      "from": "catalog#src/orders/orders.service.ts:OrdersService.place",
+      "to": "producer:catalog#src/orders/orders.service.ts:16:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 16
+    },
+    {
+      "from": "catalog#src/orders/orders.service.ts:OrdersService.reprice",
+      "to": "producer:catalog#src/orders/orders.service.ts:21:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 21
+    },
+    {
+      "from": "catalog#src/prices/price.feed.ts:PriceFeed.change",
+      "to": "producer:catalog#src/prices/price.feed.ts:25:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/prices/price.feed.ts",
+      "line": 25
+    },
+    {
+      "from": "catalog#src/prices/price.feed.ts:PriceFeed.onModuleInit",
+      "to": "catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceChange"
+      ],
+      "returns": "void",
+      "file": "src/prices/price.feed.ts",
+      "line": 20
+    },
+    {
+      "from": "catalog#src/prices/price.feed.ts:PriceFeed.onModuleInit",
+      "to": "catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/prices/price.feed.ts",
+      "line": 21
+    },
+    {
+      "from": "catalog#src/shelves/shelf.ts:Shelf.restock",
+      "to": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 32
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.fillBack",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.restock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 39
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.fillFront",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.post",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 34
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.fillFront",
+      "to": "producer:catalog#src/shelves/shelves.ts:34:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 34
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.start",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.listen",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.start",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.watch",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.listen",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "catalog#src/shelves/shelves.ts:Shelves.watch",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "catalog#src/stock/stock.feed.ts:StockFeed.onModuleInit",
+      "to": "catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.feed.ts",
+      "line": 14
+    },
+    {
+      "from": "catalog#src/stock/stock.feed.ts:StockFeed.restock",
+      "to": "producer:catalog#src/stock/stock.feed.ts:18:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stock/stock.feed.ts",
+      "line": 18
+    },
+    {
+      "from": "catalog#src/tickers/ticker.ts:Ticker.tick",
+      "to": "producer:catalog#src/tickers/ticker.ts:14:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/tickers/ticker.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:emptied@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "to": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 45,
+      "meta": {
+        "busInstanceUnread": "the Bin it goes through, bin at src/bins/bins.ts:38, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/bins/bin.ts:Bin that carries emptied: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:emptied@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 13,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "to": "consumer:catalog#src/bins/bin.ts:Bin.filled",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 18
+    },
+    {
+      "from": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 13,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:loaded@catalog#src/bins/bin.ts:Bin",
+      "to": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/bins/bin.ts",
+      "line": 13,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:order.placed@catalog",
+      "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 16
+    },
+    {
+      "from": "channel:order.placed@catalog",
+      "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9
+    },
+    {
+      "from": "channel:price.*@catalog#src/prices/price.feed.ts:PriceFeed",
+      "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/prices/price.feed.ts",
+      "line": 20,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "price.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "**",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "walk": "single-pass",
+          "scope": {
+            "adapter": "event-emitter",
+            "service": "catalog",
+            "bus": "src/prices/price.feed.ts:PriceFeed"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:price.changed@catalog",
+      "to": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23
+    },
+    {
+      "from": "channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed",
+      "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/prices/price.feed.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "price.*",
+        "because": [
+          "\"price.changed\" fits price.*"
+        ],
+        "patternChannel": "channel:price.*@catalog#src/prices/price.feed.ts:PriceFeed"
+      }
+    },
+    {
+      "from": "channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed",
+      "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.audit",
+      "type": "consumes",
+      "confidence": "marker",
+      "file": "src/prices/price.feed.ts",
+      "line": 38
+    },
+    {
+      "from": "channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed",
+      "to": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/prices/price.feed.ts",
+      "line": 21,
+      "meta": {
+        "via": "every-channel"
+      }
+    },
+    {
+      "from": "channel:price.changed@catalog#src/stock/stock.feed.ts:StockFeed",
+      "to": "consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/stock/stock.feed.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "meta": {
+        "busInstanceUnread": "the Shelf it goes through, shelf at src/shelves/shelves.ts:44, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "meta": {
+        "busInstanceUnread": "the Shelf it goes through, shelf at src/shelves/shelves.ts:44, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "to": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 17
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "to": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelf.ts",
+      "line": 15,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "to": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 44,
+      "meta": {
+        "busInstanceUnread": "the Shelf it goes through, shelf at src/shelves/shelves.ts:44, is a parameter, handed in by its callers, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's",
+        "onEveryInstance": "drawn on every instance of src/shelves/shelf.ts:Shelf that carries restocked: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "to": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:catalog#src/bins/bin.ts:Bin.emptied",
+      "to": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 45
+    },
+    {
+      "from": "consumer:catalog#src/bins/bin.ts:Bin.filled",
+      "to": "catalog#src/bins/bin.ts:Bin.filled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 18
+    },
+    {
+      "from": "consumer:catalog#src/bins/bin.ts:Bin.trace",
+      "to": "catalog#src/bins/bin.ts:Bin.trace",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 13
+    },
+    {
+      "from": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "to": "catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "to": "catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder",
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9
+    },
+    {
+      "from": "consumer:catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "to": "catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;amount:number}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23
+    },
+    {
+      "from": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "to": "catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceChange"
+      ],
+      "returns": "void",
+      "file": "src/prices/price.feed.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.audit",
+      "to": "catalog#src/prices/price.feed.ts:PriceFeed.audit",
+      "type": "handles",
+      "confidence": "marker",
+      "params": [
+        "type:catalog#PriceChange"
+      ],
+      "returns": "void",
+      "file": "src/prices/price.feed.ts",
+      "line": 38
+    },
+    {
+      "from": "consumer:catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "to": "catalog#src/prices/price.feed.ts:PriceFeed.trace",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/prices/price.feed.ts",
+      "line": 21
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelf.ts:Shelf.count",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelf.ts",
+      "line": 15
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:Shelves.watched",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:backRestocked",
+      "to": "catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 17
+    },
+    {
+      "from": "consumer:catalog#src/shelves/shelves.ts:frontRestocked",
+      "to": "catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/shelves/shelves.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "to": "catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.feed.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:catalog:event:emptied",
+      "to": "catalog#src/bins/bin.ts:Bin.emptied",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 45
+    },
+    {
+      "from": "entry:catalog:event:filled",
+      "to": "catalog#src/bins/bin.ts:Bin.filled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/bins/bin.ts",
+      "line": 18
+    },
+    {
+      "from": "entry:catalog:event:order.placed",
+      "to": "catalog#src/orders/order.listeners.ts:OrderListeners.counted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 16,
+      "meta": {
+        "body": "type:catalog#PlacedOrder"
+      }
+    },
+    {
+      "from": "entry:catalog:event:order.placed",
+      "to": "catalog#src/orders/order.listeners.ts:OrderListeners.placed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder",
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 9,
+      "meta": {
+        "body": "type:catalog#PlacedOrder"
+      }
+    },
+    {
+      "from": "entry:catalog:event:price.*",
+      "to": "catalog#src/prices/price.feed.ts:PriceFeed.anyPrice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceChange"
+      ],
+      "returns": "void",
+      "file": "src/prices/price.feed.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:catalog:event:price.changed",
+      "to": "catalog#src/orders/order.listeners.ts:OrderListeners.repriced",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;amount:number}"
+      ],
+      "returns": "void",
+      "file": "src/orders/order.listeners.ts",
+      "line": 23,
+      "meta": {
+        "body": "{sku:string;amount:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:event:price.changed",
+      "to": "catalog#src/stock/stock.feed.ts:StockFeed.recount",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/stock/stock.feed.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelf.ts:Shelf.count",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelf.ts",
+      "line": 15
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.spareRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 25
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:Shelves.watched",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 44
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:backRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:catalog:event:restocked",
+      "to": "catalog#src/shelves/shelves.ts:frontRestocked",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/shelves/shelves.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:catalog:http:POST:/orders",
+      "to": "catalog#src/orders/orders.controller.ts:OrdersController.place",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 9,
+      "meta": {
+        "body": "type:catalog#PlacedOrder"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/orders/prices",
+      "to": "catalog#src/orders/orders.controller.ts:OrdersController.reprice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "{sku:string;amount:number}"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 14,
+      "meta": {
+        "body": "{sku:string;amount:number}"
+      }
+    },
+    {
+      "from": "producer:catalog#src/bins/bin.ts:31:5",
+      "to": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/bins/bin.ts",
+      "line": 31,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/bins/bin.ts:Bin that carries filled: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "producer:catalog#src/bins/bin.ts:31:5",
+      "to": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/bins/bin.ts",
+      "line": 31,
+      "meta": {
+        "onEveryInstance": "drawn on every instance of src/bins/bin.ts:Bin that carries filled: written in the class, or through an instance not told apart"
+      }
+    },
+    {
+      "from": "producer:catalog#src/bins/bins.ts:12:3",
+      "to": "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "3"
+      ],
+      "file": "src/bins/bins.ts",
+      "line": 12
+    },
+    {
+      "from": "producer:catalog#src/bins/bins.ts:16:3",
+      "to": "channel:emptied@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:left",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "0"
+      ],
+      "file": "src/bins/bins.ts",
+      "line": 16
+    },
+    {
+      "from": "producer:catalog#src/bins/bins.ts:24:5",
+      "to": "channel:loaded@catalog#src/bins/bin.ts:Bin",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/bins/bins.ts",
+      "line": 24,
+      "meta": {
+        "busInstanceUnread": "the Bin it goes through, this.slot at src/bins/bins.ts:24, is a field set again through this.rack.slot = new Bin() at src/bins/bins.ts:32, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's"
+      }
+    },
+    {
+      "from": "producer:catalog#src/orders/orders.service.ts:16:5",
+      "to": "channel:order.placed@catalog",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PlacedOrder",
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 16
+    },
+    {
+      "from": "producer:catalog#src/orders/orders.service.ts:21:5",
+      "to": "channel:price.changed@catalog",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string;amount:number}"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 21
+    },
+    {
+      "from": "producer:catalog#src/prices/price.feed.ts:25:5",
+      "to": "channel:price.changed@catalog#src/prices/price.feed.ts:PriceFeed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string;amount:number}"
+      ],
+      "file": "src/prices/price.feed.ts",
+      "line": 25
+    },
+    {
+      "from": "producer:catalog#src/shelves/shelf.ts:32:5",
+      "to": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:back",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/shelves/shelf.ts",
+      "line": 32
+    },
+    {
+      "from": "producer:catalog#src/shelves/shelves.ts:34:5",
+      "to": "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/shelves/shelves.ts",
+      "line": 34
+    },
+    {
+      "from": "producer:catalog#src/stock/stock.feed.ts:18:5",
+      "to": "channel:price.changed@catalog#src/stock/stock.feed.ts:StockFeed",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "file": "src/stock/stock.feed.ts",
+      "line": 18
+    },
+    {
+      "from": "producer:catalog#src/tickers/ticker.ts:14:5",
+      "to": "channel:tick@catalog",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "file": "src/tickers/ticker.ts",
+      "line": 14
+    }
+  ],
+  "types": {
+    "type:catalog#PlacedOrder": {
+      "name": "PlacedOrder",
+      "kind": "object",
+      "declaredIn": "catalog#src/orders/orders.service.ts",
+      "structuralHash": "eb2a458e49f8b530",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#PriceChange": {
+      "name": "PriceChange",
+      "kind": "object",
+      "declaredIn": "catalog#src/prices/price.feed.ts",
+      "structuralHash": "a8653191aa57db97",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:catalog#Shelf": {
+      "name": "Shelf",
+      "kind": "object",
+      "declaredIn": "catalog#src/shelves/shelf.ts",
+      "structuralHash": "8520cfa564f513b6",
+      "fields": [
+        {
+          "name": "bus",
+          "type": "type:eventemitter2#EventEmitter2",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "class",
+        "exported": true
+      }
+    },
+    "type:eventemitter2#EventEmitter2": {
+      "name": "EventEmitter2",
+      "kind": "external",
+      "declaredIn": "eventemitter2",
+      "structuralHash": "fd5ec5349d52fc58",
+      "meta": {
+        "declKind": "external",
+        "package": "eventemitter2"
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/bins/bin.ts",
+      "line": 18,
+      "reason": "description-redundant",
+      "level": "info",
+      "message": "the broker house-emitter described in adapters.broker.custom matches 19 calls and handlers that event-emitter, read built in, reads already (the first here); each is read once, by event-emitter",
+      "hint": "Remove house-emitter from adapters.broker.custom, or narrow it to the calls nothing else reads: event-emitter reads these with no configuration, each service's events its own.",
+      "symbol": "house-emitter",
+      "meta": {
+        "description": "house-emitter",
+        "by": "event-emitter"
+      },
+      "service": "catalog"
+    },
+    {
+      "file": "src/tickers/ticker.ts",
+      "line": 14,
+      "reason": "bus-instance-unread",
+      "message": "Ticker.tick: Ticker.bus is an emitter the class makes, and return this.bus; at src/tickers/ticker.ts:10 hands it out, so which listeners share it is not read",
+      "hint": "An emitter a class makes and keeps is that class's own, its events joined inside it alone; this one may be shared, so its events are read as the service's bus, joined to every listener of the name in the service. Keep the emitter in the class, or inject the service's.",
+      "symbol": "Ticker.tick",
+      "adapter": "event-emitter",
+      "service": "catalog"
+    }
+  ]
+}

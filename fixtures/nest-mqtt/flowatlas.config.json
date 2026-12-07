@@ -1,0 +1,7 @@
+{
+  "services": [
+    { "name": "sensors", "repo": "./sensors", "type": "nestjs" },
+    { "name": "alerts", "repo": "./alerts", "type": "nestjs" }
+  ],
+  "output": ".flowatlas"
+}

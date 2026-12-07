@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { ts } from 'ts-morph';
 import { isWithinDir, toPosixPath } from './ids.js';
+import { isDeclarationName } from './test-files.js';
 import { readPackageJson, type PackageJson } from './package-json.js';
 import { boundedConfigHost } from './installs-above.js';
 import { findTsconfig } from './tsconfig-file.js';
@@ -33,6 +34,17 @@ import { checkoutTopOf, isNoRepositoryDir, mayClimbTo, scanRootOf, upwardCeiling
  * projects names the application too, and the command line reads those to name
  * it; the build does not need them, because the tsconfig already says what the
  * build reads.
+ *
+ * A manifest that declares nothing is no manifest for this question (R186). A
+ * workspace that keeps every dependency at its root often still gives each
+ * application a `package.json` of its own - a name, the scripts that build and
+ * start it, and empty dependency sections - and judged by that file alone such
+ * an application is built on nothing, so it was read with no framework and
+ * dropped. A directory whose own manifest declares no dependency of any kind,
+ * under a root whose manifest declares some, is read like one with no manifest:
+ * the tsconfig chain decides, and the root's dependencies are the ones it is
+ * built with. Its own manifest still names it and says how it starts. One
+ * dependency declared, of any kind, and the manifest is taken at its word.
  *
  * The search upwards stops at the repository's edge, a directory holding `.git`,
  * because a checkout's parents are the machine's business.
@@ -90,6 +102,23 @@ const manifestAbove = (dir: string): string | undefined => {
   }
 };
 
+/** The sections of a manifest that declare what a package is built with. */
+const DEPENDENCY_SECTIONS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'] as const;
+
+/** Whether a manifest declares at least one dependency, in whichever section. */
+const declaresDependencies = (pkg: PackageJson | undefined): boolean =>
+  pkg !== undefined &&
+  DEPENDENCY_SECTIONS.some((section) => {
+    const declared = pkg[section];
+    return typeof declared === 'object' && declared !== null && Object.keys(declared).length > 0;
+  });
+
+/**
+ * Whether a manifest is a stub (R186): present, and declaring no dependency of
+ * any kind, so it names a package without saying what it is built with.
+ */
+const isStubManifest = (pkg: PackageJson | undefined): boolean => pkg !== undefined && !declaresDependencies(pkg);
+
 const applications = new Map<string, WorkspaceApplication | undefined>();
 
 /** The workspace application `dir` is, or nothing when it is a package, or no application at all. */
@@ -97,11 +126,15 @@ export const workspaceApplicationOf = (dir: string): WorkspaceApplication | unde
   const own = resolve(dir);
   if (applications.has(own)) return applications.get(own);
   const found = ((): WorkspaceApplication | undefined => {
-    if (readPackageJson(own) !== undefined) return undefined;
+    // A manifest of its own decides, unless it declares nothing at all (R186).
+    const manifest = readPackageJson(own);
+    if (manifest !== undefined && !isStubManifest(manifest)) return undefined;
     const tsconfig = findTsconfig(own);
     if (tsconfig === undefined) return undefined;
     const root = manifestAbove(own);
     if (root === undefined) return undefined;
+    // A stub is lent the root's dependencies only when there are some to lend.
+    if (manifest !== undefined && !declaresDependencies(readPackageJson(root))) return undefined;
     const extendsRoot = extendsChain(tsconfig).some((path) => isWithinDir(path, root) && !isWithinDir(path, own));
     return extendsRoot ? { dir: own, root, tsconfig } : undefined;
   })();
@@ -113,12 +146,43 @@ export const workspaceApplicationOf = (dir: string): WorkspaceApplication | unde
  * The manifest a service is built with: its own, or, for an application of a
  * workspace, the root's, taken for what it is. Nothing for a directory that is
  * neither - which callers read, as before, as "there is no package here".
+ *
+ * An application with a stub manifest of its own (R186) keeps everything that
+ * manifest says - its name, its scripts, its entry - and takes the root's
+ * dependency sections, which are what it is built with.
  */
 export const readServiceManifest = (dir: string): PackageJson | undefined => {
   const own = readPackageJson(dir);
-  if (own !== undefined) return own;
+  if (own !== undefined && !isStubManifest(own)) return own;
   const application = workspaceApplicationOf(dir);
-  return application === undefined ? undefined : readPackageJson(application.root);
+  if (application === undefined) return own;
+  const root = readPackageJson(application.root);
+  if (own === undefined || root === undefined) return root ?? own;
+  const lent: Partial<Record<(typeof DEPENDENCY_SECTIONS)[number], Record<string, string>>> = {};
+  for (const section of DEPENDENCY_SECTIONS) {
+    const declared = root[section];
+    if (declared !== undefined) lent[section] = declared;
+  }
+  return { ...own, ...lent };
+};
+
+/**
+ * Why `dir` is not an application of a workspace that keeps one manifest for
+ * everything, in a clause, or nothing when it is one (R186): what `init` says of
+ * a project a build tool describes as an application and does not offer.
+ */
+export const whyNoWorkspaceApplication = (dir: string): string | undefined => {
+  const own = resolve(dir);
+  if (workspaceApplicationOf(own) !== undefined) return undefined;
+  const manifest = readPackageJson(own);
+  if (declaresDependencies(manifest)) return 'its package.json declares dependencies of its own';
+  if (findTsconfig(own) === undefined) return 'it has no tsconfig of its own';
+  const root = manifestAbove(own);
+  if (root === undefined) return 'no directory above it holds a package.json';
+  if (manifest !== undefined && !declaresDependencies(readPackageJson(root))) {
+    return "neither its package.json nor the workspace root's declares a dependency";
+  }
+  return "its tsconfig does not extend the workspace root's";
 };
 
 const libraries = new Map<string, readonly string[]>();
@@ -203,7 +267,7 @@ const specifiersUnder = (dir: string): Set<string> => {
       if (entry.name.startsWith('.') || NEVER_SOURCE.has(entry.name)) continue;
       const path = join(at, entry.name);
       if (entry.isDirectory()) walk(path);
-      else if (SCRIPT.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+      else if (SCRIPT.test(entry.name) && !isDeclarationName(entry.name)) {
         let text: string;
         try {
           text = readFileSync(path, 'utf8');

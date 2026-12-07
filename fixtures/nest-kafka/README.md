@@ -22,7 +22,8 @@ real in `fixtures/node_modules`, so `ClientProxy`, `@EventPattern`,
 `@MessagePattern` and `Transport` resolve to the library's own declarations.
 
 Detection: `kafkajs` in `package.json` and `Transport.KAFKA` in `src/main.ts:12`
-are the two halves of the `nestjs-kafka` rule (§7). The `KAFKA_CLIENT` token is
+each bring in the `nestjs-kafka` description on their own; `@nestjs/microservices` alone
+no longer does (R185). The `KAFKA_CLIENT` token is
 registered with that transport in `src/app.module.ts:17-18`, which is the D4
 tie-breaker.
 

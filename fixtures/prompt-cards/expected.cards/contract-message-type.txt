@@ -1,0 +1,5 @@
+prompt: Does every handler of ORDER_CANCELLED read the fields its publisher sends?
+---
+flowatlas, from the graph of every repository (built just now): each answer below is what the call above it returns, complete unless it says otherwise. Call a tool only for what this does not say.
+check_contract({channel: "channel:shop:${…}:orders#ORDER_CANCELLED"}):
+{"settled":"every field read is sent","channel":"channel:shop:${…}:orders","type":"ORDER_CANCELLED","producers":[{"id":"producer:shop-api#src/orders/orders.service.ts:28:5","label":"event shop:${…}:orders","kind":"event","reach":"alive","from":"POST /api/orders/:param/cancel","sends":["type","orderId","reason"]}],"consumers":[{"id":"consumer:mailer#src/mail/order-mail.dispatcher.ts:OrderMailDispatcher.dispatch","line":30,"kind":"event","reach":"alive","from":"event shop:${…}:orders","reads":["orderId","reason","type"]}],"missing":[],"unused":[],"complete":true}

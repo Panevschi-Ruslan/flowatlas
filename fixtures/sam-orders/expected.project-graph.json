@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:25:01.296Z",
+  "builtAt": "2026-11-28T13:35:19.145Z",
   "services": [
     {
       "name": "orders",
@@ -1541,7 +1541,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "invoices/*.pdf"
+            "invoices/${…}.pdf"
           ]
         },
         "awaiting": [

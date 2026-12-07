@@ -7,7 +7,7 @@ import { withInputAliases } from './input-aliases.js';
 import { listedTools } from './listed-schema.js';
 import { plainTextOf } from './plain-text.js';
 import { cappedAnswer, MAX_ANSWER_CHARS } from './capped.js';
-import { compactAnswer, compactOutputSchema, FULL_ANSWER_TOOLS } from './compact.js';
+import { COMPACT_ONLY_ANSWER, compactAnswer, compactOutputSchema, FULL_ANSWER_TOOLS, verboseAnswer } from './compact.js';
 import { nextWithoutRepeats, SETTLING_TOOLS, settledAnswer } from './settled.js';
 import { offeredOnly, offeredText, type Offer } from './offered.js';
 import type { DbHandle } from './query/db.js';
@@ -18,6 +18,7 @@ import { serviceNamed, type ServiceNamed } from './query/service-name.js';
 import { canAnswer, isToolName, NEEDS, TOOL_NAMES, TOOL_NEEDS, type Need, type ToolFacts, type ToolName } from './tool-needs.js';
 import { changeDocumentsBeside } from './tools/changes.js';
 import { pluralAsked, respond, verboseInput } from './tools/common.js';
+import { askedAs, type Asked } from './query/fresh.js';
 import { CORE_TOOLS, isCoreTool, withAlwaysLoad } from './upfront.js';
 
 /**
@@ -442,7 +443,9 @@ export class ToolListing {
         this.refresh(false);
         this.start();
         // The shared inputs said once (P366), and output schemas that require nothing, for compact answers (P365).
-        return listedTools(listedCompact(handler(request, extra)));
+        // list_entries' kinds are the graph's own (P427).
+        const entryKinds = this.#read().graph?.entryKinds;
+        return listedTools(listedCompact(handler(request, extra)), entryKinds === undefined ? {} : { entryKinds });
       }) as Handler;
     }
     if (schema === CallToolRequestSchema) {
@@ -466,10 +469,16 @@ export class ToolListing {
         if (callersIn !== undefined && 'service' in callersIn) asked['callersIn'] = callersIn.service;
         const notNamed = named !== undefined && 'error' in named ? named : callersIn !== undefined && 'error' in callersIn ? callersIn : undefined;
         const toTool = request.params.arguments === undefined ? request : { ...request, params: { ...request.params, arguments: asked } };
+        // What was asked, at hand while the tool answers: which services an answer draws on, for `unread` (P413).
+        const scope: Asked = {
+          tool: request.params.name,
+          ...(typeof asked['service'] === 'string' ? { service: asked['service'] } : {}),
+          ...(typeof asked['callersIn'] === 'string' ? { callersIn: asked['callersIn'] } : {}),
+        };
         const answered = () =>
           notNamed !== undefined
             ? respond(notNamed)
-            : this.#offered(handler(toTool as never, extra), compact, request.params.name, request.params.arguments ?? {});
+            : this.#offered(askedAs(scope, () => handler(toTool as never, extra)), compact, request.params.name, request.params.arguments ?? {});
         if (!this.#log.enabled) return answered();
         // Logged here, once for every tool, so a tool added later is logged too (P235).
         const handle = this.#handle;
@@ -498,8 +507,9 @@ export class ToolListing {
     const answer = result as { content?: Array<{ type: string; text?: string }>; structuredContent?: Record<string, unknown> } | undefined;
     const first = answer?.content?.[0];
     if (answer === undefined || first?.type !== 'text' || typeof first.text !== 'string') return result;
-    // A verbose answer within its size, with nothing to keep from it, is handed on as written.
-    if (offer === undefined && !compact && first.text.length <= MAX_ANSWER_CHARS) return result;
+    // A verbose answer within its size, with nothing to keep from it, is handed on as written; one that may hold a
+    // field only compact answers say is read first (P419).
+    if (offer === undefined && !compact && first.text.length <= MAX_ANSWER_CHARS && COMPACT_ONLY_ANSWER[tool] === undefined) return result;
     let document: unknown;
     try {
       document = answer.structuredContent ?? JSON.parse(first.text);
@@ -512,7 +522,7 @@ export class ToolListing {
     const plain = compact ? plainTextOf(tool, offered) : undefined;
     if (plain !== undefined) return { content: [{ type: 'text' as const, text: plain }] };
     const asked = { tool, args, paged: this.#paged.has(tool) };
-    const kept = compact ? settledAnswer(tool, cappedAnswer(compactAnswer(nextWithoutRepeats(tool, offered), { tool }), asked)) : cappedAnswer(offered, asked);
+    const kept = compact ? settledAnswer(tool, cappedAnswer(compactAnswer(nextWithoutRepeats(tool, offered), { tool }), asked)) : cappedAnswer(verboseAnswer(tool, offered), asked);
     if (kept === document) return result;
     const text = JSON.stringify(kept);
     return {

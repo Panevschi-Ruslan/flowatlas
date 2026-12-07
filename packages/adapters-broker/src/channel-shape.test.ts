@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { redisPubSub, socketio } from './adapters/index.js';
+import { rabbitmq, redisPubSub, socketio } from './adapters/index.js';
 import { methodMatches } from './call-site.js';
 import { shapeChannelNames, trimEndpoint } from './channel-name.js';
 
@@ -83,11 +83,32 @@ describe('the subscription verbs of a pub/sub transport', () => {
   it('names every spelling both clients of it write', () => {
     expect(spellings).toEqual([
       'subscribe',
+      'SUBSCRIBE',
       'psubscribe',
       'pSubscribe',
+      'PSUBSCRIBE',
       'ssubscribe',
       'sSubscribe',
+      'SSUBSCRIBE',
     ]);
+  });
+
+  // A queue on a plain AMQP channel is sent to and consumed from by its name,
+  // never read as a binding's key pattern (P415).
+  it('reads a plain AMQP channel sending to a queue and consuming from it by its name', () => {
+    const send = rabbitmq.producerPatterns.find((pattern) => pattern.method === 'sendToQueue');
+    expect(send).toMatchObject({ channelArg: 0, payloadArg: 1, receiverPackages: ['amqplib', 'amqp-connection-manager'] });
+    expect(send?.exchangeArg).toBeUndefined();
+    expect(rabbitmq.subscriberPatterns).toEqual([
+      expect.objectContaining({ method: 'consume', channelArg: 0, handlerArg: 1, byName: true, receiverPackages: ['amqplib', 'amqp-connection-manager'] }),
+    ]);
+  });
+
+  // The pattern verb's argument is a glob over characters; the plain and the
+  // sharded verbs take a name (P409).
+  it('reads the pattern verb, and only it, as subscribing by a glob', () => {
+    expect(redisPubSub.subscriptionSpelling?.pattern).toEqual({ kind: 'glob' });
+    expect((redisPubSub.subscriberPatterns ?? []).map((pattern) => pattern.byName)).toEqual([true, undefined, true]);
   });
 
   // What arrives is delivered on an event named after the same prefix, so the

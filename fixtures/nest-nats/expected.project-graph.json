@@ -1,0 +1,2157 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-28T16:38:26.542Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "shipping",
+      "repo": "./shipping",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:audit.recorded",
+      "type": "channel",
+      "label": "audit.recorded",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "nestjs-tcp"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:orders.${…}",
+      "type": "channel",
+      "label": "orders.${…}",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 4
+      }
+    },
+    {
+      "id": "channel:orders.*",
+      "type": "channel",
+      "label": "orders.*",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        },
+        "patternSelects": [
+          "channel:orders.${…}",
+          "channel:orders.created",
+          "channel:orders.paid",
+          "channel:orders.quote"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders.*.cancelled",
+      "type": "channel",
+      "label": "orders.*.cancelled",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.*.cancelled",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        },
+        "patternSelects": [
+          "channel:orders.${…}",
+          "channel:orders.eu.${…}"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders.>",
+      "type": "channel",
+      "label": "orders.>",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.>",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        },
+        "patternSelects": [
+          "channel:orders.${…}",
+          "channel:orders.created",
+          "channel:orders.eu.${…}",
+          "channel:orders.eu.shipped",
+          "channel:orders.paid",
+          "channel:orders.quote"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders.created",
+      "type": "channel",
+      "label": "orders.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 15,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders.eu.${…}",
+      "type": "channel",
+      "label": "orders.eu.${…}",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:orders.eu.>",
+      "type": "channel",
+      "label": "orders.eu.>",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.eu.>",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        },
+        "patternSelects": [
+          "channel:orders.${…}",
+          "channel:orders.eu.${…}",
+          "channel:orders.eu.shipped"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders.eu.shipped",
+      "type": "channel",
+      "label": "orders.eu.shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders.paid",
+      "type": "channel",
+      "label": "orders.paid",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders.quote",
+      "type": "channel",
+      "label": "orders.quote",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 31,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nats"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "consumer",
+      "label": "CancellationsSubscriber.drainEurope",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:shipping:event:orders.eu.>"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "consumer",
+      "label": "CancellationsSubscriber.onCancelled",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "decorator": "subscribe",
+        "entryId": "entry:shipping:event:orders.*.cancelled",
+        "group": "cancellations"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumer",
+      "label": "ShippingController.onAnyOrder",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nats",
+        "decorator": "EventPattern",
+        "entryId": "entry:shipping:event:orders.>",
+        "group": "shipping-workers"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumer",
+      "label": "ShippingController.onOrder",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nats",
+        "decorator": "EventPattern",
+        "entryId": "entry:shipping:event:orders.*",
+        "group": "shipping-workers"
+      }
+    },
+    {
+      "id": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "type": "consumer",
+      "label": "ShippingController.quote",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 28,
+      "kind": "rpc",
+      "meta": {
+        "kind": "rpc",
+        "adapter": "nats",
+        "decorator": "MessagePattern",
+        "entryId": "entry:shipping:rpc:orders.quote",
+        "group": "shipping-workers"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders/:param/cancel/:param",
+      "type": "entry",
+      "label": "POST /orders/:param/cancel/:param",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/cancel/:param",
+        "rawPath": "/orders/:id/cancel/:reason",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders/:param/quote",
+      "type": "entry",
+      "label": "POST /orders/:param/quote",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 25,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/quote",
+        "rawPath": "/orders/:id/quote",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders/:param/ship",
+      "type": "entry",
+      "label": "POST /orders/:param/ship",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 15,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/ship",
+        "rawPath": "/orders/:id/ship",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:shipping:event:orders.*",
+      "type": "entry",
+      "label": "event orders.*",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.*",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:shipping:event:orders.*.cancelled",
+      "type": "entry",
+      "label": "event orders.*.cancelled",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.*.cancelled",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:shipping:event:orders.>",
+      "type": "entry",
+      "label": "event orders.>",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.>",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:shipping:event:orders.eu.>",
+      "type": "entry",
+      "label": "event orders.eu.>",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.eu.>",
+        "adapter": "nats"
+      }
+    },
+    {
+      "id": "entry:shipping:rpc:orders.quote",
+      "type": "entry",
+      "label": "rpc orders.quote",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 28,
+      "kind": "rpc",
+      "meta": {
+        "pattern": "orders.quote",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "provider",
+      "label": "ClientProxy",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "module",
+      "label": "ClientsModule",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 15,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [
+          "OrdersService",
+          "PaymentsPublisher"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.controller.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 6,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.controller.ts:OrdersController.cancel",
+      "type": "method",
+      "label": "OrdersController.cancel",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "event",
+              "type": "type:orders#OrderCancelled"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "in": "orders#src/orders/orders.service.ts:OrdersService.cancel",
+            "line": 27,
+            "why": "handed to this.events.emit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.controller.ts:OrdersController.create",
+      "type": "method",
+      "label": "OrdersController.create",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderCreated"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "in": "orders#src/orders/orders.service.ts:OrdersService.create",
+            "line": 17
+          }
+        ],
+        "fieldsUnread": [
+          {
+            "in": "orders#src/orders/orders.service.ts:OrdersService.create",
+            "line": 15,
+            "why": "handed to this.events.emit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.controller.ts:OrdersController.quote",
+      "type": "method",
+      "label": "OrdersController.quote",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 25,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.controller.ts:OrdersController.ship",
+      "type": "method",
+      "label": "OrdersController.ship",
+      "repo": "orders",
+      "file": "src/orders/orders.controller.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderShipped"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "in": "orders#src/orders/orders.service.ts:OrdersService.ship",
+            "line": 22,
+            "why": "handed to this.events.emit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService",
+      "type": "provider",
+      "label": "OrdersService",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.cancel",
+      "type": "method",
+      "label": "OrdersService.cancel",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reason",
+              "type": "string"
+            },
+            {
+              "name": "event",
+              "type": "type:orders#OrderCancelled"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.create",
+      "type": "method",
+      "label": "OrdersService.create",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:orders#OrderCreated"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.quote",
+      "type": "method",
+      "label": "OrdersService.quote",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "request",
+              "type": "type:orders#QuoteRequest"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.ship",
+      "type": "method",
+      "label": "OrdersService.ship",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderShipped"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher",
+      "type": "provider",
+      "label": "PaymentsPublisher",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 7,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.captured",
+      "type": "method",
+      "label": "PaymentsPublisher.captured",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor",
+      "type": "method",
+      "label": "PaymentsPublisher.capturedFor",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "kind",
+              "type": "string"
+            },
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.onModuleInit",
+      "type": "method",
+      "label": "PaymentsPublisher.onModuleInit",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toLedger",
+      "type": "method",
+      "label": "PaymentsPublisher.toLedger",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "ledger",
+              "type": "string"
+            },
+            {
+              "name": "entry",
+              "type": "{name:string}"
+            },
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toStream",
+      "type": "method",
+      "label": "PaymentsPublisher.toStream",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "stream",
+              "type": "string"
+            },
+            {
+              "name": "payment",
+              "type": "type:orders#PaymentCaptured"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:15:5",
+      "type": "producer",
+      "label": "event orders.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:17:5",
+      "type": "producer",
+      "label": "event audit.recorded",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nestjs-tcp",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:22:5",
+      "type": "producer",
+      "label": "event orders.eu.shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:27:5",
+      "type": "producer",
+      "label": "event orders.eu.${…}",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "nats",
+        "channelVia": "template",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:31:12",
+      "type": "producer",
+      "label": "rpc orders.quote",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 31,
+      "kind": "rpc",
+      "meta": {
+        "kind": "rpc",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/payments/payments.publisher.ts:17:5",
+      "type": "producer",
+      "label": "message orders.paid",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 17,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/payments/payments.publisher.ts:22:5",
+      "type": "producer",
+      "label": "message orders.${…}",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "template",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/payments/payments.publisher.ts:27:5",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "unresolved",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/payments/payments.publisher.ts:31:5",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "orders",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 31,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nats",
+        "channelVia": "unresolved",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 6,
+          "filesRead": 6,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "@nestjs/microservices": 5,
+            "nats": 8
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:shipping",
+      "type": "repo",
+      "label": "shipping",
+      "repo": "shipping",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {
+            "nats": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        }
+      }
+    },
+    {
+      "id": "shipping#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "shipping",
+      "file": "src/app.module.ts",
+      "line": 6,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "ShippingController"
+        ],
+        "providers": [
+          "CancellationsSubscriber"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber",
+      "type": "provider",
+      "label": "CancellationsSubscriber",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 5,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "method",
+      "label": "CancellationsSubscriber.drainEurope",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "method",
+      "label": "CancellationsSubscriber.onCancelled",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "type:nats#Msg"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "subject",
+            "line": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onModuleInit",
+      "type": "method",
+      "label": "CancellationsSubscriber.onModuleInit",
+      "repo": "shipping",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "shipping#src/shipping/shipping.controller.ts:ShippingController",
+      "type": "provider",
+      "label": "ShippingController",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 14,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "method",
+      "label": "ShippingController.onAnyOrder",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "method",
+      "label": "ShippingController.onOrder",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "type": "method",
+      "label": "ShippingController.quote",
+      "repo": "shipping",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "request",
+              "type": "type:shipping#OrderEvent"
+            }
+          ],
+          "returns": "type:shipping#Quote"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 30
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.eu.>",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.eu.> and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.eu.>"
+      }
+    },
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*.cancelled",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.*.cancelled and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.*.cancelled"
+      }
+    },
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.> and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.${…}",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*",
+        "because": [
+          "a part of \"orders.${…}\" is not read (${…}); some values of it fit orders.* and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.*"
+      }
+    },
+    {
+      "from": "channel:orders.*",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders.*.cancelled",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.*.cancelled",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders.>",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.>",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders.created",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "\"orders.created\" fits orders.>"
+        ],
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.created",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*",
+        "because": [
+          "\"orders.created\" fits orders.*"
+        ],
+        "patternChannel": "channel:orders.*"
+      }
+    },
+    {
+      "from": "channel:orders.eu.${…}",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.eu.>",
+        "because": [
+          "a part of \"orders.eu.${…}\" is not read (${…}); some values of it fit orders.eu.> and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.eu.>"
+      }
+    },
+    {
+      "from": "channel:orders.eu.${…}",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*.cancelled",
+        "because": [
+          "a part of \"orders.eu.${…}\" is not read (${…}); some values of it fit orders.*.cancelled and some do not"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:orders.*.cancelled"
+      }
+    },
+    {
+      "from": "channel:orders.eu.${…}",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "every value of the part of \"orders.eu.${…}\" not read (${…}) fits orders.>"
+        ],
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.eu.>",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders.eu.>",
+          "delimiter": ".",
+          "one": "*",
+          "many": ">",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "nats"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders.eu.shipped",
+      "to": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.eu.>",
+        "because": [
+          "\"orders.eu.shipped\" fits orders.eu.>"
+        ],
+        "patternChannel": "channel:orders.eu.>"
+      }
+    },
+    {
+      "from": "channel:orders.eu.shipped",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "\"orders.eu.shipped\" fits orders.>"
+        ],
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.paid",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "\"orders.paid\" fits orders.>"
+        ],
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.paid",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*",
+        "because": [
+          "\"orders.paid\" fits orders.*"
+        ],
+        "patternChannel": "channel:orders.*"
+      }
+    },
+    {
+      "from": "channel:orders.quote",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.>",
+        "because": [
+          "\"orders.quote\" fits orders.>"
+        ],
+        "patternChannel": "channel:orders.>"
+      }
+    },
+    {
+      "from": "channel:orders.quote",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders.*",
+        "because": [
+          "\"orders.quote\" fits orders.*"
+        ],
+        "patternChannel": "channel:orders.*"
+      }
+    },
+    {
+      "from": "channel:orders.quote",
+      "to": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 28
+    },
+    {
+      "from": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "to": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22
+    },
+    {
+      "from": "consumer:shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "to": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11
+    },
+    {
+      "from": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "to": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23
+    },
+    {
+      "from": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "to": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "consumer:shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "to": "shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "type:shipping#Quote",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 28
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/orders/orders.controller.ts:OrdersController.create",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 10,
+      "meta": {
+        "body": "type:orders#OrderCreated"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders/:param/cancel/:param",
+      "to": "orders#src/orders/orders.controller.ts:OrdersController.cancel",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "type:orders#OrderCancelled"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 20,
+      "meta": {
+        "params": "{reason:string}",
+        "body": "type:orders#OrderCancelled"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders/:param/quote",
+      "to": "orders#src/orders/orders.controller.ts:OrdersController.quote",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "any",
+      "file": "src/orders/orders.controller.ts",
+      "line": 25,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders/:param/ship",
+      "to": "orders#src/orders/orders.controller.ts:OrdersController.ship",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderShipped"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 15,
+      "meta": {
+        "body": "type:orders#OrderShipped"
+      }
+    },
+    {
+      "from": "entry:shipping:event:orders.*",
+      "to": "shipping#src/shipping/shipping.controller.ts:ShippingController.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:shipping:event:orders.*.cancelled",
+      "to": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 11
+    },
+    {
+      "from": "entry:shipping:event:orders.>",
+      "to": "shipping#src/shipping/shipping.controller.ts:ShippingController.onAnyOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 23
+    },
+    {
+      "from": "entry:shipping:event:orders.eu.>",
+      "to": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.drainEurope",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 22
+    },
+    {
+      "from": "entry:shipping:rpc:orders.quote",
+      "to": "shipping#src/shipping/shipping.controller.ts:ShippingController.quote",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:shipping#OrderEvent"
+      ],
+      "returns": "type:shipping#Quote",
+      "file": "src/shipping/shipping.controller.ts",
+      "line": 28
+    },
+    {
+      "from": "orders#src/app.module.ts:AppModule",
+      "to": "orders#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 15,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "orders#src/orders/orders.controller.ts:OrdersController",
+      "to": "orders#src/orders/orders.service.ts:OrdersService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.controller.ts",
+      "line": 8
+    },
+    {
+      "from": "orders#src/orders/orders.controller.ts:OrdersController.cancel",
+      "to": "orders#src/orders/orders.service.ts:OrdersService.cancel",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "type:orders#OrderCancelled"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/orders/orders.controller.ts:OrdersController.create",
+      "to": "orders#src/orders/orders.service.ts:OrdersService.create",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderCreated"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "orders#src/orders/orders.controller.ts:OrdersController.quote",
+      "to": "orders#src/orders/orders.service.ts:OrdersService.quote",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#QuoteRequest"
+      ],
+      "returns": "any",
+      "file": "src/orders/orders.controller.ts",
+      "line": 27
+    },
+    {
+      "from": "orders#src/orders/orders.controller.ts:OrdersController.ship",
+      "to": "orders#src/orders/orders.service.ts:OrdersService.ship",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderShipped"
+      ],
+      "returns": "void",
+      "file": "src/orders/orders.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService",
+      "to": "orders#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 9
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.cancel",
+      "to": "producer:orders#src/orders/orders.service.ts:27:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.create",
+      "to": "producer:orders#src/orders/orders.service.ts:15:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 15
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.create",
+      "to": "producer:orders#src/orders/orders.service.ts:17:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 17
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.quote",
+      "to": "producer:orders#src/orders/orders.service.ts:31:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 31
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.ship",
+      "to": "producer:orders#src/orders/orders.service.ts:22:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.captured",
+      "to": "producer:orders#src/payments/payments.publisher.ts:17:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 17
+    },
+    {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.capturedFor",
+      "to": "producer:orders#src/payments/payments.publisher.ts:22:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toLedger",
+      "to": "producer:orders#src/payments/payments.publisher.ts:31:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 31
+    },
+    {
+      "from": "orders#src/payments/payments.publisher.ts:PaymentsPublisher.toStream",
+      "to": "producer:orders#src/payments/payments.publisher.ts:27:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/payments/payments.publisher.ts",
+      "line": 27
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:15:5",
+      "to": "channel:orders.created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderCreated"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 15
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:17:5",
+      "to": "channel:audit.recorded",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{orderId:string}"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 17
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:22:5",
+      "to": "channel:orders.eu.shipped",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderShipped"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 22
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:27:5",
+      "to": "channel:orders.eu.${…}",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderCancelled"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:31:12",
+      "to": "channel:orders.quote",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#QuoteRequest"
+      ],
+      "returns": "any",
+      "file": "src/orders/orders.service.ts",
+      "line": 31
+    },
+    {
+      "from": "producer:orders#src/payments/payments.publisher.ts:17:5",
+      "to": "channel:orders.paid",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/payments/payments.publisher.ts",
+      "line": 17
+    },
+    {
+      "from": "producer:orders#src/payments/payments.publisher.ts:22:5",
+      "to": "channel:orders.${…}",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/payments/payments.publisher.ts",
+      "line": 22
+    },
+    {
+      "from": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onModuleInit",
+      "to": "shipping#src/shipping/cancellations.subscriber.ts:CancellationsSubscriber.onCancelled",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:nats#Msg"
+      ],
+      "returns": "void",
+      "file": "src/shipping/cancellations.subscriber.ts",
+      "line": 13
+    }
+  ],
+  "types": {
+    "type:nats#Msg": {
+      "name": "Msg",
+      "kind": "external",
+      "declaredIn": "nats",
+      "structuralHash": "7295e5ea88170dd0",
+      "meta": {
+        "declKind": "external",
+        "package": "nats"
+      }
+    },
+    "type:orders#OrderCancelled": {
+      "name": "OrderCancelled",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/order-events.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#OrderCreated": {
+      "name": "OrderCreated",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/order-events.ts",
+      "structuralHash": "4e6392f1307eed09",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#OrderShipped": {
+      "name": "OrderShipped",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/order-events.ts",
+      "structuralHash": "36ba3765801c82c7",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "carrier",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#PaymentCaptured": {
+      "name": "PaymentCaptured",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/order-events.ts",
+      "structuralHash": "7b74f42d53219fdf",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "amount",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#QuoteRequest": {
+      "name": "QuoteRequest",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/order-events.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:shipping#OrderEvent": {
+      "name": "OrderEvent",
+      "kind": "object",
+      "declaredIn": "shipping#src/shipping/shipping.controller.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:shipping#Quote": {
+      "name": "Quote",
+      "kind": "object",
+      "declaredIn": "shipping#src/shipping/shipping.controller.ts",
+      "structuralHash": "702c125ff259a7cf",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "price",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/payments/payments.publisher.ts",
+      "line": 27,
+      "reason": "channel-dynamic",
+      "message": "PaymentsPublisher.toStream -> `${stream}.${payment.constructor.name}`",
+      "hint": "No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one. Annotate PaymentsPublisher.toStream with the channel it uses.",
+      "symbol": "producer:orders#src/payments/payments.publisher.ts:27:5",
+      "service": "orders"
+    },
+    {
+      "file": "src/payments/payments.publisher.ts",
+      "line": 31,
+      "reason": "channel-dynamic",
+      "message": "PaymentsPublisher.toLedger -> `${ledger}.${entry.name}`",
+      "hint": "No part of the name is read: every part of it is worked out when the code runs, so it names no channel, and two publishes built the same way are not drawn as one. Annotate PaymentsPublisher.toLedger with the channel it uses.",
+      "symbol": "producer:orders#src/payments/payments.publisher.ts:31:5",
+      "service": "orders"
+    }
+  ]
+}

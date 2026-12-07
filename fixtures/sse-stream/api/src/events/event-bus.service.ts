@@ -15,6 +15,9 @@ import type { DepotEvent } from './depot-event';
  */
 @Injectable()
 export class EventBus implements OnModuleInit {
+  /** Whose channels these are: worked out when the service runs, so the name has a part not read, spelled as the publish's (R183). */
+  private scope!: string;
+
   private readonly events = new Subject<DepotEvent>();
 
   constructor(
@@ -24,14 +27,15 @@ export class EventBus implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     // The subscription that matters. The listener does exactly one thing, so the
-    // consumer lands on `receive`, and the pattern's `*` is the same hole the
-    // publishing template leaves, so both ends meet on `channel:depot:*:events`.
+    // consumer lands on `receive`, and its name leaves the same hole the
+    // publishing template leaves, so both ends meet on `channel:depot:${…}:events`
+    // (R183: a `*` written here would be a name of its own on this bus).
     // Expected: `consumer` on `EventBus.receive`, `consumes` from that channel, static.
-    await this.broadcaster.pSubscribe('depot:*:events', (message) => this.receive(message));
+    await this.broadcaster.pSubscribe(`depot:${this.scope}:events`, (message) => this.receive(message));
 
     // Same method name, a type the configuration does not name. Expected: nothing
     // at all — a method called `pSubscribe` is not evidence of a subscription.
-    await this.metrics.pSubscribe('depot:*:events', (message) => this.count(message));
+    await this.metrics.pSubscribe(`depot:${this.scope}:events`, (message) => this.count(message));
   }
 
   /** Where the pattern is an argument, so there is no channel to join on. */

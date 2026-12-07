@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:board:*:events",
+    "id": "channel:board:${…}:events",
     "type": "channel",
-    "label": "board:*:events",
+    "label": "board:${…}:events",
     "loc": "src/boards/boards.service.ts:15",
     "service": "boards-api"
   },
@@ -181,8 +181,8 @@
   ],
   "complete": true,
   "next": [
-    "who_consumes({channel: \"channel:board:*:events\", type: \"BOARD_RENAMED\"})",
-    "who_emits({channel: \"channel:board:*:events\"})",
+    "who_consumes({channel: \"channel:board:${…}:events\", type: \"BOARD_RENAMED\"})",
+    "who_emits({channel: \"channel:board:${…}:events\"})",
     "impact({symbol: \"consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.ngOnInit\"})",
     "get_source({symbol: \"consumer:admin#src/app/boards/alerts-badge.component.ts:AlertsBadgeComponent.ngOnInit\"})"
   ]

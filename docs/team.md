@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Panevschi-Ruslan/flowatlas/action@v0.7.0
+      - uses: Panevschi-Ruslan/flowatlas/action@v0.8.0
         with:
           publish: true
           repositories: |
@@ -84,7 +84,12 @@ comparison costs one build of what you have.
 A checkout here that is on another commit than CI built says so, as any
 checkout does (`checkout-moved`), and an answer citing a file of yours that
 changed since says `stale`. A service that is not checked out is neither: there
-is nothing here to compare it with.
+is nothing here to compare it with. A source file added since in a repository
+read here (`--on-pulled`) says `unread`; the pulled graph asked alone never
+does, since CI's directory times say nothing about the files on this disk. A
+checkout here behind its upstream branch, as of its last fetch, says so in
+`start_here` (`behind`) and `doctor` (`checkout-behind`), whose hint names
+`flowatlas pull` for the graph of what was merged.
 
 ## Where the bundle comes from
 

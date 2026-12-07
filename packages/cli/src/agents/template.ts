@@ -85,9 +85,15 @@ export const hashOf = (text: string): string => createHash('sha256').update(text
 
 const others = (guide: AgentGuide): string[] => guide.services.map((service) => service.name).filter((name) => !guide.here.includes(name));
 
-/** The description an assistant reads to decide whether to load the guide: the questions, and why a search is not enough. */
-export const guideDescription = (guide: AgentGuide): string =>
-  `Use for questions that cross this project's repositories (${guide.services.map((service) => service.name).join(', ')}): who calls this, what breaks if it changes, who handles a message, how a request flows, is it dead. A search of one checkout cannot see the others. A constant's value is a grep; who sends or handles it is not.`;
+/**
+ * The description an assistant reads to decide whether to load the guide:
+ * the questions, and why a search is not enough. Claude Code re-sends it on
+ * every request, so it says nothing the block or the server's instructions
+ * say there (P427): the services are the block's, that a constant's value
+ * is a grep the instructions'.
+ */
+export const guideDescription = (_guide: AgentGuide): string =>
+  "Use for questions that cross this project's repositories: who calls this, what breaks if it changes, who handles a message, how a request flows, what is dead or unused. A search of one checkout cannot see the others.";
 
 /** The name the graph server is registered under when a repository's `.mcp.json` says nothing else. */
 export const DEFAULT_SERVER = 'flowatlas';
@@ -204,7 +210,15 @@ const terminalBody = (guide: AgentGuide): string => {
  * when its description fits, and a line pointing at it invited a Read, a turn
  * of its own. Where the server's instructions are read beside it
  * (`besideInstructions`), they say the questions, the call for each and the
- * habits, and the block keeps the services and the habit for an edit.
+ * habits, and the block keeps the services.
+ *
+ * The habits are the instructions' alone (P427): every session that has the
+ * server is handed them on every request, and a block saying them again
+ * paid for them twice. Without the server the habits name tools a session
+ * cannot call, so the block keeps what decides whether to ask the graph at
+ * all: the services and the questions in a few words, and the one
+ * ToolSearch call where no core tool loads upfront. The skill keeps every
+ * habit, read when used.
  */
 export const sharedBody = (guide: AgentGuide, target: AgentTarget = 'agents-md'): string => {
   const services = `This repository (${guide.here.join(', ')}) is one of ${guide.services.length} that the flowatlas graph joins (${guide.services.map((service) => service.name).join(', ')}).`;
@@ -220,22 +234,20 @@ export const sharedBody = (guide: AgentGuide, target: AgentTarget = 'agents-md')
     ];
     return `${lines.join('\n')}\n`;
   }
+  // The one ToolSearch call, only where no core tool loads upfront: the instructions say the rest (P427).
+  const search = deferred(guide) ? [`- ${toolSearchLine(guide)}`] : [];
   const lines = besideInstructions(guide, target)
     ? [
         '## flowatlas',
         '',
         `${services} Ask its server (\`.mcp.json\`), not a search of this checkout: its instructions name the one call for each question.`,
-        '',
-        `- ${AGENT_HABITS[0]}`,
-        ...(guide.alwaysLoad === false ? [`- ${toolSearchLine(guide)}`] : []),
+        ...(search.length === 0 ? [] : ['', ...search]),
       ]
     : [
         '## flowatlas',
         '',
         `${services} Ask it, not a search here: ${AGENT_QUESTIONS.map((question) => question.short).join(', ')}.`,
-        '',
-        `- ${toolSearchLine(guide)}`,
-        ...AGENT_HABITS.map((habit) => `- ${habit}`),
+        ...(search.length === 0 ? [] : ['', ...search]),
       ];
   return `${lines.join('\n')}\n`;
 };

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T10:20:42.008Z",
+  "configHash": "890e18c8972e",
+  "services": [
+    {
+      "name": "audit",
+      "repo": "./audit",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 15,
+      "edges": 10,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 0,
+      "packages": {
+        "name": "audit",
+        "runtime": [],
+        "dev": []
+      }
+    },
+    {
+      "name": "tenants",
+      "repo": "./tenants",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 13,
+      "edges": 8,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 631,
+      "packages": {
+        "name": "tenants",
+        "runtime": [],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 6,
+    "linked": 3,
+    "byPattern": 3,
+    "noConsumers": [
+      "channel:ledger:${…}:entries",
+      "channel:ledger:a:entries"
+    ],
+    "noProducers": [
+      "channel:ledger:*:entries"
+    ]
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 1,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 28,
+    "edges": 20,
+    "types": 1,
+    "missed": 0,
+    "sites": 0,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 0
+  }
+}

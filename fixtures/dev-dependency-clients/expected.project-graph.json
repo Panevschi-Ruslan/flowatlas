@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-29T15:48:07.318Z",
+  "services": [
+    {
+      "name": "emitter",
+      "repo": "./emitter",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "ingest",
+      "repo": "./ingest",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:events.raw",
+      "type": "channel",
+      "label": "events.raw",
+      "repo": "emitter",
+      "file": "src/main.ts",
+      "line": 8,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:ingest#src/main.ts:store",
+      "type": "consumer",
+      "label": "store",
+      "repo": "ingest",
+      "file": "src/main.ts",
+      "line": 24,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:ingest:event:events.raw"
+      }
+    },
+    {
+      "id": "emitter#src/main.ts:emit",
+      "type": "function",
+      "label": "emit",
+      "repo": "emitter",
+      "file": "src/main.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "source",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "entry:ingest:event:events.raw",
+      "type": "entry",
+      "label": "event events.raw",
+      "repo": "ingest",
+      "file": "src/main.ts",
+      "line": 24,
+      "kind": "event",
+      "meta": {
+        "pattern": "events.raw",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "ingest#src/main.ts:store",
+      "type": "function",
+      "label": "store",
+      "repo": "ingest",
+      "file": "src/main.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "type:kafkajs#EachMessagePayload"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "line": 13
+          },
+          {
+            "field": "message.value",
+            "line": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "producer:emitter#src/main.ts:8:9",
+      "type": "producer",
+      "label": "message events.raw",
+      "repo": "emitter",
+      "file": "src/main.ts",
+      "line": 8,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "repo:emitter",
+      "type": "repo",
+      "label": "emitter",
+      "repo": "emitter",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:ingest",
+      "type": "repo",
+      "label": "ingest",
+      "repo": "ingest",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:events.raw",
+      "to": "consumer:ingest#src/main.ts:store",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 24
+    },
+    {
+      "from": "consumer:ingest#src/main.ts:store",
+      "to": "ingest#src/main.ts:store",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 24
+    },
+    {
+      "from": "emitter#src/main.ts:emit",
+      "to": "producer:emitter#src/main.ts:8:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "entry:ingest:event:events.raw",
+      "to": "ingest#src/main.ts:store",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:kafkajs#EachMessagePayload"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 24
+    },
+    {
+      "from": "producer:emitter#src/main.ts:8:9",
+      "to": "channel:events.raw",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{source:string;at:string}"
+      ],
+      "file": "src/main.ts",
+      "line": 8
+    }
+  ],
+  "types": {
+    "type:kafkajs#EachMessagePayload": {
+      "name": "EachMessagePayload",
+      "kind": "external",
+      "declaredIn": "kafkajs",
+      "structuralHash": "74d628294fdccf87",
+      "meta": {
+        "declKind": "external",
+        "package": "kafkajs"
+      }
+    }
+  },
+  "unresolved": []
+}

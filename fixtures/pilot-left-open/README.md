@@ -52,15 +52,15 @@ handed nothing of the message.
 
 ## What the answers say
 
-- `who_consumes({channel: "tenant:*:events", type: "STEP_READY", field:
+- `who_consumes({channel: "tenant:${…}:events", type: "STEP_READY", field:
   "stepName"})`: no handler on the tenant channel reads it; `alsoOn` names
   `status_feed` with `ChatBot.handleStepReady` and its line, the three session
   channels counted in `alsoOnRest`; the two screens in `readsNothing`;
   settled.
-- `check_contract({channel: "tenant:*:events", type: "CALL_STAFF"})`:
+- `check_contract({channel: "tenant:${…}:events", type: "CALL_STAFF"})`:
   `missing: roomId`, read by `PushService.dispatch` behind a check that
   returns early; `roomNumber` unused; the call board reads nothing.
-- `who_consumes({channel: "tenant:*:events", type: "RESYNC"})`: `LiveFeed`,
+- `who_consumes({channel: "tenant:${…}:events", type: "RESYNC"})`: `LiveFeed`,
   settled.
 - `list_entries({in: "KitsController"})`: each row's `rawPath`; compact, the
   label with `:tenantId` and `:kitId`.

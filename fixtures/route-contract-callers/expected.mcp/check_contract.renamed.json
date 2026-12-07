@@ -1,0 +1,49 @@
+{
+  "entry": "entry:stock:http:POST:/items",
+  "from": "gateway",
+  "reads": [
+    {
+      "field": "name",
+      "id": "stock#src/stock.controller.ts:StockController.createItem",
+      "line": 23,
+      "layer": "handler"
+    },
+    {
+      "field": "quantity",
+      "id": "stock#src/stock.controller.ts:StockController.createItem",
+      "line": 23,
+      "layer": "handler"
+    }
+  ],
+  "note": "no body shapes of this entry: flowatlas observe --shapes reads them from a HAR or @nestjs/observe batches",
+  "callers": 1,
+  "compared": [
+    {
+      "from": "http_out:gateway#src/stock.client.ts:15:26",
+      "request": {
+        "status": "unchecked",
+        "left": "{name:string;qty:number}",
+        "right": "type:stock#CreateItemDto",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "{name:string;quantity:number}",
+        "note": "the sending side declares no named type"
+      },
+      "fields": {
+        "missing": [
+          {
+            "field": "quantity"
+          }
+        ],
+        "unused": [
+          {
+            "field": "qty"
+          }
+        ]
+      }
+    }
+  ],
+  "complete": true
+}

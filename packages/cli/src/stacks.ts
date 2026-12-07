@@ -1,9 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { allDependencies, readPackageJson, type PackageJson } from '@flowatlas/core';
+import { allDependencies, devOnlyDependencies, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
-import { halfOf, rowsInHalf, type ReaderRow } from './readers.js';
+import { halfOf, LAST_RESORT_TYPES, READERS, rowsInHalf, type ReaderRow } from './readers.js';
 
 /**
  * The rows in the order the rule asks them: everything that can read both
@@ -26,7 +26,13 @@ import { halfOf, rowsInHalf, type ReaderRow } from './readers.js';
  * two servers"; it cannot say "both halves are here", because that is not a fact
  * about either row.
  */
-const READS_BOTH_FIRST: readonly ReaderRow[] = [...rowsInHalf('server'), ...rowsInHalf('browser')];
+const READS_BOTH_FIRST: readonly ReaderRow[] = [
+  ...rowsInHalf('server').filter(([type]) => !LAST_RESORT_TYPES.has(type)),
+  ...rowsInHalf('browser').filter(([type]) => !LAST_RESORT_TYPES.has(type)),
+  // A broker client alone (P415): asked once nothing else is declared, so a
+  // page holding an MQTT client stays the page it is.
+  ...READERS.filter(([type]) => LAST_RESORT_TYPES.has(type)),
+];
 
 export const UNKNOWN_TYPE = 'unknown';
 
@@ -84,7 +90,8 @@ export const guessType = (pkg: PackageJson): string =>
 const otherHalf = (pkg: PackageJson, type: string): string | undefined => {
   const half = halfOf(type);
   if (half === undefined) return undefined;
-  return firstMatch(pkg, rowsInHalf(half === 'server' ? 'browser' : 'server'));
+  // A broker client is no half of its own beside a framework (P415).
+  return firstMatch(pkg, rowsInHalf(half === 'server' ? 'browser' : 'server').filter(([type]) => !LAST_RESORT_TYPES.has(type)));
 };
 
 /** Keys by which a package offers itself to be imported under its name. */
@@ -248,13 +255,41 @@ const DEPLOYED_TYPE = 'lambda';
  */
 export const declaresDeployment = (dir: string): boolean => deploymentReadersFor(dir).length > 0;
 
+/** A broker client declared only for the build, and the file importing it (R205). */
+export interface WorkerEvidence {
+  /** The clients that give the type away, each only in `devDependencies`. */
+  readonly packages: readonly string[];
+  /** The first source file importing one of them; absent when none does. */
+  readonly importer?: string;
+}
+
+/**
+ * Where a manifest gives a directory away as a worker (P415) only through a
+ * broker client in its `devDependencies`, whether the directory's own source
+ * imports it (R205): a bundled worker declares its client for the build, and a
+ * package whose tests start a client is no worker. `undefined` where the type
+ * is not the worker's or a client is declared for run time.
+ */
+export const workerEvidence = (dir: string, pkg: PackageJson | undefined): WorkerEvidence | undefined => {
+  if (pkg === undefined || !LAST_RESORT_TYPES.has(guessType(pkg))) return undefined;
+  const clients = new Set(READERS.flatMap(([type, dependency]) => (LAST_RESORT_TYPES.has(type) && dependency !== null ? [dependency] : [])));
+  const declared = Object.keys(allDependencies(pkg)).filter((name) => clients.has(name));
+  const dev = new Set(devOnlyDependencies(pkg));
+  if (declared.length === 0 || declared.some((name) => !dev.has(name))) return undefined;
+  const importers = sourceImportersOf(dir, declared);
+  const importer = declared.map((name) => importers.get(name)).find((file) => file !== undefined);
+  return { packages: declared.sort(), ...(importer === undefined ? {} : { importer }) };
+};
+
 /**
  * The type to suggest for a directory, asking more than its manifest.
  *
  * The manifest first, as everywhere, then the manifests of the packages below it
  * that no workspace declares, then the files that describe how it is deployed.
  * The last two are what a repository of functions has instead of a framework:
- * a manifest per function, or none at all beside its Terraform.
+ * a manifest per function, or none at all beside its Terraform. A worker's
+ * client declared only for the build gives the type away only where the
+ * directory's source imports it (R205, `workerEvidence`).
  */
 export const guessDirectoryType = (
   dir: string,
@@ -262,7 +297,8 @@ export const guessDirectoryType = (
   root: PackageJson | undefined,
 ): string => {
   const own = guessWorkspaceType(pkg ?? {}, root);
-  if (own !== UNKNOWN_TYPE) return own;
+  const evidence = LAST_RESORT_TYPES.has(own) ? workerEvidence(dir, pkg) : undefined;
+  if (own !== UNKNOWN_TYPE && (evidence === undefined || evidence.importer !== undefined)) return own;
   for (const nested of nestedManifests(dir)) {
     const found = guessType(nested);
     if (found !== UNKNOWN_TYPE) return found;

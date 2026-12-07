@@ -148,7 +148,7 @@ const sourcesOf = (loaded: LoadedConfig): Array<[string, string]> =>
     .flatMap((service) => {
       const dir = serviceDirOf(loaded.rootDir, service.repo);
       if (!existsSync(dir)) return [];
-      return listRepoSources(dir, service.readTestDirectories, sourceRootOptionsOf(service, dir, loaded.config)).map(
+      return listRepoSources(dir, service.readTestDirectories, sourceRootOptionsOf(service, dir, loaded.config, loaded.rootDir)).map(
         (file): [string, string] => [service.name, join(dir, file)],
       );
     });

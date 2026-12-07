@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T12:18:50.733Z",
+  "configHash": "8ab01c4baea5",
+  "services": [
+    {
+      "name": "live",
+      "repo": "./live",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 41,
+      "edges": 29,
+      "types": 1,
+      "unresolved": 4,
+      "durationMs": 2491,
+      "packages": {
+        "name": "live",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/websockets",
+          "socket.io"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "web",
+      "repo": "./web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 47,
+      "edges": 37,
+      "types": 1,
+      "unresolved": 4,
+      "durationMs": 2734,
+      "packages": {
+        "name": "web",
+        "runtime": [
+          "react",
+          "socket.io-client"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 12,
+    "linked": 11,
+    "noConsumers": [
+      "channel:alerts/alert:cleared"
+    ],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 2,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 77,
+    "edges": 66,
+    "types": 2,
+    "missed": 8,
+    "sites": 13,
+    "notes": 3,
+    "findings": 0,
+    "unresolved": 8
+  }
+}

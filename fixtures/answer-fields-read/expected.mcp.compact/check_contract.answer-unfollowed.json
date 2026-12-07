@@ -50,12 +50,41 @@
     ]
   },
   "callers": 2,
+  "compared": [
+    {
+      "from": "ui_api_call:shop-app#src/api.ts:28:26",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "right": "type:shop-api#OrderDetail",
+        "note": "the sending side declares no named type"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/app/orders.service.ts:29:12",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "hash_differs",
+        "left": "type:shop-web#OrderDetail",
+        "right": "type:shop-api#OrderDetail"
+      },
+      "unsettled": "the two ends name types of different shapes, and no field that differs was read"
+    }
+  ],
   "complete": false,
   "left": [
     "unsure: ProfileCard: handed to JSON.stringify, line 11"
   ],
   "next": [
-    "check_contract({from: \"ui_api_call:shop-app#src/api.ts:28:26\", to: \"entry:shop-api:http:GET:/api/orders/:param\"})",
-    "check_contract({from: \"ui_api_call:shop-web#src/app/orders.service.ts:29:12\", to: \"entry:shop-api:http:GET:/api/orders/:param\"})"
+    "get_type({type: \"type:shop-web#OrderDetail\"})",
+    "get_type({type: \"type:shop-api#OrderDetail\"})"
   ]
 }

@@ -7,7 +7,7 @@ import { sampledIn } from '../query/observed.js';
 import { rankMatches } from '../query/names.js';
 import { MAX_NEXT, nextFor, withNext, withoutShown, withTraceFor } from '../query/next.js';
 import { declaredBy, isDeclared } from '../query/declared.js';
-import { requestsOf, writesOf } from '../query/requests.js';
+import { landsReader, requestsOf, writesReader, type LandsReader, type WritesReader } from '../query/requests.js';
 import { byWords, wordsLeft, WORDS_PAGE } from '../query/words.js';
 import { deadOptionsOf, reachOfVerdict, reachReader, REACHES, type Reach, type ReachReader } from '../query/ways-in.js';
 import {
@@ -79,7 +79,8 @@ export const listEntriesOutput = {
 
 /** What find_symbol answers: one page of matches, best first; found by words (P383), each with the words it holds. */
 export const findSymbolOutput = {
-  matches: z.array(matchedNodeOutput.extend({ matched: z.array(z.string()).optional() })).optional(),
+  // A class's row says the services its methods' requests land on (P423); a method's says `requests`.
+  matches: z.array(matchedNodeOutput.extend({ matched: z.array(z.string()).optional(), lands: z.array(z.string()).optional() })).optional(),
   total: pageOutput.total.optional(),
   nextOffset: pageOutput.nextOffset,
   truncated: pageOutput.truncated,
@@ -111,7 +112,7 @@ const rawPathOf = (entry: GraphNode, detail: number): { rawPath?: string } => {
 };
 
 /** One query's matches, best first, each row with whether it runs and where it is reached from (P364). */
-const findOne = (db: GraphDb, input: FindAsked, query: string, reader: ReachReader): object => {
+const findOne = (db: GraphDb, input: FindAsked, query: string, reader: ReachReader, lands: LandsReader, writes: WritesReader): object => {
   if (query.trim().length < 2) return { matches: [], note: 'query too short' };
   const { detail, maxNodes, note } = bound(input);
 
@@ -123,11 +124,17 @@ const findOne = (db: GraphDb, input: FindAsked, query: string, reader: ReachRead
   const ranked = rankMatches(wider.filter(inService(input.service)), query);
   const args = { query, types: input.types, service: input.service, detail: input.detail, maxNodes };
   // No name holds the query: the names holding its words (P383), ranked, and never said complete.
-  if (ranked.length === 0) return findByWords(db, input, query, reader, args);
+  if (ranked.length === 0) return findByWords(db, input, query, reader, lands, writes, args);
 
   const { items, total, truncated, nextOffset } = truncate(ranked, maxNodes, input.offset);
-  // A method that sends requests says where they land (P377), and one that changes rows the tables it writes (P406).
-  const rows = items.map((match) => ({ ...reader.annotate(projectDetail(match.node, detail)), ...requestsOf(db, match.node), ...writesOf(db, match.node) }));
+  // A method that sends requests says where they land (P377), and one that changes rows the tables it writes (P406),
+  // or where the graph could not read it (P425); a class, the services its methods' requests land on (P423).
+  const rows = items.map((match) => ({
+    ...reader.annotate(projectDetail(match.node, detail)),
+    ...requestsOf(db, match.node),
+    ...writes.of(match.node),
+    ...lands.of(match.node, { code: false }),
+  }));
   return withNext(
     {
       matches: rows,
@@ -146,7 +153,15 @@ const findOne = (db: GraphDb, input: FindAsked, query: string, reader: ReachRead
  * cancel route. Ranked, so never `complete` (`left` says `fuzzy`); an empty answer only
  * where no name holds any of its words.
  */
-const findByWords = (db: GraphDb, input: FindAsked, query: string, reader: ReachReader, args: Record<string, unknown>): object => {
+const findByWords = (
+  db: GraphDb,
+  input: FindAsked,
+  query: string,
+  reader: ReachReader,
+  lands: LandsReader,
+  writes: WritesReader,
+  args: Record<string, unknown>,
+): object => {
   const { detail, maxNodes, note } = bound(input);
   const types = input.types === undefined || input.types.length === 0 ? undefined : new Set(input.types);
   const found = byWords(db, query, {
@@ -162,7 +177,7 @@ const findByWords = (db: GraphDb, input: FindAsked, query: string, reader: Reach
   const nextOffset = found.total > input.offset + found.rows.length ? input.offset + found.rows.length : undefined;
   const rows = found.rows.map((row) => {
     const node = db.node(row.id);
-    return node === undefined ? row : { ...row, ...requestsOf(db, node), ...writesOf(db, node) };
+    return node === undefined ? row : { ...row, ...requestsOf(db, node), ...writes.of(node), ...lands.of(node, { code: false }) };
   });
   return withNext(
     {
@@ -323,8 +338,10 @@ export const registerEntries = (server: McpServer, ctx: ToolContext): void => {
         const asked = askedOf(input.query, input.queries);
         if (asked.length === 0) return { error: 'ask with query or queries' };
         const reader = reachReader(db, ctx.handle, bound(input).detail);
-        if (asked.length === 1) return findOne(db, input, asked[0]!, reader);
-        return answerEach('query', asked, (query) => findOne(db, input, query, reader));
+        const lands = landsReader(db);
+        const writes = writesReader(db);
+        if (asked.length === 1) return findOne(db, input, asked[0]!, reader, lands, writes);
+        return answerEach('query', asked, (query) => findOne(db, input, query, reader, lands, writes));
       }),
   );
 };

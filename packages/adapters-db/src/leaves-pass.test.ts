@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
-import { AdapterRegistry, type GraphNode, type RepoGraph } from '@flowatlas/core';
+import { AdapterRegistry, operationOf, type GraphNode, type RepoGraph } from '@flowatlas/core';
 import { registerEntryAdapters } from '@flowatlas/adapters-entry';
 import { extractRepo } from '@flowatlas/extractor-nestjs';
 import { describe, expect, it } from 'vitest';
-import { registerDbAdapters } from './index.js';
+import { dbAdapters, registerDbAdapters } from './index.js';
 import { explainedByEdge, leavesPass } from './leaves-pass.js';
 
 const FIXTURES = resolve(import.meta.dirname, '../../../fixtures');
@@ -259,6 +259,37 @@ describe('a pg statement that names no table', () => {
       .filter((row) => row.file === FILE)
       .map((row) => [row.line, row.reason]);
     expect(rows).toEqual([[31, 'sql-parse-failed']]);
+  });
+});
+
+/**
+ * A driver whose every query is a statement in its text (R215): what manages
+ * the connection - `pool.connect()`, `client.release()`, `pool.end()`,
+ * `pool.on('error', …)` - is not a query, where it was a `pg` call with no
+ * statement (`access ?`, `sql-parse-failed`).
+ */
+describe('a pg pool managing its connections', () => {
+  const FILE = 'src/store.ts';
+
+  it('draws the queries and nothing for connect, release, end or on', async () => {
+    const graph = await graphOf('settings-topics-handed-queries');
+    expect(queriesIn(graph, FILE).map((node) => [node.line, node.label, node.meta?.['method']])).toEqual([
+      [10, 'read orders', 'query'],
+      [17, 'read carts', 'find'],
+      [23, 'write items', 'insertOne'],
+    ]);
+    expect(graph.unresolved.filter((row) => row.file === FILE && row.reason === 'sql-parse-failed')).toEqual([]);
+  });
+
+  it('leaves the other SQL libraries as they were: none lists a connection call, and none reads every call as a statement', () => {
+    const managing = ['connect', 'end', 'release', 'on', 'close', 'destroy', 'initialize', 'authenticate'];
+    for (const { descriptor } of dbAdapters) {
+      if (descriptor.package === 'pg' || descriptor.package === 'local') continue;
+      expect(descriptor.tableOverride?.kind, descriptor.package).not.toBe('sql-parse');
+      // A model's `destroy` deletes its rows, and is the one listed.
+      const listed = managing.filter((method) => operationOf(descriptor, method) !== null);
+      expect(listed, descriptor.package).toEqual(descriptor.package === 'sequelize' ? ['destroy'] : []);
+    }
   });
 });
 
@@ -783,5 +814,28 @@ describe('a request a helper makes under a branch on what its caller hands in (P
       .map((node) => `${node.meta?.['method'] ?? '?'} ${node.meta?.['path']}`)
       .sort();
     expect(requests).toEqual(['? /notes/:param/flag', 'DELETE /notes/:param', 'GET /notes', 'POST /notes/:param/archive', 'POST /notes/:param/export']);
+  });
+});
+
+describe('a setting read off settings parsed from the environment (R218)', () => {
+  it('records the variable the settings say stands behind the key, and none for the key itself', async () => {
+    const graph = await graphOf('settings-topics-handed-queries');
+    const keys = new Map(graph.nodes.filter((node) => node.type === 'config_key').map((node) => [node.label, node]));
+    // createEnv maps REFUNDS_TOPIC to SHOP_REFUNDS_TOPIC: one setting, read where the body reads it.
+    expect(keys.has('REFUNDS_TOPIC')).toBe(false);
+    expect(keys.get('SHOP_REFUNDS_TOPIC')).toMatchObject({ file: 'src/stock.ts', line: 12, meta: { source: 'process.env' } });
+    expect(keys.get('PAYMENTS_TOPIC')?.meta).toMatchObject({ source: 'process.env', defaultValue: 'payments.settled' });
+    // The same reading the brokers ask: cleanEnv, Object.fromEntries over a const list, a default one call deep.
+    expect(keys.get('RESTOCK_TOPIC')?.meta).toMatchObject({ defaultValue: 'stock.restocked' });
+    expect(keys.has('LEDGER_TOPIC') && keys.has('LEDGER_RETRY_TOPIC')).toBe(true);
+    expect(keys.get('RECEIPTS_TOPIC')?.meta).toMatchObject({ defaultValue: 'receipts.issued' });
+    // A default deeper than is read: the read goes on without the variable, the value it falls back to not said.
+    expect(keys.get('ARCHIVE_TOPIC')?.meta).toMatchObject({ fallback: true });
+    expect(keys.get('ARCHIVE_TOPIC')?.meta).not.toHaveProperty('defaultValue');
+    // Keys computed when the code runs: none recorded.
+    expect(keys.has('RETURNS_TOPIC')).toBe(false);
+    const reads = graph.edges.filter((edge) => edge.type === 'reads_config' && edge.to.endsWith('#SHOP_REFUNDS_TOPIC'));
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).toMatchObject({ from: expect.stringContaining('publishStock'), confidence: 'static' });
   });
 });

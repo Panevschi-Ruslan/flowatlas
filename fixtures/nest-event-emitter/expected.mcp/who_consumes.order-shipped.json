@@ -1,0 +1,79 @@
+{
+  "channel": {
+    "id": "channel:order.shipped@shop",
+    "type": "channel",
+    "label": "order.shipped",
+    "loc": "src/audit/audit.service.ts:14",
+    "service": "shop"
+  },
+  "consumers": [
+    {
+      "id": "consumer:shop#src/audit/audit.service.ts:AuditService.firstShipments",
+      "type": "consumer",
+      "label": "AuditService.firstShipments",
+      "loc": "src/audit/audit.service.ts:14",
+      "service": "shop",
+      "kind": "event",
+      "endLine": 17,
+      "reach": "alive",
+      "from": "event order.shipped"
+    },
+    {
+      "id": "consumer:shop#src/audit/audit.service.ts:AuditService.record",
+      "type": "consumer",
+      "label": "AuditService.record",
+      "loc": "src/audit/audit.service.ts:12",
+      "service": "shop",
+      "kind": "event",
+      "endLine": 17,
+      "reach": "alive",
+      "from": "POST /orders",
+      "ways": 3
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.anyOrder",
+      "type": "consumer",
+      "label": "OrderListeners.anyOrder",
+      "loc": "src/orders/order.listeners.ts:14",
+      "service": "shop",
+      "kind": "event",
+      "endLine": 17,
+      "reach": "alive",
+      "from": "event order.*",
+      "via": "pattern",
+      "pattern": "order.*"
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.everything",
+      "type": "consumer",
+      "label": "OrderListeners.everything",
+      "loc": "src/orders/order.listeners.ts:20",
+      "service": "shop",
+      "kind": "event",
+      "endLine": 23,
+      "reach": "alive",
+      "from": "event **",
+      "via": "pattern",
+      "pattern": "**"
+    },
+    {
+      "id": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.notify",
+      "type": "consumer",
+      "label": "OrderListeners.notify",
+      "loc": "src/orders/order.listeners.ts:26",
+      "service": "shop",
+      "kind": "event",
+      "endLine": 29,
+      "reach": "alive",
+      "from": "event order.shipped"
+    }
+  ],
+  "total": 5,
+  "channelUsed": "channel:order.shipped@shop",
+  "complete": true,
+  "next": [
+    "who_emits({channel: \"channel:order.shipped@shop\"})",
+    "impact({symbol: \"consumer:shop#src/audit/audit.service.ts:AuditService.firstShipments\"})",
+    "get_source({symbol: \"consumer:shop#src/audit/audit.service.ts:AuditService.firstShipments\"})"
+  ]
+}

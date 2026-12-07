@@ -24,12 +24,14 @@ describe('what a consumer takes of its channel', () => {
   });
 
   it('takes a value written as a pattern where what it fixes says so, and guesses where the filter reaches past it', () => {
-    expect(isTaken('objects:Created:Put', { Key: ['incoming/*.png'] }, COVERS)).toEqual({ taken: 'static' });
-    expect(isTaken('objects:Created:Put', { Key: ['in*.png'] }, COVERS)).toEqual({
+    expect(isTaken('objects:Created:Put', { Key: ['incoming/${…}.png'] }, COVERS)).toEqual({ taken: 'static' });
+    expect(isTaken('objects:Created:Put', { Key: ['in${…}.png'] }, COVERS)).toEqual({
       taken: 'heuristic',
       because: 'Key is written as starting "in", and only one starting "incoming/" is taken',
     });
-    expect(isTaken('objects:Created:Put', { Key: ['archive/*'] }, COVERS)).toEqual({ taken: 'no' });
+    expect(isTaken('objects:Created:Put', { Key: ['archive/${…}'] }, COVERS)).toEqual({ taken: 'no' });
+    // A `*` in a key is a character the code wrote, not a part not read (R183).
+    expect(isTaken('objects:Created:Put', { Key: ['in*.png'] }, COVERS)).toEqual({ taken: 'no' });
   });
 
   it('guesses wherever the value filtered on is not read', () => {

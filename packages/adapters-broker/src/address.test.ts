@@ -103,6 +103,26 @@ describe('a part the deployment names', () => {
     ]);
   });
 
+  // A producer says what the consumer's row says (R218): no fallback, and why.
+  it('says where a default deeper than is read is written, in place of a fallback', () => {
+    const [element] = read(`declare function cleanEnv(env: unknown, spec: object): any;
+declare function str(o?: object): unknown;
+const withDefault = (fallback: string) => str({ default: fallback });
+const audited = () => withDefault('audit');
+const env = cleanEnv(process.env, { AUDIT_BUS: audited() });
+client.send(new Put({ Entries: [{ Bus: env.AUDIT_BUS, Source: 'loans', Type: 'LoanAudited' }] }));`);
+    expect(element?.awaiting).toEqual([
+      'bus',
+      {
+        environment: 'AUDIT_BUS',
+        forms: ['^arn:bus/(.+)$'],
+        defaultUnread: 'default is written in withDefault, which audited calls: two calls from the key, deeper than a default is read',
+      },
+      'loans',
+      'LoanAudited',
+    ]);
+  });
+
   // Something else is unread as well, so one variable would not complete it,
   // and a reader of the deployment must not be told it would.
   it('says nothing is awaited when another part is built at run time too', () => {
@@ -180,8 +200,8 @@ describe('the address a description states, in each spelling', () => {
     const file = parse(`declare const id: string;
 bus.send(\`order:\${id}:created\`);`);
     expect(collapsed(readAddress(callTo(file, 'send'), addressOf(pattern({})), undefined, {}, config, ''))).toEqual({
-      name: 'order:*:created',
-      names: ['order:*:created'],
+      name: 'order:${…}:created',
+      names: ['order:${…}:created'],
       via: 'template',
     });
   });

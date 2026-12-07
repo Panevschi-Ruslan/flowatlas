@@ -1,0 +1,1624 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-27T19:24:31.282Z",
+  "services": [
+    {
+      "name": "sensors",
+      "repo": "./sensors",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "alerts",
+      "repo": "./alerts",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "alerts#src/alerts/alerts.controller.ts:AlertsController",
+      "type": "provider",
+      "label": "AlertsController",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 9,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "method",
+      "label": "AlertsController.onAnyOrder",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:alerts#OrderReading"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "method",
+      "label": "AlertsController.onCreated",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:alerts#OrderReading"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "method",
+      "label": "AlertsController.onEverything",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:alerts#OrderReading"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 32
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "method",
+      "label": "AlertsController.onShared",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:alerts#OrderReading"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "alerts#src/alerts/load.watcher.ts:LoadWatcher",
+      "type": "provider",
+      "label": "LoadWatcher",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 8,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "method",
+      "label": "LoadWatcher.onMessage",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "topic",
+              "type": "string"
+            },
+            {
+              "name": "payload",
+              "type": "Uint8Array<ArrayBufferLike>"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onModuleInit",
+      "type": "method",
+      "label": "LoadWatcher.onModuleInit",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "frameworkCalls": {
+          "hook": "onModuleInit",
+          "when": "startup"
+        }
+      }
+    },
+    {
+      "id": "alerts#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "alerts",
+      "file": "src/app.module.ts",
+      "line": 6,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "AlertsController"
+        ],
+        "providers": [
+          "LoadWatcher"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "channel:#",
+      "type": "channel",
+      "label": "#",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        },
+        "patternSelects": [
+          "channel:orders/eu/created",
+          "channel:orders/eu/shipped",
+          "channel:orders/us/created"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:$SYS/orders/load",
+      "type": "channel",
+      "label": "$SYS/orders/load",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders/#",
+      "type": "channel",
+      "label": "orders/#",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/#",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        },
+        "patternSelects": [
+          "channel:orders/eu/created",
+          "channel:orders/eu/shipped",
+          "channel:orders/us/created"
+        ],
+        "producers": 0,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders/+/created",
+      "type": "channel",
+      "label": "orders/+/created",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/+/created",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        },
+        "patternSelects": [
+          "channel:orders/eu/created",
+          "channel:orders/us/created"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders/+/shipped",
+      "type": "channel",
+      "label": "orders/+/shipped",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/+/shipped",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        },
+        "patternSelects": [
+          "channel:orders/eu/shipped"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders/eu/created",
+      "type": "channel",
+      "label": "orders/eu/created",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 12,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "producers": 1,
+        "consumers": 4
+      }
+    },
+    {
+      "id": "channel:orders/eu/shipped",
+      "type": "channel",
+      "label": "orders/eu/shipped",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 12,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "producers": 1,
+        "consumers": 4
+      }
+    },
+    {
+      "id": "channel:orders/us/created",
+      "type": "channel",
+      "label": "orders/us/created",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "mqtt"
+        ],
+        "producers": 1,
+        "consumers": 4
+      }
+    },
+    {
+      "id": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "consumer",
+      "label": "AlertsController.onAnyOrder",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "mqtt",
+        "decorator": "EventPattern",
+        "entryId": "entry:alerts:event:orders/#"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "consumer",
+      "label": "AlertsController.onCreated",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "mqtt",
+        "decorator": "EventPattern",
+        "entryId": "entry:alerts:event:orders/+/created"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "consumer",
+      "label": "AlertsController.onEverything",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "mqtt",
+        "decorator": "EventPattern",
+        "entryId": "entry:alerts:event:#"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "consumer",
+      "label": "AlertsController.onShared",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "mqtt",
+        "decorator": "EventPattern",
+        "entryId": "entry:alerts:event:$share/workers/orders/#",
+        "group": "workers"
+      }
+    },
+    {
+      "id": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "consumer",
+      "label": "LoadWatcher.onMessage",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "mqtt",
+        "decorator": "subscribe",
+        "entryId": "entry:alerts:event:$SYS/orders/load"
+      }
+    },
+    {
+      "id": "entry:alerts:event:#",
+      "type": "entry",
+      "label": "event #",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "kind": "event",
+      "meta": {
+        "pattern": "#",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:alerts:event:$SYS/orders/load",
+      "type": "entry",
+      "label": "event $SYS/orders/load",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "$SYS/orders/load",
+        "adapter": "mqtt"
+      }
+    },
+    {
+      "id": "entry:alerts:event:$share/workers/orders/#",
+      "type": "entry",
+      "label": "event $share/workers/orders/#",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "kind": "event",
+      "meta": {
+        "pattern": "$share/workers/orders/#",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:alerts:event:orders/#",
+      "type": "entry",
+      "label": "event orders/#",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders/#",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:alerts:event:orders/+/created",
+      "type": "entry",
+      "label": "event orders/+/created",
+      "repo": "alerts",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders/+/created",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:alerts:event:orders/+/shipped",
+      "type": "entry",
+      "label": "event orders/+/shipped",
+      "repo": "alerts",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders/+/shipped",
+        "adapter": "mqtt"
+      }
+    },
+    {
+      "id": "entry:sensors:http:POST:/readings/eu",
+      "type": "entry",
+      "label": "POST /readings/eu",
+      "repo": "sensors",
+      "file": "src/readings/readings.controller.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/readings/eu",
+        "rawPath": "/readings/eu",
+        "controller": "ReadingsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:sensors:http:POST:/readings/us",
+      "type": "entry",
+      "label": "POST /readings/us",
+      "repo": "sensors",
+      "file": "src/readings/readings.controller.ts",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/readings/us",
+        "rawPath": "/readings/us",
+        "controller": "ReadingsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "producer:sensors#src/readings/readings.service.ts:12:5",
+      "type": "producer",
+      "label": "event orders/eu/created",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "mqtt",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:sensors#src/readings/readings.service.ts:16:5",
+      "type": "producer",
+      "label": "event orders/us/created",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "mqtt",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+      "type": "producer",
+      "label": "message orders/eu/shipped",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 12,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "mqtt",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:sensors#src/readings/telemetry.publisher.ts:18:5",
+      "type": "producer",
+      "label": "message $SYS/orders/load",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 18,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "mqtt",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "repo:alerts",
+      "type": "repo",
+      "label": "alerts",
+      "repo": "alerts",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {
+            "mqtt": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3001,
+            "file": "src/main.ts",
+            "line": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:sensors",
+      "type": "repo",
+      "label": "sensors",
+      "repo": "sensors",
+      "meta": {
+        "stats": {
+          "files": 6,
+          "filesRead": 6,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "mqtt": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "sensors#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "sensors",
+      "file": "src/app.module.ts",
+      "line": 10,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "ReadingsController"
+        ],
+        "providers": [
+          "READINGS",
+          "ReadingsService",
+          "TelemetryPublisher"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "sensors#src/app.module.ts:READINGS",
+      "type": "provider",
+      "label": "READINGS",
+      "repo": "sensors",
+      "file": "src/app.module.ts",
+      "line": 13,
+      "kind": "factory",
+      "meta": {
+        "token": "READINGS"
+      }
+    },
+    {
+      "id": "sensors#src/readings/readings.controller.ts:ReadingsController",
+      "type": "provider",
+      "label": "ReadingsController",
+      "repo": "sensors",
+      "file": "src/readings/readings.controller.ts",
+      "line": 7,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "sensors#src/readings/readings.controller.ts:ReadingsController.america",
+      "type": "method",
+      "label": "ReadingsController.america",
+      "repo": "sensors",
+      "file": "src/readings/readings.controller.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:sensors#OrderReading"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "in": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica",
+            "line": 16,
+            "why": "handed to this.client.emit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sensors#src/readings/readings.controller.ts:ReadingsController.europe",
+      "type": "method",
+      "label": "ReadingsController.europe",
+      "repo": "sensors",
+      "file": "src/readings/readings.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:sensors#OrderReading"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "in": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope",
+            "line": 12,
+            "why": "handed to this.client.emit"
+          },
+          {
+            "in": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped",
+            "line": 12,
+            "why": "handed to JSON.stringify"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sensors#src/readings/readings.service.ts:ReadingsService",
+      "type": "provider",
+      "label": "ReadingsService",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica",
+      "type": "method",
+      "label": "ReadingsService.createdInAmerica",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:sensors#OrderReading"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope",
+      "type": "method",
+      "label": "ReadingsService.createdInEurope",
+      "repo": "sensors",
+      "file": "src/readings/readings.service.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:sensors#OrderReading"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher",
+      "type": "provider",
+      "label": "TelemetryPublisher",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 7,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.load",
+      "type": "method",
+      "label": "TelemetryPublisher.load",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "value",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped",
+      "type": "method",
+      "label": "TelemetryPublisher.shipped",
+      "repo": "sensors",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "reading",
+              "type": "type:sensors#OrderReading"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onModuleInit",
+      "to": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:#",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "#",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:$SYS/orders/load",
+      "to": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13
+    },
+    {
+      "from": "channel:orders/#",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/#",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders/#",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/#",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders/+/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/+/created",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders/+/shipped",
+      "to": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "orders/+/shipped",
+          "delimiter": "/",
+          "one": "+",
+          "many": "#",
+          "manyAt": "end",
+          "manyMayBeEmpty": true,
+          "hiddenFirst": "$",
+          "scope": {
+            "adapter": "mqtt"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders/eu/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/#",
+        "because": [
+          "\"orders/eu/created\" fits orders/#"
+        ],
+        "patternChannel": "channel:orders/#"
+      }
+    },
+    {
+      "from": "channel:orders/eu/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/+/created",
+        "because": [
+          "\"orders/eu/created\" fits orders/+/created"
+        ],
+        "patternChannel": "channel:orders/+/created"
+      }
+    },
+    {
+      "from": "channel:orders/eu/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"orders/eu/created\" fits #"
+        ],
+        "patternChannel": "channel:#"
+      }
+    },
+    {
+      "from": "channel:orders/eu/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/#",
+        "because": [
+          "\"orders/eu/created\" fits orders/#"
+        ],
+        "patternChannel": "channel:orders/#"
+      }
+    },
+    {
+      "from": "channel:orders/eu/shipped",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/#",
+        "because": [
+          "\"orders/eu/shipped\" fits orders/#"
+        ],
+        "patternChannel": "channel:orders/#"
+      }
+    },
+    {
+      "from": "channel:orders/eu/shipped",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"orders/eu/shipped\" fits #"
+        ],
+        "patternChannel": "channel:#"
+      }
+    },
+    {
+      "from": "channel:orders/eu/shipped",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/#",
+        "because": [
+          "\"orders/eu/shipped\" fits orders/#"
+        ],
+        "patternChannel": "channel:orders/#"
+      }
+    },
+    {
+      "from": "channel:orders/eu/shipped",
+      "to": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/+/shipped",
+        "because": [
+          "\"orders/eu/shipped\" fits orders/+/shipped"
+        ],
+        "patternChannel": "channel:orders/+/shipped"
+      }
+    },
+    {
+      "from": "channel:orders/us/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/#",
+        "because": [
+          "\"orders/us/created\" fits orders/#"
+        ],
+        "patternChannel": "channel:orders/#"
+      }
+    },
+    {
+      "from": "channel:orders/us/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/+/created",
+        "because": [
+          "\"orders/us/created\" fits orders/+/created"
+        ],
+        "patternChannel": "channel:orders/+/created"
+      }
+    },
+    {
+      "from": "channel:orders/us/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30,
+      "meta": {
+        "via": "pattern",
+        "pattern": "#",
+        "because": [
+          "\"orders/us/created\" fits #"
+        ],
+        "patternChannel": "channel:#"
+      }
+    },
+    {
+      "from": "channel:orders/us/created",
+      "to": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders/#",
+        "because": [
+          "\"orders/us/created\" fits orders/#"
+        ],
+        "patternChannel": "channel:orders/#"
+      }
+    },
+    {
+      "from": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18
+    },
+    {
+      "from": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30
+    },
+    {
+      "from": "consumer:alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24
+    },
+    {
+      "from": "consumer:alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "to": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13
+    },
+    {
+      "from": "entry:alerts:event:#",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onEverything",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 30
+    },
+    {
+      "from": "entry:alerts:event:$SYS/orders/load",
+      "to": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13
+    },
+    {
+      "from": "entry:alerts:event:$share/workers/orders/#",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onShared",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 24
+    },
+    {
+      "from": "entry:alerts:event:orders/#",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onAnyOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 18
+    },
+    {
+      "from": "entry:alerts:event:orders/+/created",
+      "to": "alerts#src/alerts/alerts.controller.ts:AlertsController.onCreated",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:alerts#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/alerts/alerts.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "entry:alerts:event:orders/+/shipped",
+      "to": "alerts#src/alerts/load.watcher.ts:LoadWatcher.onMessage",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string",
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/alerts/load.watcher.ts",
+      "line": 13
+    },
+    {
+      "from": "entry:sensors:http:POST:/readings/eu",
+      "to": "sensors#src/readings/readings.controller.ts:ReadingsController.europe",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/readings/readings.controller.ts",
+      "line": 14,
+      "meta": {
+        "body": "type:sensors#OrderReading"
+      }
+    },
+    {
+      "from": "entry:sensors:http:POST:/readings/us",
+      "to": "sensors#src/readings/readings.controller.ts:ReadingsController.america",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/readings/readings.controller.ts",
+      "line": 20,
+      "meta": {
+        "body": "type:sensors#OrderReading"
+      }
+    },
+    {
+      "from": "producer:sensors#src/readings/readings.service.ts:12:5",
+      "to": "channel:orders/eu/created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "file": "src/readings/readings.service.ts",
+      "line": 12
+    },
+    {
+      "from": "producer:sensors#src/readings/readings.service.ts:16:5",
+      "to": "channel:orders/us/created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "file": "src/readings/readings.service.ts",
+      "line": 16
+    },
+    {
+      "from": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+      "to": "channel:orders/eu/shipped",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>|string"
+      ],
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 12
+    },
+    {
+      "from": "producer:sensors#src/readings/telemetry.publisher.ts:18:5",
+      "to": "channel:$SYS/orders/load",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>|string"
+      ],
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 18
+    },
+    {
+      "from": "sensors#src/readings/readings.controller.ts:ReadingsController",
+      "to": "sensors#src/readings/readings.service.ts:ReadingsService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/readings/readings.controller.ts",
+      "line": 10
+    },
+    {
+      "from": "sensors#src/readings/readings.controller.ts:ReadingsController",
+      "to": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/readings/readings.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "sensors#src/readings/readings.controller.ts:ReadingsController.america",
+      "to": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/readings/readings.controller.ts",
+      "line": 22
+    },
+    {
+      "from": "sensors#src/readings/readings.controller.ts:ReadingsController.america",
+      "to": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.load",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/readings/readings.controller.ts",
+      "line": 23
+    },
+    {
+      "from": "sensors#src/readings/readings.controller.ts:ReadingsController.europe",
+      "to": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/readings/readings.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "sensors#src/readings/readings.controller.ts:ReadingsController.europe",
+      "to": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:sensors#OrderReading"
+      ],
+      "returns": "void",
+      "file": "src/readings/readings.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "sensors#src/readings/readings.service.ts:ReadingsService",
+      "to": "sensors#src/app.module.ts:READINGS",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/readings/readings.service.ts",
+      "line": 8,
+      "meta": {
+        "token": "READINGS",
+        "provider": "useFactory"
+      }
+    },
+    {
+      "from": "sensors#src/readings/readings.service.ts:ReadingsService.createdInAmerica",
+      "to": "producer:sensors#src/readings/readings.service.ts:16:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/readings/readings.service.ts",
+      "line": 16
+    },
+    {
+      "from": "sensors#src/readings/readings.service.ts:ReadingsService.createdInEurope",
+      "to": "producer:sensors#src/readings/readings.service.ts:12:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/readings/readings.service.ts",
+      "line": 12
+    },
+    {
+      "from": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.load",
+      "to": "producer:sensors#src/readings/telemetry.publisher.ts:18:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 18
+    },
+    {
+      "from": "sensors#src/readings/telemetry.publisher.ts:TelemetryPublisher.shipped",
+      "to": "producer:sensors#src/readings/telemetry.publisher.ts:12:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/readings/telemetry.publisher.ts",
+      "line": 12
+    }
+  ],
+  "types": {
+    "type:alerts#OrderReading": {
+      "name": "OrderReading",
+      "kind": "object",
+      "declaredIn": "alerts#src/alerts/alerts.controller.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:sensors#OrderReading": {
+      "name": "OrderReading",
+      "kind": "object",
+      "declaredIn": "sensors#src/readings/readings.ts",
+      "structuralHash": "15e790865ba07a3d",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "region",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/readings/readings.service.ts",
+      "line": 12,
+      "reason": "call-through-token",
+      "hint": "Cannot follow a value provided for READINGS; provide it with useClass to make calls visible.",
+      "symbol": "ReadingsService.createdInEurope -> this.client.emit",
+      "meta": {
+        "cause": "untyped-di-token"
+      },
+      "service": "sensors"
+    },
+    {
+      "file": "src/readings/readings.service.ts",
+      "line": 16,
+      "reason": "call-through-token",
+      "hint": "Cannot follow a value provided for READINGS; provide it with useClass to make calls visible.",
+      "symbol": "ReadingsService.createdInAmerica -> this.client.emit",
+      "meta": {
+        "cause": "untyped-di-token"
+      },
+      "service": "sensors"
+    }
+  ]
+}

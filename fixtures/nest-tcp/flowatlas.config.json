@@ -1,0 +1,7 @@
+{
+  "services": [
+    { "name": "billing", "repo": "./billing", "type": "nestjs" },
+    { "name": "calculator", "repo": "./calculator", "type": "nestjs" }
+  ],
+  "output": ".flowatlas"
+}

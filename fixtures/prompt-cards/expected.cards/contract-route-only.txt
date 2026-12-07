@@ -1,0 +1,5 @@
+prompt: Does every caller of POST /api/orders/:orderId/cancel send the body fields its handler reads?
+---
+flowatlas, from the graph of every repository (built just now): each answer below is what the call above it returns, complete unless it says otherwise. Call a tool only for what this does not say.
+check_contract({to: "entry:shop-api:http:POST:/api/orders/:param/cancel"}):
+{"settled":"1 caller, every field sent is read under its name, and every field read is sent","entry":"entry:shop-api:http:POST:/api/orders/:param/cancel","reads":[{"field":"reason","id":"shop-api#src/orders/orders.controller.ts:OrdersController.cancel","line":17,"layer":"handler"}],"note":"no body shapes of this entry: flowatlas observe --shapes reads them from a HAR or @nestjs/observe batches","callers":1,"compared":[{"from":"ui_api_call:shop-web#src/app/orders-api.service.ts:21:12","request":{"status":"unchecked","left":"{reason:string}","right":"string","note":"the sending side declares no named type"},"response":{"status":"identical","left":"type:shop-web#OrderView","right":"type:shop-api#OrderView"}}],"complete":true}

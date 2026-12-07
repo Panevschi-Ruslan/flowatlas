@@ -32,7 +32,7 @@ const lookupOf = (text: string): { write: CallExpression; lookup: FeedLookup } =
     named: (argument) => {
       const at = argument;
       if (Node.isStringLiteral(at)) return [at.getLiteralText()];
-      if (Node.isTemplateExpression(at)) return [[at.getHead().getLiteralText(), ...at.getTemplateSpans().map((span) => `*${span.getLiteral().getLiteralText()}`)].join('')];
+      if (Node.isTemplateExpression(at)) return [[at.getHead().getLiteralText(), ...at.getTemplateSpans().map((span) => `\${…}${span.getLiteral().getLiteralText()}`)].join('')];
       return undefined;
     },
     nameOf,
@@ -65,7 +65,7 @@ describe('the channels a write to a hub hands on (P362)', () => {
         moved(id: string) { return this.bus.publish(\`board:\${id}:events\`, { type: 'MOVED' }); }
         assigned(id: string) { return this.bus.publish(\`crew:\${id}:shifts\`, { type: 'ASSIGNED' }); }
       }`),
-    ).toEqual(['board:*:events static Bus.publish > Bus.toHub']);
+    ).toEqual(['board:${…}:events static Bus.publish > Bus.toHub']);
   });
 
   it('keeps a channel a test may let through as a guess, and drops one an early return rules out', () => {
@@ -103,7 +103,7 @@ describe('a write to a hub whose channel is worked out when the code runs (P395)
       export function named(id: string) { toHub(\`board:\${id}:events\`, {}); }
       export function looked(id: string) { toHub(channelFromSettings(id), {}); }`);
     const fed = fedFrom(write, lookup);
-    expect(fed.channels.map((each) => each.channel)).toEqual(['board:*:events']);
+    expect(fed.channels.map((each) => each.channel)).toEqual(['board:${…}:events']);
     expect(fed.unread).toBe(1);
   });
 });
@@ -117,11 +117,11 @@ describe('a test of a channel', () => {
   };
 
   it('reads a method of the string, a comparison, a pattern and a list, and says maybe through a placeholder', () => {
-    expect(testOf(`channel.startsWith('board:')`)?.('board:*:events')).toBe('yes');
-    expect(testOf(`channel.startsWith('board:1')`)?.('board:*:events')).toBe('maybe');
-    expect(testOf(`channel.startsWith('crew:')`)?.('board:*:events')).toBe('no');
-    expect(testOf(`channel === 'board:1:events'`)?.('board:*:events')).toBe('maybe');
-    expect(testOf(`!channel.includes(':events')`)?.('board:*:events')).toBe('no');
+    expect(testOf(`channel.startsWith('board:')`)?.('board:${…}:events')).toBe('yes');
+    expect(testOf(`channel.startsWith('board:1')`)?.('board:${…}:events')).toBe('maybe');
+    expect(testOf(`channel.startsWith('crew:')`)?.('board:${…}:events')).toBe('no');
+    expect(testOf(`channel === 'board:1:events'`)?.('board:${…}:events')).toBe('maybe');
+    expect(testOf(`!channel.includes(':events')`)?.('board:${…}:events')).toBe('no');
     expect(testOf(`/^board:/.test(channel)`)?.('board:1:events')).toBe('yes');
     expect(testOf(`LIST.includes(channel)`)?.('a:')).toBe('yes');
     expect(testOf(`LIST.some((p) => channel.startsWith(p))`)?.('b:x')).toBe('yes');
@@ -164,10 +164,10 @@ describe('a call through a record of handlers by a key the channel decides', () 
       }`,
       'hub',
     );
-    expect(test('board:*:events')).toBe('yes');
-    expect(test('crew:*:shifts')).toBe('yes');
+    expect(test('board:${…}:events')).toBe('yes');
+    expect(test('crew:${…}:shifts')).toBe('yes');
     expect(test('status_updates')).toBe('no');
-    expect(test('audit:*:log')).toBe('maybe');
+    expect(test('audit:${…}:log')).toBe('maybe');
   });
 
   it('reads a for-of over the routed keys, and a default that leaves the member out', () => {
@@ -179,8 +179,8 @@ describe('a call through a record of handlers by a key the channel decides', () 
       }`,
       'hub',
     );
-    expect(test('board:*:events')).toBe('yes');
-    expect(test('audit:*:log')).toBe('no');
+    expect(test('board:${…}:events')).toBe('yes');
+    expect(test('audit:${…}:log')).toBe('no');
   });
 
   it('says maybe for every channel where the key is not drawn from a table read', () => {
@@ -190,7 +190,7 @@ describe('a call through a record of handlers by a key the channel decides', () 
       export function publish(channel: string) { handlers[pick(channel)](channel); }`,
       'hub',
     );
-    expect(test('board:*:events')).toBe('maybe');
+    expect(test('board:${…}:events')).toBe('maybe');
   });
 });
 
@@ -216,7 +216,7 @@ describe('only the value the hub reads as the channel is followed (P362)', () =>
         pin(boardId: string) { return this.publishCardEvent('CARD_PINNED', boardId, {}); }
         imported(boardId: string) { return this.relay({ source: 'import', type: 'CARD_IMPORTED' }, boardId); }
       }`),
-    ).toEqual(['board:*:audit static Bus.publish', 'board:*:events static Bus.publish']);
+    ).toEqual(['board:${…}:audit static Bus.publish', 'board:${…}:events static Bus.publish']);
   });
 
   it('follows no parameter that is also written as the type, nor a name shaped like a type', () => {
@@ -257,15 +257,15 @@ describe('a call to a helper that names the channel is a publish of it (P362)', 
           })
           .map((call) => ({ call })),
       named: (argument) =>
-        Node.isTemplateExpression(argument) ? [[argument.getHead().getLiteralText(), ...argument.getTemplateSpans().map((span) => `*${span.getLiteral().getLiteralText()}`)].join('')] : undefined,
+        Node.isTemplateExpression(argument) ? [[argument.getHead().getLiteralText(), ...argument.getTemplateSpans().map((span) => `\${…}${span.getLiteral().getLiteralText()}`)].join('')] : undefined,
       nameOf: (fn) => (Node.isMethodDeclaration(fn) ? `${fn.getParentOrThrow().asKindOrThrow(SyntaxKind.ClassDeclaration).getName()}.${fn.getName()}` : '?'),
       fileOf: () => 'orders.ts',
     };
     const transport = file.getClassOrThrow('Bus').getMethodOrThrow('toWorker').getParameters()[0]!.getNameNode();
     const fed = channelsFrom(transport, transport, lookup);
-    expect(fed.channels.map((each) => each.channel)).toEqual(['board:*:orders']);
+    expect(fed.channels.map((each) => each.channel)).toEqual(['board:${…}:orders']);
     expect(fed.publishes.map((each) => `${each.helper} ${each.channels.join(',')} ${each.confidence} ${each.payload?.getText()}`)).toEqual([
-      "Bus.publish board:*:orders static { type: 'SCHEDULED_ALERT', id }",
+      "Bus.publish board:${…}:orders static { type: 'SCHEDULED_ALERT', id }",
     ]);
   });
 });

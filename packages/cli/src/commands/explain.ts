@@ -1,8 +1,8 @@
-import { compactAnswer, describeAnswer, PROMPT_LIMITS, PROMPT_SCOPES, staleFor, type PromptScopeName } from '@flowatlas/mcp';
+import { compactAnswer, describeAnswer, PROMPT_LIMITS, PROMPT_SCOPES, staleFor, unreadFor, type PromptScopeName } from '@flowatlas/mcp';
 import type { Command } from 'commander';
 import { handleFor, type DbOptions } from '../db.js';
 import { cannotRun, notFound } from '../exit.js';
-import { processIo, staleLine, type QueryIo } from '../query/answer.js';
+import { processIo, staleLine, unreadLine, type QueryIo } from '../query/answer.js';
 import { askedCommand, noteAnswer } from '../query/asked.js';
 
 /** What `explain` writes: the Markdown itself, or the answer the graph server's tool returns. */
@@ -95,7 +95,10 @@ const answerExplain = (name: string, options: ExplainOptions, io: QueryIo = proc
     // The tool's answer says it in `stale` (P230); the Markdown alone does not, so the terminal hears it on stderr.
     const stale = staleFor(handle.path, answer);
     if (stale !== undefined) io.err(`${staleLine(stale)}\n`);
-    const said = stale === undefined ? answer : { ...answer, stale };
+    // And `unread` (P413), when a service it draws on gained a source file the build never read.
+    const unread = unreadFor(handle.path, answer, {});
+    if (unread !== undefined) io.err(`${unreadLine(unread)}\n`);
+    const said = { ...answer, ...(stale === undefined ? {} : { stale }), ...(unread === undefined ? {} : { unread }) };
     // JSON is what an agent is handed, compact as the tool's (P365); `--verbose` prints it whole, as before.
     const json = (): string => (options.verbose === true ? JSON.stringify(said, null, 2) : JSON.stringify(compactAnswer(said, { tool: 'describe_for_prompt' })));
     const text = format === 'json' ? `${json()}\n` : `${(answer.markdown ?? '').trimEnd()}\n`;

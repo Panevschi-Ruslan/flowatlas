@@ -500,7 +500,14 @@ const workspaceEntry = (specifier: string, from: SourceFile): SourceFile | undef
     (value): value is string => typeof value === 'string',
   );
   const candidates = [
-    ...declared.flatMap((entry) => [entry, entry.replace(/\.(d\.ts|js|mjs|cjs)$/, '.ts')]),
+    // What a manifest names, then its source: `.js` and `.d.ts` from `.ts`,
+    // `.mjs` and `.d.mts` from `.mts`, `.cjs` and `.d.cts` from `.cts` (R216),
+    // and a bundle's `.mjs` or `.cjs` from a `.ts` as before.
+    ...declared.flatMap((entry) => [
+      entry,
+      entry.replace(/\.(?:d\.)?([cm]?)(?:js|ts)$/, '.$1ts'),
+      entry.replace(/\.(d\.ts|js|mjs|cjs)$/, '.ts'),
+    ]),
     'index.ts',
     join('src', 'index.ts'),
   ];
@@ -769,7 +776,11 @@ const destructuredFromImport = (element: TsNode, holder: TsNode): TsNode | undef
 /** The source file a module path names, among the files the project holds. */
 const moduleAt = (project: Project, target: string): SourceFile | undefined => {
   const bare = target.replace(/\.(js|mjs|cjs)$/, '');
-  for (const candidate of [bare, `${bare}.ts`, `${bare}.tsx`, join(bare, 'index.ts'), join(bare, 'index.tsx')]) {
+  // `./x.mjs` and `./x.cjs` are `x.mts` and `x.cts` first, as the compiler
+  // reads them (R216).
+  const kind = /\.([cm])js$/.exec(target)?.[1];
+  const compiled = kind === undefined ? [] : [`${bare}.${kind}ts`];
+  for (const candidate of [...compiled, bare, `${bare}.ts`, `${bare}.tsx`, join(bare, 'index.ts'), join(bare, 'index.tsx')]) {
     const file = project.getSourceFile(candidate);
     if (file !== undefined) return file;
   }

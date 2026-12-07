@@ -7,7 +7,7 @@
     "service": "store-api",
     "reach": "alive"
   },
-  "acrossChannel": "shop:*:orders",
+  "acrossChannel": "shop:${…}:orders",
   "entries": [
     {
       "id": "entry:store-api:http:PATCH:/api/orders/:param/status",
@@ -17,7 +17,7 @@
       "service": "store-api",
       "kind": "http",
       "reach": "dead",
-      "via": "channel shop:*:orders",
+      "via": "channel shop:${…}:orders",
       "by": "store-api#src/orders.controller.ts:OrdersController.setStatus"
     },
     {
@@ -28,7 +28,7 @@
       "service": "store-api",
       "kind": "http",
       "reach": "alive",
-      "via": "channel shop:*:orders",
+      "via": "channel shop:${…}:orders",
       "by": "store-api#src/orders.controller.ts:OrdersController.create"
     },
     {
@@ -39,7 +39,7 @@
       "service": "store-api",
       "kind": "http",
       "reach": "dead",
-      "via": "channel shop:*:orders",
+      "via": "channel shop:${…}:orders",
       "by": "store-api#src/orders.controller.ts:OrdersController.pay"
     },
     {
@@ -50,12 +50,12 @@
       "service": "store-web",
       "kind": "screen",
       "reach": "outside",
-      "via": "channel shop:*:orders",
+      "via": "channel shop:${…}:orders",
       "by": "store-web#src/app/orders-admin.component.ts:OrdersAdminComponent"
     }
   ],
   "total": 4,
-  "reached": 54,
+  "reached": 57,
   "entriesByService": {
     "store-api": 3,
     "store-web": 1
@@ -63,10 +63,13 @@
   "reachedByService": {
     "store-api": 23,
     "store-web": 22,
-    "store-bot": 9
+    "store-bot": 12
   },
   "servicesWithoutEntry": [],
   "channels": [
+    "channel:shop:${…}:closed",
+    "channel:shop:${…}:orders",
+    "channel:shop:${…}:paid",
     "channel:shop:*:closed",
     "channel:shop:*:orders",
     "channel:shop:*:paid"

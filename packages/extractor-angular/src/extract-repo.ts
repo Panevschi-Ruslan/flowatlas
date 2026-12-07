@@ -6,6 +6,7 @@ import {
   builtInShapesFor,
   countSources,
   createProject,
+  nestedServicesOf,
   GraphBuilder,
   LISTEN_META,
   listeningOf,
@@ -117,8 +118,11 @@ export const openProject = (options: ExtractRepoOptions): Project => {
     configDir: options.configDir,
     ...(options.standInsOfBuild === undefined ? {} : { given: options.standInsOfBuild }),
   });
+  // The services configured inside this one are read as themselves (R205).
+  const excluded = nestedServicesOf(options.rootDir, options.config, options.configDir);
   return createProject({
     rootDir: options.rootDir,
+    ...(excluded === undefined ? {} : { excluded }),
     // Read only where the package itself does not resolve, and not at all where
     // the configuration says so (`builtInShapes: false`).
     ...(builtInShapesFor(options.config, service) ? { shapes: ANGULAR_SHAPES } : {}),

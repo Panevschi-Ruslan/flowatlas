@@ -216,7 +216,7 @@ export {
 } from './commands/agents.js';
 export { CARD_NAMES_FILE, cardNamesOf, readCardNamesAt } from './agents/card-names.js';
 export type { CardIndex, CardKind, CardName } from './agents/card-names.js';
-export { MAX_CARD_CHARS, MAX_NAMES, planCards, promptCard } from './agents/prompt-hook.js';
+export { MAX_CARD_CHARS, MAX_NAMES, MAX_WHOLE_CARD_CHARS, planCards, promptCard } from './agents/prompt-hook.js';
 export type { PromptCard } from './agents/prompt-hook.js';
 export type { AgentFileChange, AgentFileState, AgentsOptions, AgentsRun } from './commands/agents.js';
 // What the answer budget measures as the guide's share of every turn (P373).

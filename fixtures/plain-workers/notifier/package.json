@@ -1,0 +1,13 @@
+{
+  "name": "notifier",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "nats": "^2.29.3"
+  }
+}

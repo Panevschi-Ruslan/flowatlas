@@ -50,6 +50,9 @@
       "from": "screen /orders",
       "matched": [
         "payments"
+      ],
+      "lands": [
+        "POST /payments (shop-api)"
       ]
     },
     {
@@ -107,6 +110,9 @@
       "from": "screen /orders",
       "matched": [
         "payments"
+      ],
+      "lands": [
+        "shop-api"
       ]
     }
   ],

@@ -64,7 +64,8 @@ const openProject = (configPath: string): { config: FlowatlasConfig; existed: bo
  * workspace's own description names it as one (`nest-cli.json`, `angular.json`,
  * `workspace.json`, a `project.json`), or the root's manifest declares a
  * framework a reader reads. The name is the one the description gives it, or the
- * directory's; never the root's, which every application of the workspace would share. The type
+ * one a stub manifest of its own declares (R186), or the directory's; never the
+ * root's, which every application of the workspace would share. The type
  * is the root's, which is where an application of such a workspace declares its
  * dependencies.
  */
@@ -75,7 +76,9 @@ const describeApplication = (dir: string): { name: string; type: string } | unde
   if (described !== undefined && !described.application) return undefined;
   const type = guessType(readResolvedPackageJson(dir) ?? {});
   if (described === undefined && type === UNKNOWN_TYPE) return undefined;
-  return { name: described?.name ?? basename(dir), type };
+  // A stub manifest of its own (R186) names it when no description does.
+  const own = readPackageJson(dir);
+  return { name: described?.name ?? (own === undefined ? basename(dir) : suggestName(own, dir)), type };
 };
 
 /**

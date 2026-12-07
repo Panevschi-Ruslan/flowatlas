@@ -1,0 +1,7 @@
+{
+  "services": [
+    { "name": "live", "repo": "./live", "type": "nestjs" },
+    { "name": "web", "repo": "./web", "type": "react" }
+  ],
+  "output": ".flowatlas"
+}

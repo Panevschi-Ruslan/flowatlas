@@ -101,30 +101,27 @@ flowatlas agents remove                    # takes out what install wrote, and n
 
 The guide is one short page: the project's services, the questions the graph
 answers better than a search with the tool and the command for each (who calls,
-what breaks, follow a request, who handles a message, how A reaches B, is it
-dead, why a flow stops, is a branch safe), and the rules from
+what breaks, follow a request, where a request lands, who handles a message,
+how A reaches B, what is dead, why a flow stops, is a branch safe), and the
+rules from
 [Using it well](#using-it-well). The server's instructions name the same
 questions. Nothing in it changes with a build; counts and gaps come from
 `start_here`.
 
 A team's own file (`AGENTS.md`, `CLAUDE.md`, Copilot's) is read whole at the
 start of every session and sent again on every turn, so its block is shorter
-than the guide (P366): the services, the questions in a few words, and five
-lines on spending few turns. It names no full guide to read (P382): the skill
-loads itself when its description fits, and a line pointing at it invited a
-Read, a turn of its own.
+than the guide (P366): the services and the questions in a few words, and,
+where the server leaves the core tools deferred, the one ToolSearch call that
+loads them. It names no full guide to read (P382): the skill loads itself when
+its description fits, and a line pointing at it invited a Read, a turn of its
+own. Until P427 it also held six lines on spending few turns, the habits
+below; they are the server's instructions' now, said once on a turn (see
+[what every request carries](#what-every-request-carries-p427)), and the
+skill's.
 
-- before changing a route, handler, body type or message payload: `impact`
-  first (P382), the one habit that saves a broken caller in a repository the
-  agent never opened;
-
-- a constant's value or a log line is a grep; who sends, handles or calls is
-  not (P396, said narrowly since P398): the graph holds how code connects, and
-  a plain-text question asked of it first answered nothing and went to grep a
-  turn later, while "text in code" read as "a literal string" sent an agent
-  asked who handles a message type to grep for its name instead of trusting
-  who_consumes; the server's instructions and the skill's description say it
-  too;
+- before changing a route, handler, body or payload: `impact` first (P382),
+  the one habit that saves a broken caller in a repository the agent never
+  opened;
 
 - in Claude Code the core tools are loaded already (P380, [below](#the-core-tools-loaded-upfront)):
   no ToolSearch call for them; any other tool loads in one ToolSearch call with
@@ -137,21 +134,95 @@ Read, a turn of its own.
   check only what it lists as unread or unsure, not its rows; keep its
   `reach: "maybe"` rows when asked what breaks: they sit behind an unread call
   (`gap`), not nowhere (P367);
-- several in one call, under each tool's own key: who_calls and impact
-  `symbols`, dead `ids`, find_symbol and search `queries`, get_type `types`;
-  calls that do not need each other together;
-- answers are compact: `verbose: true` gives every field.
+- unused, uncalled or dead code is one `dead` call with `service` and `kind`,
+  no list call first (P420): asked which routes of a service nothing calls, an
+  agent listed the service's ways in and asked `dead` a turn later, where
+  `dead({service, kind: "entries"})` alone answers the whole list with its
+  totals; the server's instructions name the same call for "what is dead";
+- which service answers a client's requests is one `find_symbol` on the
+  client (P422): each of its methods comes back with `requests`, the route it
+  lands on and the code handling it there. Asked which service answers what a
+  client sends, an agent searched and walked a flow after, once no line on
+  every turn named `find_symbol`; the questions name the same call for "where
+  a request lands" (`flowatlas explain <Class> --scope class` from a
+  terminal);
+- independent calls go in one turn, and several names in one call, under the
+  tool's plural key (said first since P420, where it trailed the keys and read
+  as one more of them).
+
+The keys themselves (who_calls and impact `symbols`, dead `ids`, find_symbol
+and search `queries`, get_type `types`) and that answers are compact, with
+`verbose: true` giving every field, moved to the guide in P420 to make room on
+every turn: the server's instructions say both on every turn, the core tools'
+inputs name their keys, and an answer that shortens a type or a row's facts
+says so in its `note`. The block went from 1,015 characters to 1,003 on a
+three-service project (1,195 to 1,183 with the core tools deferred, under the
+1,200 ceiling).
+
+That a constant's value or a log line is a grep, and who sends, handles or
+calls is not (P396, said narrowly since P398), moved to the guide in P422 for
+the line on a client's requests: the server's instructions and the skill's
+description say it on every turn. The graph holds how code connects; a
+plain-text question asked of it first answered nothing and went to grep a turn
+later, while "text in code" read as "a literal string" sent an agent asked who
+handles a message type to grep for its name instead of trusting who_consumes.
+The block went from 1,003 characters to 1,013 (1,183 to 1,193 with the core
+tools deferred, 1,194 to 1,168 in a terminal), and the instructions from 2,388
+to 2,392 (2,475 to 2,479 at the longest, under 2,500): `find_symbol` left
+their line of more tools for the questions line.
 
 Where Claude Code reads the server's instructions beside the block, they say
 the questions, the call for each and the habits on every turn already, so the
 block in `CLAUDE.md` of a repository whose `.mcp.json` registers the server is
 the services and the habit for an edit, about 370 characters where the whole
-block is about 1,050 (P382); with the core tools deferred it keeps the
+block is about 1,000 (P382, P420); with the core tools deferred it keeps the
 ToolSearch line too. `AGENTS.md` and Copilot's file, read by assistants that
-may never start the server, keep the whole block.
+may never start the server, keep the questions.
+
+#### What every request carries (P427)
+
+On a question the graph does not help (a constant's value), a session with
+flowatlas takes the same two requests as one without, and every one of them
+carries what flowatlas adds: the core tools' listing, the names of the other
+tools, the server's instructions, the block in a team's file and the skill's
+description. Claude Code hands the model a loaded tool's name, description and
+input schema, never its output schema; a deferred tool it shows by name alone
+(`mcp__flowatlas__get_source`, one a line, in the list ToolSearch loads from).
+P427 says each fact once across them, in the place every session with the
+server gets:
+
+| Part (main fixture, three services) | Before | After |
+|---|---|---|
+| core tools' listing (`listingCore`) | 5,691 | 4,726 |
+| the other tools' names (`listingDeferred`) | 274 | 274 |
+| instructions | 2,392 | 2,338 |
+| block in `AGENTS.md` (`guideBlock`) | 1,026 | 451 |
+| skill's description | 310 | 216 |
+| every request | 9,693 | 8,005 |
+
+- the listing leaves out `detail`, `maxNodes` and `verbose` on every tool
+  where they would say only their type (87 characters a tool), and the plural
+  keys' bound of 20; the instructions say each once, and every call still
+  takes them, checked against the full schema. `offset` stays listed (a cut
+  answer's `next` pages with it, and a client that keeps only listed inputs
+  still reaches the rest of a list), and so does `service`. `list_entries`
+  lists only the kinds of way in the graph holds; any kind is still taken.
+- the habits (an edit asks `impact` first, a `settled` answer is whole,
+  independent calls in one turn) are the instructions'; the block keeps the
+  services and the questions, and in `CLAUDE.md` beside the instructions the
+  services alone (283 characters, 353 before).
+- the skill's description names no service (the block does) and no longer
+  says a constant's value is a grep (the instructions do).
+- `who_calls` and `impact` no longer say that `service` picks the symbol,
+  nor `impact` what a `maybe` row is: the instructions say both.
+
+How many core tools load upfront is unchanged: `CORE_TOOLS` in
+`packages/mcp/src/upfront.ts` is the one list, and `mcp.upfront` narrows it
+for a project.
 
 The guide (the skill and the Cursor rule, read when used) says the same with
-the table and the other rules: one call per question, each tool taking the
+the table and the other rules: each tool's key for several names and that
+answers are compact (P420); one call per question, each tool taking the
 name as the agent has it (an id, `Class.method`, a route said aloud) and
 `service` picking among same-named ones; `start_here` only for a project the
 agent does not know.
@@ -213,17 +284,68 @@ who_consumes({channel: "channel:shop:*:orders#ORDER_CANCELLED"}):
 | a route | `GET /api/orders/{orderId}`, or a path alone (every verb of it); any parameter spelling | `who_calls`: its callers in other repositories and the ways in, with the code handling each |
 | a method handling a route | `OrdersController.findOne` | `impact`: the ways in reaching it |
 | a method sending a request to another repository | `OrdersApi.cancel` | `find_symbol`: where its requests land |
+| a class | `` `OrdersService` ``, `` `OrdersApi` `` | `find_symbol` on the class: each of its methods' rows, what it writes, whether ways in reach it and from where, and where its requests land and which route handles them |
 | any other method | `Mails.cancelled` | `impact`, only where its answer reaches another repository |
 | a channel or a message type | `shop:*:orders`, `ORDER_CANCELLED` | `who_emits` and `who_consumes` |
 | a deployed function | its deployed name | `who_calls`: what starts it |
-| a service, beside "dead", "unused", "nothing calls", "still used" | `shop-api`, or its repository's folder | `dead({service})`, when nothing in it is named |
+| one service, asked what in it nothing uses | `shop-api`, `` `orders` ``, "the orders service", or its repository's folder | `dead({service})`, with `kind` for each kind the prompt names, when nothing in it is named |
+| a route, a method sending a request to one, a channel or a message type, asked what crosses it | `OrdersApi.cancel` beside `POST /api/orders/:id/cancel`, "Does the handler read every field it sends, under the same name?" | `check_contract` (P429), in place of their `find_symbol`, `who_calls`, `who_emits` and `who_consumes` cards: `{from: method, to: route}`, the body sent against the fields read; `{to: route}` with no caller named; `{from, to}` on the one route a method's requests land on with no route named; `{channel}` |
 
 A name counts only spelled exactly as the graph holds it; a plain word
-(`audit`, `PAID`, `fetchOrders`) only in backticks. A service the prompt names
+(`audit`, `PAID`, `fetchOrders`, a class's name) only in backticks. A class
+counts when the graph draws it with at least one method (an injectable, a
+controller, a component, a client, P426; a class whose methods send requests
+since P424): one call on the class answers for every method, shorter than one
+card per method ("which methods of `OrdersService` write to the database?"
+takes no call). A prompt naming the class and one of its methods gets the
+method's card only, the class's where the method has none (a method reached
+only inside its repository). A name two things hold (a
+class and a function spelled alike in two services) gets a card for each,
+unless the prompt names one of their services. A service counts as asked
+about as a whole spelled like a name, in backticks, or followed by "service",
+"repo" or "repository" ("Which HTTP routes of the orders service does nothing
+in this project call?"), and only when the prompt names exactly one service
+and no route or `Class.method`: two services named ask what one does not call
+of the other, which no card guesses at. What nothing uses is said in English:
+dead, unused, uncalled, unreferenced, orphaned; not, never or n't used, called,
+referenced, invoked or hit; nothing, no one, nobody, no code or no caller, up
+to five words before, calls, uses, hits, reaches, invokes or requests it; no
+callers; still used, called or needed; used, called or referenced anywhere;
+called or used by anything; safe to remove, delete or drop. The kinds asked for
+are `dead`'s: routes, endpoints, entry points, ways in or handlers
+(`entries`); channels, events, topics, queues or messages (`channels`);
+providers, injectables or classes (`providers`); methods or functions
+(`methods`), each written in lower case or with a capital (`METHOD /path` is a
+placeholder, not a kind); none named, `dead`'s own default. The card is
+`dead`'s answer, its `complete` included, so a service with few unused routes
+is answered with no call; one with more than the card holds gets the first
+rows, the total and the `dead` call for the rest. What crosses a
+boundary is said in English too (P429): contract; payload; DTO; a request,
+response, reply, answer, message or event body; a body's, request's,
+response's, reply's, answer's, payload's, message's or event's fields, shape,
+keys or properties; field, in the same sentence, before sends, sent, reads,
+expects, receives, takes or accepts; sends before reads, expects or receives
+in one sentence, or the other way round; the same name; under another, a
+different or other name; renamed field; field name; mismatch; reads of or
+from the answer, response or reply. "If the response of `GET /x` changes
+shape" (what breaks) and "which functions send requests to `GET /x`" (who
+calls) keep their cards. A method's request counts as landing on the route
+where `card-names.json` lists that route in the method's `requests`; where the
+contract call fails or answers nothing (no body read, no caller, no producer
+or handler), the cards it stands in for are made instead. A service the prompt names
 picks among names several services hold. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
-with fewer rows (the tool cutting it and saying so), and at worst named by its
-call; names past three are named by their calls. Each name is answered once per
+with the most rows its share of the room holds (the tool cutting it and saying
+so: the total, what is `left` and the call for the rest), and at worst named by
+its call; names past three are named by their calls. An answer whose rows were
+cut, but which is whole (`complete: true`, nothing `left`), is put back whole
+where the card then stays within 5,000 characters: the call for the rest would
+cost a request, which re-sends the whole conversation, where the 3,000
+characters more are about 750 tokens (about 35 of `dead`'s rows). The other
+answers keep what they had within 2,000 characters, so a whole answer never
+crowds them out; an answer cut to ids only is still whole and stays so. Each
+call is asked at most six times: whole, ids only, then up to four row counts,
+each estimated from the sizes already seen. Each name is answered once per
 session (`<output>/cards-seen.json` keeps the ids, never the prompt). A prompt
 naming nothing gets no word and pays one process start and one file read,
 `<output>/card-names.json`, which `build` writes; only a prompt naming
@@ -287,6 +409,9 @@ bounded and say when they were cut, rather than filling a context window.
 The meaning and defaults of `detail`, `maxNodes`, `offset` and `service` are
 said once, in the server's instructions, and each tool lists them by type alone
 (P366); a tool whose bound differs (`get_flow`'s 60 rows) lists what differs.
+Since P427 `detail`, `maxNodes` and `verbose` are not listed at all where they
+would say only their type, nor the plural keys' bound of 20: the instructions
+say them, and every tool still takes them.
 `service` takes the name the configuration gives a service, or the folder of
 its repository as the configuration's `repo` writes it (`shop-backend` for
 `"repo": "./shop-backend"`), or either in another case (P377); a name that is
@@ -372,8 +497,8 @@ the guide names.
 
 An upfront tool is paid on every turn of every session, asked or not, so the
 nine are listed lean: their model-visible listing (name, description, input
-schema) is 5,655 characters (about 1,400 tokens) on the main fixture (5,633 before P382), held
-under `UPFRONT_LISTING_MAX` (5,700) by the tests and the [answer
+schema) is 4,726 characters (about 1,200 tokens) on the main fixture (5,633 before P382, 5,691
+before P427), held under `UPFRONT_LISTING_MAX` (4,750) by the tests and the [answer
 budget](#the-answer-budget-p373); a listed schema leaves out the lower bounds
 that say nothing (`minItems: 1`, `minLength: 1`, `minimum: 0` or `1`, still
 checked on every call), and the instructions leave out what the core tools'
@@ -551,7 +676,10 @@ lists to load upfront (read on every turn too since P380: the tools marked
 must also fit `UPFRONT_LISTING_MAX`), the tools the main fixture is offered and
 all of them. Since P382 it measures the instructions of a server started on a
 database alone too (`instructionsDb`, both held under `INSTRUCTIONS_MAX`) and
-the short `CLAUDE.md` block (`guideBlockClaude`); it fails an answer whose
+the short `CLAUDE.md` block (`guideBlockClaude`), and since P427 the other
+tools' names as Claude Code lists them (`listingDeferred`, counted in the
+table's "every turn") and, in the table, each core tool's listing, description
+and input schema; it fails an answer whose
 text is not `JSON.stringify(structuredContent)`, what Claude Code hands the
 model; and an answer handed on as plain text (`get_source`,
 `describe_for_prompt`) is held to the strings its text must hold (`says`) and
@@ -765,7 +893,8 @@ question is answered in the call that asked it.
   `sendsJson`, `credentials`, `statusChecks`), the events a stream names
   (`streamEvents`, `streamEventsUnread`) and a setting's `fallback`. A list
   row's `meta` leaves out its relations by id (`routes`, `handsOnTo`), said in
-  `note` with its structured facts. `verbose: true` keeps all of it.
+  `note` with its structured facts, beside the facts its rows show whole
+  (P425). `verbose: true` keeps all of it.
   `get_source` answers at most 6,000 characters of code: a window cut there
   says `truncated` with the line it ends at, and `next` the `fromLine` call
   for the rest.
@@ -960,6 +1089,69 @@ answer missed one fact.
   this.load())`) is drawn with `readsNothing`: `who_consumes` with `field`
   lists it in `readsNothing` (settled, never "not read for the fields it
   reads"), and its row says `readsNothing: true` where reads are said.
+
+#### `dead`'s list, whole and lean (P419)
+
+On a pilot's `dead` question the agent listed every route of the service
+before asking `dead` for its rows, only to say "27 of the 60 routes": one
+more call, and a list twice the size of the answer. A compact `dead` list
+now says the total, and each fact once.
+
+- **How many it judged.** `judged` says how many it judged and its rows'
+  verdicts, the ways in by the kind each is and the rest by the kind asked:
+  `{"http": {"of": 60, "dead": 27, "unknown": 3}, "event": {"of": 12},
+  "providers": {"of": 11}}`, so a message's handler is never counted as a
+  route. Those judged and not listed are reached (a class not listed may be
+  reached from outside: a library's, or one its module exports). It counts
+  the whole list, not the page, and says what `counts` summed, which a
+  compact answer then leaves out.
+- **A shared reason said once.** The reason most rows of a verdict give is
+  said once in `reasons` (`{"dead": "no http_calls/hits from any repo (may
+  be a public API)"}`) and left off those rows; a row whose reason differs
+  keeps its own. The ways in a class or file declares (`waysIn`) say theirs
+  the same way.
+- **A label only where it names the parameters.** A route's label goes where
+  it is the id said aloud, and stays where it names the path's parameters
+  (`DELETE /prices/:id` beside `…:DELETE:/prices/:param`): the names the
+  service declares, which an agent was making a list call for (P406).
+
+`verbose: true` answers as before: `counts`, every row's `reason`, no
+`judged`.
+
+#### What a row without a fact means (P425)
+
+Asked which methods of a class write to the database, a pilot's agent was
+handed the class's rows, four of seven saying `writes` and `complete: true`,
+and read the class's source to check: the three rows without `writes` said
+nothing, and the note said list rows "leave out their structured facts".
+
+- **`settled` on a list.** A whole compact `find_symbol` or `search` answer
+  whose rows show `writes`, `requests` or `lands` on some of them says once
+  what the rows add up to, and what a row without the fact means: `"3 of 6
+  methods write catalog_collections (create, remove, update); the other 3
+  write nothing the graph reads"`, `"2 of 7 methods send requests to shipping
+  (create, export); the other 5 send none the graph reads"`, `"1 of 2 classes
+  has requests landing on stock (StockClient); the other 1 has none the graph
+  reads"`. It names no `next`, as every `settled`. Asked several `queries`,
+  each whole answer says its own, and the call's `next` goes only where every
+  one does. A list of one such row, or one where no row shows the fact, says
+  nothing new and does not settle.
+- **Silence is "nothing the graph reads", never "unknown".** Where the graph
+  could not read a method, its row says so: a write whose table is not read is
+  `writes: ["a table not read"]`, and a call the reading did not follow inside
+  the method or a helper of its own class it calls (a gap row at level
+  `action`), or a query whose operation is not read, is `unread: "line 52:
+  call-dynamic-receiver"` (the first place, `(+2 more)`). `settled` counts
+  such a row unsure, never as writing nothing: `"…; 1 unsure, past a place not
+  read: sync (see unread); the other 2 write nothing the graph reads"`.
+- **The note says what went, and that the rest is whole.** A list row's left
+  out structured facts are said as `"rows leave out signature: …; shown
+  whole: writes, reach"`, naming the facts the rows show among `writes`,
+  `requests`, `lands` and `reach`, in every tool that leaves them out. The
+  note is no longer than it was.
+
+`verbose: true` answers as before, with `unread` and the table not read on
+its rows and no `settled`.
 
 #### Answers never falsely complete (P381)
 
@@ -1177,7 +1369,7 @@ pages, cursors, retries, literal lists, batch calls, migrations) are not rows;
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `dead` | whether one node is dead, with what could make that wrong; on a class or a file, each way in it declares, judged (`waysIn`); or, without `id`, every row `flowatlas dead` lists, verdict first | `id` (or `ids`), or `service` and `kind` (`entries`, `channels`, `providers`, `methods`), `maxNodes`, `offset` |
+| `dead` | whether one node is dead, with what could make that wrong; on a class or a file, each way in it declares, judged (`waysIn`); or, without `id`, every row `flowatlas dead` lists, verdict first, with how many of each kind it judged (`judged`) | `id` (or `ids`), or `service` and `kind` (`entries`, `channels`, `providers`, `methods`), `maxNodes`, `offset` |
 | `findings` | what looks broken between the services first, then every other finding, counted by kind with the top three of each, each with its precision, contract breaks at warning counted under `warnings`; with `kind`, one kind ranked by reach | `severity` (`error` or `warning`: only rows at it, the warnings listed), `kind` (`call-to-missing-route`, `field-never-sent`, `answer-field-never-returned`, `type-never-published`, `contract-break`, `unguarded-among-guarded`, `annotation-to-missing-route`, `env-not-set`, the protocol, settings, status and CORS kinds of P388 below, `n-plus-one`, `unguarded`, `one-ended-channel`, `rule`, or a finding's reason), `service`, `maxNodes`, `offset` |
 | `check_rules` | the architecture rules of the configuration (P114), checked over the graph: each rule's status (`held`, `broken`, `unchecked`), each violation with its two ends, where it crosses (`loc`), the edge kind, the weakest confidence, `heuristic` for a guess, the rule's note and `next` (`get_flow` on the way in it starts behind, `get_source` on the crossing), the rules that could not be checked (`rule-matches-nothing`) and how many an accept excused | `rule`, `service`, `maxNodes`, `offset` |
 
@@ -1238,7 +1430,11 @@ file (`src/reports/reports.controller.ts`, or the end of its path) answers the
 same for the ways in written in it or handled by code written in it, as
 `{file, waysIn, uncalled, complete}`. Without `id` it lists entries, channels and
 classes (methods only with `kind: "methods"`), dead first, counted under
-`counts`; `excludedEntryKinds` names the kinds never listed.
+`counts`; `excludedEntryKinds` names the kinds never listed. The list is the
+whole list: a compact answer says how many of each kind it judged under
+`judged` (`{"http": {"of": 60, "dead": 27}, "event": {"of": 12}}`) in place of
+`counts`, and the reason most rows of a verdict share once under `reasons`
+(P419).
 
 `findings` gathers the rows the graph classes a finding (P81) that nobody
 accepted, the channels with one end, and the contract errors and warnings the
@@ -1581,6 +1777,24 @@ candidates when several nodes share it, each as the call to make), and with
 nothing near says so and names `find_symbol`, never an empty list of
 suggestions.
 
+**Where a client's requests land, on a search row (P423).** A row of a list
+naming a client says where its requests land, short, in `lands`: a class's
+row (`search` and `find_symbol`) the services its methods' requests land on,
+the one with most routes first (`lands: ["shipping"]`, at most four, then
+`"+2 more services"`), and a method's row that `search` finds by words each
+route with its service (`lands: ["POST /orders (orders)"]`). A request joined
+to no route is said, never left out: counted on a class's row (`"1 request
+joined to no route"`), written as read on a method's (`"POST
+${COURIER_URL}/messages (joined to no route)"`). The requests are the ones
+`requests` reads, so a class calling only the clients it injects says none.
+`find_symbol`'s method rows keep `requests` and say no `lands` beside it. A
+`search` whose first row is a class saying `lands` names `find_symbol` on the
+class in `next` (each method's route and the code handling it), not `impact`
+or `describe_for_prompt`. Compact and verbose answers both say it. Asked which
+service answers a gateway client class's requests, a pilot's agent searched
+the class and then spent a `get_flow` on one of its ways in to find the
+service (`gateway-client-lands`).
+
 With `depth`, `who_calls` draws the tree breadth first to that depth (16 at
 most) and still lists every way in past it under `waysIn` (P379): the depth is
 how far the tree is drawn, never a cut, so it is not said in `left`, `truncated`
@@ -1787,6 +2001,80 @@ channel a publish through that bus in its service writes to, narrowed by what
 its callback and the method it hands on to choose; so `who_consumes` with a
 type and `search` on the type name it.
 
+A handler that subscribes by a pattern (`order.*`, `order/#`, a glob, a
+regular expression) is a consumer of every channel of the same transport whose
+name the pattern selects (P407), and a publish sent to a pattern is a publisher
+on every channel it reaches. The pattern stays a channel of its own, as the
+code wrote it, marked `meta.subscribedPattern` (or `meta.publishedPattern`) with
+the channels it selects under `meta.patternSelects`; it is never counted as
+having no publisher while a channel it selects has one. Its scope is the
+transport, and the exchange or the service where the reader says one, so two
+transports carrying a channel of the same name are never joined through a
+pattern. A part of a published name the reader could not read is written
+`${…}` (`order.${x}` is `order.${…}`, R183), never `*`: it is no pattern and
+never shares a channel with one, and matched against one it is a maybe where
+some value of the part fits and some does not. A `*` in a name is always a
+character the code wrote. A name with no part read (`${…}.${…}`) is no channel
+at all: its publish is a `channel-dynamic` row. A channel asked with a
+placeholder (`order.<id>`, `` order.${id} ``) finds the `${…}` channel.
+
+| Asked | Says |
+|---|---|
+| `who_consumes(channel)` | a consumer joined by a pattern with `via: pattern`, `pattern`, and `maybe: true` where the channel's name has a part not read; a binding on a fanout exchange, which hears every publish to it whatever the key, with `via: fanout` (P411) |
+| `who_emits(<the pattern's channel>)` | `pattern`, and `selects`: each channel it selects with its publishes (`maybe` on a channel the pattern may select); `who_consumes` of a publish's pattern lists the handlers of each channel it reaches the same way |
+| `check_contract(<the pattern's channel>)` | the fields its handlers read against what each selected channel's publishes send; a `missing` row names the `channel` that never sends the field |
+| `impact`, `who_calls` | walk through a pattern join as through any channel; a channel taken only through a maybe is `{channel, maybe: true}` in `throughChannels` |
+| `who_consumes({channel, type})` | a pattern's handler choosing the type, on a selected channel where a publish sends that type (or one not read), as for a subscriber to every channel; its row says the join - `via: pattern` (or `fanout`), `pattern`, `maybe` - and how the code chooses the type under `selectedVia` (R204) |
+
+A pattern selecting no channel of its scope is one `pattern-selects-nothing`
+row (`info`). Where a publish of the same scope (transport, and exchange or
+service where the pattern has one) has a name that was not read, the graph
+cannot say nothing matches: the row is `pattern-may-be-fed-by-unread` (`info`,
+a gap) naming that publish's file and line (R184), and the pattern's channel
+carries the publishes under `meta.patternMayBeFedBy`. `who_emits` of that
+channel answers `maybe` with them and a note "possibly fed by", not complete;
+`impact` of the handler answers `mayBeFedBy` (each consumer on the way, its
+pattern's channel and the publishes) in place of "nothing reaches this". A
+publish whose name is read in part (`delivery.${kind}`) is matched as before,
+and leaves `pattern-selects-nothing` where no value of it fits; a publish sent
+to a pattern beside a listener whose name was not read is said the same way.
+A publish of the pattern's transport whose exchange was not read (a variable,
+a setting) may be on the pattern's exchange too (R195): where its name is not
+read, or is one the pattern selects, it is counted after those of the scope,
+"on an exchange not read", and kept under `meta.patternMayBeFedScopeUnread`;
+a read exchange that differs still leaves it out. `who_emits` lists it under
+`maybe`, and a `mayBeFedBy` row of `impact` under `exchangeNotRead`. Each
+publish a row lists brings `waysIn`: the ways in that reach it, one walk back
+from it, three named and the rest counted, each `maybe: true` - who may set
+the handler off. An answer with no such publish is unchanged. A publish sent
+to a pattern scoped to an exchange counts the listeners of its transport whose
+exchange was not read (`meta.exchange: null`, R201) the same way: `who_consumes`
+lists them under `maybe`, "on an exchange not read".
+One that cannot be run - a regular expression that does not
+compile, a wildcard standing where its transport forbids it - is one
+`pattern-unreadable` row, and joins nothing. The readers that write patterns
+are per transport; the join, the matcher and the answers are shared.
+
+A channel of a bus that lives in one process (`@nestjs/event-emitter`,
+`eventemitter2`, P408) is the service's own: its id carries the service,
+`channel:order.created@shop`, and the node keeps the name and the service apart
+under `meta.inProcessChannel`. Every tool that takes a channel reads the name
+the code writes as that channel: `who_consumes({ channel: "order.shipped" })`
+answers for the one service that emits it, with `channelUsed`; a name two
+services each emit lists both as candidates. A pattern on such a bus selects
+only its own service's events, walked as the emitter walks a name (P408 D1),
+and an event addressed by a symbol (`Symbol(stock.low)@shop`,
+`meta.nameIsToken`) is one segment no literal equals: `**` selects it,
+`stock.*` never does. A publish to a pattern reaches a listener registered
+under a pattern where the emitter's walk says so, `via: pattern` onto that
+listener's channel.
+
+On Redis (P409) the pattern verb's argument (`pSubscribe('orders:*')`) and the
+handlers of a NestJS service on `Transport.REDIS` with `wildcards: true` are
+globs over characters, so `who_consumes('orders:eu:created')` lists them with
+`via: pattern`; a Nest client or handler on Redis and a plain client of it are
+the same transport.
+
 `get_type` at `detail: 0` names the type and its fields (or its members); at 1
 it says what each field is, where the type is declared, and names each type it
 refers to with its fields' names under `nested`, keyed by id; at 2 it adds the
@@ -1836,6 +2124,41 @@ Given an entry id as `edge` (`check_contract({edge: "entry:…"})`), it answers
 `{ entry, traffic | note, callers }` with `next` checking each call into it,
 and `get_flow` on an entry whose traffic differs puts that call second in its
 `next`. Only key names and JSON types are ever kept of a body, never a value.
+
+**A route's contract with its callers, in one answer (P428).** A route (by
+id, said aloud, or as one end alone) with at most three callers answers each
+caller's comparison in itself, `compared: [{ from, confidence?, request?,
+response?, findings?, cut?, traffic?, fields?: { missing, unused },
+unsettled? }]`: what the pair call answers that the route's answer does not,
+the route not named again, a half neither end names a type of (a request with
+no body) left out, a field the route's `reads` place said by its name alone. The compact answer's `settled` says what the comparisons
+add up to across the callers, `"1 caller: 2 differences (qty sent, not read;
+quantity read, not sent), all listed"`, `"1 of 2 callers differ: …"` or `"1
+caller, every field sent is read under its name, and every field read is
+sent"` (both ways, where the body's shape on both ends was read; `"every
+field read of the answer is in it"` for what clients read of the answer),
+and names no `next`; a caller whose types differ in shape with no field found
+that differs, whose ends name no type and read no field, or whose body is a
+shape not read, carries `unsettled` (why) and leaves the whole unsettled,
+with `get_type` on its types in `next`. Past three callers
+`next` keeps the pair calls, the ones whose body's fields differ first, and
+`differ` counts them where each body was read (`"by the body's fields, 1 of
+4 callers differ from what the route reads"`), never guessed. `field`
+narrows each comparison, the checker's findings too. A route said aloud with
+`from` and `to` beside it, `{edge: "POST /carriers", from: "gateway", to:
+"shipping"}`, reads both: `to` (a service, or a way in's id) picks the route
+among the services serving that spelling, and `from` (a service, a call
+site, or a method, function or class whose requests it keeps) keeps only
+those callers. A `to` serving no such route says so with the services that
+do (`servedBy`); a `from` that keeps no caller answers `callers: 0` and
+`none`, where the callers are, never every caller. The pair answer counts a
+field sent and never read as a difference too, and one field the checker and
+the fields both name once; where the body matches and its shape was read on
+both ends it settles both ways, `"every field sent is read under its name,
+and every field read is sent"`. Where one side was not read the answer is not
+whole: `left` names that side (`unsure: the body ... sends is a shape not
+read`, `unread: handler ... was not read for the fields it reads`) and
+nothing is settled.
 
 Given two service names as `from` and `to` (and no node by either name, which
 would win), it lists every crossing from one into the other: each request
@@ -2165,6 +2488,22 @@ the prompt asks which.
 Resources read the same database as the tools: without one, a service reads as
 the same `graph.db not found … run flowatlas build` the tools answer.
 
+No answer, guide or prompt card points at a resource: the tools answer what
+each holds (`start_here`, `findings`, `check_contract`). A client may still
+pay for them on every request: Claude Code adds its own tools to list and
+read resources (`ListMcpResourcesTool`, `ReadMcpResourceTool`,
+`ReadMcpResourceDirTool`) for every connected server that offers any. To
+offer none (P430):
+
+- `"mcp": { "resources": false }` in `flowatlas.config.json`, or
+- `flowatlas mcp --no-resources` in the server's command (the only way for a
+  server handed a database alone with `--db`).
+
+Either one turns them off; the command line cannot turn back on what the
+configuration turned off. The server then declares no resources capability
+and lists no resource or template; the tools and prompts are unchanged. On
+by default; the agent bench measures it with `--mcp-resources off`.
+
 ### Source
 
 | Tool | Answers | Takes |
@@ -2199,8 +2538,10 @@ question needs, with the name as you have it. `who_calls`, `impact`,
 `get_flow`, `get_source` and `check_contract` each take an id, a
 `Class.method` or a route said aloud, and `service` picks among same-named
 ones; a lookup first (`find_symbol`, then the question's own tool) is a turn
-for nothing. Before changing a route, handler, body type or message payload,
-ask `impact` first. Read code (`get_source`) only for the step an answer
+for nothing. Where a client's requests land is `find_symbol`'s own question
+(P422): asked for the client, it answers each of its methods with `requests`,
+the route and the code handling it. Before changing a route, handler, body or
+payload, ask `impact` first. Read code (`get_source`) only for the step an answer
 points at: a class answers its skeleton, a method its code. The graph is
 cheap; source is not.
 
@@ -2233,6 +2574,34 @@ the graph was built, and `fix: "run flowatlas build"`. A fresh answer has no
 which checkouts are on another commit or branch than the one the graph was built
 on (`web: built on main@4f1c2a9, now feature-x@91be03d`).
 
+**When a file was added since.** An answer about absence cites nothing: a
+`who_calls` with no callers, a `dead` route, a channel with no handler, a symbol
+not found. So it also says `unread` when a service it draws on holds a source
+file added since the build: `{ files, first, since, fix: "run flowatlas build" }`,
+absent when there is none. The build records the directories its files were in,
+with their times, in `freshness.json`; an answer looks only at a directory whose
+time moved, and counts a file there only if the build's own file selection would
+read it (same extensions, roots, tests and declaration files), so a README or a
+new test is never unread. The services drawn on are those of the files the
+answer cites and the one asked about; `who_calls`, `impact`, `dead`, `findings`,
+`who_emits`, `who_consumes` and `cant_follow` look at every service (unless
+`callersIn` keeps one), since the caller they would miss can be anywhere, and so
+does an answer that cites and names nothing. The look is made at most once every
+2 seconds. `start_here` says the same per service under `added`. A file in a
+directory the build never read from (a new top-level folder) stays invisible
+until a rebuild or `build --watch`; a pulled team graph is never checked.
+
+**When the checkout is behind the remote.** `start_here` says under `behind`
+which checkouts are behind their upstream branch, as of the last fetch:
+`payments: 12 commits behind origin/main (last fetch 2 days ago)`, with `and 3
+ahead of` when the two diverged, and `never fetched` when nothing says when the
+remote-tracking ref was last written (a clone whose refs are packed). The
+count is git's own, from the remote-tracking ref already on disk: flowatlas
+never fetches and never contacts the remote. Services in one checkout share a
+line. No git, no checkout, a detached HEAD, a branch with no upstream or a
+shallow clone says nothing; so does a pulled team graph, which names its own
+commit. Answers stay their size: the line is the session's start alone.
+
 Three ways to keep it from falling behind, from least to most automatic:
 
 - `flowatlas build --watch` while you work: rebuilds on every save.
@@ -2242,8 +2611,9 @@ Three ways to keep it from falling behind, from least to most automatic:
   the server pulls the team's graph when it starts; `start_here` says `pulled`,
   with where it came from and when it was built.
 - `"mcp": { "rebuild": "on-change" }` in the configuration: an answer that finds
-  its files changed starts a background build, and says `rebuilding: true` in its
-  `stale`; the server reopens the new graph when it is written. Off by default,
+  its files changed, or a file added since, starts a background build, and says
+  `rebuilding: true` in its `stale` or `unread`; the server reopens the new graph
+  when it is written. Off by default,
   since work that starts on its own is a surprise unless somebody chose it.
 
 - `"log": { "questions": true }` in the configuration, or

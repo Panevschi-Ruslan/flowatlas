@@ -1,0 +1,1045 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-03T12:07:14.248Z",
+  "services": [
+    {
+      "name": "live",
+      "repo": "./live",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "web",
+      "repo": "./web",
+      "type": "sveltekit",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "channel:CacheFlush",
+      "type": "channel",
+      "label": "CacheFlush",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:ConfigReload",
+      "type": "channel",
+      "label": "ConfigReload",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 17,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:on_order_delete",
+      "type": "channel",
+      "label": "on_order_delete",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:on_order_update",
+      "type": "channel",
+      "label": "on_order_update",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 31,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:order_watch",
+      "type": "channel",
+      "label": "order_watch",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 21,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "consumer",
+      "label": "LiveGateway.onClusterEvent",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": "entry:live:event:CacheFlush"
+      }
+    },
+    {
+      "id": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "type": "consumer",
+      "label": "LiveGateway.watch",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "SubscribeMessage",
+        "entryId": "entry:live:event:order_watch"
+      }
+    },
+    {
+      "id": "consumer:web#src/lib/OrderBadge.svelte:OrderBadge",
+      "type": "consumer",
+      "label": "OrderBadge",
+      "repo": "web",
+      "file": "src/lib/OrderBadge.svelte",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "consumer:web#src/lib/stores/socket.ts:removeOrder",
+      "type": "consumer",
+      "label": "removeOrder",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 30,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "consumer:web#src/lib/stores/socket.ts:socket.ts:top",
+      "type": "consumer",
+      "label": "socket.ts:top",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 31,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "decorator": "on",
+        "entryId": null,
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "entry:live:event:CacheFlush",
+      "type": "entry",
+      "label": "event CacheFlush",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "pattern": "CacheFlush",
+        "adapter": "socketio"
+      }
+    },
+    {
+      "id": "entry:live:event:ConfigReload",
+      "type": "entry",
+      "label": "event ConfigReload",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "pattern": "ConfigReload",
+        "adapter": "socketio"
+      }
+    },
+    {
+      "id": "entry:live:event:order_watch",
+      "type": "entry",
+      "label": "event order_watch",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "pattern": "order_watch",
+        "adapter": "socketio"
+      }
+    },
+    {
+      "id": "entry:web:screen:/",
+      "type": "entry",
+      "label": "/",
+      "repo": "web",
+      "file": "src/routes/+page.svelte",
+      "line": 1,
+      "kind": "screen",
+      "meta": {
+        "path": "/",
+        "by": "pages-directory",
+        "screens": [
+          "routes/+page"
+        ]
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway",
+      "type": "provider",
+      "label": "LiveGateway",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 9,
+      "kind": "injectable"
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.afterInit",
+      "type": "method",
+      "label": "LiveGateway.afterInit",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "server",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.clusterSend",
+      "type": "method",
+      "label": "LiveGateway.clusterSend",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 34,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "T"
+            },
+            {
+              "name": "args",
+              "type": "unknown[]",
+              "rest": true
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.flushCaches",
+      "type": "method",
+      "label": "LiveGateway.flushCaches",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "method",
+      "label": "LiveGateway.onClusterEvent",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 42,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "'CacheFlush'|'ConfigReload'"
+            },
+            {
+              "name": "args",
+              "type": "unknown[]"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.orderDeleted",
+      "type": "method",
+      "label": "LiveGateway.orderDeleted",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "owner",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.orderUpdated",
+      "type": "method",
+      "label": "LiveGateway.orderUpdated",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "{id:string;status:string}"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "live#src/live.gateway.ts:LiveGateway.watch",
+      "type": "method",
+      "label": "LiveGateway.watch",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "producer:live#src/live.gateway.ts:27:5",
+      "type": "producer",
+      "label": "event on_order_delete",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 27,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:live#src/live.gateway.ts:31:5",
+      "type": "producer",
+      "label": "event on_order_update",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 31,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "producer:live#src/live.gateway.ts:39:5",
+      "type": "producer",
+      "label": "event CacheFlush",
+      "repo": "live",
+      "file": "src/live.gateway.ts",
+      "line": 39,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "serverSideEmit",
+        "through": [
+          "LiveGateway.clusterSend"
+        ]
+      }
+    },
+    {
+      "id": "producer:web#src/lib/stores/socket.ts:38:3",
+      "type": "producer",
+      "label": "event order_watch",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 38,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit",
+        "receiverStated": true
+      }
+    },
+    {
+      "id": "repo:live",
+      "type": "repo",
+      "label": "live",
+      "repo": "live",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:web",
+      "type": "repo",
+      "label": "web",
+      "repo": "web",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {},
+          "functions": 5,
+          "components": 2,
+          "hooks": 0
+        },
+        "adapters": {
+          "frontend": [
+            "svelte"
+          ],
+          "entry": [
+            "sveltekit-routes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "web#src/lib/OrderBadge.svelte:OrderBadge",
+      "type": "ui_component",
+      "label": "OrderBadge",
+      "repo": "web",
+      "file": "src/lib/OrderBadge.svelte",
+      "line": 1,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/lib/stores/socket.ts:openSocket",
+      "type": "function",
+      "label": "openSocket",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/lib/stores/socket.ts:removeOrder",
+      "type": "function",
+      "label": "removeOrder",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "web#src/lib/stores/socket.ts:socket.ts:top",
+      "type": "function",
+      "label": "socket.ts:top",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 27
+    },
+    {
+      "id": "web#src/lib/stores/socket.ts:watchOrder",
+      "type": "function",
+      "label": "watchOrder",
+      "repo": "web",
+      "file": "src/lib/stores/socket.ts",
+      "line": 37,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/routes/+page.svelte:onMount@6",
+      "type": "function",
+      "label": "onMount@6",
+      "repo": "web",
+      "file": "src/routes/+page.svelte",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "web#src/routes/+page.svelte:routes/+page",
+      "type": "ui_component",
+      "label": "routes/+page",
+      "repo": "web",
+      "file": "src/routes/+page.svelte",
+      "line": 1,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "route": "/"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:CacheFlush",
+      "to": "consumer:live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/live.gateway.ts",
+      "line": 17
+    },
+    {
+      "from": "channel:ConfigReload",
+      "to": "consumer:live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/live.gateway.ts",
+      "line": 17
+    },
+    {
+      "from": "channel:on_order_delete",
+      "to": "consumer:web#src/lib/stores/socket.ts:removeOrder",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/lib/stores/socket.ts",
+      "line": 30
+    },
+    {
+      "from": "channel:on_order_update",
+      "to": "consumer:web#src/lib/OrderBadge.svelte:OrderBadge",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/lib/OrderBadge.svelte",
+      "line": 8
+    },
+    {
+      "from": "channel:on_order_update",
+      "to": "consumer:web#src/lib/stores/socket.ts:socket.ts:top",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/lib/stores/socket.ts",
+      "line": 31
+    },
+    {
+      "from": "channel:order_watch",
+      "to": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/live.gateway.ts",
+      "line": 21
+    },
+    {
+      "from": "consumer:live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "to": "live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "'CacheFlush'|'ConfigReload'",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/live.gateway.ts",
+      "line": 17
+    },
+    {
+      "from": "consumer:live#src/live.gateway.ts:LiveGateway.watch",
+      "to": "live#src/live.gateway.ts:LiveGateway.watch",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/live.gateway.ts",
+      "line": 21
+    },
+    {
+      "from": "consumer:web#src/lib/OrderBadge.svelte:OrderBadge",
+      "to": "web#src/lib/OrderBadge.svelte:OrderBadge",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/lib/OrderBadge.svelte",
+      "line": 8
+    },
+    {
+      "from": "consumer:web#src/lib/stores/socket.ts:removeOrder",
+      "to": "web#src/lib/stores/socket.ts:removeOrder",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/lib/stores/socket.ts",
+      "line": 30
+    },
+    {
+      "from": "consumer:web#src/lib/stores/socket.ts:socket.ts:top",
+      "to": "web#src/lib/stores/socket.ts:socket.ts:top",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/lib/stores/socket.ts",
+      "line": 31
+    },
+    {
+      "from": "entry:live:event:CacheFlush",
+      "to": "live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "'CacheFlush'|'ConfigReload'",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/live.gateway.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:live:event:ConfigReload",
+      "to": "live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "'CacheFlush'|'ConfigReload'",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/live.gateway.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:live:event:order_watch",
+      "to": "live#src/live.gateway.ts:LiveGateway.watch",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/live.gateway.ts",
+      "line": 21,
+      "meta": {
+        "body": "string"
+      }
+    },
+    {
+      "from": "entry:web:screen:/",
+      "to": "web#src/routes/+page.svelte:routes/+page",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/routes/+page.svelte",
+      "line": 1,
+      "meta": {
+        "route": "/"
+      }
+    },
+    {
+      "from": "live#src/live.gateway.ts:LiveGateway.afterInit",
+      "to": "live#src/live.gateway.ts:LiveGateway.onClusterEvent",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "'CacheFlush'|'ConfigReload'",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/live.gateway.ts",
+      "line": 17
+    },
+    {
+      "from": "live#src/live.gateway.ts:LiveGateway.flushCaches",
+      "to": "live#src/live.gateway.ts:LiveGateway.clusterSend",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "T",
+        "unknown[]"
+      ],
+      "returns": "void",
+      "file": "src/live.gateway.ts",
+      "line": 39
+    },
+    {
+      "from": "live#src/live.gateway.ts:LiveGateway.flushCaches",
+      "to": "producer:live#src/live.gateway.ts:39:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/live.gateway.ts",
+      "line": 39
+    },
+    {
+      "from": "live#src/live.gateway.ts:LiveGateway.orderDeleted",
+      "to": "producer:live#src/live.gateway.ts:27:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/live.gateway.ts",
+      "line": 27
+    },
+    {
+      "from": "live#src/live.gateway.ts:LiveGateway.orderUpdated",
+      "to": "producer:live#src/live.gateway.ts:31:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/live.gateway.ts",
+      "line": 31
+    },
+    {
+      "from": "producer:live#src/live.gateway.ts:27:5",
+      "to": "channel:on_order_delete",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "string"
+      ],
+      "file": "src/live.gateway.ts",
+      "line": 27
+    },
+    {
+      "from": "producer:live#src/live.gateway.ts:31:5",
+      "to": "channel:on_order_update",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{id:string;status:string}"
+      ],
+      "file": "src/live.gateway.ts",
+      "line": 31
+    },
+    {
+      "from": "producer:live#src/live.gateway.ts:39:5",
+      "to": "channel:CacheFlush",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "unknown"
+      ],
+      "file": "src/live.gateway.ts",
+      "line": 39
+    },
+    {
+      "from": "producer:web#src/lib/stores/socket.ts:38:3",
+      "to": "channel:order_watch",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "string"
+      ],
+      "file": "src/lib/stores/socket.ts",
+      "line": 38
+    },
+    {
+      "from": "web#src/lib/stores/socket.ts:watchOrder",
+      "to": "producer:web#src/lib/stores/socket.ts:38:3",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/lib/stores/socket.ts",
+      "line": 38
+    },
+    {
+      "from": "web#src/routes/+page.svelte:onMount@6",
+      "to": "web#src/lib/stores/socket.ts:watchOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/routes/+page.svelte",
+      "line": 8
+    },
+    {
+      "from": "web#src/routes/+page.svelte:routes/+page",
+      "to": "web#src/lib/OrderBadge.svelte:OrderBadge",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/routes/+page.svelte",
+      "line": 15,
+      "meta": {
+        "renders": "OrderBadge"
+      }
+    },
+    {
+      "from": "web#src/routes/+page.svelte:routes/+page",
+      "to": "web#src/lib/stores/socket.ts:openSocket",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/routes/+page.svelte",
+      "line": 7
+    },
+    {
+      "from": "web#src/routes/+page.svelte:routes/+page",
+      "to": "web#src/lib/stores/socket.ts:watchOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/routes/+page.svelte",
+      "line": 8
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "src/live.gateway.ts",
+      "line": 15,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "Server",
+      "meta": {
+        "cause": "module-not-installed",
+        "package": "socket.io"
+      },
+      "service": "live"
+    },
+    {
+      "file": "src/live.gateway.ts",
+      "line": 17,
+      "reason": "receiver-type-stated",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on receivers whose declaration names Server of socket.io (server), with socket.io not installed: by the class the source writes, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "socket.io",
+      "meta": {
+        "package": "socket.io",
+        "classes": [
+          "Server"
+        ],
+        "holders": [
+          "server"
+        ]
+      },
+      "service": "live"
+    },
+    {
+      "file": "src/live.gateway.ts",
+      "line": 27,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "LiveGateway.orderDeleted -> this.server.to",
+      "meta": {
+        "cause": "module-not-installed",
+        "package": "socket.io"
+      },
+      "service": "live"
+    },
+    {
+      "file": "src/live.gateway.ts",
+      "line": 27,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of socket.io handed back (this.server?.to()), with socket.io not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "socket.io",
+      "meta": {
+        "package": "socket.io",
+        "handedBy": [
+          "this.server?.to()"
+        ]
+      },
+      "service": "live"
+    },
+    {
+      "file": "src/live.gateway.ts",
+      "line": 34,
+      "reason": "type-generic-uninstantiated",
+      "level": "info",
+      "hint": "The type argument is not known here, so the reference names the parameter.",
+      "symbol": "T",
+      "service": "live"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "live"
+    },
+    {
+      "file": "src/lib/OrderBadge.svelte",
+      "line": 8,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of socket.io-client handed back (io()), with socket.io-client not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "socket.io-client",
+      "meta": {
+        "package": "socket.io-client",
+        "handedBy": [
+          "io()"
+        ]
+      },
+      "service": "web"
+    },
+    {
+      "file": "src/lib/stores/socket.ts",
+      "line": 27,
+      "reason": "receiver-type-stated",
+      "level": "info",
+      "sites": 5,
+      "message": "5 calls are read on receivers whose declaration names Socket of socket.io-client (socket), with socket.io-client not installed: by the class the source writes, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "socket.io-client",
+      "meta": {
+        "package": "socket.io-client",
+        "classes": [
+          "Socket"
+        ],
+        "holders": [
+          "socket"
+        ]
+      },
+      "service": "web"
+    },
+    {
+      "file": "tsconfig.json",
+      "line": 1,
+      "reason": "aliases-from-convention",
+      "level": "info",
+      "message": ".svelte-kit/tsconfig.json is not there (`svelte-kit sync` writes it), so $lib -> src/lib resolve as SvelteKit documents them",
+      "hint": "Nothing to do. Run `svelte-kit sync` before building to read the aliases the framework writes, which win over these.",
+      "symbol": ".svelte-kit/tsconfig.json",
+      "adapter": "sveltekit-routes",
+      "meta": {
+        "cause": "aliases-from-convention",
+        "by": [
+          "SvelteKit"
+        ],
+        "aliases": {
+          "$lib": [
+            "src/lib"
+          ],
+          "$lib/*": [
+            "src/lib/*"
+          ]
+        }
+      },
+      "service": "web"
+    }
+  ]
+}

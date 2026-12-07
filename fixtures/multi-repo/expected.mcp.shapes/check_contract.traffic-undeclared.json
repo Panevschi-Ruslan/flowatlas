@@ -13,8 +13,26 @@
     ]
   },
   "callers": 1,
+  "compared": [
+    {
+      "from": "ui_api_call:web#src/app/orders-api.service.ts:95:12",
+      "request": {
+        "status": "unchecked",
+        "left": "object",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "unchecked",
+        "left": "unknown",
+        "right": "type:axios#AxiosResponse<type:@fx/contracts#OrderDto>",
+        "note": "the sending side declares no named type"
+      },
+      "unsettled": "no named type on both ends, and no field read on either"
+    }
+  ],
   "complete": true,
   "next": [
-    "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:95:12\", to: \"entry:gateway:http:POST:/orders/:param/refund\"})"
+    "get_type({type: \"type:axios#AxiosResponse<type:@fx/contracts#OrderDto>\"})"
   ]
 }

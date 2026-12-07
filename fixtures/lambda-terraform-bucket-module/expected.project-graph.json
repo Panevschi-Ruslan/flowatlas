@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:21:32.416Z",
+  "builtAt": "2026-11-28T13:27:15.360Z",
   "services": [
     {
       "name": "scans",
@@ -535,7 +535,7 @@
         "method": "upload",
         "recorded": {
           "Key": [
-            "imports/*.tiff"
+            "imports/${…}.tiff"
           ]
         }
       }
@@ -555,7 +555,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "pages/*.tiff"
+            "pages/${…}.tiff"
           ],
           "VersionId": []
         }
@@ -576,7 +576,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "pages/*.tiff"
+            "pages/${…}.tiff"
           ]
         }
       }
@@ -596,7 +596,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "pages/*.tiff"
+            "pages/${…}.tiff"
           ]
         }
       }
@@ -616,7 +616,7 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "pages/*.tiff"
+            "pages/${…}.tiff"
           ]
         }
       }
@@ -636,8 +636,8 @@
         "method": "send",
         "recorded": {
           "Key": [
-            "thumbs/*-small.png",
-            "thumbs/*-large.png"
+            "thumbs/${…}-small.png",
+            "thumbs/${…}-large.png"
           ]
         }
       }

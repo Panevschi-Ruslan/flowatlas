@@ -7,6 +7,7 @@ import {
   hasDependency,
   implicitSourcesOf,
   checkoutTopOf,
+  isDeclarationName,
   isWithinDir,
   readConfigLiteral,
   scriptFilesIn,
@@ -730,7 +731,7 @@ const heldFiles = (repoDir: string, dir: string): string[] => {
         // A layer of its own inside this one is read as itself.
         if (entry === 'layers' && at === dir) continue;
         walk(path);
-      } else if (LAYER_FILE.test(entry) && !entry.endsWith('.d.ts')) out.push(fromRepo(repoDir, path));
+      } else if (LAYER_FILE.test(entry) && !isDeclarationName(entry)) out.push(fromRepo(repoDir, path));
     }
   };
   walk(dir);

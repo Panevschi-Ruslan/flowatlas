@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T16:00:43.865Z",
+  "builtAt": "2026-11-28T13:48:52.161Z",
   "services": [
     {
       "name": "docs-api",
@@ -23,9 +23,9 @@
   ],
   "nodes": [
     {
-      "id": "channel:space:*:events",
+      "id": "channel:space:${…}:events",
       "type": "channel",
-      "label": "space:*:events",
+      "label": "space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 16,
@@ -39,15 +39,15 @@
       }
     },
     {
-      "id": "channel:space:*:events#COMMENT_ADDED",
+      "id": "channel:space:${…}:events#COMMENT_ADDED",
       "type": "channel",
-      "label": "space:*:events#COMMENT_ADDED",
+      "label": "space:${…}:events#COMMENT_ADDED",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 22,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:space:*:events",
+        "channel": "channel:space:${…}:events",
         "messageType": "COMMENT_ADDED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -77,15 +77,15 @@
       }
     },
     {
-      "id": "channel:space:*:events#DOC_ARCHIVED",
+      "id": "channel:space:${…}:events#DOC_ARCHIVED",
       "type": "channel",
-      "label": "space:*:events#DOC_ARCHIVED",
+      "label": "space:${…}:events#DOC_ARCHIVED",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20,
+      "line": 23,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:space:*:events",
+        "channel": "channel:space:${…}:events",
         "messageType": "DOC_ARCHIVED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -102,15 +102,15 @@
       }
     },
     {
-      "id": "channel:space:*:events#DOC_PUBLISHED",
+      "id": "channel:space:${…}:events#DOC_PUBLISHED",
       "type": "channel",
-      "label": "space:*:events#DOC_PUBLISHED",
+      "label": "space:${…}:events#DOC_PUBLISHED",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 16,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:space:*:events",
+        "channel": "channel:space:${…}:events",
         "messageType": "DOC_PUBLISHED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -128,7 +128,7 @@
           "open": [
             {
               "service": "notify-worker",
-              "loc": "src/handlers/audit-trail.service.ts:16",
+              "loc": "src/handlers/audit-trail.service.ts:19",
               "text": "DOC_PUBLISHED: (event) => this.recordPublish(event)",
               "why": "DOC_PUBLISHED is written here; the graph read no choice of it"
             }
@@ -140,15 +140,15 @@
       }
     },
     {
-      "id": "channel:space:*:events#EXPORT_FINISHED",
+      "id": "channel:space:${…}:events#EXPORT_FINISHED",
       "type": "channel",
-      "label": "space:*:events#EXPORT_FINISHED",
+      "label": "space:${…}:events#EXPORT_FINISHED",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 32,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:space:*:events",
+        "channel": "channel:space:${…}:events",
         "messageType": "EXPORT_FINISHED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -171,15 +171,15 @@
       }
     },
     {
-      "id": "channel:space:*:events#MEMBER_JOINED",
+      "id": "channel:space:${…}:events#MEMBER_JOINED",
       "type": "channel",
-      "label": "space:*:events#MEMBER_JOINED",
+      "label": "space:${…}:events#MEMBER_JOINED",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 27,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:space:*:events",
+        "channel": "channel:space:${…}:events",
         "messageType": "MEMBER_JOINED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -197,13 +197,13 @@
           "open": [
             {
               "service": "notify-worker",
-              "loc": "src/handlers/audit-trail.service.ts:17",
+              "loc": "src/handlers/audit-trail.service.ts:20",
               "text": "MEMBER_JOINED: this.recordJoin.bind(this)",
               "why": "MEMBER_JOINED is written here; the graph read no choice of it"
             },
             {
               "service": "notify-worker",
-              "loc": "src/handlers/dispatcher.service.ts:30",
+              "loc": "src/handlers/dispatcher.service.ts:33",
               "text": "'MEMBER_JOINED'",
               "why": "MEMBER_JOINED is written here; the graph read no choice of it"
             },
@@ -221,15 +221,15 @@
       }
     },
     {
-      "id": "channel:space:*:events#QUOTA_WARNING",
+      "id": "channel:space:${…}:events#QUOTA_WARNING",
       "type": "channel",
-      "label": "space:*:events#QUOTA_WARNING",
+      "label": "space:${…}:events#QUOTA_WARNING",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 37,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:space:*:events",
+        "channel": "channel:space:${…}:events",
         "messageType": "QUOTA_WARNING",
         "discriminator": "type",
         "channelKind": "channel",
@@ -257,26 +257,26 @@
       "label": "ActivityFeed.onMessage",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20,
+      "line": 23,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:notify-worker:event:space:*:events",
+        "entryId": "entry:notify-worker:event:space:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "COMMENT_ADDED",
             "consumer": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushComment",
             "via": "if",
-            "line": 25
+            "line": 28
           },
           {
             "type": "DOC_ARCHIVED",
             "consumer": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushArchive",
             "via": "if",
-            "line": 27
+            "line": 30
           }
         ]
       }
@@ -287,7 +287,7 @@
       "label": "ActivityFeed.pushArchive",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 36,
+      "line": 39,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -304,7 +304,7 @@
       "label": "ActivityFeed.pushComment",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 32,
+      "line": 35,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -321,26 +321,26 @@
       "label": "AuditTrail.record",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 23,
+      "line": 26,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:notify-worker:event:space:*:events",
+        "entryId": "entry:notify-worker:event:space:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "DOC_PUBLISHED",
             "consumer": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordPublish",
             "via": "map",
-            "line": 27
+            "line": 30
           },
           {
             "type": "MEMBER_JOINED",
             "consumer": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordJoin",
             "via": "map",
-            "line": 27
+            "line": 30
           }
         ]
       }
@@ -351,7 +351,7 @@
       "label": "AuditTrail.recordJoin",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 34,
+      "line": 37,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -368,7 +368,7 @@
       "label": "AuditTrail.recordPublish",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 30,
+      "line": 33,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -385,38 +385,38 @@
       "label": "SpaceEventsDispatcher.dispatch",
       "repo": "notify-worker",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 21,
+      "line": 24,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:notify-worker:event:space:*:events",
+        "entryId": "entry:notify-worker:event:space:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "COMMENT_ADDED",
             "consumer": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.onComment",
             "via": "switch",
-            "line": 28
+            "line": 31
           },
           {
             "type": "DOC_PUBLISHED",
             "consumer": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.docPublished",
             "via": "switch",
-            "line": 26
+            "line": 29
           },
           {
             "type": "EXPORT_FINISHED",
             "consumer": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.digest",
             "via": "switch",
-            "line": 31
+            "line": 34
           },
           {
             "type": "MEMBER_JOINED",
             "consumer": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.digest",
             "via": "switch",
-            "line": 31
+            "line": 34
           }
         ]
       }
@@ -427,7 +427,7 @@
       "label": "SpaceEventsDispatcher.onComment",
       "repo": "notify-worker",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 38,
+      "line": 41,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -444,7 +444,7 @@
       "label": "ExportWatcher.notifyOwner",
       "repo": "notify-worker",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 21,
+      "line": 24,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -461,20 +461,20 @@
       "label": "ExportWatcher.onEvent",
       "repo": "notify-worker",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 13,
+      "line": 16,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:notify-worker:event:space:*:events",
+        "entryId": "entry:notify-worker:event:space:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "EXPORT_FINISHED",
             "consumer": "consumer:notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.notifyOwner",
             "via": "guard",
-            "line": 17
+            "line": 20
           }
         ]
       }
@@ -485,7 +485,7 @@
       "label": "LegacyDigest.mailQuota",
       "repo": "notify-worker",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 24,
+      "line": 27,
       "kind": "event",
       "meta": {
         "kind": "event",
@@ -502,20 +502,20 @@
       "label": "LegacyDigest.onEvent",
       "repo": "notify-worker",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 17,
+      "line": 20,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:notify-worker:event:space:*:events",
+        "entryId": "entry:notify-worker:event:space:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "QUOTA_WARNING",
             "consumer": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.mailQuota",
             "via": "if",
-            "line": 21
+            "line": 24
           }
         ]
       }
@@ -561,20 +561,20 @@
       "label": "RegistryDispatcher.route",
       "repo": "notify-worker",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 21,
+      "line": 24,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:notify-worker:event:space:*:events",
+        "entryId": "entry:notify-worker:event:space:${…}:events",
         "discriminator": "type",
         "selects": [
           {
             "type": "MEMBER_JOINED",
             "consumer": "consumer:notify-worker#src/handlers/welcome.handlers.ts:WelcomeHandlers.greet",
             "via": "decorator",
-            "line": 25,
+            "line": 28,
             "heuristic": true
           }
         ]
@@ -603,13 +603,13 @@
       "label": "StreamRelay.forward",
       "repo": "realtime-gateway",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26,
+      "line": 29,
       "kind": "event",
       "meta": {
         "kind": "event",
         "adapter": "space-bus",
         "decorator": "subscribe",
-        "entryId": "entry:realtime-gateway:event:space:*:events"
+        "entryId": "entry:realtime-gateway:event:space:${…}:events"
       }
     },
     {
@@ -1088,28 +1088,28 @@
       }
     },
     {
-      "id": "entry:notify-worker:event:space:*:events",
+      "id": "entry:notify-worker:event:space:${…}:events",
       "type": "entry",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20,
+      "line": 23,
       "kind": "event",
       "meta": {
-        "pattern": "space:*:events",
+        "pattern": "space:${…}:events",
         "adapter": "space-bus"
       }
     },
     {
-      "id": "entry:realtime-gateway:event:space:*:events",
+      "id": "entry:realtime-gateway:event:space:${…}:events",
       "type": "entry",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "realtime-gateway",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26,
+      "line": 29,
       "kind": "event",
       "meta": {
-        "pattern": "space:*:events",
+        "pattern": "space:${…}:events",
         "adapter": "space-bus"
       }
     },
@@ -1213,7 +1213,7 @@
       "label": "ActivityFeed.onMessage",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 23,
+      "line": 26,
       "meta": {
         "signature": {
           "params": [
@@ -1227,17 +1227,17 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 24
+            "line": 27
           },
           {
             "field": "docId",
             "in": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushArchive",
-            "line": 37
+            "line": 40
           },
           {
             "field": "docId",
             "in": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushComment",
-            "line": 33
+            "line": 36
           }
         ]
       }
@@ -1248,7 +1248,7 @@
       "label": "ActivityFeed.onModuleInit",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 19,
+      "line": 22,
       "meta": {
         "signature": {
           "params": [],
@@ -1266,7 +1266,7 @@
       "label": "ActivityFeed.pushArchive",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 36,
+      "line": 39,
       "meta": {
         "signature": {
           "params": [
@@ -1285,7 +1285,7 @@
       "label": "ActivityFeed.pushComment",
       "repo": "notify-worker",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 32,
+      "line": 35,
       "meta": {
         "signature": {
           "params": [
@@ -1316,7 +1316,7 @@
       "label": "AuditTrail.onModuleInit",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 22,
+      "line": 25,
       "meta": {
         "signature": {
           "params": [],
@@ -1334,7 +1334,7 @@
       "label": "AuditTrail.record",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 26,
+      "line": 29,
       "meta": {
         "signature": {
           "params": [
@@ -1348,12 +1348,12 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 27
+            "line": 30
           }
         ],
         "fieldsUnread": [
           {
-            "line": 27,
+            "line": 30,
             "why": "handed to this.handlers[event.type]"
           }
         ]
@@ -1365,7 +1365,7 @@
       "label": "AuditTrail.recordJoin",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 34,
+      "line": 37,
       "meta": {
         "signature": {
           "params": [
@@ -1384,7 +1384,7 @@
       "label": "AuditTrail.recordPublish",
       "repo": "notify-worker",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 30,
+      "line": 33,
       "meta": {
         "signature": {
           "params": [
@@ -1415,7 +1415,7 @@
       "label": "SpaceEventsDispatcher.dispatch",
       "repo": "notify-worker",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 24,
+      "line": 27,
       "meta": {
         "signature": {
           "params": [
@@ -1429,7 +1429,7 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 25,
+            "line": 28,
             "switched": {
               "has": "default",
               "cases": [
@@ -1438,7 +1438,7 @@
                 "'MEMBER_JOINED'",
                 "'EXPORT_FINISHED'"
               ],
-              "line": 25
+              "line": 28
             }
           },
           {
@@ -1475,7 +1475,7 @@
       "label": "SpaceEventsDispatcher.onComment",
       "repo": "notify-worker",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 38,
+      "line": 41,
       "meta": {
         "signature": {
           "params": [
@@ -1494,7 +1494,7 @@
       "label": "SpaceEventsDispatcher.onModuleInit",
       "repo": "notify-worker",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 20,
+      "line": 23,
       "meta": {
         "signature": {
           "params": [],
@@ -1524,7 +1524,7 @@
       "label": "ExportWatcher.notifyOwner",
       "repo": "notify-worker",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 21,
+      "line": 24,
       "meta": {
         "signature": {
           "params": [
@@ -1543,7 +1543,7 @@
       "label": "ExportWatcher.onEvent",
       "repo": "notify-worker",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 16,
+      "line": 19,
       "meta": {
         "signature": {
           "params": [
@@ -1557,12 +1557,12 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 17
+            "line": 20
           },
           {
             "field": "url",
             "in": "notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.notifyOwner",
-            "line": 22,
+            "line": 25,
             "when": [
               "EXPORT_FINISHED"
             ]
@@ -1576,7 +1576,7 @@
       "label": "ExportWatcher.onModuleInit",
       "repo": "notify-worker",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 12,
+      "line": 15,
       "meta": {
         "signature": {
           "params": [],
@@ -1603,7 +1603,7 @@
       "label": "LegacyDigest.mailQuota",
       "repo": "notify-worker",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 24,
+      "line": 27,
       "meta": {
         "signature": {
           "params": [
@@ -1622,7 +1622,7 @@
       "label": "LegacyDigest.onEvent",
       "repo": "notify-worker",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 20,
+      "line": 23,
       "meta": {
         "signature": {
           "params": [
@@ -1636,11 +1636,11 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 21
+            "line": 24
           },
           {
             "field": "usedBytes",
-            "line": 21,
+            "line": 24,
             "when": [
               "QUOTA_WARNING"
             ]
@@ -1654,7 +1654,7 @@
       "label": "LegacyDigest.onModuleInit",
       "repo": "notify-worker",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 16,
+      "line": 19,
       "meta": {
         "signature": {
           "params": [],
@@ -1777,7 +1777,7 @@
       "label": "RegistryDispatcher.onModuleInit",
       "repo": "notify-worker",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 20,
+      "line": 23,
       "meta": {
         "signature": {
           "params": [],
@@ -1795,7 +1795,7 @@
       "label": "RegistryDispatcher.route",
       "repo": "notify-worker",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 24,
+      "line": 27,
       "meta": {
         "signature": {
           "params": [
@@ -1809,12 +1809,12 @@
         "fieldsRead": [
           {
             "field": "type",
-            "line": 25
+            "line": 28
           }
         ],
         "fieldsUnread": [
           {
-            "line": 26,
+            "line": 29,
             "why": "handed to handler"
           }
         ]
@@ -1885,7 +1885,7 @@
     {
       "id": "producer:docs-api#src/spaces/spaces.service.ts:16:5",
       "type": "producer",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 16,
@@ -1904,7 +1904,7 @@
     {
       "id": "producer:docs-api#src/spaces/spaces.service.ts:22:5",
       "type": "producer",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 22,
@@ -1923,7 +1923,7 @@
     {
       "id": "producer:docs-api#src/spaces/spaces.service.ts:27:5",
       "type": "producer",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 27,
@@ -1942,7 +1942,7 @@
     {
       "id": "producer:docs-api#src/spaces/spaces.service.ts:32:5",
       "type": "producer",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 32,
@@ -1961,7 +1961,7 @@
     {
       "id": "producer:docs-api#src/spaces/spaces.service.ts:37:5",
       "type": "producer",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 37,
@@ -1980,7 +1980,7 @@
     {
       "id": "producer:docs-api#src/spaces/spaces.service.ts:46:5",
       "type": "producer",
-      "label": "event space:*:events",
+      "label": "event space:${…}:events",
       "repo": "docs-api",
       "file": "src/spaces/spaces.service.ts",
       "line": 46,
@@ -2088,7 +2088,7 @@
       "label": "Clients.broadcast",
       "repo": "realtime-gateway",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 9,
+      "line": 12,
       "meta": {
         "signature": {
           "params": [
@@ -2107,7 +2107,7 @@
       "label": "StreamRelay",
       "repo": "realtime-gateway",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 18,
+      "line": 21,
       "kind": "injectable",
       "meta": {
         "module": "AppModule"
@@ -2119,7 +2119,7 @@
       "label": "StreamRelay.forward",
       "repo": "realtime-gateway",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 29,
+      "line": 32,
       "meta": {
         "signature": {
           "params": [
@@ -2139,7 +2139,7 @@
       "label": "StreamRelay.onModuleInit",
       "repo": "realtime-gateway",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "signature": {
           "params": [],
@@ -2238,188 +2238,188 @@
   ],
   "edges": [
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onMessage",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20
+      "line": 23
     },
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.record",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 23
+      "line": 26
     },
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onEvent",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 13
+      "line": 16
     },
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onEvent",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 17
+      "line": 20
     },
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher.route",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
-      "from": "channel:space:*:events",
+      "from": "channel:space:${…}:events",
       "to": "consumer:realtime-gateway#src/stream/stream-relay.service.ts:StreamRelay.forward",
       "type": "consumes",
       "confidence": "static",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26
+      "line": 29
     },
     {
-      "from": "channel:space:*:events#COMMENT_ADDED",
+      "from": "channel:space:${…}:events#COMMENT_ADDED",
       "to": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushComment",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onMessage",
         "via": "if"
       }
     },
     {
-      "from": "channel:space:*:events#COMMENT_ADDED",
+      "from": "channel:space:${…}:events#COMMENT_ADDED",
       "to": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.onComment",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 28,
+      "line": 31,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
         "via": "switch"
       }
     },
     {
-      "from": "channel:space:*:events#DOC_ARCHIVED",
+      "from": "channel:space:${…}:events#DOC_ARCHIVED",
       "to": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushArchive",
       "type": "consumes",
       "confidence": "heuristic",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 27,
+      "line": 30,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onMessage",
         "via": "if"
       }
     },
     {
-      "from": "channel:space:*:events#DOC_PUBLISHED",
+      "from": "channel:space:${…}:events#DOC_PUBLISHED",
       "to": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordPublish",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 27,
+      "line": 30,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.record",
         "via": "map"
       }
     },
     {
-      "from": "channel:space:*:events#DOC_PUBLISHED",
+      "from": "channel:space:${…}:events#DOC_PUBLISHED",
       "to": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.docPublished",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 26,
+      "line": 29,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
         "via": "switch"
       }
     },
     {
-      "from": "channel:space:*:events#EXPORT_FINISHED",
+      "from": "channel:space:${…}:events#EXPORT_FINISHED",
       "to": "consumer:notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.notifyOwner",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 17,
+      "line": 20,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onEvent",
         "via": "guard"
       }
     },
     {
-      "from": "channel:space:*:events#EXPORT_FINISHED",
+      "from": "channel:space:${…}:events#EXPORT_FINISHED",
       "to": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.digest",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 31,
+      "line": 34,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
         "via": "switch"
       }
     },
     {
-      "from": "channel:space:*:events#MEMBER_JOINED",
+      "from": "channel:space:${…}:events#MEMBER_JOINED",
       "to": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordJoin",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 27,
+      "line": 30,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.record",
         "via": "map"
       }
     },
     {
-      "from": "channel:space:*:events#MEMBER_JOINED",
+      "from": "channel:space:${…}:events#MEMBER_JOINED",
       "to": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.digest",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 31,
+      "line": 34,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
         "via": "switch"
       }
     },
     {
-      "from": "channel:space:*:events#MEMBER_JOINED",
+      "from": "channel:space:${…}:events#MEMBER_JOINED",
       "to": "consumer:notify-worker#src/handlers/welcome.handlers.ts:WelcomeHandlers.greet",
       "type": "consumes",
       "confidence": "heuristic",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 25,
+      "line": 28,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher.route",
         "via": "decorator"
       }
     },
     {
-      "from": "channel:space:*:events#QUOTA_WARNING",
+      "from": "channel:space:${…}:events#QUOTA_WARNING",
       "to": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.mailQuota",
       "type": "consumes",
       "confidence": "static",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 21,
+      "line": 24,
       "meta": {
         "selectedBy": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onEvent",
         "via": "if"
@@ -2435,7 +2435,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20
+      "line": 23
     },
     {
       "from": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushArchive",
@@ -2447,7 +2447,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 36
+      "line": 39
     },
     {
       "from": "consumer:notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.pushComment",
@@ -2459,7 +2459,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 32
+      "line": 35
     },
     {
       "from": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.record",
@@ -2471,7 +2471,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordJoin",
@@ -2483,7 +2483,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 34
+      "line": 37
     },
     {
       "from": "consumer:notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.recordPublish",
@@ -2495,7 +2495,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 30
+      "line": 33
     },
     {
       "from": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
@@ -2507,7 +2507,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "consumer:notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.onComment",
@@ -2519,7 +2519,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 38
+      "line": 41
     },
     {
       "from": "consumer:notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.notifyOwner",
@@ -2531,7 +2531,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "consumer:notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onEvent",
@@ -2543,7 +2543,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 13
+      "line": 16
     },
     {
       "from": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.mailQuota",
@@ -2555,7 +2555,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 24
+      "line": 27
     },
     {
       "from": "consumer:notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onEvent",
@@ -2567,7 +2567,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 17
+      "line": 20
     },
     {
       "from": "consumer:notify-worker#src/handlers/notices.service.ts:Notices.digest",
@@ -2603,7 +2603,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "consumer:notify-worker#src/handlers/welcome.handlers.ts:WelcomeHandlers.greet",
@@ -2627,7 +2627,7 @@
       ],
       "returns": "void",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26
+      "line": 29
     },
     {
       "from": "docs-api#src/spaces/spaces.controller.ts:SpacesController",
@@ -2925,7 +2925,7 @@
       }
     },
     {
-      "from": "entry:notify-worker:event:space:*:events",
+      "from": "entry:notify-worker:event:space:${…}:events",
       "to": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onMessage",
       "type": "handles",
       "confidence": "static",
@@ -2934,10 +2934,10 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20
+      "line": 23
     },
     {
-      "from": "entry:notify-worker:event:space:*:events",
+      "from": "entry:notify-worker:event:space:${…}:events",
       "to": "notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.record",
       "type": "handles",
       "confidence": "static",
@@ -2946,10 +2946,10 @@
       ],
       "returns": "void",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 23
+      "line": 26
     },
     {
-      "from": "entry:notify-worker:event:space:*:events",
+      "from": "entry:notify-worker:event:space:${…}:events",
       "to": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
       "type": "handles",
       "confidence": "static",
@@ -2958,10 +2958,10 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
-      "from": "entry:notify-worker:event:space:*:events",
+      "from": "entry:notify-worker:event:space:${…}:events",
       "to": "notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onEvent",
       "type": "handles",
       "confidence": "static",
@@ -2970,10 +2970,10 @@
       ],
       "returns": "void",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 13
+      "line": 16
     },
     {
-      "from": "entry:notify-worker:event:space:*:events",
+      "from": "entry:notify-worker:event:space:${…}:events",
       "to": "notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onEvent",
       "type": "handles",
       "confidence": "static",
@@ -2982,10 +2982,10 @@
       ],
       "returns": "void",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 17
+      "line": 20
     },
     {
-      "from": "entry:notify-worker:event:space:*:events",
+      "from": "entry:notify-worker:event:space:${…}:events",
       "to": "notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher.route",
       "type": "handles",
       "confidence": "static",
@@ -2994,10 +2994,10 @@
       ],
       "returns": "void",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
-      "from": "entry:realtime-gateway:event:space:*:events",
+      "from": "entry:realtime-gateway:event:space:${…}:events",
       "to": "realtime-gateway#src/stream/stream-relay.service.ts:StreamRelay.forward",
       "type": "handles",
       "confidence": "static",
@@ -3006,7 +3006,7 @@
       ],
       "returns": "void",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26
+      "line": 29
     },
     {
       "from": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed",
@@ -3014,7 +3014,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 17
+      "line": 20
     },
     {
       "from": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onMessage",
@@ -3026,7 +3026,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 28
+      "line": 31
     },
     {
       "from": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onMessage",
@@ -3038,7 +3038,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 26
+      "line": 29
     },
     {
       "from": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onModuleInit",
@@ -3051,7 +3051,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20
+      "line": 23
     },
     {
       "from": "notify-worker#src/handlers/activity-feed.service.ts:ActivityFeed.onModuleInit",
@@ -3063,7 +3063,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/activity-feed.service.ts",
-      "line": 20
+      "line": 23
     },
     {
       "from": "notify-worker#src/handlers/audit-trail.service.ts:AuditTrail",
@@ -3071,7 +3071,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 20
+      "line": 23
     },
     {
       "from": "notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.onModuleInit",
@@ -3084,7 +3084,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "notify-worker#src/handlers/audit-trail.service.ts:AuditTrail.onModuleInit",
@@ -3096,7 +3096,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 23
+      "line": 26
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher",
@@ -3104,7 +3104,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 16
+      "line": 19
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher",
@@ -3112,7 +3112,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 17
+      "line": 20
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
@@ -3124,7 +3124,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 29
+      "line": 32
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
@@ -3136,7 +3136,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 32
+      "line": 35
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.dispatch",
@@ -3148,7 +3148,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 27
+      "line": 30
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.onComment",
@@ -3160,7 +3160,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 39
+      "line": 42
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.onModuleInit",
@@ -3173,7 +3173,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "notify-worker#src/handlers/dispatcher.service.ts:SpaceEventsDispatcher.onModuleInit",
@@ -3185,7 +3185,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher",
@@ -3193,7 +3193,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 10
+      "line": 13
     },
     {
       "from": "notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onEvent",
@@ -3205,7 +3205,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 18
+      "line": 21
     },
     {
       "from": "notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onModuleInit",
@@ -3218,7 +3218,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 13
+      "line": 16
     },
     {
       "from": "notify-worker#src/handlers/export-watcher.service.ts:ExportWatcher.onModuleInit",
@@ -3230,7 +3230,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/export-watcher.service.ts",
-      "line": 13
+      "line": 16
     },
     {
       "from": "notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest",
@@ -3238,7 +3238,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 14
+      "line": 17
     },
     {
       "from": "notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onEvent",
@@ -3250,7 +3250,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onModuleInit",
@@ -3263,7 +3263,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 17
+      "line": 20
     },
     {
       "from": "notify-worker#src/handlers/legacy-digest.service.ts:LegacyDigest.onModuleInit",
@@ -3275,7 +3275,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/legacy-digest.service.ts",
-      "line": 17
+      "line": 20
     },
     {
       "from": "notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher",
@@ -3283,7 +3283,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 16
+      "line": 19
     },
     {
       "from": "notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher",
@@ -3291,7 +3291,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 17
+      "line": 20
     },
     {
       "from": "notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher.onModuleInit",
@@ -3304,7 +3304,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher.onModuleInit",
@@ -3316,7 +3316,7 @@
       ],
       "returns": "void",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "notify-worker#src/handlers/registry-dispatcher.service.ts:RegistryDispatcher.route",
@@ -3328,11 +3328,11 @@
       ],
       "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
       "file": "src/handlers/registry-dispatcher.service.ts",
-      "line": 25
+      "line": 28
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:16:5",
-      "to": "channel:space:*:events",
+      "to": "channel:space:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3343,7 +3343,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:16:5",
-      "to": "channel:space:*:events#DOC_PUBLISHED",
+      "to": "channel:space:${…}:events#DOC_PUBLISHED",
       "type": "emits",
       "confidence": "static",
       "file": "src/spaces/spaces.service.ts",
@@ -3354,7 +3354,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:22:5",
-      "to": "channel:space:*:events",
+      "to": "channel:space:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3365,7 +3365,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:22:5",
-      "to": "channel:space:*:events#COMMENT_ADDED",
+      "to": "channel:space:${…}:events#COMMENT_ADDED",
       "type": "emits",
       "confidence": "static",
       "file": "src/spaces/spaces.service.ts",
@@ -3376,7 +3376,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:27:5",
-      "to": "channel:space:*:events",
+      "to": "channel:space:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3387,7 +3387,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:27:5",
-      "to": "channel:space:*:events#MEMBER_JOINED",
+      "to": "channel:space:${…}:events#MEMBER_JOINED",
       "type": "emits",
       "confidence": "static",
       "file": "src/spaces/spaces.service.ts",
@@ -3398,7 +3398,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:32:5",
-      "to": "channel:space:*:events",
+      "to": "channel:space:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3409,7 +3409,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:32:5",
-      "to": "channel:space:*:events#EXPORT_FINISHED",
+      "to": "channel:space:${…}:events#EXPORT_FINISHED",
       "type": "emits",
       "confidence": "static",
       "file": "src/spaces/spaces.service.ts",
@@ -3420,7 +3420,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:37:5",
-      "to": "channel:space:*:events",
+      "to": "channel:space:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3431,7 +3431,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:37:5",
-      "to": "channel:space:*:events#QUOTA_WARNING",
+      "to": "channel:space:${…}:events#QUOTA_WARNING",
       "type": "emits",
       "confidence": "static",
       "file": "src/spaces/spaces.service.ts",
@@ -3442,7 +3442,7 @@
     },
     {
       "from": "producer:docs-api#src/spaces/spaces.service.ts:46:5",
-      "to": "channel:space:*:events",
+      "to": "channel:space:${…}:events",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -3457,7 +3457,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 21
+      "line": 24
     },
     {
       "from": "realtime-gateway#src/stream/stream-relay.service.ts:StreamRelay",
@@ -3465,7 +3465,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 22
+      "line": 25
     },
     {
       "from": "realtime-gateway#src/stream/stream-relay.service.ts:StreamRelay.forward",
@@ -3477,7 +3477,7 @@
       ],
       "returns": "void",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 30
+      "line": 33
     },
     {
       "from": "realtime-gateway#src/stream/stream-relay.service.ts:StreamRelay.onModuleInit",
@@ -3490,7 +3490,7 @@
       ],
       "returns": "void",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26
+      "line": 29
     },
     {
       "from": "realtime-gateway#src/stream/stream-relay.service.ts:StreamRelay.onModuleInit",
@@ -3502,7 +3502,7 @@
       ],
       "returns": "void",
       "file": "src/stream/stream-relay.service.ts",
-      "line": 26
+      "line": 29
     }
   ],
   "types": {
@@ -3824,8 +3824,8 @@
       "symbol": "producer:docs-api#src/spaces/spaces.service.ts:37:5",
       "service": "docs-api",
       "meta": {
-        "type": "channel:space:*:events#QUOTA_WARNING",
-        "channel": "channel:space:*:events",
+        "type": "channel:space:${…}:events#QUOTA_WARNING",
+        "channel": "channel:space:${…}:events",
         "messageType": "QUOTA_WARNING",
         "sureness": "sure"
       }
@@ -3851,7 +3851,7 @@
     },
     {
       "file": "src/handlers/audit-trail.service.ts",
-      "line": 27,
+      "line": 30,
       "reason": "call-dynamic-receiver",
       "level": "info",
       "hint": "The method is chosen at run time; nothing static to point at.",

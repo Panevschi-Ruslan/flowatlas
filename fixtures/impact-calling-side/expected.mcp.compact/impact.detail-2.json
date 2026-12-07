@@ -106,5 +106,5 @@
     "get_flow({entry: \"entry:backoffice-web:screen:/board\"})",
     "impact({symbol: \"entry:backoffice-web:screen:/board\"})"
   ],
-  "note": "rows of a list leave out their structured facts (fails, signature): get_flow({entry: id}) or impact({symbol: id}) at detail 2 gives one node's, verbose: true every row's"
+  "note": "rows leave out fails, signature: get_flow({entry: id}) or impact({symbol: id}) at detail 2 gives one node's, verbose: true every row's; shown whole: reach"
 }

@@ -18,7 +18,9 @@ export type {
   EndpointCarrier,
   SubscriberPattern,
 } from './adapters/index.js';
-export { hasAcknowledgement, methodMatches, receiverIsFrom, replyAt, targetOfHandler } from './call-site.js';
+export { declaredAs, handedBackBy, hasAcknowledgement, libraryEvidence, methodMatches, receiverIsFrom, replyAt, targetOfHandler, type ReceiverEvidence } from './call-site.js';
+export { HandedBackReads } from './handed-back.js';
+export { isBrowserDrawn, markBrowserDrawn } from './browser-drawn.js';
 export { isResolved, resolveChannelName, shapeChannelNames, trimEndpoint } from './channel-name.js';
 export type {
   ChannelResolution,
@@ -27,7 +29,7 @@ export type {
   ResolvedChannel,
   UnresolvedChannel,
 } from './channel-name.js';
-export { endpointShapingAt, isUnreadable, unreadableEndpointRow } from './endpoint.js';
+export { endpointShapingAt, endpointUnstatedAt, isUnreadable, unreadableEndpointRow } from './endpoint.js';
 export type { Endpoint, EndpointShaping } from './endpoint.js';
 export { pairKey, readBrokerMarkers } from './markers.js';
 export { rowAbout } from './row-site.js';
@@ -38,6 +40,14 @@ export type { RowSite } from './row-site.js';
 
 import type { AdapterRegistry } from '@flowatlas/core';
 import { brokerAdapters } from './adapters/index.js';
+import { withSourceEvidence } from './dev-evidence.js';
 
+export { devEvidenceOf } from './dev-evidence.js';
+export type { DevEvidence } from './dev-evidence.js';
+
+/**
+ * Every description, each detected with the evidence of the service's source
+ * where only a package declared for the build switches it on (R205).
+ */
 export const registerBrokerAdapters = (registry: AdapterRegistry): AdapterRegistry =>
-  registry.registerAll('broker', brokerAdapters);
+  registry.registerAll('broker', brokerAdapters.map(withSourceEvidence));

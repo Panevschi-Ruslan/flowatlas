@@ -1,0 +1,232 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-03T12:43:01.810Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:shop#src/events/accounts.service.ts:11:5",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.billed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/events/accounts.service.ts:11:5|emits|consumer:shop#src/events/batch.listeners.ts:BatchListeners.billed",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/accounts.service.ts:AccountsService.bill"
+      },
+      "receiver": {
+        "service": "shop",
+        "typeId": "{accountId:string;total:number}[]",
+        "symbol": "shop#src/events/batch.listeners.ts:BatchListeners.billed"
+      },
+      "findings": [],
+      "rulesApplied": [
+        "any-unknown-skip:[]"
+      ]
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/events/accounts.service.ts:15:5",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.closed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/events/accounts.service.ts:15:5|emits|consumer:shop#src/events/batch.listeners.ts:BatchListeners.closed",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/accounts.service.ts:AccountsService.close"
+      },
+      "receiver": {
+        "service": "shop",
+        "typeId": "{accountId:string}[]",
+        "symbol": "shop#src/events/batch.listeners.ts:BatchListeners.closed"
+      },
+      "findings": [],
+      "rulesApplied": [
+        "any-unknown-skip:[]"
+      ]
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/events/accounts.service.ts:19:5",
+        "to": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.created",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/events/accounts.service.ts:19:5|emits|consumer:shop#src/events/audit.listeners.ts:AuditListeners.created",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/accounts.service.ts:AccountsService.createInvoices"
+      },
+      "receiver": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/audit.listeners.ts:AuditListeners.created"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/events/accounts.service.ts:19:5",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/events/accounts.service.ts:19:5|emits|consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/accounts.service.ts:AccountsService.createInvoices"
+      },
+      "receiver": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/batch.listeners.ts:BatchListeners.invoiceCreated"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/events/accounts.service.ts:23:5",
+        "to": "consumer:shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/events/accounts.service.ts:23:5|emits|consumer:shop#src/events/audit.listeners.ts:AuditListeners.deleted",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/accounts.service.ts:AccountsService.deleteInvoices"
+      },
+      "receiver": {
+        "service": "shop",
+        "typeId": "unknown[]",
+        "symbol": "shop#src/events/audit.listeners.ts:AuditListeners.deleted"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:shop#src/events/accounts.service.ts:28:5",
+        "to": "channel:${…}.updated@shop",
+        "type": "emits"
+      },
+      "edgeKey": "channel:${…}.updated@shop|emits|producer:shop#src/events/accounts.service.ts:28:5",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:${…}.updated@shop is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:account.opened@shop",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.opened",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:account.opened@shop|consumes|consumer:shop#src/events/batch.listeners.ts:BatchListeners.opened",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:account.opened@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:account.paused@shop",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.paused",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:account.paused@shop|consumes|consumer:shop#src/events/batch.listeners.ts:BatchListeners.paused",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:account.paused@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:account.reopened@shop",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:account.reopened@shop|consumes|consumer:shop#src/events/batch.listeners.ts:BatchListeners.reopened",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:account.reopened@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:invoice.deleted@shop",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:invoice.deleted@shop|consumes|consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:invoice.deleted@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:invoice.updated@shop",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:invoice.updated@shop|consumes|consumer:shop#src/events/batch.listeners.ts:BatchListeners.invoiceChanged",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:invoice.updated@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:stock.counted@shop",
+        "to": "consumer:shop#src/events/batch.listeners.ts:BatchListeners.counted",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:stock.counted@shop|consumes|consumer:shop#src/events/batch.listeners.ts:BatchListeners.counted",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:stock.counted@shop is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:shop#src/events/record-events.ts:28:5",
+        "to": "consumer:shop#src/events/record-events.ts:RecordEvents.watchCounted",
+        "type": "emits"
+      },
+      "edgeKey": "producer:shop#src/events/record-events.ts:28:5|emits|consumer:shop#src/events/record-events.ts:RecordEvents.watchCounted",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "shop#src/events/record-events.ts:RecordEvents.watchCounted declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    }
+  ],
+  "summary": {
+    "edges": 5,
+    "shared": 0,
+    "identical": 3,
+    "hash_differs": 2,
+    "unchecked": 8,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "entry": "entry:stock:http:POST:/bins",
+  "from": "pricing",
+  "reads": [
+    {
+      "field": "label",
+      "id": "stock#src/stock.controller.ts:StockController.createBin",
+      "line": 28,
+      "layer": "handler"
+    },
+    {
+      "field": "zone",
+      "id": "stock#src/stock.controller.ts:StockController.createBin",
+      "line": 28,
+      "layer": "handler"
+    }
+  ],
+  "note": "no body shapes of this entry: flowatlas observe --shapes reads them from a HAR or @nestjs/observe batches",
+  "callers": 0,
+  "none": "none of its callers is in pricing: they are in gateway (1), worker (1)",
+  "complete": true,
+  "next": [
+    "check_contract({edge: \"entry:stock:http:POST:/bins\"})"
+  ]
+}

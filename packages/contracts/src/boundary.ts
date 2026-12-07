@@ -10,6 +10,7 @@
  */
 import {
   isMessageTypeNode,
+  PATTERN_SELECTS_META,
   CLAIMED_META,
   envelopePath,
   formatTypeRef,
@@ -882,6 +883,11 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
 
   if (emits.length === 0 || consumes.length === 0) {
     if (emits.length === 0 && consumes.length === 0) return [];
+    // A pattern's own channel whose pattern selects channels (P407): each pair
+    // is checked on the channel it selects, where its other end publishes or
+    // listens, and is not one end missing here.
+    const selects = channel.meta?.[PATTERN_SELECTS_META];
+    if (Array.isArray(selects) && selects.length > 0) return [];
     const reason: UncheckedReason =
       emits.length === 0 ? 'channel-without-producer' : 'channel-without-consumer';
     const side = emits[0] ?? consumes[0];
@@ -950,6 +956,24 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
         ...(blocked === undefined ? {} : { blocked }),
         ...viaOf(delivered?.via),
       });
+      // The values after the first, where the publish hands its listener
+      // several (R203, a bus in one process): each compared with the
+      // parameter in its place. A value the handler takes no parameter for
+      // is one it ignores; a parameter no value fills is left to the code.
+      const sentRest = emit.params ?? [];
+      const takenRest = delivered === undefined ? (handles?.params ?? []) : [];
+      for (let at = 1; at < Math.min(sentRest.length, takenRest.length); at += 1) {
+        found.push({
+          edge: shape,
+          edgeKey: `${edgeKey}#${at + 1}`,
+          direction: 'payload',
+          sender: party(lookup, publisherService, sentRest[at], publisher),
+          receiver: party(lookup, handlerService, takenRest[at], handler),
+          symbols: [publisher, handler],
+          ...through,
+          via: [`value ${at + 1} of the publish, parameter ${at + 1} of the handler`],
+        });
+      }
       // A request and an answer, over a channel. The kind of the publish says
       // whether there is an answer at all; whether either end declares its type
       // is the comparison's to say, in the words it says it for a route.

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-02T17:57:23.111Z",
+  "configHash": "6672dca7fd4a",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 104,
+      "edges": 83,
+      "types": 4,
+      "unresolved": 1,
+      "durationMs": 0,
+      "packages": {
+        "name": "catalog",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter",
+          "eventemitter2"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 13,
+    "linked": 10,
+    "byPattern": 1,
+    "noConsumers": [
+      "channel:filled@catalog#src/bins/bin.ts:Bin@src/bins/bins.ts:right",
+      "channel:tick@catalog"
+    ],
+    "noProducers": [
+      "channel:restocked@catalog#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:Shelves.spare"
+    ]
+  },
+  "routes": {
+    "total": 2,
+    "called": 0,
+    "uncalled": [
+      "entry:catalog:http:POST:/orders",
+      "entry:catalog:http:POST:/orders/prices"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 4,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 101,
+    "edges": 93,
+    "types": 4,
+    "missed": 1,
+    "sites": 1,
+    "notes": 1,
+    "findings": 0,
+    "unresolved": 1
+  }
+}

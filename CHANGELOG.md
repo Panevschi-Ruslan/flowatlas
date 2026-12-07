@@ -6,6 +6,1077 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+## [0.8.0][] - 2026-12-07
+
+`@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. An assistant
+answers most questions about the services in the first request: prompt cards
+now cover a client class, any class named in backticks, what nothing calls in
+a service, and a contract question, where the card is `check_contract`'s own
+comparison of what is sent with what is read. A route with a few callers
+answers each caller's comparison in one call. Every request carries less: each
+fact is said once, a list says what a row without a fact means, and the
+graph server can stop offering resources (`mcp.resources: false`). Brokers are
+read more widely: NATS and MQTT as brokers of their own, Redis and custom
+buses subscribing by a pattern, RabbitMQ exchanges by their type, events
+emitted inside one process, subscription helpers read at their callers, and
+workers built on a broker's client alone. `build` says which source files it
+never read, and a checkout behind its upstream branch is said. On the agent
+benchmark's pilot (docs/benchmark.md, one session a question) Claude Code with
+the graph and every repository open used 36k tokens a question against 95k
+without it, and answered every question right from one repository, where
+Claude Code without the graph answered half.
+
+### Migrating from 0.7.0
+
+- **No rebuild is needed.** The graph's `SCHEMA_VERSION` stays 8; the first
+  `build` after upgrading reads every repository again, since the stamp of
+  the tool that read it moved. `freshness.json` is written as format 2, and
+  format 1 is still read.
+- **Upgrade a team together.** The configuration schema is strict, so 0.7.0
+  refuses a configuration that uses a key added since: `mcp.resources`, and
+  a custom broker's `subscriptionSpelling` (with its `pattern`).
+
+
+### Added
+
+- **A switch that stops the graph server offering resources (P430).**
+  `"mcp": { "resources": false }` in `flowatlas.config.json`, or `flowatlas
+  mcp --no-resources`, declares no resources capability and lists no
+  `flowatlas://` resource or template; the tools and prompts are unchanged.
+  Claude Code adds three tools of its own to list and read resources for
+  every server that offers any, and no agent bench session has ever called
+  them; nothing flowatlas writes points at a resource. On by default, so
+  nothing changes unless it is set. The agent bench measures it with
+  `run.mjs --mcp-resources off`, which writes the setting into every graph's
+  configuration on every run (C's server, handed the database alone, gets
+  `--no-resources`), records `mcpResources` in `run.json` and the report's
+  guide line, and pairs a full run only with a pilot started the same way
+  (`docs/mcp.md`, `docs/CLI.md`).
+- **A prompt card for a contract question (P429).** A prompt that names a
+  route, or a method whose request lands on one, and asks what crosses it -
+  "The gateway's `ShippingClient.create` sends a request body to `POST
+  /carriers`. Does the handler read every field it sends, under the same
+  name?" - now gets `check_contract`'s answer before the first turn, in place
+  of the caller's `find_symbol` and the route's `who_calls` cards, which hold
+  no field: with the caller named, the comparison of the two (`{from: caller,
+  to: route}`: the body sent against the fields read, `fields.missing` and
+  `fields.unused`); with the route alone, its own answer (`{to: route}`); with
+  the caller alone, the one route its requests land on. A channel or a message
+  type asked about the same way gets `check_contract({channel})` in place of
+  `who_emits` and `who_consumes`. The words are listed in `docs/mcp.md`
+  (contract, payload, DTO, a request body, a response's fields, field ...
+  sends or reads, sends ... reads, the same name, renamed field, mismatch);
+  "the response changes shape" and "send requests to" are not among them.
+  Where the call fails or answers nothing, the other cards are made as
+  before. `card-names.json` lists where each method's requests land
+  (`requests`, format unchanged). On the agent bench's project the three
+  contract questions' cards go from 1,944, 1,980 and 1,868 characters to
+  1,217, 983 and 975, and hold the answer; every other question's card is
+  unchanged (`fixtures/prompt-cards`).
+- **A route's contract with its callers, in one answer (P428).**
+  `check_contract` on a route with at most three callers answers each
+  caller's comparison in itself (`compared`: the types each end names, the
+  checker's findings, the body's fields sent and not read, read and not
+  sent), and the compact answer's `settled` says what they add up to - `"1
+  caller: 2 differences (qty sent, not read; quantity read, not sent), all
+  listed"` or `"1 caller, every field sent is read under its name, and every
+  field read is sent"` - with no call after it, where the question took two.
+  Past three callers the pair calls stay in `next`, the ones that differ
+  first, counted in `differ`. A route said aloud with `from` and `to` beside
+  it reads both: `to` picks the route among the services serving that path,
+  `from` keeps the callers in that service, call site or symbol; one that
+  matches nothing says so, never every caller. A pair answer counts a field
+  sent and never read as a difference too, and where the body matches and
+  both ends' shapes were read it says both ways, `"every field sent is read
+  under its name, and every field read is sent"`, where it said only that
+  every field read is sent (`fixtures/route-contract-callers`,
+  `docs/mcp.md`).
+- **A prompt card for any class named in backticks (P426).** A prompt that
+  names a class the graph draws with methods - an injectable, a controller, a
+  component, not only a client - "In the catalog service, which methods of
+  `CollectionsService` write to the database?" - now gets `find_symbol`'s
+  answer on the class before the first turn: each method's row with what it
+  writes, whether ways in reach it and from where, and where its requests
+  land, so the question takes no call where it took two to four.
+  `card-names.json` lists every such class as a `client` name by its own id
+  (format unchanged; an older hook asks the same tool about it), about a
+  tenth larger on the agent bench's project. A prompt naming the class and
+  one of its methods gets the method's card only, the class's where the
+  method has none (`fixtures/prompt-cards`, `docs/mcp.md`).
+- **A list says what a row without a fact means (P425).** A whole compact
+  `find_symbol` or `search` answer whose rows show `writes`, `requests` or
+  `lands` on some of them says so once in `settled`: `"3 of 6 methods write
+  catalog_collections (create, remove, update); the other 3 write nothing the
+  graph reads"`, and names no `next`. A row the graph could not read says so
+  and is counted unsure, never as writing nothing: a write whose table is not
+  read is `writes: ["a table not read"]`, and a call not followed inside the
+  method or a helper of its own class (a gap at level `action`), or a query
+  whose operation is not read, is `unread: "line 52: call-dynamic-receiver"`.
+  The note on what rows leave out now reads `"rows leave out
+  signature: …; shown whole: writes, reach"`, in every tool, in
+  place of "leave out their structured facts". Asked which methods of a class
+  write, a pilot's agent had the whole answer from `find_symbol` and read the
+  class's source to check the rows that said nothing. The bench project's
+  four single-repo answers are 80 to 110 characters shorter (`docs/mcp.md`).
+- **A prompt card for a client class (P424).** A prompt that names, in
+  backticks, a class whose methods send requests to another repository -
+  "Which service answers the requests the gateway's `ShippingClient` sends?" -
+  now gets `find_symbol`'s answer on the class before the first turn: each of
+  its methods, where each one's requests land and the code handling them, and
+  `complete`, so the question takes no call where it took two or three.
+  `card-names.json` lists the class as a `client` name with the class's own
+  id (the format is unchanged; an older hook asks the same tool about it). One
+  call on the class is shorter than one card per method; a prompt naming one
+  of its methods keeps that method's card, and a class that sends nothing, or
+  a controller whose handlers forward requests, gets none
+  (`fixtures/prompt-cards`, `docs/mcp.md`).
+- **A search row for a client says where its requests land (P423).** A
+  `search` or `find_symbol` row naming a class that sends requests says, in
+  `lands`, the services they land on, most routes first, at most four
+  (`lands: ["shipping"]`); a method's row that `search` finds by words says
+  each route with its service (`"POST /orders (orders)"`). A request joined to
+  no route is counted on a class's row and written as read on a method's,
+  never left out. A search whose first row is such a class names
+  `find_symbol` on it in `next` instead of `impact` and
+  `describe_for_prompt`. Asked which service answers a gateway client class's
+  requests, an agent searched the class and then spent a `get_flow` (about
+  25k tokens) to find the service; the search answers it. `find_symbol`'s
+  method rows keep `requests` as before (`fixtures/gateway-client-lands`,
+  `docs/mcp.md`).
+- **A prompt card holds a whole answer somewhat over its size, and cuts the
+  rest to the most rows that fit (P421).** A card's answer that is whole
+  (`complete: true`, nothing `left`) but over the card's 2,000 characters is
+  now carried whole where the card stays within 5,000 (`MAX_WHOLE_CARD_CHARS`),
+  so "Which HTTP routes of the orders service does nothing call?" with 27 such
+  routes is answered by the card alone, where it held 5 rows and the offset
+  call and took a second request. The other cards of the prompt keep what they
+  had within 2,000 characters, and an answer cut to ids only, still whole,
+  stays so. An answer that does not fit whole keeps the most rows its share of
+  the room holds, estimated from the sizes already asked, where it kept 5 or 2
+  (11 of 59 rows where it kept 5), still saying the total, `left` and the call
+  for the rest; each call is asked at most six times (`docs/mcp.md`).
+- **A prompt card for what nothing calls in a service (P418).** A prompt that
+  names one service and asks what in it is unused - "Which HTTP routes of the
+  orders service does nothing in this project call?" - now gets `dead`'s
+  answer for that service before the first turn, for the kinds the prompt
+  names (`routes` asks `kind: "entries"`, `events` `channels`, `classes`
+  `providers`, `methods` `methods`), its `complete` flag and each row's
+  verdict, so the question takes no call where it took two. A service counts
+  named in prose when followed by "service", "repo" or "repository", and the
+  wording is a small English list (not, never or n't used or called; nothing,
+  no one or no code, a few words before, calls; no callers; dead, unused,
+  uncalled; safe to remove, ...); before, a plain service name and "does
+  nothing ... call" got no card. Two services named, none, a route or a
+  `Class.method` named: no service card. Over the card's 2,000 characters the
+  card holds the first rows, the total and the call for the rest
+  (`fixtures/prompt-cards`, `docs/mcp.md`).
+- **A class in an array or returned from a function, and one name for a class
+  in every reader (R217).** A class in an array a `const` holds or a module
+  exports is named by its index (`pool[0]`; `default[0]` for
+  `module.exports = [class { … }]` or `export default [class { … }]`; nested
+  as written, `crew.shifts[1]`), and one a function of the repository returns
+  by the function (`makeWorker()`, `factories.make()`, `Workers.make()` for a
+  method), where each was a `subscription-unread` row; a function returning
+  several classes keeps the row. The broker reader and the browser socket
+  reader now name a class by one rule in core (`classHeldAs`), so a class held
+  in a property or handed to a call is `relays.Liker` or
+  `register(arg 0)@13` in both, where the browser reader said `class@<line>`.
+  The `subscription-unread` row's hint and `doctor`'s list every way to name
+  the class: a const, a property of a const object, an element of a const
+  array, an export (ES or CommonJS), the one class a function returns
+  (`fixtures/worker-scripts`, `fixtures/browser-socket-field`).
+- **A Svelte, SvelteKit, Vue or plain browser socket opened with its options
+  alone, listened on in a chain, and an event between a cluster's servers
+  (R220).** The browser socket reading of R210 and R213 already ran for every
+  framework the browser reader reads; what a SvelteKit store wrote was not
+  read: `const socket: Socket<Events> = io({ path: '/api/socket.io', … })`
+  leaves the address out, and was a `channel-dynamic` row where it is the
+  page's own origin and the root namespace (`path` is where the transport's
+  requests go, not a namespace; options kept in a `const` too). Each call of
+  a chain, `socket.on('a', f).on('b', g).emit('c')`, is now read on the socket
+  the chain starts from, by its declared type, at most four deep before; each
+  is placed at its own line where the chain is written over several. A `.vue`
+  or `.svelte` component's script is the component, not `<file>:top`. In a
+  full-stack directory (SvelteKit, Nuxt, Next) the server half no longer
+  reads a browser client's call the browser half drew: one consumer per
+  subscription, none a way in of the browser's service. A server's
+  `serverSideEmit(event)` is read as a publish, heard on each other server's
+  `server.on(event)`, a list of such events subscribed in a loop included
+  (`fixtures/sveltekit-browser-socket`).
+- **A browser socket opened through the repository's own factory is on the
+  namespace its caller hands it (R219).** A socket every feature opens with
+  `openAuthedSocket('/alerts')`, beside an `openAuthedSocket(namespace)` that
+  returns `io(`${base}${namespace}`)` (or `io(namespace)`), was read on the
+  root with `namespaceUnread`, so a namespaced gateway's emits had no handler
+  and the browser's listeners no publisher, event by event. The factory's
+  returns are now read with each parameter standing for what the call hands
+  it - a literal, a template with its path written, a `const`, a default -
+  through a function, an arrow held in a `const`, a class's method
+  (`this.sockets.open('/board')`), one imported from another package of the
+  workspace, and a wrapper around the factory, in every reader of a socket
+  (the React, Vue and Angular browsers and the service reader). A namespace
+  the caller cannot read (a parameter of its own), a socket handed two, or a
+  factory whose returns disagree is a `channel-dynamic` row; an address the
+  factory leaves unread by itself reads as before (`fixtures/browser-socket-field`).
+- **A listener marked by a decorator of the repository's own round
+  `@OnEvent`, and an event name a helper of its own computes (R221).** A
+  service that writes `function OnBatchEvent(event) { return (target, key,
+  descriptor) => { OnEvent(event)(target, key, descriptor); }; }` and marks
+  its listeners `@OnBatchEvent(ACCOUNT_BILLED)` had none of them read, so each
+  channel had a publisher and no handler. A decorator of the repository's own
+  is now followed into its body for a call of a decorator a description knows
+  - applied there and then, handed to `applyDecorators(...)`, answered, or
+  kept in a `const`, through up to three of the repository's own - and read
+  as that decorator with what the listener's use hands it, a name the
+  decorator builds out of its parameters included; the consumer and its edges
+  carry `meta.via`, the decorator written on the listener. Any decorator on the
+  method a description knows reads the same way (`@EventPattern`,
+  `@MessagePattern`), not one whose channel is above the class or that needs
+  another argument read. And a publish's name built out of parts - a template,
+  a `+` of text, or what a helper of the repository answers with
+  (`emit(eventName(entity, action))`) - is read through the helper with its
+  parameters bound, a destructured one key by key; a part that is a parameter
+  of the function the publish is in is read at each call of it, as P267 reads
+  a name handed in whole: a name none of which is read where it is written at
+  each caller that reads some of it, one read in part only on an in-process
+  bus and where every caller reads all of it; a subscription's name a helper
+  answers is read through it where it is written, so the two meet. Both were
+  a `channel-const-unresolved` or `channel-dynamic` row
+  (`fixtures/own-decorator-listeners`).
+- **A class a CommonJS module exports, one name for an unnamed default class,
+  and why a class's own listener is every instance's (R214).** A class written
+  as `module.exports = class { … }` is named `default`, and one written as
+  `exports.Pruner = class { … }`, `module.exports.Pruner = …` or in
+  `module.exports = { Pruner: class { … } }` is named `Pruner`, as R211 names
+  the ES module forms (`export default { Pruner: class { … } }` is
+  `default.Pruner`), where each was a `subscription-unread` row; a `module` or
+  `exports` the code binds itself is not taken for Node's. A class declared
+  `export default class { … }` with no name is `default` in every id, where it
+  was `<anonymous@N>`. A method of a class with its own emitter that stays
+  the class's because a call from outside is on an instance not told apart (a
+  parameter, a `let`, a call's result) now says why under
+  `busInstanceUnread` on its edges, or on its `onAny` consumer; one simply the
+  class's (a constructor, a framework's hook) carries no mark
+  (`fixtures/worker-scripts`, `fixtures/in-process-buses`).
+- **A kafkajs runner as far as functions hand the consumer on, and a class
+  held other than by a `const` (R211).** A consumer handed on more than one
+  step (`start(consumer)` -> `runAll(consumer)` -> `consumer.run(...)`), or
+  subscribed two callers in, kept the "no `consumer.run(…)` handing over a
+  handler is read" row. It is now followed through the repository's own
+  functions as far as they go: down into what each hands it to, and up
+  through the callers of a parameter and then down, never back up out of a
+  function it went down into, so two callers' consumers are never mixed. A
+  function met again is not read twice, and the walk reads at most P267's
+  5000 calls; where it stops there with nothing found, the row says how many
+  functions it was followed through. Several `run`s found stay several. A
+  class written as an expression and held by a property of a `const` object
+  (`crew.Picker`), as a file's default export (`default`), or handed straight
+  to a call (`register(arg 0)@62`) is read and named by where it is held,
+  where it was a `subscription-unread` row; one in an array or returned from
+  a function keeps the row (`fixtures/plain-workers`,
+  `fixtures/worker-scripts`).
+- **A browser's socket used at a module's top, and in every member of every
+  class (R213).** The React reader's socket reading (R210) read components,
+  hooks, functions and the methods of a class no index holds. A socket opened
+  and used in a module's own statements (`export const socket = io('/live');
+  socket.on('user_typing', show);`) drew nothing; it is now read as a function
+  of its own, `<file>:top`, as the other readers name a module's top, a
+  listener written in place there being the top's, and a helper's event a
+  caller at the top hands in drawn there. Every member of every class is read
+  too, whoever indexes the class: a constructor (a class component opening its
+  socket there), an accessor, a field's value, a static block, a class
+  declared inside a function and one written as an expression (named by the
+  variable holding it, its field's namespace read as a declaration's is). A
+  call two of these hold - an exported value a call built at the top, a
+  constructor a plain script's `new` indexes - is drawn once, by the first
+  reading (`fixtures/browser-socket-field`).
+- **Five subscription readings R198-R200 left open (R207).** A regular
+  expression a caller hands a kafkajs helper (`consume(consumer,
+  /^stock\.expired\./, onExpired)`) is read at that call as a pattern, as one
+  written in place is, where it was a `channel-dynamic` row. A class written as
+  an expression is read as a declaration, named by the `const` it is bound to,
+  and one declared inside a function by its own name: every member is a
+  function of its own (`Restocker.start`), its handler followed through
+  `this.<member>`, and what it publishes is drawn; a static field's value and
+  a static block (`<Class>.static`) are read as R198 reads a constructor, a
+  handler reached by the class's name too. Only a class nothing names keeps the
+  `subscription-unread` row. The function `ioredis`'s `subscribe('a', (err,
+  count) => …)` is handed is its completion callback, so the handler is the
+  `message` listener on the same connection, as for a call with none; where the
+  client is not read, a first parameter named `err` says so and anything else is
+  a `consumer-handler-unresolved` row rather than a guess. A kafkajs consumer
+  handed to a function of the repository's own (`startRun(consumer)`) is
+  followed one step to a `run` on that parameter, and a subscription made on a
+  parameter to the `run` its caller makes on what it hands in, where both were
+  a row. Behind a stream route, the consumer drawn for a callback the route
+  hands a helper stays beside the route's relay - it is what runs on each
+  message and reads its fields - and names the route in `meta.relayedBy`
+  (`fixtures/worker-scripts`, `fixtures/plain-workers`,
+  `fixtures/nest-redis-pubsub`; `fixtures/sse-relay-channels` and
+  `fixtures/sse-durable-objects` gain the mark).
+- **A subscription helper is read at its callers (R199).** `function
+  listen(subject, handler) { nc.subscribe(subject, { callback: (err, msg) =>
+  handler(msg) }) }` called as `listen('stock.reserved', onReserved)` from
+  several places drew no consumer (only P359's case behind a stream route was
+  read). Now a subscription whose channel or handler is a parameter of the
+  function or method around it is read at each call that decides them, the
+  way P267 reads a publish helper, with the same bounds: the channel that call
+  hands in, and the handler it hands in, followed in the body the call is
+  written in (a function, the one a callback only hands the message on to, a
+  callback that does more as a function of its own, `watchReturns.listen@12`).
+  One consumer per call and channel, its edge where the call is; a handler the
+  helper holds itself stays the helper's. A call whose channel is not read is
+  a `channel-dynamic` row naming that call; a helper nothing calls is read
+  where it is written, with its rows, where R191 left it silent; a helper
+  handed on as a value is a `channel-dynamic` row at that place
+  (`fixtures/worker-scripts`; in `fixtures/sse-relay-channels`
+  `RelayService.frames` now consumes the channel its route hands it, and the
+  edge worker's callback handed to `listen` is a consumer of its own beside the
+  route's relay; in `fixtures/sse-durable-objects` `BoardFeed.fetch`, which
+  hands `listen` its channel, is a consumer of it beside the route's relay).
+- **A binding whose key is not read joins a fanout exchange another service
+  declares (R208).** `bindQueue(queue, 'broadcasts', settings.key)`, on an
+  exchange its service declares nowhere, was joined to nothing, its
+  `queue-binding-unread` row saying so, even where another service declares
+  `broadcasts` fanout and the queue receives every publish whatever the key.
+  The reader now keeps the binding on its consumer with the key unread, and
+  the link joins the consumer to every publish to the exchange where the
+  other services agree it is fanout, taking the row back for an
+  `exchange-type-in-another-service` note; on a topic or direct exchange the
+  row stays, now naming the type and who declares it. Taking back a guess on
+  an undeclared exchange now takes back only what the guess drew: an edge
+  another reading drew too - the queue's own name, bound by itself as its
+  key - stays as that reading drew it (`meta.exchangeUndeclaredBeside` keeps
+  that reading's meta while the guess stands), where it was removed with the guess
+  (`fixtures/rabbit-services`).
+- **A broker's bindings and exchange types are joined across services
+  (R201).** P411 and P417 read an exchange's type and a queue's bindings
+  inside one repository, so a worker consuming a queue that a setup service
+  binds was joined to nothing but the queue's name, and a worker binding on an
+  exchange only its publisher declares read the key as a guess. Each
+  service's reader now keeps the exchanges it declares and the bindings of
+  queues read by their name on its own node (`meta.exchangeFacts`), and the
+  link joins them: a binding read in one service feeds the consumer of its
+  queue in every other, read by the exchange's type as in one repository, its
+  edge's `meta.binding` naming the service and place it was read at, with a
+  `queue-bound-in-another-service` note; a binding on an exchange its own
+  service declares nowhere is read by the type the other services declare it
+  with, with an `exchange-type-in-another-service` note, and stays a guess -
+  its reason naming them - where they disagree. A service's own declaration
+  wins for its own bindings; the same broker is assumed, as for every
+  channel's name. A consumer whose exchange is written and not read now
+  carries `meta.exchange: null`, and a publish to a pattern scoped to an
+  exchange counts it as a listener it may reach, as R195 counts publishes
+  (`fixtures/rabbit-services`).
+- **A publish at a module's top, and a subscription made when a class is made,
+  are read (R198).** R191 read a subscription at a module's top; a publish there
+  - `await producer.send(...)`, `channel.publish(...)`, `nc.publish(...)` in a
+  worker written as a script - was still dropped, silently, so the channel
+  looked as if nothing sent on it. It is now a producer of the module's top,
+  `<file>:top` (one node per file, beside the subscriptions there), its name
+  followed through `const`s and imports as anywhere; one not read is the usual
+  `channel-dynamic` row. A helper's publish whose channel the module's top
+  decides (P267) is drawn at that call, where it was lost before. A
+  subscription in a class's constructor, a get or set accessor or a field's
+  value - a `subscription-unread` row since R191 - is read as one in a method:
+  the consumer is the handler it hands over, else the constructor
+  (`<Class>.constructor`), the accessor (`<Class>.<name>`, `<Class>.<name>=`)
+  or the field; a publish written there, silent before, is a producer of that
+  member. The row stays for a static member and a method of an object
+  no walk names (`fixtures/worker-scripts`; in `fixtures/plain-workers` the
+  constructor's subscription of `shipment.paged` is now a consumer).
+- **A custom broker can say it subscribes by a pattern (R193).** Since R183 a
+  `*` in a subscription is a character on a bus with no pattern syntax, which
+  left a project's own bus that really subscribes by `tenant:*:events` meeting
+  nothing through it. A `broker.custom` entry now takes
+  `subscriptionSpelling.pattern`, in the shapes the built-in descriptions use:
+  `segments` (`delimiter`, `one`, optional `many`, `manyAt`,
+  `manyMayBeEmpty`, `hiddenFirst`), `glob` or `regex`, validated by the
+  configuration schema with an error naming the field. Declared, its
+  subscriptions are P407 patterns - joined, said in rows and answered as
+  NATS's or Redis's are; left out, names are literal, as now
+  (`fixtures/custom-bus-patterns`).
+- **A subscription made with no class around it is read (R191).** The broker
+  reading's receiving half was class-shaped: a worker written as module-level
+  functions - `const run = async () => { await consumer.subscribe(...);
+  await consumer.run({ eachMessage: handle }) }`, `channel.consume(queue,
+  onMessage)` in an exported function, `nc.subscribe(subject, { callback })`
+  at the module's top - had its publishes read and its subscriptions dropped,
+  silently. A subscription in a function, a `const` arrow or a module's own
+  statements is now read like one in a method, for every description that
+  subscribes by a call (kafkajs, NATS, amqplib, MQTT, a described bus): the
+  consumer is the handler, `consumer:<repo>#<file>:<function>` - a function
+  named, the one a callback only hands the message on to, or a callback that
+  does more as a function of its own (`startReturns.consume@22`). A handler
+  nothing names is the function that subscribes, or the module's top
+  (`main.ts:top`), with a `consumer-handler-unresolved` row. A method handed
+  over by reference (`this.onMessage`, `.bind(this)`) or a function of the
+  module's own is now followed in a class too, and a class's field holding a
+  function is read as its methods are. A subscription a description matches
+  that is written where no body is read - a constructor, an accessor, a
+  class field's value - is a new `subscription-unread` row, withdrawn where
+  the stream reading follows it (P361). A helper that subscribes to whatever
+  channel and handler its callers hand in is read at those callers, as
+  before (`fixtures/plain-workers`).
+- **A worker on a broker's client alone is read (P415).** A service whose
+  manifest declares `kafkajs`, `amqplib`, `amqp-connection-manager`, `nats`,
+  `@nats-io/transport-node`, `mqtt` or `bullmq` and no framework was written
+  `unknown` by `init` and skipped by `build` (`no-extractor`), so its
+  publishes and subscriptions were never in the graph. It is now type
+  `worker`, read by the server reader: no routes to find, the broker passes
+  as for any service, its subscriptions its ways in. A broker client gives a
+  repository away only when nothing else does, a browser framework included,
+  so a server, a function or a page holding an MQTT client keeps its type. A
+  Redis client alone is not a worker: it is a cache as often as a
+  subscriber. On a plain `amqplib` channel, `sendToQueue(queue, content)` is
+  read as a publish to the queue and `consume(queue, onMessage)` as its
+  consumer, joined by the queue's name (`fixtures/plain-workers`).
+- **A consumer of an `amqplib` queue is joined to what the queue's bindings
+  route to it (P417).** `bindQueue(queue, exchange, key)` beside
+  `consume(queue, onMessage)` was not read, so a consumer whose queue is bound
+  to an exchange was never joined to the exchange's publishes. Each binding is
+  now read by the exchange's type (P411's `assertExchange`): on a topic
+  exchange a pattern scoped to it, on a direct one the key, on a fanout one
+  every publish (`via: fanout`), each edge carrying `meta.binding`; the
+  queue's own name stays a channel for `sendToQueue`. A queue is matched to
+  its bindings by its name - through constants and the name `assertQueue`
+  answers - wherever the binding is written, and a queue the broker names
+  (`assertQueue('')`) by the variable holding it. A binding whose exchange,
+  key or queue is not read says so in a `queue-binding-unread` row (`info`).
+- **A NestJS handler on a hybrid application with several transports is
+  drawn on each (R194).** A handler of an application connecting, say, NATS
+  and MQTT listens on both, and was read under TCP with a
+  `nest-transport-unread` row ("is on several transports"), so a publisher on
+  either was joined only where the names happened to be spelled alike. Where
+  every transport is read it is now one consumer per transport, its id the
+  handler's with `@<adapter>` after it, each with its own server's options and
+  its pattern in its own transport's spelling; a transport not read is named
+  in the row and the read ones are still drawn. A client stays on the one
+  transport it is registered with. A channel drawn for one transport's
+  pattern no longer lends that pattern to another transport's end that wrote
+  the same text as a name.
+- **"May be fed by" counts a publish whose exchange was not read, and
+  `impact` lists who reaches it (R195).** A pattern scoped to an exchange
+  counted only an unread publish to that exchange, so the row could still say
+  nothing feeds it beside a publish on an exchange a setting holds. Such a
+  publish - its name not read, or one the pattern selects - is now counted
+  after those of the scope, "on an exchange not read", kept under
+  `meta.patternMayBeFedScopeUnread` (core's
+  `PATTERN_MAY_BE_FED_SCOPE_UNREAD_META`); a read exchange that differs still
+  leaves it out. `who_emits` lists it under `maybe`, `impact`'s `mayBeFedBy`
+  under `exchangeNotRead`, and each publish a row lists brings `waysIn`, the
+  ways in reaching it one walk back, each `maybe: true`. An answer with no
+  such publish is unchanged. The tools that take a channel take a pattern's
+  channel named with its exchange, `order.* (exchange orders)` (P411), which
+  they refused for the spaces in its name.
+- **A channel name chosen from a table of names is read as the set it is
+  (P416).** `this.keyFor(task.type)` returning `keys[type] || 'order.unknown'`
+  over an object literal of names was `channel-const-unresolved`; it is now a
+  publish onto each name the table holds and the fallback, each edge
+  `heuristic` with a `because` naming the lookup, the producer marked
+  `chosenOn: "lookup"` (core's `CHOSEN_ON_META`, which a handler choosing on
+  the topic now carries as `"topic"`), so a routing key picked that way joins
+  the `notification.#` binding and the binding naming it. The lookup is read
+  in place, through `const`s, or in a helper one call away; a key typed as a
+  union of literals narrows the set. A table not read whole leaves the name
+  unread, as before.
+
+- **A handler that subscribes by a pattern is joined to every channel the
+  pattern selects (P407).** A reader writes the pattern once, in one neutral
+  shape (`segments` with a separator and its one- and several-segment
+  wildcards, `glob`, or `regex`, each with the transport, exchange or service
+  it selects among), and the linker joins the handler to each channel of that
+  scope whose name the pattern selects, `via: pattern`, with the pattern and
+  why; a publish sent to a pattern is joined to each channel it reaches the
+  same way. A published name with a part not read (`order.${…}` for
+  `order.${x}`) is never taken for a pattern, and matched against one is a
+  maybe. The pattern's own channel stays, and is never counted as having no
+  publisher while a channel it selects has one; the build summary says
+  `joined (N by pattern)`. `who_consumes` says `via: pattern`, `who_emits` of
+  the pattern lists the publishes of every channel it selects, `check_contract`
+  names the selected channel that never sends a field its handler reads, and
+  `impact` walks through the join, a maybe kept a maybe. A pattern selecting
+  nothing is a `pattern-selects-nothing` row; one that cannot be run, a
+  `pattern-unreadable` row. The readers that write patterns per transport come
+  next.
+- **Events emitted in one process, read without configuration (P408).**
+  `@nestjs/event-emitter` and `eventemitter2` are a built-in transport,
+  `event-emitter`: `emit` and `emitAsync` publish; `@OnEvent(name)`,
+  `@OnEvent([a, b])` (the segments of one name), a symbol held in a `const`,
+  and `on`, `once`, `many`, `addListener` and `prependListener` listen; `onAny`
+  listens to every event of the emitter in its service. Such a channel is the
+  service's own: its id carries the service (`channel:order.created@shop`), so
+  two services each emitting an `order.created` of their own are never
+  joined, and a channel asked by the name the code writes answers with the
+  one service's, or lists each one's. The emitter's `wildcard` and `delimiter`
+  are read off `EventEmitterModule.forRoot({ … })` or `new EventEmitter2({ …
+  })`, literal or through a `const`: with `wildcard: true`,
+  `@OnEvent('order.*')` and `@OnEvent('**')` are subscription patterns joined
+  to every event of the service they select, and `emit('order.*')` reaches
+  every listener it selects; without it, `*` is a character, as the library
+  treats it. Settings built when the code runs, spread from elsewhere, set two
+  ways or not found draw the pattern with what was assumed, and its joins
+  `heuristic` (`fixtures/nest-event-emitter`). A `broker.custom` entry that described the
+  emitter is no longer needed, and should be removed: it reads the same calls
+  again onto channels of no service.
+- **NATS and MQTT, each read as a broker of its own (P410).** A NestJS client
+  or handler is read under the transport it is registered with - the
+  `ClientsModule` registration of the token it is injected by, the
+  `ClientProxyFactory.create` options a provider or a field makes it with,
+  `@Client(...)`, its own client class, or the microservice its handlers'
+  server is created or connected with - rather than under Kafka whatever
+  carried it; a transport no description claims, or none read, is read as
+  before. The `nats` and `mqtt` clients are read too: `publish`, `request`,
+  `subscribe` with a callback, a `for await` over a subscription, a topic list
+  or record and its `message` listener. A NATS `orders.*` or `orders.>` and an
+  MQTT `orders/+/created` or `orders/#` join every subject or topic they hear,
+  by each transport's rules (an MQTT wildcard at the first level never hears a
+  `$` topic); a queue group or an MQTT shared subscription
+  (`$share/workers/orders/#`) is kept on its consumer as `meta.group`. A
+  transport written and not read, or a handler on several, is a
+  `nest-transport-unread` row where NATS or MQTT is in play. A native publish
+  of encoded bytes (`codec.encode(order)`, `JSON.stringify(reading)`) to a
+  handler declaring a shape is unchecked, `body-already-serialised`, not a
+  type mismatch.
+- **Redis subscriptions by pattern (P409).** `psubscribe`, `pSubscribe` and
+  `PSUBSCRIBE` (with a `pmessage` listener) subscribe by a glob over
+  characters, so `orders:*` hears `orders:eu:created` and `orders:?:paid`
+  hears `orders:a:paid` and not `orders:eu:paid`; the plain and sharded verbs,
+  now also read in capitals, take a name. A NestJS client or handler
+  registered with `Transport.REDIS` is read on the Redis transport (P410's
+  transport split), the same one a plain client publishes on, and where its
+  server's `options.wildcards` is `true` (written in place or a `const` away)
+  a handler's name is a glob; options not read are taken as on, and every
+  join through them is `heuristic` and says why. A `nest-transport-unread`
+  row is now written where a Redis reading is in play too. A pattern with a part worked out when the code
+  runs stays a name, with a `pattern-unreadable` row (`fixtures/redis-patterns`).
+- **The native Kafka client, and Kafka subscriptions by a regular expression
+  (P412).** `kafkajs` is read: `producer.send({ topic, messages })` and
+  `producer.sendBatch({ topicMessages })` (one publish per entry) publish;
+  `consumer.subscribe({ topic })` or `({ topics: [...] })` subscribes, each
+  element a name or a regular expression - a literal, a `const` holding one
+  (through imports), `new RegExp` with arguments the code states - and the
+  handler is the `eachMessage` or `eachBatch` of the same consumer's `run`. A
+  regular expression is drawn on a channel named by its text and joined to
+  every topic it selects, compiled once with its flags and run over the
+  graph's own topic names; one built from a value not read is a
+  `pattern-unreadable` row. Where the handler chooses on the topic it is
+  handed (a `switch` or an `if`), each branch's method is also drawn on the
+  topics it chooses, so a handler for `orders.created` inside a `/^orders\./`
+  subscription is on that topic alone; a branch not read, or choosing a topic
+  the subscription does not take, is a `topic-choice-unread` row
+  (`fixtures/kafka-regex`).
+- **RabbitMQ exchanges read by their type (P411).** The type of an exchange is
+  read where it is declared - `RabbitMQModule.forRoot({ exchanges })` in place,
+  in a constant from another file or answered by `forRootAsync`,
+  `channel.assertExchange(name, type)`, an RMQ microservice's `exchange` and
+  `exchangeType` - and a `@RabbitSubscribe` binding's key is read by it: on a
+  topic exchange `order.*`, `order.#`, `#` and `*.created` are patterns joined
+  to every key of that exchange they select (`*` one word, `#` zero or more,
+  anywhere), a list of keys one consumer; on a fanout exchange the key is
+  ignored and the binding hears every publish to the exchange, `via: fanout`;
+  on a direct one the key is a name; on a headers one it is a name with an
+  `exchange-by-headers` row. Where the type is not read, a key holding a
+  wildcard word is also joined as a pattern, `heuristic`, saying why. Consumers
+  carry `meta.exchange`. A client or handler of the framework is now read under
+  `nestjs-rabbitmq` only where it is registered with `Transport.RMQ`, and an
+  RMQ server's handlers with `wildcards: true` join by pattern. A publish with
+  an empty routing key is drawn on the exchange's name instead of stopping the
+  service's extraction with `Invalid channel name ""`.
+- **Files the build never read (P413).** An answer says `unread` when a
+  service it draws on holds a source file added since the build: `{ files,
+  first, since, fix }`, absent otherwise, so a `who_calls` with no callers, a
+  `dead` route or a symbol not found is never given from a graph that cannot
+  see the new caller. `freshness.json` (format 2; a format 1 file still reads,
+  and says nothing) records the directories each service's files were in, with
+  their times, and how its files were chosen; an answer stats those
+  directories (at most once every 2 seconds) and puts any new name in one that
+  moved to the build's own file selection, so a README, a test or a
+  declaration file is never unread. Questions about what reaches a thing
+  (`who_calls`, `impact`, `dead`, `findings`, `who_emits`, `who_consumes`,
+  `cant_follow`) look at every service. `mcp.rebuild: on-change` rebuilds on
+  it as on `stale`; `start_here` says it under `added`, `doctor` as
+  `files-unread` (info), and the asking commands on stderr. A pulled team graph
+  is not checked.
+- **Behind the remote (P414).** `start_here` (`behind`) and `doctor`
+  (`checkout-behind`, info) say when a service's checkout is behind its
+  upstream branch as of the last fetch: `payments: 12 commits behind
+  origin/main (last fetch 2 days ago)`, with how far ahead when the two
+  diverged, and `never fetched` when nothing says when the remote-tracking ref
+  was written. Git counts it from the ref already on disk, at most two calls
+  per checkout, kept while HEAD, the fetch and the refs stay as they were:
+  flowatlas never fetches. No git, no checkout, a detached HEAD, no upstream,
+  a shallow clone or a pulled team graph says nothing. Answers do not grow.
+- **`dead`'s list says how many it judged, and each fact once (P419).** A
+  compact `dead` list says how many it judged and its rows' verdicts, the
+  ways in by the kind each is (`judged: {"http": {"of": 60, "dead": 27},
+  "event": {"of": 12}, "providers": {"of": 11}}`), in place of `counts`, so
+  "27 of 60 routes" needs no `list_entries` call beside it; the tool's
+  description says the list is whole. The reason
+  most rows of a verdict share is said once under `reasons` and left off
+  those rows, a row whose reason differs keeping its own, in a list and in
+  the ways in a class or file declares (`waysIn`). A route's label stays only
+  where it names the path's parameters (P406). `verbose: true` answers as
+  before. The new counts are `deadJudgedCounts` in `@flowatlas/linker`.
+
+### Fixed
+
+- **Less carried by every request, each fact said once (P427).** On a
+  question the graph does not help, a session with flowatlas took the same
+  two requests as one without, each larger by the core tools' listing, the
+  other tools' names, the server's instructions, the guide block and the
+  skill's description. The listing no longer lists `detail`, `maxNodes` or
+  `verbose` where they would say only their type, nor the plural keys' bound
+  of 20 (the instructions say each once; every tool still takes them, checked
+  against the full schema), and `list_entries` lists only the kinds of way in
+  the graph holds. The habits (an edit asks `impact` first, a `settled` answer
+  is whole, independent calls in one turn) are the server's instructions'
+  alone: the block `flowatlas agents install --instructions` writes keeps the
+  services and the questions in a few words, and the ToolSearch call only
+  where no core tool loads upfront; in `CLAUDE.md` beside the instructions,
+  the services. The skill's description names no service and leaves "a
+  constant's value is a grep" to the instructions. On the main fixture, every
+  request carries 8,005 characters where it carried 9,693: the core tools'
+  listing 5,691 to 4,726, the instructions 2,392 to 2,338, the block 1,026 to
+  451 (353 to 283 in `CLAUDE.md`), the skill's description 310 to 216. The
+  answer budget measures the other tools' names as Claude Code lists them
+  (`listingDeferred`) and prints each core tool's size. How many core tools
+  load upfront is unchanged (`CORE_TOOLS`, `mcp.upfront`).
+
+- **The guide asks where a request lands of `find_symbol` (P422).** Asked
+  which service answers the requests a client sends, an agent searched and
+  walked a flow after, where one `find_symbol` on the client answers each of
+  its methods with `requests`, the route it lands on and the code handling it;
+  since P420 no line re-sent on every turn named `find_symbol`. The questions
+  now hold "which service answers this client's requests: where a class's or
+  method's requests land", `find_symbol({query})`, `flowatlas explain <Class>
+  --scope class` from a terminal: the block `flowatlas agents install
+  --instructions` writes ("where a request lands"), the skill's table, the
+  server's instructions and the terminal guide say it, and the block, the
+  skill and the Cursor rule add "Which service answers a client's requests is
+  one `find_symbol` on the client." To keep the block short, "a constant's
+  value or log line is a grep" moved to the skill and the terminal guide's
+  rules (the server's instructions and the skill's description say it on
+  every turn), and the habit for an edit says "body or payload". The block
+  went from 1,003 characters to 1,013 on a three-service project (1,183 to
+  1,193 with the core tools deferred, 1,194 to 1,168 in a terminal, each under
+  the 1,200 ceiling); the instructions from 2,388 to 2,392 (2,475 to 2,479 at
+  the longest, under 2,500), `find_symbol` leaving their line of more tools
+  for the questions line.
+- **The guide sends a question about unused code to `dead` alone (P420).**
+  Asked which routes of a service nothing calls, an agent listed the
+  service's ways in first and asked `dead` a turn later, where `dead` with the
+  service and a kind answers the whole list alone. The block
+  `flowatlas agents install --instructions` writes, the skill and the Cursor
+  rule now say that unused, uncalled or dead code is one `dead` call with
+  `service` and `kind`, no list call first (the terminal guide:
+  `flowatlas dead` with `--service` and `--kind`); the questions' table, the
+  server's instructions and the terminal block name the call for "what is
+  dead" as `dead({service, kind} or {id})` and `flowatlas dead --service
+  <name>`, and the skill's description says "what is dead or unused". That
+  independent calls go in one turn is a line of its own, where it trailed the
+  tools' keys. To keep the block re-sent on every turn short, the keys
+  (who_calls and impact `symbols`, dead `ids`, …) and "answers are compact:
+  `verbose: true` gives every field" moved to the skill, read when used: the
+  server's instructions say both on every turn. The block went from 1,015
+  characters to 1,003 on a three-service project (1,195 to 1,183 with the core
+  tools deferred, 1,189 to 1,194 in a terminal, each under the 1,200 ceiling);
+  the instructions from 2,367 to 2,388 (2,454 to 2,475 at the longest, under
+  2,500).
+- **Settings keys laid out by `Object.fromEntries`, the setting a body reads
+  through `createEnv`, and a producer's unread default (R218).** `cleanEnv`
+  handed `Object.fromEntries(KEYS.map((key) => [key, str()]))` over a `const`
+  list of literals, or pairs written in place, declared nothing; each key is
+  now the variable of its name, a default in the validator the fallback. Keys
+  worked out otherwise stay undeclared, and the row about a key read off such
+  settings says in `meta.settings.computed` what computes them. The data
+  reader's settings pass read `env.REFUNDS_TOPIC` by its own name as a
+  `binding`; it now asks the one settings reading the brokers ask (moved into
+  the core), so a `createEnv` key mapped to another variable records that
+  variable with the schema's default, a key of `cleanEnv` or a parsed schema
+  is recorded as the variable it is, and a key the settings do not declare
+  records nothing. A producer whose topic's default is written two calls deep
+  says so in its `meta.awaiting` part (`defaultUnread`), as the consumer's row
+  does (`fixtures/settings-topics-handed-queries`).
+- **`.mts` and `.cts` sources are read (R216).** A service's ES module and
+  CommonJS TypeScript files were never opened, so a server written as
+  `server.mts`, a store in `store.cts` or a repository written in `.cts` alone
+  had none of its routes, publishes, subscriptions or calls in the graph, and
+  no row said so. They are now sources wherever `.ts` is - read, listed for the
+  build cache and the freshness check, and left out by the same test rule
+  (`orders.test.mts`) - and reached as the compiler reaches them: `./x.mjs` is
+  `x.mts`, `./x.cjs` is `x.cts`, a workspace member's `./dist/index.mjs` is its
+  `src/index.mts`, and a path with no extension is never one. Their
+  declaration files (`.d.mts`, `.d.cts`) are no source, like `.d.ts`, in every
+  walk that asks (`fixtures/esm-and-commonjs-sources`).
+- **A topic read through a t3-env style `createEnv` or an envalid helper, and
+  a `pg` pool managing its connections (R215).** `env.REFUNDS_TOPIC` of
+  `createEnv({ server: { … }, runtimeEnv: … })` was a
+  `channel-const-unresolved` row; a key of such settings is now the variable
+  the runtime environment gives it (its own name for `process.env` whole, the
+  variable read under it for an object, its own name where
+  `experimental__runtimeEnv` leaves it to `process.env`), the schema's default
+  the fallback. `cleanEnv` is read with its validators kept in a `const` and
+  keys laid out by a spread, and a default a function of the repository writes
+  in the validator it builds is read one call deep; one written deeper is not
+  read, no fallback is taken, and the row's hint says where it is. On a `pg`
+  pool or client, `connect`, `end`, `release` and `on` are no longer drawn as
+  an `access ?` query with a `sql-parse-failed` row; no other SQL library's
+  description read them (`fixtures/settings-topics-handed-queries`).
+- **A topic read through settings parsed once from the environment, a value a
+  data-layer client hands back, and two guesses on one edge (R212).** A topic
+  read as `env.kafka.topic`, where `env` is built from `Model.parse(process.env)`
+  (or the `data` of a `safeParse`, through a function of the repository
+  returning it, a destructuring, or `cleanEnv(process.env, { … })`), was a
+  `channel-const-unresolved` row; it is now the variable it names, drawn
+  exactly as `process.env.ORDERS_TOPIC` written at the call is, a default the
+  schema writes kept as the fallback. A schema that reshapes what it parses and
+  a function handed `process.env` alone are not read, and where the value under
+  a key of such a settings object is not a variable the row names the object
+  and the key (`meta.settings`). The data layer now follows a value a client
+  hands back, with the library not installed, by the same stated origin the
+  brokers use (R206): `client.query(…)` on `await pool.connect()`,
+  `mongo.db('shop').collection('carts').find()`; only the calls the library's
+  description lists are queries on it. Guesses on two undeclared exchanges
+  drawing one `consumes` edge each keep their own mark
+  (`meta.exchangeUndeclaredMarks`), and taking one back - in either order -
+  removes only its mark, where the second guess's take-back left the edge as
+  the first drew it (`fixtures/settings-topics-handed-queries`).
+- **A method of a class with an emitter of its own is on the instances it is
+  called on, and a holder set elsewhere is not told apart (R211).** R209 kept
+  what the class listens to and publishes itself on every instance's emitter,
+  so `left.watchAll()`, where `watchAll() { this.bus.onAny(…) }`, heard
+  `right`'s events, and a listener `left.watchFilled()` registered heard
+  `right.post('filled', 3)`. A method of the class that listens or publishes
+  with nothing handed in, called only from outside the class on instances each
+  told apart - directly, or through methods of the class that call it on
+  `this` - is now on those instances' channels; an `onAny` there carries
+  `busInstances` and hears those instances' events and the class's own. A
+  constructor, a field, a static member, a method nothing in the code read
+  calls, one handed on by reference, one called on an instance not told
+  apart, or called by its name on a value the checker does not tie to the
+  class (a shape it fits, `any`) stays every instance's. A field holder set
+  once in its class was told apart even where another object set it too
+  (`this.rack.slot = new Bin()`): a write of the same field on a value whose
+  type is the holder's class, or is not read, or through `this` in a class
+  extending it, now makes it not told apart, with `busInstanceUnread` saying
+  where (`fixtures/in-process-buses`).
+- **A browser's socket.io socket is read in a React application, held in a
+  field with nothing installed (R210).** A React service read no socket at
+  all: `socket.emit(...)` and `socket.on(...)` drew nothing, so every event a
+  gateway sends a browser was a channel with no handler and every
+  `@SubscribeMessage` one with no publisher. The React reader now reads both
+  ends of a socket by the same description and the same name and namespace
+  reading the Angular reader and the gateway use, in components, hooks,
+  functions and the methods of a class of its own; an event and its listener
+  handed to a helper of the class (`on(event, cb)`, `once`) are read at each
+  of its callers, up to three calls out, and a helper nothing calls is a row.
+  With `socket.io-client` not installed, a receiver is read from what the
+  source states: the class its declaration names past `| null`,
+  `| undefined` and `?:`, or, for a field or a `let` typed with nothing, the
+  function of the package every value it is given calls (`io(url)`,
+  `connect(url)`, a default import); its edges are `heuristic` and the
+  service says so once (a `receiver-type-stated` note and a `build` line).
+  The namespace is the path of the URL handed to `io()`, read through a
+  `const` and a `let` opened later as through a field; a path not written is
+  still a row, several namespaces on one name a row, and where nothing states
+  one the producer or consumer carries `namespaceUnread`. A library's listener
+  on a receiver whose declaration names its class is read with the package
+  not installed, as a handed-back one is since R206
+  (`fixtures/browser-socket-field`).
+- **A broker client another client hands back is read with nothing installed
+  (R206).** Where a broker package is not installed, a client constructed
+  from it (`new Kafka(...)`) was read from its import, but a value that
+  client hands back - `kafka.consumer({ groupId })`, `kafka.producer()`,
+  `connection.createChannel()` on what `amqp.connect(url)` answered - had no
+  package, so its `subscribe`, `run`, `send`, `sendToQueue` and `consume`
+  matched no description and the worker read nothing, silently. Such a value
+  is now taken as coming from the client's package, with no class, followed
+  through `const`s, a field one place sets (others only clearing it),
+  `await`, a function of the repository's own whose every `return` agrees,
+  and a function of the package called by its imported name, at most four
+  calls; a name that may hold another value, a parameter, or returns that
+  disagree stay unknown, and a receiver the checker resolves is never asked.
+  A description matching by package and method reads it, its edges
+  `heuristic`; one needing the exact class does not, and the call is a
+  `receiver-class-not-stated` row. Each service says so once: a
+  `receiver-handed-back` note per package, and a `build` line naming the
+  calls that handed the values back (`fixtures/handed-back-clients`).
+- **An emitter a class keeps is one per instance where a caller tells the
+  instances apart (R209).** R203 read a class's own `EventEmitter2` as one bus
+  for the class, so `front.listen('restocked', onFront)` heard
+  `back.post('restocked', 1)` when `front` and `back` were two `new Shelf()`.
+  What the class emits and listens to itself is still on every instance's
+  emitter - each runs the same code - but a call its methods make for a caller
+  (a listener or a name handed in, read at the call, R199/P267) through a
+  `const` or a field made with `new Shelf()`, or through the construction
+  itself, is on that instance's channel
+  (`…#src/shelves/shelf.ts:Shelf@src/shelves/shelves.ts:front`); the linker
+  moves the class's ends onto every instance's channel of the name
+  (`onEveryInstance` on each edge) and the class's channel goes. A call
+  through an instance not told apart (a parameter, a `let`) stays the class's,
+  every instance's, with `busInstanceUnread` on its edge. A pattern of one
+  instance selects its own channels and the class's, not another's
+  (`fixtures/in-process-buses`).
+- **`doctor --missing` no longer counts a name kept with a part not read
+  (R209).** A subscription kept as `stock:${…}:*`, with its own
+  `pattern-unreadable` row, was still said as "channel stock:${…}:* is
+  consumed by orders and nothing here publishes it", evidence of a missing
+  repository. An end whose place has a `pattern-unreadable` or
+  `channel-dynamic` row is now no evidence for its channel; the row says it
+  among what could not be read (`fixtures/redis-patterns`).
+
+- **Five broker subscriptions read whole (R200).** A kafkajs `run` written
+  in another method or function from its `subscribe` - on the same field, the
+  same variable, or what the same factory answers called with nothing - now
+  hands over the handler, where the subscribing method stood for it with no
+  row; two such `run`s, or none read, take none and say so in a
+  `consumer-handler-unresolved` row. An `eachBatch` choosing on `batch.topic`
+  is read as an `eachMessage` choosing on `topic` is. A branch of a choice on
+  the topic may run a function of the repository's own (in the same file or
+  imported), and a choice in a handler with no class around it is read, where
+  both were dropped. Every argument of `subscribe('a', 'b')` and
+  `psubscribe('a:*', 'b:*')` is read, where only the first was - and the
+  second was taken for the handler - and a list spread in is read where the
+  code states it, a row where not. The queue `channel.consume(queue)` names is
+  a name on a channel with exchanges too, so a `*` in it is no longer a
+  guessed key pattern (`fixtures/kafka-regex`, `fixtures/plain-workers`,
+  `fixtures/nest-redis-pubsub`).
+- **A pattern is answered as a pattern by `doctor --missing`, `who_consumes`
+  and the doctor heading (R204).** `doctor --missing` read a pattern's own
+  channel as a channel named `order.*` with no publisher - also where the
+  pattern could not be run or might be fed by a publish whose name was not
+  read. It now reads the `pattern-selects-nothing` row alone: "channels
+  matching `order.*` are consumed by orders and nothing here publishes one",
+  at the row's place, the same kind of evidence as a channel with one end; a
+  `pattern-unreadable` or `pattern-may-be-fed-by-unread` pattern is no
+  evidence. `who_consumes({channel, type})` said a handler reached through a
+  pattern by how it chooses the type alone; its row now says `via: pattern`
+  (or `fanout`), the `pattern` and `maybe`, how it chooses kept under
+  `selectedVia`. The heading over `pattern-unreadable` rows names every reason
+  a reader writes for them: a symbol on an emitter with wildcards on, a
+  separator or wildcard spelled as nothing and a wildcard a bus that walks a
+  name once never registers or gets past, beside the regular expressions,
+  misplaced wildcards and unread parts it named.
+- **A service inside another's folder is read once (R205).** A service
+  configured inside another's directory - the applications in
+  `apps/server/apps/*` beside an `apps/server` that is a service too - was
+  read again as part of the service around it, so each of its ways in was
+  drawn twice. The outer service's reading, and the files its build stamps,
+  now leave the directory of every service configured inside it out, as a
+  tsconfig's `exclude` would; a folder below that is no service stays its
+  code (`fixtures/nested-service-folders`).
+- **`init` offers a root of tooling as the applications in its folders
+  (R205).** A checkout whose `package.json` is scripts and development tools,
+  with the client in `client/` and the server in `server/` and no workspace
+  naming them, was one service typed from whichever nested manifest came
+  first, and read by that half's reader alone. Such a root - no framework in
+  its own manifest, no entry file of its own that starts anything, no
+  deployment description - is now offered as the folders directly under it
+  that give a framework away, each typed from its own manifest, whether
+  `--dir` is the root or the folder holding it, and one line says so.
+- **A broker client declared only in `devDependencies` is read where the
+  service imports it, and said (R205).** A bundled worker keeps its client
+  among its development tools; detection already counted the section, and
+  now asks the service's own source as well: a transport switched on only
+  by a client in `devDependencies` applies where a source file imports it -
+  `build` names the file (`ingest read with nestjs-kafka from
+  devDependencies: kafkajs, imported by src/main.ts`) - and not where only a
+  test or a tool's `*.config.ts` does, which `build` says too. `init` types a
+  `worker` from such a client by the same rule and names the file either
+  way (`fixtures/dev-dependency-clients`).
+- **An emitter a class makes for itself is that class's own (R203).** Every
+  `EventEmitter2` in a service was read as the service's one bus, so an emit
+  on one class's private emitter joined a listener on another's. An emitter
+  made in a class field or its constructor and never handed out now has
+  channels of its own (`channel:<name>@<service>#<file>:<Class>`), joined
+  only inside the class, its patterns, `onAny` and settings its own; the
+  injected emitter, or one shared, stays the service's. One handed out, or set
+  to something else as well, is read as before, with a new
+  `bus-instance-unread` row saying why. A publish with several values
+  (`emit(name, order, source)`) carries each value's type, and the contract
+  check compares each with the listener's parameter in its place, keyed
+  `<edge>#2`, `#3`. A `broker.custom` entry describing the emitter, as was the
+  way before P408, read its listeners a second time onto channels of no
+  service; those calls are now read once, by the built-in reader, and a new
+  `description-redundant` row (`info`) says the description can go
+  (`fixtures/in-process-buses`).
+- **An annotation lands where the readers drew what it names (R202).** A
+  `@Consumes` on a handler a hybrid application connects to several
+  transports (R194) drew a plain consumer beside the one per transport, never
+  joined to them; it now joins its channel to each of them, and `doctor` no
+  longer takes the annotation's own edges for the code saying it. An
+  `@Emits` or `@Consumes` naming an event the service emits or listens to in
+  one process (P408) landed on the channel every service shares by name; it
+  lands on the service's own (`order.created@shop`), by an end of the bus a
+  pattern of it selects, and a name nothing in the process uses keeps the
+  shared channel. A `@Consumes` spelling the key of a binding on a topic
+  exchange (P411), whose channel is drawn under the exchange
+  (`order.* (exchange orders)`), drew a second consumer; it is now
+  recognised as what the code says, and `doctor` says to remove it.
+- **A `--config` that does not exist is refused instead of replaced (R197).**
+  A path to a missing file was searched upward from like a folder, so a typo
+  built whichever configuration a parent folder held, and rewrote that
+  project's output. Every command that takes `--config` now stops with
+  `config-not-found` and says no other configuration was looked for.
+- **A way in of a shared library is drawn only where an application
+  registers it (R190).** In a workspace whose applications share `libs/`
+  through tsconfig `paths`, a consumer or controller written in a library was
+  drawn in every application that imports it: one subscription had a handler
+  per application, and every row about it repeated as often. A NestJS
+  service now follows each application its own files create
+  (`NestFactory.create`, `createMicroservice`, `createApplicationContext`)
+  from the root module through `imports`, `providers` and `controllers`,
+  reading a configured module (`X.register({ role: 'warehouse' })`) through
+  its configuring method with the call's arguments bound. A way in on a class
+  of shared code that no application registers is left out, with its edges
+  and rows; its handler and the calls into the library stay. A publish in a
+  method of such a class is placed the same way, so a publisher only the
+  worker registers no longer leaves an in-process channel with no handler in
+  every other application. Where a root
+  module or part of a tree is not read, or the service loads a module lazily
+  (`LazyModuleLoader`), the ways in and publishes are kept as before and
+  one `shared-ways-in-unplaced` row per service says how many and where
+  (`fixtures/workspace-shared-library`).
+- **A type declared under a route folder with brackets no longer stops a
+  build (R189).** Two types of one name are told apart by the file that
+  declares them, and in an App Router project that file sits under folders such
+  as `(app)` or `[id]`. The reference was cut at the first bracket, the
+  service's extraction failed, and the graph was not written. The id is now read
+  whole, in the parser and wherever ids are picked out of text.
+- **`init` no longer offers a workspace of applications beside the
+  applications in it (R192).** A member such as `apps/server`, taken in by
+  `apps/*`, that keeps the framework among its dependencies for the
+  applications in `apps/server/apps/*` (members through a pattern of their
+  own) looked like a service, was offered beside them, and its reading took in
+  their code again. A member with other offered members below it is now
+  offered only when an entry file of its own starts an application, and named
+  in one line when it is not. One still offered is read without them
+  (R205).
+- **`init` with no `--dir` at a monorepo's root reads the monorepo (R196).**
+  It looked at the folders under the parent, as for a configuration kept in
+  one of several sibling repositories, so the quickstart run at a monorepo's
+  root without `--dir .` proposed the parent's other projects, or nothing.
+  When the configuration's folder is a repository or workspace root and no
+  other folder beside it looks like a repository, that folder is now read, as
+  `--dir .` reads it; one sibling that looks like a repository keeps the
+  parent. The first line says which folder it chose and the `--dir` for the
+  other.
+- **`init` no longer offers a workspace's libraries as services (R188).** With
+  the workspace's dependencies to go by, a library of guards that declares
+  the framework as a peer looked exactly like the application using it, so
+  `init` offered it, and its code was read once for itself and again for
+  every application importing it, each row in it repeated. A member is now
+  taken for a library when its manifest points `main`, `module`, `types`,
+  `typings` or its whole-package export into `dist`, `lib` or `build`, no
+  script starts it (`start`, `dev`, `serve`, or one of them with a suffix)
+  and none of its usual entry files starts an application; or when a build
+  tool's description calls it a library. An export map of subpaths only
+  still reads as an application compiled in place, and when unsure the
+  member is offered as before. `init` names the members it took for
+  libraries in one line, so a wrong guess is one `flowatlas link` away.
+- **`init` offers the applications beside the ones a build tool describes
+  (R187).** Once `nest-cli.json` (or another build tool's description) named
+  its applications, `init` offered those and nothing else, so a front end
+  with a `package.json` of its own in the same `apps/` was never offered and
+  nothing said so. The directories under the root, three levels down, are
+  looked at too: one holding a manifest of its own that gives its framework
+  away is offered, typed by that manifest, and what is below it is its own; a
+  nested workspace root among them is read as the application it is. A
+  described application already offered, anything inside it and a described
+  library are passed by, so nothing is offered twice, and a described project
+  with a real manifest of its own is offered once, under its description's
+  name.
+- **An application with a stub manifest of its own is read, not dropped
+  (R186).** In a workspace that keeps every dependency at its root, an
+  application whose own `package.json` declares no dependency of any kind - a
+  name, scripts, empty `dependencies` - is read as one with no manifest: when
+  its tsconfig extends into the root it is an application of the workspace,
+  built with the root's dependencies and named by the build tool's
+  description or its own manifest. `init`, `link` and `build` agree. A
+  manifest that declares even one dependency is still taken at its word. A
+  project the build tool describes as an application that `init` still does
+  not offer is named with the reason, one line each (`Not offered: search
+  (./apps/search), which nest-cli.json describes as an application: its
+  tsconfig does not extend the workspace root's.`).
+- **A NestJS microservice on TCP is no longer drawn as Kafka (R185).** The
+  framework's TCP transport has a description of its own, `nestjs-tcp`: a
+  client or a microservice on `Transport.TCP`, or on no transport written -
+  the framework's default - is read under it, its channels the handlers'
+  patterns drawn as `channel` (not a broker's `topic`) and named as written
+  (`{"cmd":"sum"}`), compared whole. Kafka reads only what is registered with
+  `Transport.KAFKA`, and is detected by `kafkajs` or a read `Transport.KAFKA`,
+  no longer by `@nestjs/microservices` alone. Where no transport is read at
+  all, the shapes are read under `nestjs-tcp`, said in a
+  `nest-transport-unread` row only where another transport's reading is in
+  play; a transport written and not read, or several, is read under it too and
+  always said. Graphs that drew a TCP or default-transport service under
+  `nestjs-kafka` now draw it under `nestjs-tcp`, with channel kind `channel`.
+- **A pattern beside a publish whose name was not read no longer says nothing
+  matches it (R184).** Where a subscription's pattern selects no channel read
+  and a publish of its scope - the same transport, and the same exchange or
+  service where the pattern has one - has a name that was not read, the row is
+  `pattern-may-be-fed-by-unread` (`info`, a gap), naming where that publish is,
+  in place of `pattern-selects-nothing`; the pattern's channel carries the
+  publishes (`meta.patternMayBeFedBy`). `who_emits` of the pattern's channel
+  answers them under `maybe` with "possibly fed by", not complete, and `impact`
+  of the handler answers `mayBeFedBy` in place of "nothing reaches this". A
+  publish on another exchange or transport changes nothing, and one whose name
+  is read in part is matched as before; a publish sent to a pattern beside a
+  listener whose name was not read is said the same way.
+- **A part of a channel's name not read is written `${…}`, no longer `*`
+  (R183).** `*` is a wildcard on NATS, AMQP topics, Redis patterns and the
+  in-process emitter, so a publish to `` `orders.${id}` `` and a subscription
+  by the pattern `orders.*` were one channel, joined as a sure match by name.
+  The broker readers now write a part not read as the HTTP side does
+  (`orders.${…}`): it never shares a channel with a pattern, matched against
+  one it stays a maybe, and a `*` in a name is always a character the code
+  wrote. A name with no part read at all (`` `${stream}.${event.name}` ``,
+  formerly the channel `*.*`) is no channel: the publish is a
+  `channel-dynamic` row saying no part of the name is read, and unrelated
+  publishes built that way are no longer merged on one node. A subscription
+  whose name has a part not read and a wildcard beside it is said in a
+  `pattern-unreadable` row on every transport, not only on a glob one. The
+  hub feeders, the S3 key filters and a channel asked by a placeholder in the
+  MCP tools read the new spelling; a channel asked with a `*` where no channel
+  is named so is read as a placeholder. Two things written with the old
+  spelling change meaning: a marker naming such a channel writes it as the
+  graph does (`@Emits('order:${…}:opened')`), and a subscription on a custom
+  bus, which states no pattern syntax, written `subscribe('tenant:*:events')`
+  is the name with a `*` in it, no longer the channel a publish built from
+  `` `tenant:${id}:events` `` lands on; subscribing by the same template, or a
+  marker, joins them again.
+- **The in-process emitter reads names as eventemitter2 does (P408).** Its
+  rules are checked against the library (6.4.9) by running it, not taken
+  from its README: a separator of several characters (`::`) is read; the
+  emitter walks a name once, so `**.a` is held to the first `a` it meets and
+  `a.**.*` also takes `a`; a listener holding `**` twice in a row, or `**.*`
+  before its last segment, is joined to nothing and says why
+  (`pattern-unreadable`); `emit('order.*')` also reaches a listener
+  registered under a pattern (`order.**`); with wildcards on, a listener on a
+  symbol is never registered (a row says so) and an emitted symbol reaches
+  `*` and `**`; a list handed as the name (`@OnEvent(['order', 'created'])`)
+  is one name - its segments, or `order,created` with wildcards off - no
+  longer several events; a `*` inside a name read whole (`order.cr*`) is a
+  character, no longer a part not read.
+- **The quickstart works inside one monorepo (R182).** `init --dir .` at a
+  repository's root (a `.git`) or a workspace's (`workspaces` in the manifest,
+  `pnpm-workspace.yaml`, `nx.json`, `turbo.json`, `lerna.json`, `rush.json`)
+  reads it as the one repository it is, proposing its applications, instead of
+  looking into `apps/` and `packages/` and writing `services: []`; a plain
+  folder holding repositories is still looked into one level down. When it
+  finds nothing, `init` says where it looked, names a folder one level down
+  that holds repositories as the `--dir` to try, and writes nothing (exit 2)
+  unless `--force` asks for the empty configuration. Inside a checkout, the
+  search for `flowatlas.config.json` no longer takes one from a folder above
+  the checkout that lists no service in it - another project's - but walks
+  past it and names it; the folder holding several repositories, whose
+  configuration lists this one, is found as before. `build` says on its first
+  line which configuration it read when that is above the folder it ran in.
+  A `build` of a configuration with no services, or of an empty file, says so
+  in one line with the next step and exits 2, rather than printing a summary
+  of zeroes and exiting 0.
+
 ## [0.7.0][] - 2026-11-26
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. Assistants are told
@@ -7660,7 +8731,8 @@ called unused were being called through wrappers it could not read.
 
 The first published version of both `@flowatlas/cli` and `@flowatlas/markers`.
 
-[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.7.0...HEAD
+[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.5.0...v0.5.1

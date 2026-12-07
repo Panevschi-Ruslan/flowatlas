@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-28T11:28:28.532Z",
+  "configHash": "b13b0f8fda46",
+  "services": [
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 23,
+      "edges": 17,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 952,
+      "packages": {
+        "name": "billing",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 56,
+      "edges": 46,
+      "types": 3,
+      "unresolved": 1,
+      "durationMs": 969,
+      "packages": {
+        "name": "shop",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "warehouse",
+      "repo": "./warehouse",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 42,
+      "edges": 30,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 939,
+      "packages": {
+        "name": "warehouse",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/event-emitter"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 18,
+    "linked": 14,
+    "byPattern": 9,
+    "noConsumers": [
+      "channel:invoice.paid@billing"
+    ],
+    "noProducers": [
+      "channel:**.*.shipped@shop",
+      "channel:invoice.*@billing",
+      "channel:stock.*@warehouse"
+    ]
+  },
+  "routes": {
+    "total": 8,
+    "called": 0,
+    "uncalled": [
+      "entry:billing:http:POST:/invoices",
+      "entry:billing:http:POST:/invoices/paid",
+      "entry:shop:http:POST:/orders",
+      "entry:shop:http:POST:/orders/:param/refund",
+      "entry:shop:http:POST:/orders/:param/ship",
+      "entry:warehouse:http:POST:/stock/counted",
+      "entry:warehouse:http:POST:/stock/received",
+      "entry:warehouse:http:POST:/stock/restock"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 3,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "shop",
+      "file": "src/orders/order.listeners.ts",
+      "line": 32,
+      "reason": "pattern-unreadable",
+      "level": "action",
+      "message": "OrderListeners.neverHeard takes messages by the pattern **.*.shipped, which cannot be read: ** is followed by * before the last segment of **.*.shipped: the transport walks a name once, ** takes every segment left and what follows it is never reached, so no name is delivered to it (only a publish sent to a pattern may be)",
+      "hint": "It is joined to no channel. Write the pattern the transport accepts; the transport refuses this one, or reads it in a way this reading does not.",
+      "symbol": "consumer:shop#src/orders/order.listeners.ts:OrderListeners.neverHeard",
+      "meta": {
+        "pattern": "**.*.shipped",
+        "scope": {
+          "adapter": "event-emitter",
+          "service": "shop"
+        }
+      }
+    }
+  ],
+  "totals": {
+    "nodes": 121,
+    "edges": 110,
+    "types": 3,
+    "missed": 2,
+    "sites": 2,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

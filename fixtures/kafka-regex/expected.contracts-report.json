@@ -1,0 +1,288 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-11-29T16:07:21.775Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:26:11",
+        "to": "consumer:billing#src/orders.listener.ts:OrdersListener.onCreated",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:26:11|emits|consumer:billing#src/orders.listener.ts:OrdersListener.onCreated",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.created"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#OrderEvent",
+        "symbol": "billing#src/orders.listener.ts:OrdersListener.onCreated"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:30:11",
+        "to": "consumer:billing#src/orders.listener.ts:OrdersListener.onCancelled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:30:11|emits|consumer:billing#src/orders.listener.ts:OrdersListener.onCancelled",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.cancelled"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#OrderEvent",
+        "symbol": "billing#src/orders.listener.ts:OrdersListener.onCancelled"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:57:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:57:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.onRequested",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReturnEvent",
+        "symbol": "billing#src/returns.listener.ts:ReturnsListener.onRequested"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:58:11",
+        "to": "consumer:billing#src/returns.listener.ts:restock",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:58:11|emits|consumer:billing#src/returns.listener.ts:restock",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReturnEvent",
+        "symbol": "billing#src/returns.listener.ts:restock"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:59:11",
+        "to": "consumer:billing#src/returns.ledger.ts:recordRefund",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:59:11|emits|consumer:billing#src/returns.ledger.ts:recordRefund",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderEvent",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "billing",
+        "typeId": "type:billing#ReturnEvent",
+        "symbol": "billing#src/returns.ledger.ts:recordRefund"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:44:11",
+        "to": "channel:payments.failed",
+        "type": "emits"
+      },
+      "edgeKey": "channel:payments.failed|emits|producer:orders#src/orders.events.ts:44:11",
+      "direction": "payload",
+      "reason": "channel-without-consumer",
+      "message": "channel:payments.failed is published to and nothing handles it",
+      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:26:11",
+        "to": "consumer:billing#src/orders.listener.ts:OrdersListener.start",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:26:11|emits|consumer:billing#src/orders.listener.ts:OrdersListener.start",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/orders.listener.ts:OrdersListener.start declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:30:11",
+        "to": "consumer:billing#src/orders.listener.ts:OrdersListener.start",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:30:11|emits|consumer:billing#src/orders.listener.ts:OrdersListener.start",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/orders.listener.ts:OrdersListener.start declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:35:11",
+        "to": "consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:35:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/orders.events.ts:35:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:35:11",
+        "to": "consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:35:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/orders.events.ts:35:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:35:11",
+        "to": "consumer:billing#src/payments.listener.ts:PaymentsListener.onPayment",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:35:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.onPayment",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "billing#src/payments.listener.ts:PaymentsListener.onPayment has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:35:11",
+        "to": "consumer:billing#src/payments.listener.ts:PaymentsListener.onPayment",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:35:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.onPayment",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "billing#src/payments.listener.ts:PaymentsListener.onPayment has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:48:11",
+        "to": "consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:48:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#EachMessagePayload on producer:orders#src/orders.events.ts:48:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.dispatch came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:48:11",
+        "to": "consumer:billing#src/payments.listener.ts:PaymentsListener.onAudit",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:48:11|emits|consumer:billing#src/payments.listener.ts:PaymentsListener.onAudit",
+      "direction": "payload",
+      "reason": "body-already-serialised",
+      "message": "billing#src/payments.listener.ts:PaymentsListener.onAudit has string where a shape should be, which is how a body travels rather than what is in it",
+      "hint": "Compare the shape rather than the wire: type the value before it is serialised, or the one it is parsed into, and pass that — or annotate this end, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:52:11",
+        "to": "consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:52:11|emits|consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch",
+      "direction": "payload",
+      "reason": "type-kind-unsupported",
+      "message": "type:kafkajs#Batch on producer:orders#src/orders.events.ts:52:11|emits|consumer:billing#src/shipping.listener.ts:ShippingListener.onBatch came from a package and was not read",
+      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:57:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:57:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/returns.listener.ts:ReturnsListener.listen declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:58:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:58:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/returns.listener.ts:ReturnsListener.listen declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:59:11",
+        "to": "consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:59:11|emits|consumer:billing#src/returns.listener.ts:ReturnsListener.listen",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "billing#src/returns.listener.ts:ReturnsListener.listen declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    }
+  ],
+  "summary": {
+    "edges": 5,
+    "shared": 0,
+    "identical": 5,
+    "hash_differs": 0,
+    "unchecked": 13,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

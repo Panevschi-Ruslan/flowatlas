@@ -1,0 +1,14 @@
+~  order.shipped                      src/audit/audit.service.ts:14
+  -  producers (1)
+    ~  event order.shipped            shop/src/orders/orders.service.ts:17
+  -  consumers (5)
+    ~  AuditService.record            shop/src/audit/audit.service.ts:12
+      -> AuditService.record          shop/src/audit/audit.service.ts:17
+    ~  AuditService.firstShipments    shop/src/audit/audit.service.ts:14
+      -> AuditService.firstShipments  shop/src/audit/audit.service.ts:22
+    ~  OrderListeners.anyOrder        shop/src/orders/order.listeners.ts:14
+      -> OrderListeners.anyOrder      shop/src/orders/order.listeners.ts:14
+    ~  OrderListeners.everything      shop/src/orders/order.listeners.ts:20
+      -> OrderListeners.everything    shop/src/orders/order.listeners.ts:20
+    ~  OrderListeners.notify          shop/src/orders/order.listeners.ts:26
+      -> OrderListeners.notify        shop/src/orders/order.listeners.ts:26

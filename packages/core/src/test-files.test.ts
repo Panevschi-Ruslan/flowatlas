@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTestDirectory, isTestFile } from './test-files.js';
+import { isDeclarationName, isTestDirectory, isTestFile } from './test-files.js';
 
 describe('isTestFile', () => {
   it.each([
@@ -44,5 +44,17 @@ describe('isTestFile', () => {
     // read from its own directory is `src/index.ts`, and is source.
     expect(isTestFile('src/index.ts')).toBe(false);
     expect(isTestDirectory('e2e')).toBe(true);
+  });
+});
+
+describe('isDeclarationName (R216)', () => {
+  it('names a declaration file of every module kind, and no source', () => {
+    for (const name of ['index.d.ts', 'types.d.mts', 'types.d.cts', 'src/orders.d.ts']) expect(isDeclarationName(name)).toBe(true);
+    for (const name of ['index.ts', 'server.mts', 'store.cts', 'page.tsx', 'd.ts', 'odd.mts']) expect(isDeclarationName(name)).toBe(false);
+  });
+
+  it('leaves a test of either module kind to isTestFile', () => {
+    expect(isTestFile('src/orders.test.mts')).toBe(true);
+    expect(isTestFile('src/orders.spec.cts')).toBe(true);
   });
 });

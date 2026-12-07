@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-01T15:45:13.064Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "billing#src/main.ts:charge",
+      "type": "function",
+      "label": "charge",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        },
+        "logs": [
+          {
+            "level": "log",
+            "text": "charge",
+            "at": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:issueInvoice",
+      "type": "function",
+      "label": "issueInvoice",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "logs": [
+          {
+            "level": "log",
+            "text": "invoice",
+            "at": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:main.consume@30",
+      "type": "function",
+      "label": "main.consume@30",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "msg",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "content",
+            "in": "billing#src/main.ts:main",
+            "line": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "billing#src/main.ts:main.eachMessage@22",
+      "type": "function",
+      "label": "main.eachMessage@22",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ message }",
+              "type": "object"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "message",
+            "in": "billing#src/main.ts:eachMessage",
+            "line": 22
+          },
+          {
+            "field": "message.value",
+            "in": "billing#src/main.ts:eachMessage",
+            "line": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "channel:invoices.issue",
+      "type": "channel",
+      "label": "invoices.issue",
+      "repo": "orders",
+      "file": "src/invoices.ts",
+      "line": 7,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders.placed",
+      "type": "channel",
+      "label": "orders.placed",
+      "repo": "orders",
+      "file": "src/events.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:billing#src/main.ts:main.consume@30",
+      "type": "consumer",
+      "label": "main.consume@30",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 30,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:billing:event:invoices.issue",
+        "queue": "invoices.issue"
+      }
+    },
+    {
+      "id": "consumer:billing#src/main.ts:main.eachMessage@22",
+      "type": "consumer",
+      "label": "main.eachMessage@22",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:orders.placed"
+      }
+    },
+    {
+      "id": "entry:billing:event:invoices.issue",
+      "type": "entry",
+      "label": "event invoices.issue",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 30,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoices.issue",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:billing:event:orders.placed",
+      "type": "entry",
+      "label": "event orders.placed",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.placed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "orders#src/events.ts:OrderEvents",
+      "type": "provider",
+      "label": "OrderEvents",
+      "repo": "orders",
+      "file": "src/events.ts",
+      "line": 7,
+      "kind": "injectable"
+    },
+    {
+      "id": "orders#src/events.ts:OrderEvents.placed",
+      "type": "method",
+      "label": "OrderEvents.placed",
+      "repo": "orders",
+      "file": "src/events.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            },
+            {
+              "name": "total",
+              "type": "number"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/invoices.ts:requestInvoice",
+      "type": "function",
+      "label": "requestInvoice",
+      "repo": "orders",
+      "file": "src/invoices.ts",
+      "line": 4,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "producer:orders#src/events.ts:22:11",
+      "type": "producer",
+      "label": "message orders.placed",
+      "repo": "orders",
+      "file": "src/events.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/invoices.ts:7:3",
+      "type": "producer",
+      "label": "message invoices.issue",
+      "repo": "orders",
+      "file": "src/invoices.ts",
+      "line": 7,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "sendToQueue"
+      }
+    },
+    {
+      "id": "repo:billing",
+      "type": "repo",
+      "label": "billing",
+      "repo": "billing",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": []
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "billing#src/main.ts:main.consume@30",
+      "to": "billing#src/main.ts:issueInvoice",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 32
+    },
+    {
+      "from": "billing#src/main.ts:main.eachMessage@22",
+      "to": "billing#src/main.ts:charge",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string",
+        "number"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 24
+    },
+    {
+      "from": "channel:invoices.issue",
+      "to": "consumer:billing#src/main.ts:main.consume@30",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/main.ts",
+      "line": 30
+    },
+    {
+      "from": "channel:orders.placed",
+      "to": "consumer:billing#src/main.ts:main.eachMessage@22",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/main.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:billing#src/main.ts:main.consume@30",
+      "to": "billing#src/main.ts:main.consume@30",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 30
+    },
+    {
+      "from": "consumer:billing#src/main.ts:main.eachMessage@22",
+      "to": "billing#src/main.ts:main.eachMessage@22",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:billing:event:invoices.issue",
+      "to": "billing#src/main.ts:main.consume@30",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "any"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 30
+    },
+    {
+      "from": "entry:billing:event:orders.placed",
+      "to": "billing#src/main.ts:main.eachMessage@22",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "object"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 20
+    },
+    {
+      "from": "orders#src/events.ts:OrderEvents.placed",
+      "to": "producer:orders#src/events.ts:22:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/events.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/invoices.ts:requestInvoice",
+      "to": "producer:orders#src/invoices.ts:7:3",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/invoices.ts",
+      "line": 7
+    },
+    {
+      "from": "producer:orders#src/events.ts:22:11",
+      "to": "channel:orders.placed",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{orderId:string;total:number}"
+      ],
+      "file": "src/events.ts",
+      "line": 22
+    },
+    {
+      "from": "producer:orders#src/invoices.ts:7:3",
+      "to": "channel:invoices.issue",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "unknown"
+      ],
+      "file": "src/invoices.ts",
+      "line": 7
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "src/main.ts",
+      "line": 20,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of kafkajs handed back (kafka.consumer()), with kafkajs not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "kafkajs",
+      "meta": {
+        "package": "kafkajs",
+        "handedBy": [
+          "kafka.consumer()"
+        ]
+      },
+      "service": "billing"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 30,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of amqplib handed back (connection.createChannel()), with amqplib not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "amqplib",
+      "meta": {
+        "package": "amqplib",
+        "handedBy": [
+          "connection.createChannel()"
+        ]
+      },
+      "service": "billing"
+    },
+    {
+      "file": "src/events.ts",
+      "line": 12,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 3,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "OrderEvents.start -> this.kafka.producer",
+      "meta": {
+        "causes": [
+          {
+            "cause": "untyped-value",
+            "sites": 2,
+            "samples": [
+              {
+                "file": "src/events.ts",
+                "line": 13,
+                "symbol": "OrderEvents.start -> this.producer.connect"
+              },
+              {
+                "file": "src/events.ts",
+                "line": 17,
+                "symbol": "OrderEvents.stop -> this.producer.disconnect"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "kafkajs",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/events.ts",
+                "line": 12,
+                "symbol": "OrderEvents.start -> this.kafka.producer"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/events.ts",
+      "line": 22,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of kafkajs handed back (this.kafka.producer()), with kafkajs not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "kafkajs",
+      "meta": {
+        "package": "kafkajs",
+        "handedBy": [
+          "this.kafka.producer()"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/invoices.ts",
+      "line": 7,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of amqplib handed back (connection.createChannel()), with amqplib not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "amqplib",
+      "meta": {
+        "package": "amqplib",
+        "handedBy": [
+          "connection.createChannel()"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/invoices.ts",
+      "line": 7,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "orders"
+    }
+  ]
+}

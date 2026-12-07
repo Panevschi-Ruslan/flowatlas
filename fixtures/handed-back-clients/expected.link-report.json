@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-01T15:45:13.064Z",
+  "configHash": "8ccf3c6f0b41",
+  "services": [
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 11,
+      "edges": 8,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1400,
+      "packages": {
+        "name": "billing",
+        "runtime": [
+          "amqplib",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 8,
+      "edges": 4,
+      "types": 0,
+      "unresolved": 2,
+      "durationMs": 1374,
+      "packages": {
+        "name": "orders",
+        "runtime": [
+          "amqplib",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 2,
+    "linked": 2,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 17,
+    "edges": 12,
+    "types": 0,
+    "missed": 2,
+    "sites": 4,
+    "notes": 4,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

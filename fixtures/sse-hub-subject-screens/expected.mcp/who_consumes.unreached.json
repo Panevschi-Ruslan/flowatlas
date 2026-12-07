@@ -1,8 +1,8 @@
 {
   "channel": {
-    "id": "channel:board:*:events",
+    "id": "channel:board:${…}:events",
     "type": "channel",
-    "label": "board:*:events",
+    "label": "board:${…}:events",
     "loc": "src/boards/boards.service.ts:15",
     "service": "boards-api"
   },
@@ -24,12 +24,12 @@
   ],
   "total": 1,
   "type": "BOARD_RENAMED",
-  "unselected": "no code that runs selects BOARD_RENAMED on board:*:events: only RenameWatcher.retitle selects it, and nothing injects or makes LegacyBoardFeed: no constructor is handed it, no inject() asks for it and no new builds it; 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
+  "unselected": "no code that runs selects BOARD_RENAMED on board:${…}:events: only RenameWatcher.retitle selects it, and nothing injects or makes LegacyBoardFeed: no constructor is handed it, no inject() asks for it and no new builds it; 6 consumers choose other types (AlertsBadgeComponent.ngOnInit, ArchivePanelComponent.ngOnInit and 4 more)",
   "sureness": "sure",
   "complete": true,
   "next": [
-    "who_emits({channel: \"channel:board:*:events\", type: \"BOARD_RENAMED\"})",
-    "who_consumes({channel: \"channel:board:*:events\"})",
+    "who_emits({channel: \"channel:board:${…}:events\", type: \"BOARD_RENAMED\"})",
+    "who_consumes({channel: \"channel:board:${…}:events\"})",
     "impact({symbol: \"consumer:admin#src/app/live/rename-watcher.ts:RenameWatcher.retitle\"})",
     "get_source({symbol: \"consumer:admin#src/app/live/rename-watcher.ts:RenameWatcher.retitle\"})"
   ]

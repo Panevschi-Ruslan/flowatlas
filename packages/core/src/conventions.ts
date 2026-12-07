@@ -5,6 +5,7 @@ import { ts } from 'ts-morph';
 import type { GraphBuilder } from './builder.js';
 import { bindingNames, exportedNamesOf, parseSyntax } from './config-literal.js';
 import { isWithinDir, toPosixPath } from './ids.js';
+import { isDeclarationName } from './test-files.js';
 import { readResolvedPackageJson, type PackageJson } from './adapters/manifest.js';
 import { adapterForceOf, type AdapterRegistry } from './adapters/registry.js';
 import type { FlowatlasConfig } from './config.js';
@@ -322,7 +323,7 @@ export const scriptFilesIn = (rootDir: string, dir: string, nested = false): str
         }
         continue;
       }
-      if (SCRIPT_EXTENSIONS.test(entry) && !entry.endsWith('.d.ts')) out.push(toPosixPath(relative(rootDir, path)));
+      if (SCRIPT_EXTENSIONS.test(entry) && !isDeclarationName(entry)) out.push(toPosixPath(relative(rootDir, path)));
     }
   };
   walk(at, 0);

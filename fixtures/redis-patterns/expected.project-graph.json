@@ -1,0 +1,2772 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-11-28T13:34:24.603Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "notifier",
+      "repo": "./notifier",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "audit",
+      "repo": "./audit",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "audit#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "audit",
+      "file": "src/app.module.ts",
+      "line": 5,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "AuditController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "audit#src/audit.controller.ts:AuditController",
+      "type": "provider",
+      "label": "AuditController",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 12,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "type": "method",
+      "label": "AuditController.onAnyInvoice",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:audit#InvoiceEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "audit#src/audit.controller.ts:AuditController.onInvoice",
+      "type": "method",
+      "label": "AuditController.onInvoice",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:audit#InvoiceEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:23:11",
+      "type": "cache_op",
+      "label": "other orders:created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 23,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders:created",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:27:11",
+      "type": "cache_op",
+      "label": "other orders:eu:created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders:eu:created",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:31:11",
+      "type": "cache_op",
+      "label": "other orders:a:paid",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 31,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders:a:paid",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:35:11",
+      "type": "cache_op",
+      "label": "other orders:eu:paid",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 35,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders:eu:paid",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:39:11",
+      "type": "cache_op",
+      "label": "other parcel:shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 39,
+      "meta": {
+        "op": "other",
+        "keyPattern": "parcel:shipped",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:43:11",
+      "type": "cache_op",
+      "label": "other parcel:chipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 43,
+      "meta": {
+        "op": "other",
+        "keyPattern": "parcel:chipped",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:47:11",
+      "type": "cache_op",
+      "label": "other parcel:skipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 47,
+      "meta": {
+        "op": "other",
+        "keyPattern": "parcel:skipped",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:51:11",
+      "type": "cache_op",
+      "label": "other alerts:urgent",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 51,
+      "meta": {
+        "op": "other",
+        "keyPattern": "alerts:urgent",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/orders.service.ts:55:11",
+      "type": "cache_op",
+      "label": "other invoice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 55,
+      "meta": {
+        "op": "other",
+        "keyPattern": "invoice.created",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/watch.service.ts:16:11",
+      "type": "cache_op",
+      "label": "other orders:*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders:*",
+        "package": "redis",
+        "method": "pSubscribe"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/watch.service.ts:18:11",
+      "type": "cache_op",
+      "label": "other orders:?:paid",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 18,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders:?:paid",
+        "package": "redis",
+        "method": "pSubscribe"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/watch.service.ts:20:11",
+      "type": "cache_op",
+      "label": "other parcel:[cs]hipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "meta": {
+        "op": "other",
+        "keyPattern": "parcel:[cs]hipped",
+        "package": "redis",
+        "method": "PSUBSCRIBE"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/watch.service.ts:22:11",
+      "type": "cache_op",
+      "label": "other alerts:\\*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "meta": {
+        "op": "other",
+        "keyPattern": "alerts:\\*",
+        "package": "redis",
+        "method": "pSubscribe"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/watch.service.ts:24:11",
+      "type": "cache_op",
+      "label": "other parcel:skipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 24,
+      "meta": {
+        "op": "other",
+        "keyPattern": "parcel:skipped",
+        "package": "redis",
+        "method": "subscribe"
+      }
+    },
+    {
+      "id": "cache_op:orders#src/orders/watch.service.ts:29:11",
+      "type": "cache_op",
+      "label": "other stock:*:*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 29,
+      "meta": {
+        "op": "other",
+        "keyPattern": "stock:*:*",
+        "package": "redis",
+        "method": "pSubscribe"
+      }
+    },
+    {
+      "id": "channel:alerts:\\*",
+      "type": "channel",
+      "label": "alerts:\\*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "alerts:\\*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:alerts:urgent",
+      "type": "channel",
+      "label": "alerts:urgent",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 51,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:invoice.*",
+      "type": "channel",
+      "label": "invoice.*",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 19,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:invoice.created",
+      "type": "channel",
+      "label": "invoice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 55,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders:*",
+      "type": "channel",
+      "label": "orders:*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "orders:*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:orders:a:paid",
+          "channel:orders:created",
+          "channel:orders:eu:created",
+          "channel:orders:eu:paid",
+          "channel:orders:refunded"
+        ],
+        "producers": 0,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders:?:paid",
+      "type": "channel",
+      "label": "orders:?:paid",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "orders:?:paid",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:orders:a:paid"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders:a:paid",
+      "type": "channel",
+      "label": "orders:a:paid",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 31,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 3
+      }
+    },
+    {
+      "id": "channel:orders:created",
+      "type": "channel",
+      "label": "orders:created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders:eu:created",
+      "type": "channel",
+      "label": "orders:eu:created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders:eu:paid",
+      "type": "channel",
+      "label": "orders:eu:paid",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 35,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders:refunded",
+      "type": "channel",
+      "label": "orders:refunded",
+      "repo": "orders",
+      "file": "src/orders/refunds.service.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:parcel:?hipped",
+      "type": "channel",
+      "label": "parcel:?hipped",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "parcel:?hipped",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:parcel:chipped",
+          "channel:parcel:shipped"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:parcel:[cs]hipped",
+      "type": "channel",
+      "label": "parcel:[cs]hipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "parcel:[cs]hipped",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:parcel:chipped",
+          "channel:parcel:shipped"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:parcel:chipped",
+      "type": "channel",
+      "label": "parcel:chipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 43,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:parcel:shipped",
+      "type": "channel",
+      "label": "parcel:shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 39,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:parcel:skipped",
+      "type": "channel",
+      "label": "parcel:skipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 47,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock:${…}:*",
+      "type": "channel",
+      "label": "stock:${…}:*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 29,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "consumer:audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "type": "consumer",
+      "label": "AuditController.onAnyInvoice",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "redis-pubsub",
+        "decorator": "EventPattern",
+        "entryId": "entry:audit:event:invoice.*"
+      }
+    },
+    {
+      "id": "consumer:audit#src/audit.controller.ts:AuditController.onInvoice",
+      "type": "consumer",
+      "label": "AuditController.onInvoice",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "redis-pubsub",
+        "decorator": "EventPattern",
+        "entryId": "entry:audit:event:invoice.created"
+      }
+    },
+    {
+      "id": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumer",
+      "label": "NotifyController.onOrder",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "redis-pubsub",
+        "decorator": "EventPattern",
+        "entryId": "entry:notifier:event:orders:*"
+      }
+    },
+    {
+      "id": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "consumer",
+      "label": "NotifyController.onParcel",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "redis-pubsub",
+        "decorator": "EventPattern",
+        "entryId": "entry:notifier:event:parcel:?hipped"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "type": "consumer",
+      "label": "WatchService.onAlert",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "pSubscribe",
+        "entryId": "entry:orders:event:alerts:\\*"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumer",
+      "label": "WatchService.onOrder",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "pSubscribe",
+        "entryId": "entry:orders:event:orders:*"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "consumer",
+      "label": "WatchService.onPaid",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 18,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "pSubscribe",
+        "entryId": "entry:orders:event:orders:?:paid"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "consumer",
+      "label": "WatchService.onParcel",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "PSUBSCRIBE",
+        "entryId": "entry:orders:event:parcel:[cs]hipped"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "type": "consumer",
+      "label": "WatchService.onSkipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 24,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:orders:event:parcel:skipped"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
+      "type": "consumer",
+      "label": "WatchService.onStock",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 29,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "pSubscribe",
+        "entryId": "entry:orders:event:stock:${…}:*"
+      }
+    },
+    {
+      "id": "entry:audit:event:invoice.*",
+      "type": "entry",
+      "label": "event invoice.*",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.*",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:audit:event:invoice.created",
+      "type": "entry",
+      "label": "event invoice.created",
+      "repo": "audit",
+      "file": "src/audit.controller.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "invoice.created",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:notifier:event:orders:*",
+      "type": "entry",
+      "label": "event orders:*",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders:*",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:notifier:event:parcel:?hipped",
+      "type": "entry",
+      "label": "event parcel:?hipped",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "parcel:?hipped",
+        "adapter": "nestjs-microservice"
+      }
+    },
+    {
+      "id": "entry:orders:event:alerts:\\*",
+      "type": "entry",
+      "label": "event alerts:\\*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "kind": "event",
+      "meta": {
+        "pattern": "alerts:\\*",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:orders:event:orders:*",
+      "type": "entry",
+      "label": "event orders:*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders:*",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:orders:event:orders:?:paid",
+      "type": "entry",
+      "label": "event orders:?:paid",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders:?:paid",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:orders:event:parcel:[cs]hipped",
+      "type": "entry",
+      "label": "event parcel:[cs]hipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "kind": "event",
+      "meta": {
+        "pattern": "parcel:[cs]hipped",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:orders:event:parcel:skipped",
+      "type": "entry",
+      "label": "event parcel:skipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 24,
+      "kind": "event",
+      "meta": {
+        "pattern": "parcel:skipped",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:orders:event:stock:${…}:*",
+      "type": "entry",
+      "label": "event stock:${…}:*",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 29,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock:${…}:*",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "notifier#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "notifier",
+      "file": "src/app.module.ts",
+      "line": 5,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "NotifyController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "notifier#src/notify.controller.ts:NotifyController",
+      "type": "provider",
+      "label": "NotifyController",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 13,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "method",
+      "label": "NotifyController.onOrder",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:notifier#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "method",
+      "label": "NotifyController.onParcel",
+      "repo": "notifier",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:notifier#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "orderId",
+            "line": 22
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "provider",
+      "label": "ClientProxy",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "module",
+      "label": "ClientsModule",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 8,
+      "kind": "static",
+      "meta": {
+        "controllers": [],
+        "providers": [
+          "OrdersService",
+          "RefundsService",
+          "WatchService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService",
+      "type": "provider",
+      "label": "OrdersService",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 18,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.alert",
+      "type": "method",
+      "label": "OrdersService.alert",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 50,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.chipped",
+      "type": "method",
+      "label": "OrdersService.chipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 42,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.created",
+      "type": "method",
+      "label": "OrdersService.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.createdInRegion",
+      "type": "method",
+      "label": "OrdersService.createdInRegion",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.invoiced",
+      "type": "method",
+      "label": "OrdersService.invoiced",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 54,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.paidInRegion",
+      "type": "method",
+      "label": "OrdersService.paidInRegion",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 34,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.paidOnline",
+      "type": "method",
+      "label": "OrdersService.paidOnline",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.shipped",
+      "type": "method",
+      "label": "OrdersService.shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/orders.service.ts:OrdersService.skipped",
+      "type": "method",
+      "label": "OrdersService.skipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 46,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/refunds.service.ts:RefundsService",
+      "type": "provider",
+      "label": "RefundsService",
+      "repo": "orders",
+      "file": "src/orders/refunds.service.ts",
+      "line": 13,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders/refunds.service.ts:RefundsService.refunded",
+      "type": "method",
+      "label": "RefundsService.refunded",
+      "repo": "orders",
+      "file": "src/orders/refunds.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderEvent"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService",
+      "type": "provider",
+      "label": "WatchService",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 10,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "type": "method",
+      "label": "WatchService.listen",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.listenTo",
+      "type": "method",
+      "label": "WatchService.listenTo",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "warehouse",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "type": "method",
+      "label": "WatchService.onAlert",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 48,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 49
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "method",
+      "label": "WatchService.onOrder",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 36,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "method",
+      "label": "WatchService.onPaid",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 40,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 41
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "method",
+      "label": "WatchService.onParcel",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 44,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 45
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "type": "method",
+      "label": "WatchService.onSkipped",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 52,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 53
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders/watch.service.ts:WatchService.onStock",
+      "type": "method",
+      "label": "WatchService.onStock",
+      "repo": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "length",
+            "line": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:23:11",
+      "type": "producer",
+      "label": "message orders:created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 23,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:27:11",
+      "type": "producer",
+      "label": "message orders:eu:created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 27,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:31:11",
+      "type": "producer",
+      "label": "message orders:a:paid",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 31,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:35:11",
+      "type": "producer",
+      "label": "message orders:eu:paid",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 35,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:39:11",
+      "type": "producer",
+      "label": "message parcel:shipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 39,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:43:11",
+      "type": "producer",
+      "label": "message parcel:chipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 43,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:47:11",
+      "type": "producer",
+      "label": "message parcel:skipped",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 47,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:51:11",
+      "type": "producer",
+      "label": "message alerts:urgent",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 51,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/orders.service.ts:55:11",
+      "type": "producer",
+      "label": "message invoice.created",
+      "repo": "orders",
+      "file": "src/orders/orders.service.ts",
+      "line": 55,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders/refunds.service.ts:18:5",
+      "type": "producer",
+      "label": "event orders:refunded",
+      "repo": "orders",
+      "file": "src/orders/refunds.service.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:audit",
+      "type": "repo",
+      "label": "audit",
+      "repo": "audit",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:notifier",
+      "type": "repo",
+      "label": "notifier",
+      "repo": "notifier",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 5,
+          "filesRead": 5,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "redis": 15,
+            "@nestjs/microservices": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:alerts:\\*",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "alerts:\\*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:invoice.*",
+      "to": "consumer:audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "channel:invoice.created",
+      "to": "consumer:audit#src/audit.controller.ts:AuditController.onInvoice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/audit.controller.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:orders:*",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "orders:*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders:*",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "orders:*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders:?:paid",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 18,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "orders:?:paid",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:orders:a:paid",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:a:paid\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:a:paid",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:a:paid\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:a:paid",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 18,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:?:paid",
+        "because": [
+          "\"orders:a:paid\" fits orders:?:paid"
+        ],
+        "patternChannel": "channel:orders:?:paid"
+      }
+    },
+    {
+      "from": "channel:orders:created",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:created\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:created",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:created\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:eu:created",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:eu:created\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:eu:created",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:eu:created\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:eu:paid",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:eu:paid\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:eu:paid",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:eu:paid\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:refunded",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 15,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:refunded\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:orders:refunded",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16,
+      "meta": {
+        "via": "pattern",
+        "pattern": "orders:*",
+        "because": [
+          "\"orders:refunded\" fits orders:*"
+        ],
+        "patternChannel": "channel:orders:*"
+      }
+    },
+    {
+      "from": "channel:parcel:?hipped",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "parcel:?hipped",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:parcel:[cs]hipped",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "parcel:[cs]hipped",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:parcel:chipped",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "parcel:?hipped",
+        "because": [
+          "\"parcel:chipped\" fits parcel:?hipped"
+        ],
+        "patternChannel": "channel:parcel:?hipped"
+      }
+    },
+    {
+      "from": "channel:parcel:chipped",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "parcel:[cs]hipped",
+        "because": [
+          "\"parcel:chipped\" fits parcel:[cs]hipped"
+        ],
+        "patternChannel": "channel:parcel:[cs]hipped"
+      }
+    },
+    {
+      "from": "channel:parcel:shipped",
+      "to": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/notify.controller.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "parcel:?hipped",
+        "because": [
+          "\"parcel:shipped\" fits parcel:?hipped"
+        ],
+        "patternChannel": "channel:parcel:?hipped"
+      }
+    },
+    {
+      "from": "channel:parcel:shipped",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 20,
+      "meta": {
+        "via": "pattern",
+        "pattern": "parcel:[cs]hipped",
+        "because": [
+          "\"parcel:shipped\" fits parcel:[cs]hipped"
+        ],
+        "patternChannel": "channel:parcel:[cs]hipped"
+      }
+    },
+    {
+      "from": "channel:parcel:skipped",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 24
+    },
+    {
+      "from": "channel:stock:${…}:*",
+      "to": "consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 29
+    },
+    {
+      "from": "consumer:audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "to": "audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:audit#InvoiceEvent"
+      ],
+      "returns": "void",
+      "file": "src/audit.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "consumer:audit#src/audit.controller.ts:AuditController.onInvoice",
+      "to": "audit#src/audit.controller.ts:AuditController.onInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:audit#InvoiceEvent"
+      ],
+      "returns": "void",
+      "file": "src/audit.controller.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "to": "notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:notifier#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/notify.controller.ts",
+      "line": 15
+    },
+    {
+      "from": "consumer:notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "to": "notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:notifier#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/notify.controller.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 22
+    },
+    {
+      "from": "consumer:orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 18
+    },
+    {
+      "from": "consumer:orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 20
+    },
+    {
+      "from": "consumer:orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 24
+    },
+    {
+      "from": "consumer:orders#src/orders/watch.service.ts:WatchService.onStock",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 29
+    },
+    {
+      "from": "entry:audit:event:invoice.*",
+      "to": "audit#src/audit.controller.ts:AuditController.onAnyInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:audit#InvoiceEvent"
+      ],
+      "returns": "void",
+      "file": "src/audit.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "entry:audit:event:invoice.created",
+      "to": "audit#src/audit.controller.ts:AuditController.onInvoice",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:audit#InvoiceEvent"
+      ],
+      "returns": "void",
+      "file": "src/audit.controller.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:notifier:event:orders:*",
+      "to": "notifier#src/notify.controller.ts:NotifyController.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:notifier#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/notify.controller.ts",
+      "line": 15
+    },
+    {
+      "from": "entry:notifier:event:parcel:?hipped",
+      "to": "notifier#src/notify.controller.ts:NotifyController.onParcel",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:notifier#OrderEvent"
+      ],
+      "returns": "void",
+      "file": "src/notify.controller.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:orders:event:alerts:\\*",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 22
+    },
+    {
+      "from": "entry:orders:event:orders:*",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:orders:event:orders:?:paid",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 18
+    },
+    {
+      "from": "entry:orders:event:parcel:[cs]hipped",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:orders:event:parcel:skipped",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 24
+    },
+    {
+      "from": "entry:orders:event:stock:${…}:*",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 29
+    },
+    {
+      "from": "orders#src/app.module.ts:AppModule",
+      "to": "orders#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 8,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.alert",
+      "to": "cache_op:orders#src/orders/orders.service.ts:51:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 51
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.alert",
+      "to": "producer:orders#src/orders/orders.service.ts:51:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 51
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.chipped",
+      "to": "cache_op:orders#src/orders/orders.service.ts:43:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 43
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.chipped",
+      "to": "producer:orders#src/orders/orders.service.ts:43:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 43
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.created",
+      "to": "cache_op:orders#src/orders/orders.service.ts:23:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.created",
+      "to": "producer:orders#src/orders/orders.service.ts:23:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.createdInRegion",
+      "to": "cache_op:orders#src/orders/orders.service.ts:27:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.createdInRegion",
+      "to": "producer:orders#src/orders/orders.service.ts:27:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.invoiced",
+      "to": "cache_op:orders#src/orders/orders.service.ts:55:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 55
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.invoiced",
+      "to": "producer:orders#src/orders/orders.service.ts:55:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 55
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.paidInRegion",
+      "to": "cache_op:orders#src/orders/orders.service.ts:35:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.paidInRegion",
+      "to": "producer:orders#src/orders/orders.service.ts:35:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.paidOnline",
+      "to": "cache_op:orders#src/orders/orders.service.ts:31:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 31
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.paidOnline",
+      "to": "producer:orders#src/orders/orders.service.ts:31:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 31
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.shipped",
+      "to": "cache_op:orders#src/orders/orders.service.ts:39:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 39
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.shipped",
+      "to": "producer:orders#src/orders/orders.service.ts:39:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 39
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.skipped",
+      "to": "cache_op:orders#src/orders/orders.service.ts:47:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 47
+    },
+    {
+      "from": "orders#src/orders/orders.service.ts:OrdersService.skipped",
+      "to": "producer:orders#src/orders/orders.service.ts:47:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/orders.service.ts",
+      "line": 47
+    },
+    {
+      "from": "orders#src/orders/refunds.service.ts:RefundsService",
+      "to": "orders#node_modules/@nestjs/microservices:ClientProxy",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders/refunds.service.ts",
+      "line": 15
+    },
+    {
+      "from": "orders#src/orders/refunds.service.ts:RefundsService.refunded",
+      "to": "producer:orders#src/orders/refunds.service.ts:18:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/orders/refunds.service.ts",
+      "line": 18
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "cache_op:orders#src/orders/watch.service.ts:16:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 16
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "cache_op:orders#src/orders/watch.service.ts:18:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 18
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "cache_op:orders#src/orders/watch.service.ts:20:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 20
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "cache_op:orders#src/orders/watch.service.ts:22:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "cache_op:orders#src/orders/watch.service.ts:24:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 24
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 22
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 16
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onPaid",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 18
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onParcel",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 20
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listen",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onSkipped",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 24
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listenTo",
+      "to": "cache_op:orders#src/orders/watch.service.ts:29:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/orders/watch.service.ts",
+      "line": 29
+    },
+    {
+      "from": "orders#src/orders/watch.service.ts:WatchService.listenTo",
+      "to": "orders#src/orders/watch.service.ts:WatchService.onStock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders/watch.service.ts",
+      "line": 29
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:23:11",
+      "to": "channel:orders:created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:27:11",
+      "to": "channel:orders:eu:created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:31:11",
+      "to": "channel:orders:a:paid",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 31
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:35:11",
+      "to": "channel:orders:eu:paid",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:39:11",
+      "to": "channel:parcel:shipped",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 39
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:43:11",
+      "to": "channel:parcel:chipped",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 43
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:47:11",
+      "to": "channel:parcel:skipped",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 47
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:51:11",
+      "to": "channel:alerts:urgent",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 51
+    },
+    {
+      "from": "producer:orders#src/orders/orders.service.ts:55:11",
+      "to": "channel:invoice.created",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/orders/orders.service.ts",
+      "line": 55
+    },
+    {
+      "from": "producer:orders#src/orders/refunds.service.ts:18:5",
+      "to": "channel:orders:refunded",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderEvent"
+      ],
+      "file": "src/orders/refunds.service.ts",
+      "line": 18
+    }
+  ],
+  "types": {
+    "type:audit#InvoiceEvent": {
+      "name": "InvoiceEvent",
+      "kind": "object",
+      "declaredIn": "audit#src/audit.controller.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:notifier#OrderEvent": {
+      "name": "OrderEvent",
+      "kind": "object",
+      "declaredIn": "notifier#src/notify.controller.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": false
+      }
+    },
+    "type:orders#OrderEvent": {
+      "name": "OrderEvent",
+      "kind": "object",
+      "declaredIn": "orders#src/orders/orders.service.ts",
+      "structuralHash": "821f0bf2c4755576",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "service": "orders",
+      "file": "src/orders/watch.service.ts",
+      "line": 22,
+      "reason": "pattern-selects-nothing",
+      "level": "info",
+      "message": "WatchService.onAlert takes messages by the pattern alerts:\\*, and no channel of redis-pubsub in the configured services matches it",
+      "hint": "Nothing read publishes on a channel the pattern selects. The publishers may be in a repository the configuration does not name, or outside any. Nothing to fix if they are.",
+      "symbol": "consumer:orders#src/orders/watch.service.ts:WatchService.onAlert",
+      "meta": {
+        "pattern": "alerts:\\*",
+        "scope": {
+          "adapter": "redis-pubsub"
+        }
+      }
+    },
+    {
+      "file": "src/orders/watch.service.ts",
+      "line": 29,
+      "reason": "pattern-unreadable",
+      "message": "WatchService.listenTo subscribes by the pattern `stock:${warehouse}:*`, and a part of it is not read",
+      "hint": "A part of the pattern is worked out when the code runs, so which channels it selects is not known; it is kept as a channel of that spelling. Write the pattern as a literal or a const.",
+      "symbol": "WatchService.listenTo",
+      "adapter": "redis-pubsub",
+      "service": "orders"
+    }
+  ]
+}

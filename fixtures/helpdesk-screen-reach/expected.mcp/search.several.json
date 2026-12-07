@@ -32,10 +32,10 @@
       "results": {
         "messages": [
           {
-            "id": "channel:desk:*:events#TICKET_CLOSED",
+            "id": "channel:desk:${…}:events#TICKET_CLOSED",
             "type": "message_type",
             "label": "TICKET_CLOSED",
-            "channel": "desk:*:events",
+            "channel": "desk:${…}:events",
             "service": "desk-api",
             "producers": [
               "producer:desk-api#src/tickets/tickets.service.ts:19:11"
@@ -56,8 +56,8 @@
   "complete": true,
   "next": [
     "impact({symbol: \"console#src/screens/QueueScreen.tsx:QueueScreen\"})",
-    "who_consumes({channel: \"channel:desk:*:events\", type: \"TICKET_CLOSED\"})",
+    "who_consumes({channel: \"channel:desk:${…}:events\", type: \"TICKET_CLOSED\"})",
     "get_source({symbol: \"console#src/screens/QueueScreen.tsx:QueueScreen\"})",
-    "who_emits({channel: \"channel:desk:*:events\", type: \"TICKET_CLOSED\"})"
+    "who_emits({channel: \"channel:desk:${…}:events\", type: \"TICKET_CLOSED\"})"
   ]
 }

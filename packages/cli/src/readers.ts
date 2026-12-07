@@ -141,6 +141,26 @@ export const READERS: readonly ReaderRow[] = [
   // type is written, by the adapters that detect the library.
   ['grpc', '@grpc/grpc-js', NESTJS_EXTRACTOR],
   ['grpc', 'grpc', NESTJS_EXTRACTOR],
+  // A worker written on a broker's client alone (P415): a consumer group, a
+  // queue consumer, a subscriber, with no web framework. Its ways in are its
+  // subscriptions, read by the broker passes every service gets; the server
+  // reader reads it with no routes to find. One type for every client rather
+  // than one per library, because what the configuration needs to say is
+  // which reader opens it, and that is the same reader for all of them; which
+  // broker it speaks is read from its code. Asked after every other row, the
+  // browser's included (`LAST_RESORT_TYPES`): a broker client is a dependency
+  // of every kind of program - a server, a function, a page holding an MQTT
+  // client - so it gives a repository away only when nothing else does. A
+  // Redis client alone is not here: it is far more often a cache than a
+  // subscriber, and a manifest cannot tell the two apart; such a service is
+  // given a server type by hand and its subscriptions are read as anywhere.
+  ['worker', 'kafkajs', NESTJS_EXTRACTOR],
+  ['worker', 'amqplib', NESTJS_EXTRACTOR],
+  ['worker', 'amqp-connection-manager', NESTJS_EXTRACTOR],
+  ['worker', 'nats', NESTJS_EXTRACTOR],
+  ['worker', '@nats-io/transport-node', NESTJS_EXTRACTOR],
+  ['worker', 'mqtt', NESTJS_EXTRACTOR],
+  ['worker', 'bullmq', NESTJS_EXTRACTOR],
   ['angular', '@angular/core', ANGULAR_EXTRACTOR],
   // A repository that is only a browser. It has no ways in for the server reader
   // to find, so reading it there would add passes with nothing to read and a
@@ -168,6 +188,12 @@ export const READERS: readonly ReaderRow[] = [
 const READER_OF: ReadonlyMap<string, string> = new Map(
   READERS.map(([type, , reader]) => [type, reader]),
 );
+
+/**
+ * Types whose dependency gives a repository away only when no other row does,
+ * whichever half that row reads (P415): see the `worker` rows.
+ */
+export const LAST_RESORT_TYPES: ReadonlySet<string> = new Set(['worker']);
 
 /** The types this tool can read, each named once however many dependencies give it away. */
 export const READABLE_TYPES: readonly string[] = [...new Set(READERS.map(([type]) => type))];

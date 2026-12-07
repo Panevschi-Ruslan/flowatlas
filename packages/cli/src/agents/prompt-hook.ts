@@ -12,10 +12,14 @@ import { MEMBER, readCardNamesAt, routeKey, type CardIndex, type CardName } from
  * `UPPER_SNAKE` message type, a service named beside "dead", "unused" or
  * "nothing calls" - it adds the compact answer the tool for that thing gives,
  * rendered by the graph server's own tools, so a question the graph answers
- * needs no call to ask it. Otherwise it says nothing.
+ * needs no call to ask it; a question about what crosses one of them - a
+ * body's fields, a payload, the same name (`CONTRACT`) - gets `check_contract`'s
+ * answer in place of the cards that hold no field (P429). Otherwise it says
+ * nothing.
  *
  * Bounded so it never costs more than it saves: at most `MAX_NAMES` names and
- * `MAX_CARD_CHARS` characters, each name once per session, a name only where
+ * `MAX_CARD_CHARS` characters (`MAX_WHOLE_CARD_CHARS` where that holds a whole
+ * answer it would cut), each name once per session, a name only where
  * it is spelled exactly as the graph holds it. Telling whether a prompt names
  * anything is one flat file read (`card-names.json`, written by `build`); the
  * graph server is loaded only when it does. The prompt is read here and
@@ -24,6 +28,15 @@ import { MEMBER, readCardNamesAt, routeKey, type CardIndex, type CardName } from
  */
 export const MAX_NAMES = 3;
 export const MAX_CARD_CHARS = 2000;
+/**
+ * The most a card runs to where the room past `MAX_CARD_CHARS` holds whole
+ * answers (`complete: true`, nothing left) it would otherwise cut (P421).
+ * A cut answer costs the agent a request for the rest, and a request re-sends
+ * the whole conversation (tens of thousands of tokens); 3,000 characters more
+ * is about 750 tokens. It holds about 35 of `dead`'s compact rows; the other
+ * answers keep what they get within `MAX_CARD_CHARS`.
+ */
+export const MAX_WHOLE_CARD_CHARS = 5000;
 /** Past this the hook gives up and says nothing; a prompt waits for it. */
 export const PROMPT_DEADLINE_MS = 5000;
 /** A prompt this long is read up to here. */
@@ -45,6 +58,21 @@ export interface PlannedCard {
   calls: CardCall[];
   /** Kept only where its answer reaches another repository (a method nothing else marks as crossing one). */
   crossingOnly?: true;
+  /**
+   * Left out where a card of one of these keys is kept beside it (P426): a
+   * class's card where the prompt names one of its methods, whose own card
+   * answers the question asked; the class's card is kept where that method's
+   * card is not (a method reached only inside its repository).
+   */
+  yieldsTo?: string[];
+  /**
+   * The cards this one stands in for (P429): a contract card's, made only
+   * where it gives no answer - its call fails, or its answer holds nothing of
+   * either side - in its place. Its answer names the caller and the route, so
+   * the route's `who_calls` and the caller's `find_symbol` would say again
+   * what it says without the fields asked about.
+   */
+  instead?: PlannedCard[];
 }
 
 /** A name as a prompt writes it. */
@@ -55,9 +83,89 @@ interface Spelled {
 }
 
 const VERBS = 'GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS';
-/** Words that make a service named beside them a question about what nothing uses. */
-const UNUSED =
-  /\b(?:dead|unused|not used|never (?:called|used)|uncalled|orphan(?:ed)?|(?:nothing|no ?one|nobody) (?:calls?|uses?)|still (?:used|called)|used anywhere|safe to (?:remove|delete))\b/i;
+/**
+ * Words that make a service named beside them a question about what nothing
+ * uses (English only, P418): dead, unused, uncalled, unreferenced, orphaned;
+ * not, never or n't (a word between allowed) used, called, referenced, invoked
+ * or hit; nothing, no one, nobody, no code, no caller or no client, up to five
+ * words before, calls, uses, hits, reaches, invokes or requests; no callers;
+ * still used, called or needed; used, called or referenced anywhere; called or
+ * used by anything; safe to remove, delete or drop. Listed in docs/mcp.md.
+ */
+export const UNUSED = new RegExp(
+  [
+    'dead',
+    'unused',
+    'uncalled',
+    'unreferenced',
+    'orphan(?:ed)?',
+    "(?:not|never|\\w+n[’']t)(?: \\w+)? (?:used|called|referenced|invoked|hit)",
+    "(?:nothing|no ?one|nobody|no (?:code|caller|client|service|repo(?:sitory)?|app|frontend))(?: [\\w'’-]+){0,5}? (?:calls?|uses?|hits?|reach(?:es)?|invokes?|requests?)",
+    '(?:no|zero|without(?: any)?) callers',
+    'still (?:used|called|needed)',
+    '(?:used|called|referenced) anywhere',
+    '(?:called|used) by (?:anything|anyone|anybody)',
+    'safe to (?:remove|delete|drop)',
+  ]
+    .map((words) => `\\b${words}\\b`)
+    .join('|'),
+  'i',
+);
+
+/** What of a service a question about what nothing uses asks for, by `dead`'s kinds: the words for each, written in lower case or with a capital (P418). */
+const DEAD_KIND_WORDS: ReadonlyArray<readonly [kind: string, words: RegExp]> = [
+  ['entries', /\b(?:[Rr]outes?|[Ee]ndpoints?|[Ww]ays in|[Ee]ntry points?|[Ee]ntries|[Hh]andlers?)\b/],
+  ['channels', /\b(?:[Cc]hannels?|[Ee]vents?|[Tt]opics?|[Qq]ueues?|[Mm]essages?)\b/],
+  ['providers', /\b(?:[Pp]roviders?|[Ii]njectables?|[Cc]lasses)\b/],
+  ['methods', /\b(?:[Mm]ethods?|[Ff]unctions?)\b/],
+];
+
+/**
+ * Words that make a route, a caller of one, a channel or a message type named
+ * beside them a question about what crosses it (English only, P429): contract;
+ * payload; DTO; a request, response, reply, answer, message or event body;
+ * a body's, request's, response's, reply's, answer's, payload's, message's or
+ * event's fields, shape, keys or properties; field, up to the sentence's end,
+ * before sends, sent, reads, read, expects, receives, takes or accepts; sends
+ * or sent before reads, expects or receives in one sentence, and the other way
+ * round; the same name; under another, a different or other name; renamed
+ * field; field name; mismatch; reads of or from the answer, response or reply.
+ * Not "the response changes shape" nor "send requests to": a blast radius and
+ * a question of who calls keep their cards. Listed in docs/mcp.md.
+ */
+export const CONTRACT = new RegExp(
+  [
+    'contracts?',
+    'payloads?',
+    'dtos?',
+    '(?:request|response|reply|answer|message|event) bod(?:y|ies)',
+    "(?:bod(?:y|ies)|request|response|reply|answer|payload|message|event)(?:['’]s)? (?:fields?|shapes?|keys?|propert(?:y|ies))",
+    'fields?\\b[^.?!]{0,60}?\\b(?:sends?|sent|reads?|read|expects?|receives?|takes?|accepts?)',
+    '(?:sends?|sent)\\b[^.?!]{0,80}?\\b(?:reads?|expects?|receives?)',
+    '(?:reads?|expects?|receives?)\\b[^.?!]{0,80}?\\b(?:sends?|sent)',
+    'same names?',
+    '(?:under|by|with) (?:another|a different|other) names?',
+    'renamed fields?',
+    'field names?',
+    'mismatch(?:es|ed)?',
+    'reads? (?:of|from) (?:the|its) (?:answer|response|reply)',
+  ]
+    .map((words) => `\\b${words}\\b`)
+    .join('|'),
+  'i',
+);
+
+/** `Class.method` as a question about one method writes it; not a file (`Main.ts`) or a runtime (`Node.js`). */
+const CLASS_MEMBER = /^[A-Z][\w$]*\.(?!(?:js|ts|jsx|tsx|mjs|cjs|json)$)[a-z_$][\w$]*$/;
+
+/** A word naming a service as one in prose: `the orders service`, `the shop repo`. */
+const SERVICE_NOUN = /^['’]?s?\s+(?:service|repo|repository)\b/i;
+
+/** The calls that answer what nothing uses in a service: `dead` once for each kind the prompt names, or with its own default. */
+export const deadCallsFor = (service: string, prompt: string): CardCall[] => {
+  const kinds = DEAD_KIND_WORDS.filter(([, words]) => words.test(prompt)).map(([kind]) => kind);
+  return kinds.length === 0 ? [{ tool: 'dead', args: { service } }] : kinds.map((kind) => ({ tool: 'dead', args: { service, kind } }));
+};
 
 /** Trailing punctuation a sentence puts after a name, and a call's empty brackets. */
 const trimmed = (word: string): string => word.replace(/\(\)$/, '').replace(/[.,:;!?]+$/, '').replace(/\(\)$/, '');
@@ -141,15 +249,17 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   const { routes, words } = spellingsOf(text);
 
   // A service a prompt names, by its name or its repository's folder: it picks among names several services hold.
-  // Asked about as a whole only where it is spelled like a name (`shop-api`, `` `web` ``): "the web app" is prose.
+  // Asked about as a whole only where it is spelled like a name (`shop-api`, `` `web` ``) or called a service or a
+  // repository (`the orders service`, P418): "the web app" is prose.
   const services = new Set<string>();
   const asked = new Set<string>();
   for (const word of words) {
-    const lower = word.text.toLowerCase();
+    // `the catalog's routes`: the service, not a word of its own.
+    const lower = word.text.toLowerCase().replace(/['’]s$/, '');
     for (const service of index.services) {
       if (service.name.toLowerCase() !== lower && service.folder.toLowerCase() !== lower) continue;
       services.add(service.name);
-      if (word.quoted || spelledLikeName(word.text)) asked.add(service.name);
+      if (word.quoted || spelledLikeName(word.text) || SERVICE_NOUN.test(text.slice(word.at + word.text.length))) asked.add(service.name);
     }
   }
 
@@ -167,22 +277,78 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   }
   hits.sort((a, b) => a.at - b.at);
 
-  const planned: PlannedCard[] = [];
+  let planned: PlannedCard[] = [];
+  const named: CardName[] = [];
   const keys = new Set<string>();
   for (const hit of hits) {
     const inNamed = hit.names.filter((name) => name.service !== null && services.has(name.service));
     for (const name of inNamed.length > 0 ? inNamed : hit.names) {
       if (keys.has(name.id)) continue;
       keys.add(name.id);
+      named.push(name);
       planned.push(callsFor(name));
     }
   }
-  // A service asked about as a whole: what nothing uses in it, only when nothing in it is named.
-  if (planned.length === 0 && UNUSED.test(text)) {
-    for (const service of [...asked].sort()) planned.push({ key: `dead:${service}`, calls: [{ tool: 'dead', args: { service } }] });
+  // A class named beside one of its methods (P426): the method's card answers for the method; the class's only where
+  // that one is not kept, so the prompt does not pay for a second answer holding the first.
+  for (const card of planned) {
+    const members = planned.filter((other) => other.key.startsWith(`${card.key}.`)).map((other) => other.key);
+    if (members.length > 0) card.yieldsTo = members;
   }
+  // A service asked about as a whole (P418): what nothing uses in it, the kinds the prompt names, only when the prompt
+  // names exactly one service and nothing in it - no route or method the graph holds, no `Class.method` it does not.
+  // Two services named ask something else (what one does not call of the other), never guessed at.
+  const memberSaid = words.some((word) => CLASS_MEMBER.test(word.text));
+  if (planned.length === 0 && !memberSaid && services.size === 1 && asked.size === 1 && UNUSED.test(text)) {
+    const [service] = [...asked] as [string];
+    const calls = deadCallsFor(service, text);
+    const kinds = calls.flatMap((call) => (typeof call.args['kind'] === 'string' ? [call.args['kind']] : []));
+    planned.push({ key: kinds.length === 0 ? `dead:${service}` : `dead:${service}:${kinds.join('+')}`, calls });
+  }
+  if (CONTRACT.test(text)) planned = withContractCards(planned, named, seen);
   const fresh = planned.filter((card) => !seen.has(card.key));
   return { cards: fresh.slice(0, MAX_NAMES), more: fresh.slice(MAX_NAMES) };
+};
+
+/** A method a prompt names whose request may land on `route`: one landing there, or one an older index says nothing of. */
+const sendsTo = (caller: CardName, route: string): boolean => caller.kind === 'client' && MEMBER.test(caller.text) && (caller.requests === undefined || caller.requests.includes(route));
+
+/**
+ * A prompt asking what crosses a boundary (P429): `check_contract`'s answer on
+ * it in place of the cards that do not hold a field. A route named gets the
+ * comparison with the caller the prompt names, where that caller's request
+ * lands on it (`{from: caller, to: route}`, which today's server answers with
+ * the body sent against the fields read and the answer against what the
+ * caller reads), or the route's own answer (`{to: route}`) where it names
+ * none; a caller named with no route, the comparison with the one route its
+ * requests land on; a channel or a message type, the answer on it
+ * (`{channel}`), its publishers' fields against its handlers' reads. Each in
+ * the place of the first card it stands in for, holding those cards to be
+ * made where it gives no answer.
+ */
+const withContractCards = (planned: readonly PlannedCard[], named: readonly CardName[], seen: ReadonlySet<string>): PlannedCard[] => {
+  /** The contract card standing first among the cards it stands in for, by their place. */
+  const standing = new Map<number, PlannedCard>();
+  const covered = new Set<number>();
+  const stand = (key: string, args: Record<string, unknown>, places: readonly number[]): void => {
+    const at = [...places].sort((a, b) => a - b);
+    standing.set(at[0]!, { key, calls: [{ tool: 'check_contract', args }], instead: at.map((index) => planned[index]!).filter((card) => !seen.has(card.key)) });
+    for (const index of at) covered.add(index);
+  };
+  const routes = named.flatMap((name, at) => (name.kind === 'route' ? [at] : []));
+  for (const at of routes) {
+    const route = named[at]!.id;
+    const by = named.findIndex((name, index) => !covered.has(index) && sendsTo(name, route));
+    if (by === -1) stand(`contract:${route}`, { to: route }, [at]);
+    else stand(`contract:${named[by]!.id}->${route}`, { from: named[by]!.id, to: route }, [at, by]);
+  }
+  for (const [at, name] of named.entries()) {
+    if (covered.has(at)) continue;
+    const [lands, ...more] = name.kind === 'client' && MEMBER.test(name.text) ? (name.requests ?? []) : [];
+    if (routes.length === 0 && lands !== undefined && more.length === 0) stand(`contract:${name.id}->${lands}`, { from: name.id, to: lands }, [at]);
+    else if (name.kind === 'channel' || name.kind === 'type') stand(`contract:${name.id}`, { channel: name.id }, [at]);
+  }
+  return planned.flatMap((card, at) => standing.get(at) ?? (covered.has(at) ? [] : [card]));
 };
 
 /** A call as the answers' own `next` writes one: `who_calls({symbol: "…"})`. */
@@ -231,7 +397,7 @@ export const promptCard = async (
   if (cards.length === 0) return { keys: [], calls: [] };
   const { renderCards } = await import('./card-render.js');
   const header = headerOf(index.builtAt, options.now ?? Date.now());
-  const rendered = await renderCards(join(dirname(cardsPath), 'graph.db'), cards, more, MAX_CARD_CHARS - header.length - 1);
+  const rendered = await renderCards(join(dirname(cardsPath), 'graph.db'), cards, more, MAX_CARD_CHARS - header.length - 1, MAX_WHOLE_CARD_CHARS - header.length - 1);
   if (rendered.body === undefined) return { keys: [], calls: [] };
   return { text: `${header}\n${rendered.body}`, keys: rendered.keys, calls: rendered.calls };
 };

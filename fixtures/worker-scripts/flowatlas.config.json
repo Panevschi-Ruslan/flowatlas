@@ -1,0 +1,15 @@
+{
+  "services": [
+    {
+      "name": "inventory",
+      "repo": "./inventory",
+      "type": "worker"
+    },
+    {
+      "name": "alerts",
+      "repo": "./alerts",
+      "type": "worker"
+    }
+  ],
+  "output": ".flowatlas"
+}

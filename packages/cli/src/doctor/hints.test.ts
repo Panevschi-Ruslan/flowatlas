@@ -1,4 +1,4 @@
-import { reasonsWithoutKind, ROW_KINDS, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { patternLimit, patternProblem, reasonsWithoutKind, ROW_KINDS, type GraphNode, type SubscriptionPattern, type Unresolved } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
 import {
   answeredByMarker,
@@ -86,6 +86,36 @@ describe('the sentence a whole group is headed with', () => {
 
   it('has nothing to say about a reason nobody registered', () => {
     expect(kindHint('something-new')).toBeUndefined();
+  });
+
+  it('heads pattern-unreadable with every reason a reader writes for it (R204)', () => {
+    const segments = (over: Partial<Extract<SubscriptionPattern, { kind: 'segments' }>>): SubscriptionPattern => ({
+      kind: 'segments',
+      text: 'order.*',
+      delimiter: '.',
+      one: '*',
+      many: '**',
+      manyAt: 'anywhere',
+      manyMayBeEmpty: false,
+      scope: { adapter: 'bus' },
+      ...over,
+    });
+    const heading = kindHint('pattern-unreadable') as string;
+    // What core says a pattern cannot be run for, each with the words the heading names it by.
+    const problems: Array<[string | undefined, string]> = [
+      [patternProblem({ kind: 'regex', source: '(', flags: '', scope: { adapter: 'bus' } }), 'regular expression that does not compile'],
+      [patternProblem(segments({ delimiter: '' })), 'separator spelled as nothing'],
+      [patternProblem(segments({ one: '' })), 'spelled as nothing'],
+      [patternProblem(segments({ text: '**.order', manyAt: 'end' })), 'where its transport does not allow it'],
+      [patternProblem(segments({ text: '**.**.order', walk: 'single-pass' })), 'never registers'],
+      [patternLimit(segments({ text: '**.*.order', walk: 'single-pass' })), 'never gets past it'],
+    ];
+    for (const [problem, said] of problems) {
+      expect(problem, said).toBeDefined();
+      expect(heading, said).toContain(said);
+    }
+    // And what readers write of their own: a regular expression or a part not read, a listener on a symbol.
+    for (const said of ['built from a value not read', 'worked out when the code runs', 'a listener on a symbol']) expect(heading).toContain(said);
   });
 
   it('names the token in a row and not in the heading it sits under', () => {

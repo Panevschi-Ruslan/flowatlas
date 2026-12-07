@@ -36,9 +36,40 @@
     }
   },
   "callers": 2,
+  "compared": [
+    {
+      "from": "ui_api_call:web#src/app/orders-api.service.ts:21:12",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "hash_differs",
+        "left": "type:web#OrderDto",
+        "right": "type:axios#AxiosResponse<type:@fx/contracts#OrderDto>"
+      },
+      "unsettled": "the two ends name types of different shapes, and no field that differs was read"
+    },
+    {
+      "from": "ui_api_call:web#src/app/orders-api.service.ts:73:12",
+      "confidence": "heuristic",
+      "request": {
+        "status": "unchecked",
+        "right": "string",
+        "note": "the sending side declares no named type"
+      },
+      "response": {
+        "status": "hash_differs",
+        "left": "type:web#OrderDto",
+        "right": "type:axios#AxiosResponse<type:@fx/contracts#OrderDto>"
+      },
+      "unsettled": "the two ends name types of different shapes, and no field that differs was read"
+    }
+  ],
   "complete": true,
   "next": [
-    "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:21:12\", to: \"entry:gateway:http:GET:/orders/:param\"})",
-    "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:73:12\", to: \"entry:gateway:http:GET:/orders/:param\"})"
+    "get_type({type: \"type:web#OrderDto\"})",
+    "get_type({type: \"type:axios#AxiosResponse<type:@fx/contracts#OrderDto>\"})"
   ]
 }

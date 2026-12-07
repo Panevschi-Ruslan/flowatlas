@@ -1,0 +1,15 @@
+{
+  "name": "ingest",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --outfile=dist/main.js",
+    "start": "node dist/main.js"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "kafkajs": "^2.2.4",
+    "typescript": "^5.6.0"
+  }
+}

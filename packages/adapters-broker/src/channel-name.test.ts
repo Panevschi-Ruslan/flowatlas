@@ -186,20 +186,20 @@ describe('resolving which channel a call addresses', () => {
     it('folds pure string operations over a literal union', () => {
       const resolved = ofReturn('folded');
       expect(isResolved(resolved) && resolved.names).toEqual([
-        'ticket:*:closed',
-        'ticket:*:on-hold',
-        'ticket:*:opened',
+        'ticket:${…}:closed',
+        'ticket:${…}:on-hold',
+        'ticket:${…}:opened',
       ]);
     });
 
     it('keeps the wildcard pattern as the representative name', () => {
       const resolved = ofReturn('folded');
-      expect(isResolved(resolved) && resolved.name).toBe('ticket:*:*');
+      expect(isResolved(resolved) && resolved.name).toBe('ticket:${…}:${…}');
     });
 
     it('expands a hole typed as a union directly, with no computation', () => {
       const resolved = of('foldedDirect');
-      expect(isResolved(resolved) && resolved.names).toEqual(['x:*:a', 'x:*:b']);
+      expect(isResolved(resolved) && resolved.names).toEqual(['x:${…}:a', 'x:${…}:b']);
     });
 
     it('a reassigned `let` is a hole, not its first value', () => {
@@ -207,20 +207,20 @@ describe('resolving which channel a call addresses', () => {
       // silently omit `session:*:closed` — a confident wrong answer, which is
       // worse than the wildcard it replaces.
       const resolved = ofReturn('reassigned');
-      expect(isResolved(resolved) && resolved.names).toEqual(['session:*:*']);
+      expect(isResolved(resolved) && resolved.names).toEqual(['session:${…}:${…}']);
     });
 
     it('an unsupported operation still wildcards — the closed set stays closed', () => {
       const resolved = ofReturn('unfoldable');
-      expect(isResolved(resolved) && resolved.names).toEqual(['ticket:*:*']);
+      expect(isResolved(resolved) && resolved.names).toEqual(['ticket:${…}:${…}']);
     });
 
     it('goes back to a pattern when there are more names than the cap', () => {
       // Keeping the first prefix asserted one family and hid the others: an
       // edge to `x.*.v1` for an address that reaches `y.*.v1` too.
       const resolved = ofReturn('tooMany');
-      expect(isResolved(resolved) && resolved.names).toEqual(['*.*.v1']);
-      expect(isResolved(resolved) && resolved.name).toBe('*.*.v1');
+      expect(isResolved(resolved) && resolved.names).toEqual(['${…}.${…}.v1']);
+      expect(isResolved(resolved) && resolved.name).toBe('${…}.${…}.v1');
     });
 
     it('refuses a catalogue wider than the cap rather than naming a channel after it', () => {
@@ -236,8 +236,8 @@ describe('resolving which channel a call addresses', () => {
       for (const method of ['typedLocal', 'typedInline']) {
         const resolved = ofReturn(method);
         expect(isResolved(resolved) && resolved.names, method).toEqual([
-          'ticket:*:closed',
-          'ticket:*:opened',
+          'ticket:${…}:closed',
+          'ticket:${…}:opened',
         ]);
       }
     });
@@ -260,7 +260,7 @@ describe('resolving which channel a call addresses', () => {
   });
 
   it('keeps the family of a channel addressed per entity', () => {
-    expect(of('fromTemplate')).toEqual({ name: 'order:*:created', names: ['order:*:created'], via: 'template' });
+    expect(of('fromTemplate')).toEqual({ name: 'order:${…}:created', names: ['order:${…}:created'], via: 'template' });
   });
 
   it('refuses a template that names nothing at all', () => {
@@ -414,11 +414,266 @@ describe('a channel held in a const of the function (P362)', () => {
   };
 
   it('reads a template written into a const, and through a name bound to it', () => {
-    expect(resolvedIn('const channel = `board:${id}:orders`; publish(channel, {});')).toMatchObject({ name: 'board:*:orders', via: 'template' });
-    expect(resolvedIn('const written = `board:${id}:orders`; const channel = written; publish(channel, {});')).toMatchObject({ name: 'board:*:orders' });
+    expect(resolvedIn('const channel = `board:${id}:orders`; publish(channel, {});')).toMatchObject({ name: 'board:${…}:orders', via: 'template' });
+    expect(resolvedIn('const written = `board:${id}:orders`; const channel = written; publish(channel, {});')).toMatchObject({ name: 'board:${…}:orders' });
   });
 
   it('reads nothing from a let, whose value is whichever was given last', () => {
     expect(resolvedIn('let channel = `board:${id}:orders`; channel = other; publish(channel, {});')).not.toHaveProperty('name');
+  });
+});
+
+describe('a part not read (R183)', () => {
+  const resolvedIn = (body: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    const source = project.createSourceFile('unread.ts', `declare function publish(channel: string, message: unknown): void;\nexport function send(stream: string, event: { name: string }, version: number) {\n${body}\n}`);
+    const call = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(call.getArguments()[0]!, config);
+  };
+
+  it('is written ${…}, which no broker reads as a wildcard, in every spelling of a name', () => {
+    expect(resolvedIn('publish(`orders.${stream}`, {});')).toEqual({ name: 'orders.${…}', names: ['orders.${…}'], via: 'template' });
+    expect(resolvedIn('publish(`orders:${stream}:paid`, {});')).toMatchObject({ name: 'orders:${…}:paid' });
+    expect(resolvedIn('publish(`orders/${stream}/paid`, {});')).toMatchObject({ name: 'orders/${…}/paid' });
+    expect(resolvedIn('publish(`orders.${stream}.v${version}`, {});')).toMatchObject({ name: 'orders.${…}.v${…}' });
+  });
+
+  it('a `*` the code writes stays a character, and a template every part of which is read is no template', () => {
+    expect(resolvedIn("const ANY = '*'; publish(`orders.${ANY}`, {});")).toEqual({ name: 'orders.*', names: ['orders.*'], via: 'literal' });
+  });
+
+  it('names no channel where no part of the name is read, whatever separates the parts', () => {
+    for (const written of ['`${stream}.${event.name}`', '`${stream}:${event.name}`', '`${stream}/${event.name}/${version}`', '`${stream}`']) {
+      const read = resolvedIn(`publish(${written}, {});`);
+      expect(read, written).toMatchObject({ unresolved: 'channel-dynamic', text: written });
+      expect(isResolved(read) ? '' : read.why, written).toContain('No part of the name is read');
+    }
+  });
+});
+
+describe('a name read through settings parsed from the environment once (R212)', () => {
+  /** What `publish`'s first argument reads as, `settings.ts` holding the settings and `send.ts` the call. */
+  const resolvedIn = (settings: string, call: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile('settings.ts', `declare const process: { env: Record<string, string | undefined> };\ndeclare const z: any;\n${settings}`);
+    const source = project.createSourceFile('send.ts', `import * as s from './settings';\ndeclare function publish(channel: string, message: unknown): void;\nexport function send() {\n${call}\n}`);
+    const found = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(found.getArguments()[0]!, config);
+  };
+
+  it('reads a key of what a schema parses the environment into as the variable, as written in place', () => {
+    const settings = "const Model = z.object({ ORDERS_TOPIC: z.string() });\nexport const env = Model.parse(process.env);";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toEqual({
+      unresolved: 'channel-from-environment',
+      text: 's.env.ORDERS_TOPIC',
+      variable: 'ORDERS_TOPIC',
+    });
+  });
+
+  it('follows a record built from the parsed settings, and the data of a parse that says whether it passed', () => {
+    const settings = [
+      'const Model = z.object({ ORDERS_TOPIC: z.string() });',
+      'const configs = { orders: Model.safeParse(process.env) };',
+      'function extract<T>(result: { success: boolean; data?: T }): T { if (!result.success) throw new Error("bad"); return result.data as T; }',
+      'const orders = extract(configs.orders);',
+      'export const settings = { kafka: { topic: orders.ORDERS_TOPIC } } as const;',
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.settings.kafka.topic, {});')).toMatchObject({ unresolved: 'channel-from-environment', variable: 'ORDERS_TOPIC' });
+  });
+
+  it('keeps the one default the schema writes as the fallback, as one written beside the read', () => {
+    const settings = "const Model = z.object({ ORDERS_TOPIC: z.string().default('orders') });\nexport const env = Model.parse(process.env);";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    // Two fallbacks, the schema's and the call's, are no one fallback, as two variables are not.
+    expect(resolvedIn(settings, "publish(s.env.ORDERS_TOPIC ?? 'other', {});")).not.toHaveProperty('otherwise');
+  });
+
+  it('reads a key destructured out of the parsed settings', () => {
+    const settings = "const Model = z.object({ ORDERS_TOPIC: z.string() });\nexport const { ORDERS_TOPIC } = Model.parse(process.env);";
+    expect(resolvedIn(settings, 'publish(s.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC' });
+  });
+
+  it('reads a function handed the environment beside the variables it reads, and only those', () => {
+    const settings =
+      "declare function cleanEnv(env: unknown, spec: object): any;\ndeclare function str(o?: object): unknown;\nexport const env = cleanEnv(process.env, { ORDERS_TOPIC: str({ default: 'orders' }) });";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    expect(resolvedIn(settings, 'publish(s.env.OTHER_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads no variable where the schema reshapes what it parses, or a function is handed the environment alone', () => {
+    const reshaped =
+      "const Model = z.object({ ORDERS_TOPIC: z.string() }).transform((v: any) => ({ topic: v.ORDERS_TOPIC }));\nexport const env = Model.parse(process.env);";
+    expect(resolvedIn(reshaped, 'publish(s.env.topic, {});')).not.toHaveProperty('variable');
+    const loaded = 'declare function load(env: unknown): any;\nexport const env = load(process.env);';
+    expect(resolvedIn(loaded, 'publish(s.env.topic, {});')).not.toHaveProperty('variable');
+  });
+
+  it('names the settings object and the key where the value under it is not read', () => {
+    const settings = "declare function topicFor(region: string): string;\nexport const settings = { region: process.env.REGION, kafka: { topic: topicFor('eu') } };";
+    const read = resolvedIn(settings, 'publish(s.settings.kafka.topic, {});');
+    expect(read).toMatchObject({ settings: { object: 's.settings', key: 'kafka.topic' } });
+    expect(isResolved(read) ? '' : read.why).toContain('the key kafka.topic of s.settings, a settings object built from the environment');
+  });
+});
+
+describe('a name read through settings a createEnv or an envalid helper builds (R215)', () => {
+  /** What `publish`'s first argument reads as, `settings.ts` holding the settings and `send.ts` the call. */
+  const resolvedIn = (settings: string, call: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile(
+      'settings.ts',
+      `declare const process: { env: Record<string, string | undefined> };\ndeclare const z: any;\ndeclare function createEnv(options: object): any;\ndeclare function cleanEnv(env: unknown, spec: object, options?: object): any;\ndeclare function str(o?: object): unknown;\n${settings}`,
+    );
+    const source = project.createSourceFile('send.ts', `import * as s from './settings';\ndeclare function publish(channel: string, message: unknown): void;\nexport function send() {\n${call}\n}`);
+    const found = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(found.getArguments()[0]!, config);
+  };
+
+  it('reads a key of createEnv handed process.env whole as the variable of the same name, the schema default the fallback', () => {
+    const settings = "export const env = createEnv({ server: { ORDERS_TOPIC: z.string().default('orders') }, client: { PUBLIC_TOPIC: z.string() }, runtimeEnv: process.env });";
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toEqual({
+      unresolved: 'channel-from-environment',
+      text: 's.env.ORDERS_TOPIC',
+      variable: 'ORDERS_TOPIC',
+      otherwise: 'orders',
+    });
+    expect(resolvedIn(settings, 'publish(s.env.PUBLIC_TOPIC, {});')).toMatchObject({ variable: 'PUBLIC_TOPIC' });
+    // A key no schema writes is no variable.
+    expect(resolvedIn(settings, 'publish(s.env.OTHER_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads a key of createEnv as the variable its runtimeEnv object gives it', () => {
+    const settings = [
+      'const runtime = { ORDERS_TOPIC: process.env.SHOP_ORDERS_TOPIC, AUDIT_TOPIC: process.env.AUDIT_TOPIC ?? "audit", FIXED_TOPIC: "fixed" };',
+      'export const env = createEnv({ shared: { ORDERS_TOPIC: z.string(), AUDIT_TOPIC: z.string(), FIXED_TOPIC: z.string(), MISSING_TOPIC: z.string() }, runtimeEnvStrict: runtime });',
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'SHOP_ORDERS_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.env.AUDIT_TOPIC, {});')).toMatchObject({ variable: 'AUDIT_TOPIC', otherwise: 'audit' });
+    // A value that is not a variable, and a key the runtime environment does not write.
+    expect(resolvedIn(settings, 'publish(s.env.FIXED_TOPIC, {});')).not.toHaveProperty('variable');
+    expect(resolvedIn(settings, 'publish(s.env.MISSING_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads a key experimental__runtimeEnv leaves out as its own name, the library laying it over process.env', () => {
+    const settings =
+      'export const { ORDERS_TOPIC, PUBLIC_TOPIC } = createEnv({ server: { ORDERS_TOPIC: z.string() }, client: { PUBLIC_TOPIC: z.string() }, experimental__runtimeEnv: { PUBLIC_TOPIC: process.env.NEXT_PUBLIC_TOPIC } });';
+    expect(resolvedIn(settings, 'publish(s.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.PUBLIC_TOPIC, {});')).toMatchObject({ variable: 'NEXT_PUBLIC_TOPIC' });
+  });
+
+  it('reads nothing of a createEnv whose runtime environment is not process.env or an object of variables', () => {
+    const settings = 'declare const meta: { env: Record<string, string> };\nexport const env = createEnv({ server: { ORDERS_TOPIC: z.string() }, runtimeEnv: meta.env });';
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads the variables cleanEnv is handed in a const, and the keys a spread lays out', () => {
+    const settings = [
+      'declare const cached: boolean;',
+      "const validators = { ORDERS_TOPIC: str(), ...(cached ? { CACHE_TOPIC: str({ default: 'cache' }) } : {}) };",
+      'export const env = cleanEnv(process.env, validators, { reporter: null });',
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.env.CACHE_TOPIC, {});')).toMatchObject({ variable: 'CACHE_TOPIC', otherwise: 'cache' });
+    expect(resolvedIn(settings, 'publish(s.env.reporter, {});')).not.toHaveProperty('variable');
+  });
+
+  it('reads a default a function of the repository writes in the validator it builds, one call deep', () => {
+    const settings = [
+      "const described = () => str({ default: 'orders', desc: 'the orders topic' });",
+      "function withDefault(fallback: string, desc = 'a topic') { return str({ default: fallback, desc }); }",
+      "const optional = (fallback = 'later') => str({ default: fallback });",
+      "export const env = cleanEnv(process.env, { ORDERS_TOPIC: described(), AUDIT_TOPIC: withDefault('audit'), LATER_TOPIC: optional() });",
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    expect(resolvedIn(settings, 'publish(s.env.AUDIT_TOPIC, {});')).toMatchObject({ variable: 'AUDIT_TOPIC', otherwise: 'audit' });
+    expect(resolvedIn(settings, 'publish(s.env.LATER_TOPIC, {});')).toMatchObject({ variable: 'LATER_TOPIC', otherwise: 'later' });
+  });
+
+  it('says a default written two calls from the key is not read, and takes no fallback', () => {
+    const settings = [
+      'const withDefault = (fallback: string) => str({ default: fallback });',
+      "const archived = () => withDefault('archive');",
+      'export const env = cleanEnv(process.env, { ARCHIVE_TOPIC: archived() });',
+    ].join('\n');
+    const read = resolvedIn(settings, 'publish(s.env.ARCHIVE_TOPIC, {});');
+    expect(read).toMatchObject({ unresolved: 'channel-from-environment', variable: 'ARCHIVE_TOPIC' });
+    expect(read).not.toHaveProperty('otherwise');
+    expect(isResolved(read) ? '' : read.why).toContain('a key of settings whose default is written in withDefault, which archived calls');
+    // Said apart too, for the producer's awaiting part (R218).
+    expect(read).toMatchObject({ defaultUnread: 'default is written in withDefault, which archived calls: two calls from the key, deeper than a default is read' });
+  });
+});
+
+describe('a name read through settings whose keys Object.fromEntries lays out (R218)', () => {
+  const resolvedIn = (settings: string, call: string) => {
+    const project = new Project({ useInMemoryFileSystem: true });
+    project.createSourceFile(
+      'settings.ts',
+      `declare const process: { env: Record<string, string | undefined> };\ndeclare const z: any;\ndeclare function cleanEnv(env: unknown, spec: object, options?: object): any;\ndeclare function str(o?: object): unknown;\n${settings}`,
+    );
+    const source = project.createSourceFile('send.ts', `import * as s from './settings';\ndeclare function publish(channel: string, message: unknown): void;\nexport function send() {\n${call}\n}`);
+    const found = source.getDescendantsOfKind(SyntaxKind.CallExpression).find((each) => each.getExpression().getText() === 'publish')!;
+    return resolveChannelName(found.getArguments()[0]!, config);
+  };
+
+  it('declares each literal of a const list mapped to a validator, as const or not', () => {
+    for (const list of ["const KEYS = ['ORDERS_TOPIC', 'AUDIT_TOPIC'] as const;", "const KEYS = ['ORDERS_TOPIC', 'AUDIT_TOPIC'];"]) {
+      const settings = `${list}\nexport const env = cleanEnv(process.env, Object.fromEntries(KEYS.map((key) => [key, str({ default: 'fallback' })])));`;
+      expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toEqual({
+        unresolved: 'channel-from-environment',
+        text: 's.env.ORDERS_TOPIC',
+        variable: 'ORDERS_TOPIC',
+        otherwise: 'fallback',
+      });
+      expect(resolvedIn(settings, 'publish(s.env.AUDIT_TOPIC, {});')).toMatchObject({ variable: 'AUDIT_TOPIC' });
+      // A key the list does not hold is no variable, and the keys are all written.
+      const other = resolvedIn(settings, 'publish(s.env.OTHER_TOPIC, {});');
+      expect(other).not.toHaveProperty('variable');
+      expect(isResolved(other) ? undefined : other.settings).toEqual({ object: 's.env', key: 'OTHER_TOPIC' });
+    }
+  });
+
+  it('declares pairs written in place, in a const, and laid out by a spread', () => {
+    const settings = [
+      "const pairs = [['AUDIT_TOPIC', str()]] as const;",
+      "export const env = cleanEnv(process.env, Object.fromEntries([['ORDERS_TOPIC', str({ default: 'orders' })]]));",
+      'export const audit = cleanEnv(process.env, Object.fromEntries(pairs));',
+      "export const spread = cleanEnv(process.env, { ...Object.fromEntries([['SPREAD_TOPIC', str()]]), OWN_TOPIC: str() });",
+      "export const schema = z.object(Object.fromEntries([['PARSED_TOPIC', z.string()]])).parse(process.env);",
+    ].join('\n');
+    expect(resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});')).toMatchObject({ variable: 'ORDERS_TOPIC', otherwise: 'orders' });
+    expect(resolvedIn(settings, 'publish(s.audit.AUDIT_TOPIC, {});')).toMatchObject({ variable: 'AUDIT_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.spread.SPREAD_TOPIC, {});')).toMatchObject({ variable: 'SPREAD_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.spread.OWN_TOPIC, {});')).toMatchObject({ variable: 'OWN_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.schema.PARSED_TOPIC, {});')).toMatchObject({ variable: 'PARSED_TOPIC' });
+    // A schema's keys, once laid out, are all it declares.
+    expect(resolvedIn(settings, 'publish(s.schema.OTHER_TOPIC, {});')).not.toHaveProperty('variable');
+  });
+
+  it('declares nothing of keys worked out otherwise, and the row says the keys were computed', () => {
+    const settings = [
+      'declare function keysFor(area: string): string[];',
+      'declare const extra: Record<string, unknown>;',
+      "const pairs = [['ORDERS_TOPIC', str()], [`${'AUDIT'}_TOPIC`, str()]];",
+      "export const env = cleanEnv(process.env, Object.fromEntries(keysFor('orders').map((key) => [key, str()])));",
+      "export const mapped = cleanEnv(process.env, Object.fromEntries(['ORDERS_TOPIC'].map((key) => [key.toLowerCase(), str()])));",
+      "export const spread = cleanEnv(process.env, { ...extra, OWN_TOPIC: str() });",
+      'export const paired = cleanEnv(process.env, Object.fromEntries(pairs));',
+    ].join('\n');
+    // One key of the pairs not written as a literal: none of them is read.
+    expect(resolvedIn(settings, 'publish(s.paired.ORDERS_TOPIC, {});')).toMatchObject({ settings: { computed: 'Object.fromEntries(pairs)' } });
+    const read = resolvedIn(settings, 'publish(s.env.ORDERS_TOPIC, {});');
+    expect(read).not.toHaveProperty('variable');
+    expect(isResolved(read) ? undefined : read.settings).toEqual({
+      object: 's.env',
+      key: 'ORDERS_TOPIC',
+      computed: "Object.fromEntries(keysFor('orders').map((key) => [key, str()]))",
+    });
+    expect(isResolved(read) ? '' : read.why).toContain('settings parsed from the environment whose keys are computed');
+    // A key mapped to something other than the element is computed too.
+    expect(resolvedIn(settings, 'publish(s.mapped.ORDERS_TOPIC, {});')).toMatchObject({ settings: { computed: expect.stringContaining('toLowerCase') } });
+    // A spread of what is not read: the keys written beside it are still declared.
+    expect(resolvedIn(settings, 'publish(s.spread.OWN_TOPIC, {});')).toMatchObject({ variable: 'OWN_TOPIC' });
+    expect(resolvedIn(settings, 'publish(s.spread.OTHER_TOPIC, {});')).toMatchObject({ settings: { computed: 'extra' } });
   });
 });

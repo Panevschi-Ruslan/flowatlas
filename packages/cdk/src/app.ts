@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { boundedInstalls, installCeilingOf, toPosixPath, type Unresolved } from '@flowatlas/core';
+import { boundedInstalls, installCeilingOf, isDeclarationName, toPosixPath, type Unresolved } from '@flowatlas/core';
 import { Project, type ClassDeclaration, type SourceFile } from 'ts-morph';
 import { AppDeployment, type DeploymentParts } from './deployment.js';
 import { Interpreter } from './interpret.js';
@@ -57,7 +57,7 @@ const sourcesOf = (appDir: string): string[] => {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!entry.name.startsWith('.') && !NOT_SOURCES.has(entry.name)) walk(path);
-      } else if (/\.[cm]?ts$/.test(entry.name) && !entry.name.endsWith('.d.ts') && !/\.(test|spec)\.ts$/.test(entry.name)) {
+      } else if (/\.[cm]?ts$/.test(entry.name) && !isDeclarationName(entry.name) && !/\.(test|spec)\.[cm]?ts$/.test(entry.name)) {
         out.push(path);
       }
     }

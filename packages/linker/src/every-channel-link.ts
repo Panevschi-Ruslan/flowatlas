@@ -1,4 +1,4 @@
-import { EVERY_CHANNEL_META, isMessageTypeNode, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { BUS_INSTANCES_META, EVERY_CHANNEL_META, inProcessInstanceOf, isMessageTypeNode, PUBLISHED_PATTERN_META, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
 import { cmp, edgeKey } from './order.js';
 
 /**
@@ -22,6 +22,10 @@ import { cmp, edgeKey } from './order.js';
 /** The `via` on the `consumes` edge joining a subscriber to every channel of a bus to each of them. */
 export const EVERY_CHANNEL_VIA = 'every-channel';
 
+/** A bus in a service, and the class whose own emitter it is where it is one (R203). */
+const busKey = (service: string, adapter: string, owner: unknown): string =>
+  `${service}\u0000${adapter}${typeof owner === 'string' ? `\u0000${owner}` : ''}`;
+
 export const joinEveryChannel = (nodes: Map<string, GraphNode>, edges: Map<string, GraphEdge>): Unresolved[] => {
   const subscribers = [...nodes.values()]
     .filter((node) => node.type === 'consumer' && typeof node.meta?.[EVERY_CHANNEL_META] === 'string')
@@ -31,11 +35,15 @@ export const joinEveryChannel = (nodes: Map<string, GraphNode>, edges: Map<strin
   const carried = new Map<string, Set<string>>();
   for (const edge of edges.values()) {
     if (edge.type !== 'emits') continue;
+    // A publish sent to a pattern reaches the channels it selects, which the
+    // pattern join draws; the pattern's own channel is not one the bus carries (P408).
+    if (edge.meta?.[PUBLISHED_PATTERN_META] !== undefined) continue;
     const producer = nodes.get(edge.from);
     const channel = nodes.get(edge.to);
     const adapter = producer?.meta?.['adapter'];
     if (producer?.type !== 'producer' || typeof adapter !== 'string' || channel?.type !== 'channel' || isMessageTypeNode(channel)) continue;
-    const key = `${producer.repo}\u0000${adapter}`;
+    // A class's own emitter carries what is published through it alone (R203).
+    const key = busKey(producer.repo, adapter, producer.meta?.['bus']);
     const set = carried.get(key) ?? new Set<string>();
     set.add(channel.id);
     carried.set(key, set);
@@ -43,7 +51,17 @@ export const joinEveryChannel = (nodes: Map<string, GraphNode>, edges: Map<strin
   const rows: Unresolved[] = [];
   for (const subscriber of subscribers) {
     const bus = subscriber.meta?.[EVERY_CHANNEL_META] as string;
-    const channels = [...(carried.get(`${subscriber.repo}\u0000${bus}`) ?? [])].sort(cmp);
+    // Registered on some instances of a class's own emitter: their channels and the class's alone (R211).
+    const instances = subscriber.meta?.[BUS_INSTANCES_META];
+    const onInstances = Array.isArray(instances) ? new Set(instances as string[]) : undefined;
+    const channels = [...(carried.get(busKey(subscriber.repo, bus, subscriber.meta?.['bus'])) ?? [])]
+      .filter((id) => {
+        if (onInstances === undefined) return true;
+        const channel = nodes.get(id);
+        const instance = channel === undefined ? undefined : inProcessInstanceOf(channel);
+        return instance === undefined || onInstances.has(instance);
+      })
+      .sort(cmp);
     if (channels.length === 0) {
       rows.push({
         service: subscriber.repo,

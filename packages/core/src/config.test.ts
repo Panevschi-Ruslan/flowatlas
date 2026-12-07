@@ -9,6 +9,7 @@ import { localBaseClassNames, localBaseTableProperty,
   findConfig,
   loadConfig,
   parseConfig,
+  searchConfig,
   serviceNamesOf,
 } from './config.js';
 import { ConfigInvalidError, ConfigNotFoundError } from './errors.js';
@@ -328,6 +329,57 @@ describe('findConfig', () => {
   });
 });
 
+/**
+ * The search stops at the checkout it starts in (R182): a configuration in a
+ * folder above it is another project's unless it lists a service there.
+ */
+describe('searchConfig inside a checkout', () => {
+  const checkout = (): { above: string; top: string; nested: string } => {
+    const above = makeRoot();
+    const top = join(above, 'orders');
+    const nested = join(top, 'src', 'routes');
+    mkdirSync(nested, { recursive: true });
+    mkdirSync(join(top, '.git'));
+    return { above, top, nested };
+  };
+
+  it('walks past a configuration above the checkout that lists no service in it, and names it', () => {
+    const { above, nested } = checkout();
+    const other = writeConfig(above, { services: [{ name: 'billing', repo: './billing', type: 'backend' }] });
+    const search = searchConfig(nested);
+    expect(search.path).toBeUndefined();
+    expect(search.passed).toEqual([other]);
+    let thrown: unknown;
+    try {
+      loadConfig(nested, { checkRepos: false });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(ConfigNotFoundError);
+    expect((thrown as Error).message).toContain(`Not used, because none of its services is in the checkout at ${resolve(above, 'orders')}: ${other}`);
+  });
+
+  it('uses a configuration above the checkout that lists it: the folder holding several repositories', () => {
+    const { above, nested } = checkout();
+    const path = writeConfig(above, { services: [{ name: 'orders', repo: './orders', type: 'backend' }] });
+    expect(findConfig(nested)).toBe(path);
+  });
+
+  it('uses one inside the checkout above the current folder', () => {
+    const { top, nested } = checkout();
+    const path = writeConfig(top, { services: [] });
+    expect(findConfig(nested)).toBe(path);
+  });
+
+  it('keeps walking to the top outside a checkout', () => {
+    const above = makeRoot();
+    const nested = join(above, 'a', 'b');
+    mkdirSync(nested, { recursive: true });
+    const path = writeConfig(above, { services: [{ name: 'billing', repo: './billing', type: 'backend' }] });
+    expect(findConfig(nested)).toBe(path);
+  });
+});
+
 describe('loadConfig', () => {
   it('reads a configuration and resolves its directories', () => {
     const root = makeRoot();
@@ -387,6 +439,14 @@ describe('loadConfig', () => {
 
   it('throws when no configuration exists anywhere above', () => {
     expect(() => loadConfig(makeRoot())).toThrow(ConfigNotFoundError);
+  });
+
+  it('refuses a named configuration that does not exist, never reading one above it in its place (R197)', () => {
+    const root = makeRoot();
+    writeConfig(root, { services: [{ name: 'orders', repo: '.', type: 'backend' }] });
+    const missing = join(root, 'nested', 'flowatlas.other.json');
+    expect(() => loadConfig(missing, { checkRepos: false })).toThrow(/does not exist; no other configuration/);
+    expect(() => loadConfig(join(root, 'flowatlas.typo.json'), { checkRepos: false })).toThrow(ConfigNotFoundError);
   });
 
   it('reports a file that is not valid JSON', () => {
@@ -509,5 +569,50 @@ describe('the log block (P235)', () => {
     expect(parseConfig({ log: { questions: true, text: true, maxBytes: 1000 } }).log).toEqual({ questions: true, text: true, maxBytes: 1000 });
     expect(() => parseConfig({ log: { question: true } })).toThrow();
     expect(() => parseConfig({ log: { maxBytes: 0 } })).toThrow();
+  });
+});
+
+describe("a custom broker's subscription pattern syntax (R193)", () => {
+  const bus = (subscriptionSpelling: unknown) =>
+    parseConfig({ adapters: { broker: { custom: [{ name: 'tenant-bus', subscriptionSpelling }] } } }).adapters.broker.custom[0];
+  const refusal = (subscriptionSpelling: unknown): string => {
+    try {
+      bus(subscriptionSpelling);
+    } catch (error) {
+      return (error as ConfigInvalidError).issues.join('\n');
+    }
+    return 'accepted';
+  };
+
+  it('is left out unless written: names are names', () => {
+    expect(parseConfig({ adapters: { broker: { custom: [{ name: 'tenant-bus' }] } } }).adapters.broker.custom[0]?.subscriptionSpelling).toBeUndefined();
+  });
+
+  it('takes segments with their defaults, a glob and a regular expression', () => {
+    expect(bus({ pattern: { kind: 'segments', delimiter: ':', one: '*' } })?.subscriptionSpelling).toEqual({
+      pattern: { kind: 'segments', delimiter: ':', one: '*', manyAt: 'end', manyMayBeEmpty: false },
+    });
+    expect(bus({ pattern: { kind: 'segments', delimiter: '/', one: '+', many: '#', manyMayBeEmpty: true, hiddenFirst: '$' } })?.subscriptionSpelling?.pattern).toMatchObject({
+      many: '#',
+      manyAt: 'end',
+      manyMayBeEmpty: true,
+      hiddenFirst: '$',
+    });
+    expect(bus({ pattern: { kind: 'glob' } })?.subscriptionSpelling).toEqual({ pattern: { kind: 'glob' } });
+    expect(bus({ pattern: { kind: 'regex' } })?.subscriptionSpelling).toEqual({ pattern: { kind: 'regex' } });
+  });
+
+  it('refuses a kind it does not know, a field a kind does not take, and a segment syntax missing a part, naming the field', () => {
+    expect(refusal({ pattern: { kind: 'wildcard' } })).toContain('subscriptionSpelling.pattern.kind');
+    expect(refusal({ pattern: { kind: 'glob', one: '*' } })).toContain('subscriptionSpelling.pattern');
+    expect(refusal({ pattern: { kind: 'segments', one: '*' } })).toContain('subscriptionSpelling.pattern.delimiter');
+    expect(refusal({ pattern: { kind: 'segments', delimiter: ':', one: '' } })).toContain('subscriptionSpelling.pattern.one');
+    expect(refusal({ syntax: 'segments' })).toContain('subscriptionSpelling');
+  });
+
+  it('refuses a wildcard holding the delimiter, many the same as one, and where many stands without many', () => {
+    expect(refusal({ pattern: { kind: 'segments', delimiter: ':', one: '*:' } })).toMatch(/subscriptionSpelling\.pattern\.one.*delimiter/);
+    expect(refusal({ pattern: { kind: 'segments', delimiter: '.', one: '*', many: '*' } })).toMatch(/subscriptionSpelling\.pattern\.many.*different/);
+    expect(refusal({ pattern: { kind: 'segments', delimiter: '.', one: '*', manyAt: 'anywhere' } })).toMatch(/subscriptionSpelling\.pattern\.many.*write many/);
   });
 });

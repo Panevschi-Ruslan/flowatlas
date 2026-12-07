@@ -1,4 +1,4 @@
-import { EVERY_CHANNEL_META, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { EVERY_CHANNEL_META, PUBLISHED_PATTERN_META, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
 import { edgeKey } from './order.js';
 import { joinEveryChannel } from './every-channel-link.js';
@@ -50,5 +50,12 @@ describe('joinEveryChannel (P369)', () => {
     expect(consumes).toEqual([]);
     expect(rows.map((row) => `${row.reason}:${row.level}`)).toEqual(['subscription-matches-nothing:info']);
     expect(rows[0]?.message).toContain('every channel of shop-bus');
+  });
+
+  it('takes a publish sent to a pattern for the channels it reaches, never for the pattern itself (P408)', () => {
+    const restock = channel('restock.*');
+    const toPattern: GraphEdge = { ...emits(placed, restock), meta: { [PUBLISHED_PATTERN_META]: { kind: 'segments', text: 'restock.*' } } };
+    const { consumes } = join([orders, restock, placed, subscriber()], [emits(placed, orders), toPattern]);
+    expect(consumes.map((edge) => edge.from)).toEqual(['channel:orders']);
   });
 });

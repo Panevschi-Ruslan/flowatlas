@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:07:42.589Z",
+  "builtAt": "2026-12-05T18:21:46.801Z",
   "configHash": "be3baa0fbc4f",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 13,
       "types": 1,
       "unresolved": 2,
-      "durationMs": 6451,
+      "durationMs": 0,
       "packages": {
         "name": "mailer",
         "runtime": [
@@ -27,8 +27,8 @@
       "repo": "./api",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 20,
-      "edges": 13,
+      "nodes": 26,
+      "edges": 16,
       "types": 2,
       "unresolved": 1,
       "durationMs": 0,
@@ -46,11 +46,11 @@
       "repo": "./web",
       "type": "angular",
       "extractor": "@flowatlas/extractor-angular",
-      "nodes": 15,
-      "edges": 11,
+      "nodes": 18,
+      "edges": 13,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 718,
       "packages": {
         "name": "shop-web",
         "runtime": [
@@ -67,11 +67,11 @@
       "repo": "./stock",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 5,
-      "edges": 1,
+      "nodes": 7,
+      "edges": 2,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 908,
       "packages": {
         "name": "stock-api",
         "runtime": [
@@ -93,8 +93,8 @@
     "dynamic": 0
   },
   "ui": {
-    "total": 3,
-    "resolved": 3,
+    "total": 4,
+    "resolved": 4,
     "unresolved": 0,
     "byReason": {}
   },
@@ -105,10 +105,13 @@
     "noProducers": []
   },
   "routes": {
-    "total": 4,
-    "called": 3,
+    "total": 8,
+    "called": 4,
     "uncalled": [
-      "entry:shop-api:http:GET:/api/reports/daily"
+      "entry:shop-api:http:GET:/api/reports/:param",
+      "entry:shop-api:http:GET:/api/reports/daily",
+      "entry:shop-api:http:GET:/api/reports/weekly",
+      "entry:shop-api:http:POST:/api/reports/:param/export"
     ],
     "duplicated": []
   },
@@ -118,8 +121,8 @@
   },
   "unresolved": [],
   "totals": {
-    "nodes": 57,
-    "edges": 43,
+    "nodes": 68,
+    "edges": 50,
     "types": 4,
     "missed": 3,
     "sites": 3,

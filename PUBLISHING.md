@@ -16,7 +16,7 @@ Two packages, and only two.
 They are versioned separately, because they change for different reasons: the
 command moves with nearly every release, and the markers move only when an
 annotation changes what it takes. At the time of writing `@flowatlas/cli` is at
-0.6.0 and `@flowatlas/markers` at 0.2.0. `CHANGELOG.md` names the package when
+0.8.0 and `@flowatlas/markers` at 0.2.0. `CHANGELOG.md` names the package when
 only one of them moved.
 
 The other `@flowatlas/*` packages are how the source is organised, not
@@ -159,7 +159,7 @@ out="$(mktemp -d)"
 (cd packages/cli && pnpm pack --pack-destination "$out")
 ```
 
-After 0.6.0 that is fifty-five files, about 2.0 MB packed and 8.3 MB
+After 0.8.0 that is fifty-five files, about 2.2 MB packed and 9.0 MB
 unpacked:
 
 - `bin/flowatlas.js`, `dist/index.js`, the three Claude Code hooks

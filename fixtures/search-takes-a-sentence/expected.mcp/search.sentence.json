@@ -54,6 +54,9 @@
       "matched": [
         "order",
         "cancelled"
+      ],
+      "lands": [
+        "POST /orders/:param/cancel (shop-api)"
       ]
     },
     {

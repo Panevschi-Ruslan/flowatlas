@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-01T15:40:07.358Z",
+  "configHash": "2454b7a48b99",
+  "services": [
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 35,
+      "edges": 30,
+      "types": 1,
+      "unresolved": 3,
+      "durationMs": 881,
+      "packages": {
+        "name": "billing",
+        "runtime": [
+          "amqplib"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "setup",
+      "repo": "./setup",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 1,
+      "edges": 0,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 852,
+      "packages": {
+        "name": "setup",
+        "runtime": [
+          "amqplib"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 16,
+      "edges": 10,
+      "types": 2,
+      "unresolved": 0,
+      "durationMs": 891,
+      "packages": {
+        "name": "shop",
+        "runtime": [
+          "amqplib"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 16,
+    "linked": 8,
+    "byPattern": 6,
+    "noConsumers": [],
+    "noProducers": [
+      "channel:billing.audit",
+      "channel:billing.events",
+      "channel:billing.lost",
+      "channel:billing.notices",
+      "channel:billing.refunds",
+      "channel:billing.wire",
+      "channel:order.lost",
+      "channel:refund.issued"
+    ]
+  },
+  "routes": {
+    "total": 0,
+    "called": 0,
+    "uncalled": [],
+    "duplicated": []
+  },
+  "types": {
+    "total": 3,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 16,
+      "level": "info",
+      "symbol": "BillingWorker.onEvent",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "queue-binding-unread",
+      "message": "BillingWorker.onEvent consumes the queue billing.events, which src/main.ts:23 in setup binds on the exchange settings.refundsExchange, which is not read: its key is joined as a name, and as a pattern only as a guess",
+      "hint": "Write the binding's exchange and key as literals or consts, so what the binding routes to the queue is read by the exchange's type."
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 16,
+      "level": "info",
+      "symbol": "BillingWorker.onEvent",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "queue-bound-in-another-service",
+      "message": "BillingWorker.onEvent consumes the queue billing.events, which setup binds (src/main.ts:19 in setup, src/main.ts:21 in setup, src/main.ts:23 in setup): it is joined to what those bindings route, the same broker assumed",
+      "hint": "A queue's bindings are the broker's, so a binding written in a setup or publishing service feeds the consumer of the queue wherever it is. Nothing to fix; the edges carry the binding and the service it was read in.",
+      "meta": {
+        "queue": "billing.events",
+        "boundIn": [
+          "setup"
+        ]
+      }
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 17,
+      "level": "info",
+      "symbol": "BillingWorker.onAudit",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "queue-bound-in-another-service",
+      "message": "BillingWorker.onAudit consumes the queue billing.audit, which setup binds (src/main.ts:27 in setup): it is joined to what those bindings route, the same broker assumed",
+      "hint": "A queue's bindings are the broker's, so a binding written in a setup or publishing service feeds the consumer of the queue wherever it is. Nothing to fix; the edges carry the binding and the service it was read in.",
+      "meta": {
+        "queue": "billing.audit",
+        "boundIn": [
+          "setup"
+        ]
+      }
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 22,
+      "level": "info",
+      "symbol": "BillingWorker.onNotice",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "BillingWorker.onNotice is bound on the exchange orders, which billing declares nowhere; it is read as topic, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "orders",
+        "type": "topic",
+        "declaredIn": [
+          "shop"
+        ]
+      }
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 73,
+      "level": "info",
+      "symbol": "FeedsWorker.onWire",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "FeedsWorker.onWire is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "broadcasts",
+        "type": "fanout",
+        "declaredIn": [
+          "shop"
+        ]
+      }
+    },
+    {
+      "service": "billing",
+      "file": "src/main.ts",
+      "line": 84,
+      "level": "info",
+      "symbol": "FeedsWorker.onFeed",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "FeedsWorker.onFeed is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "broadcasts",
+        "type": "fanout",
+        "declaredIn": [
+          "shop"
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "nodes": 54,
+    "edges": 51,
+    "types": 3,
+    "missed": 3,
+    "sites": 3,
+    "notes": 5,
+    "findings": 0,
+    "unresolved": 3
+  }
+}

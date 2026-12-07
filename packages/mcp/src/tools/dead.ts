@@ -3,6 +3,7 @@ import {
   deadChannels,
   deadEntries,
   deadJudge,
+  deadJudgedCounts,
   deadMethods,
   deadProviders,
   deadVerdict,
@@ -142,6 +143,39 @@ export const deadRows = (db: GraphDb, options: DeadOptions, kinds: readonly Dead
     .map((item) => item.row);
 };
 
+/**
+ * How many the list judged, and its rows' verdicts, by kind (P419): the ways
+ * in by the kind each is, the rest by the kind asked, `{http: {of: 60, dead:
+ * 27, unknown: 3}, event: {of: 12}, providers: {of: 9, dead: 1}}`, so "27 of
+ * 60 routes" needs no list call beside it, and a message's handler is never
+ * counted as a route. Those judged and not listed are reached (a class not
+ * listed may be reached from outside: a library's, or one its module
+ * exports). Over the whole list, not the page. A compact answer says it in
+ * place of `counts`, which sums its verdicts; a verbose one says `counts` as
+ * it did (`compact.ts`).
+ */
+const judgedOf = (db: GraphDb, options: DeadOptions, kinds: readonly DeadKind[], rows: readonly DeadRow[]): Record<string, Record<string, number>> => {
+  const report = db.report();
+  const groupOf = (kind: DeadKind, row: DeadRow): string => (kind === 'entries' ? (db.node(row.id)?.kind ?? kind) : kind);
+  const judged: Record<string, Record<string, number>> = {};
+  for (const kind of kinds) {
+    const counts = deadJudgedCounts(db, report, kind, options);
+    const listed = rows.filter((row) => row.type === TYPE_OF[kind]);
+    const groups = [...new Set([...Object.keys(counts), ...listed.map((row) => groupOf(kind, row))])];
+    // The busiest kind first; one that judged nothing is said under the kind asked.
+    if (groups.length === 0) groups.push(kind);
+    groups.sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b));
+    for (const group of groups) {
+      const mine = listed.filter((row) => groupOf(kind, row) === group).sort((a, b) => VERDICT_ORDER[a.verdict] - VERDICT_ORDER[b.verdict]);
+      const verdicts: Record<string, number> = {};
+      for (const row of mine) verdicts[row.verdict] = (verdicts[row.verdict] ?? 0) + 1;
+      // Never fewer than it lists: a row is a node it judged.
+      judged[group] = { of: Math.max(counts[group] ?? 0, mine.length), ...verdicts };
+    }
+  }
+  return judged;
+};
+
 /** The calls that show why a verdict is what it is: the call that could hit it, the one a segment off, or who reaches it. */
 const verdictNext = (id: string, verdict: DeadVerdict, evidence: DeadEvidence, service: string | undefined): string[] => [
   ...(evidence.couldHit ?? []).slice(0, 1).map((miss) => callOf('get_source', { symbol: miss.call })),
@@ -195,6 +229,10 @@ export const deadOutput = {
   /** Each way in a class or a file declares, judged (P375): `{id, verdict, reason?, callers?, caller?}`. */
   waysIn: z.array(z.record(z.string(), z.unknown())).optional(),
   counts: z.record(z.string(), z.number()).optional(),
+  /** How many of each kind the list judged, and its rows' verdicts (P419): said by a compact answer in place of `counts`. */
+  judged: z.record(z.string(), z.record(z.string(), z.number())).optional(),
+  /** The reason every row of a verdict says unless it says its own (P419): said by a compact answer. */
+  reasons: z.record(z.string(), z.string()).optional(),
   excludedEntryKinds: z.array(z.string()).optional(),
   ...pageOutput,
   total: z.number().optional(),
@@ -354,7 +392,7 @@ export const registerDead = (server: McpServer, ctx: ToolContext): void => {
     {
       title: 'Is this dead',
       description:
-        "Whether a node is `dead`, `likely-dead` (a call read in part could reach it: `couldHit`), `maybe` (an unread call could: `gap`), `unknown` or `alive`, and why; a class or file judges its ways in (`waysIn`); or a service's dead rows.",
+        "Whether a node is `dead`, `likely-dead` (a partly read call may reach it: `couldHit`), `maybe` (an unread one: `gap`), `unknown` or `alive`, and why; a class's or file's ways in (`waysIn`); a service's whole list with totals (`judged`).",
       inputSchema: {
         id: z.string().optional(),
         ids: severalInput(),
@@ -375,9 +413,11 @@ export const registerDead = (server: McpServer, ctx: ToolContext): void => {
           return answerEach('id', asked, (id) => answerOne(db, ctx, reader, id));
         }
         const kinds = input.kind === undefined ? LISTED_BY_DEFAULT : [input.kind];
-        const rows = deadRows(db, deadOptionsOf(ctx.handle, input.service), kinds);
+        const options = deadOptionsOf(ctx.handle, input.service);
+        const rows = deadRows(db, options, kinds);
         const counts: Record<string, number> = {};
         for (const row of rows) counts[row.verdict] = (counts[row.verdict] ?? 0) + 1;
+        const judged = judgedOf(db, options, kinds, rows);
         const { items, total, truncated, nextOffset } = truncate(rows, input.maxNodes, input.offset);
         const first = items[0];
         const args = { service: input.service, kind: input.kind, maxNodes: input.maxNodes };
@@ -388,6 +428,7 @@ export const registerDead = (server: McpServer, ctx: ToolContext): void => {
             ...(truncated === undefined ? {} : { truncated }),
             ...(nextOffset === undefined ? {} : { nextOffset }),
             counts,
+            judged,
             ...(kinds.includes('entries') ? { excludedEntryKinds: [...EXTERNALLY_TRIGGERED] } : {}),
             ...completeOf([pageLeft(total, items.length, input.offset, nextOffset)]),
           },

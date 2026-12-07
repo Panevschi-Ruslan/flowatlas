@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:52:48.491Z",
+  "builtAt": "2026-11-28T13:26:09.821Z",
   "services": [
     {
       "name": "store-api",
@@ -107,9 +107,9 @@
       }
     },
     {
-      "id": "channel:shop:*:closed",
+      "id": "channel:shop:${…}:closed",
       "type": "channel",
-      "label": "shop:*:closed",
+      "label": "shop:${…}:closed",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 19,
@@ -123,15 +123,15 @@
       }
     },
     {
-      "id": "channel:shop:*:closed#ORDER_CLOSED",
+      "id": "channel:shop:${…}:closed#ORDER_CLOSED",
       "type": "channel",
-      "label": "shop:*:closed#ORDER_CLOSED",
+      "label": "shop:${…}:closed#ORDER_CLOSED",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 19,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:closed",
+        "channel": "channel:shop:${…}:closed",
         "messageType": "ORDER_CLOSED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -154,9 +154,9 @@
       }
     },
     {
-      "id": "channel:shop:*:orders",
+      "id": "channel:shop:${…}:orders",
       "type": "channel",
-      "label": "shop:*:orders",
+      "label": "shop:${…}:orders",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 11,
@@ -170,15 +170,15 @@
       }
     },
     {
-      "id": "channel:shop:*:orders#ORDER_CHANGED",
+      "id": "channel:shop:${…}:orders#ORDER_CHANGED",
       "type": "channel",
-      "label": "shop:*:orders#ORDER_CHANGED",
+      "label": "shop:${…}:orders#ORDER_CHANGED",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 11,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:orders",
+        "channel": "channel:shop:${…}:orders",
         "messageType": "ORDER_CHANGED",
         "discriminator": "type",
         "channelKind": "channel",
@@ -201,9 +201,9 @@
       }
     },
     {
-      "id": "channel:shop:*:paid",
+      "id": "channel:shop:${…}:paid",
       "type": "channel",
-      "label": "shop:*:paid",
+      "label": "shop:${…}:paid",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 15,
@@ -217,15 +217,15 @@
       }
     },
     {
-      "id": "channel:shop:*:paid#ORDER_PAID",
+      "id": "channel:shop:${…}:paid#ORDER_PAID",
       "type": "channel",
-      "label": "shop:*:paid#ORDER_PAID",
+      "label": "shop:${…}:paid#ORDER_PAID",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 15,
       "kind": "message_type",
       "meta": {
-        "channel": "channel:shop:*:paid",
+        "channel": "channel:shop:${…}:paid",
         "messageType": "ORDER_PAID",
         "discriminator": "type",
         "channelKind": "channel",
@@ -245,6 +245,84 @@
         },
         "producers": 1,
         "consumers": 0
+      }
+    },
+    {
+      "id": "channel:shop:*:closed",
+      "type": "channel",
+      "label": "shop:*:closed",
+      "repo": "store-bot",
+      "file": "src/store-bot.ts",
+      "line": 24,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:closed",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:shop:${…}:closed"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shop:*:orders",
+      "type": "channel",
+      "label": "shop:*:orders",
+      "repo": "store-bot",
+      "file": "src/store-bot.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:orders",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:shop:${…}:orders"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shop:*:paid",
+      "type": "channel",
+      "label": "shop:*:paid",
+      "repo": "store-bot",
+      "file": "src/store-bot.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:paid",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:shop:${…}:paid"
+        ],
+        "producers": 0,
+        "consumers": 1
       }
     },
     {
@@ -675,7 +753,7 @@
     {
       "id": "producer:store-api#src/events.service.ts:11:11",
       "type": "producer",
-      "label": "message shop:*:orders",
+      "label": "message shop:${…}:orders",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 11,
@@ -694,7 +772,7 @@
     {
       "id": "producer:store-api#src/events.service.ts:15:11",
       "type": "producer",
-      "label": "message shop:*:paid",
+      "label": "message shop:${…}:paid",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 15,
@@ -713,7 +791,7 @@
     {
       "id": "producer:store-api#src/events.service.ts:19:11",
       "type": "producer",
-      "label": "message shop:*:closed",
+      "label": "message shop:${…}:closed",
       "repo": "store-api",
       "file": "src/events.service.ts",
       "line": 19,
@@ -2226,12 +2304,69 @@
   ],
   "edges": [
     {
+      "from": "channel:shop:${…}:closed",
+      "to": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/store-bot.ts",
+      "line": 24,
+      "meta": {
+        "via": "pattern",
+        "pattern": "shop:*:closed",
+        "because": [
+          "every value of the part of \"shop:${…}:closed\" not read (${…}) fits shop:*:closed"
+        ],
+        "patternChannel": "channel:shop:*:closed"
+      }
+    },
+    {
+      "from": "channel:shop:${…}:orders",
+      "to": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/store-bot.ts",
+      "line": 22,
+      "meta": {
+        "via": "pattern",
+        "pattern": "shop:*:orders",
+        "because": [
+          "every value of the part of \"shop:${…}:orders\" not read (${…}) fits shop:*:orders"
+        ],
+        "patternChannel": "channel:shop:*:orders"
+      }
+    },
+    {
+      "from": "channel:shop:${…}:paid",
+      "to": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/store-bot.ts",
+      "line": 23,
+      "meta": {
+        "via": "pattern",
+        "pattern": "shop:*:paid",
+        "because": [
+          "every value of the part of \"shop:${…}:paid\" not read (${…}) fits shop:*:paid"
+        ],
+        "patternChannel": "channel:shop:*:paid"
+      }
+    },
+    {
       "from": "channel:shop:*:closed",
       "to": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
       "type": "consumes",
       "confidence": "static",
       "file": "src/store-bot.ts",
-      "line": 24
+      "line": 24,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:closed",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "channel:shop:*:orders",
@@ -2239,7 +2374,16 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/store-bot.ts",
-      "line": 22
+      "line": 22,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:orders",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "channel:shop:*:paid",
@@ -2247,7 +2391,16 @@
       "type": "consumes",
       "confidence": "static",
       "file": "src/store-bot.ts",
-      "line": 23
+      "line": 23,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "shop:*:paid",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
     },
     {
       "from": "consumer:store-bot#src/store-bot.ts:StoreBot.onStatusEvent",
@@ -2556,7 +2709,7 @@
     },
     {
       "from": "producer:store-api#src/events.service.ts:11:11",
-      "to": "channel:shop:*:orders",
+      "to": "channel:shop:${…}:orders",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -2567,7 +2720,7 @@
     },
     {
       "from": "producer:store-api#src/events.service.ts:11:11",
-      "to": "channel:shop:*:orders#ORDER_CHANGED",
+      "to": "channel:shop:${…}:orders#ORDER_CHANGED",
       "type": "emits",
       "confidence": "static",
       "file": "src/events.service.ts",
@@ -2578,7 +2731,7 @@
     },
     {
       "from": "producer:store-api#src/events.service.ts:15:11",
-      "to": "channel:shop:*:paid",
+      "to": "channel:shop:${…}:paid",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -2589,7 +2742,7 @@
     },
     {
       "from": "producer:store-api#src/events.service.ts:15:11",
-      "to": "channel:shop:*:paid#ORDER_PAID",
+      "to": "channel:shop:${…}:paid#ORDER_PAID",
       "type": "emits",
       "confidence": "static",
       "file": "src/events.service.ts",
@@ -2600,7 +2753,7 @@
     },
     {
       "from": "producer:store-api#src/events.service.ts:19:11",
-      "to": "channel:shop:*:closed",
+      "to": "channel:shop:${…}:closed",
       "type": "emits",
       "confidence": "static",
       "params": [
@@ -2611,7 +2764,7 @@
     },
     {
       "from": "producer:store-api#src/events.service.ts:19:11",
-      "to": "channel:shop:*:closed#ORDER_CLOSED",
+      "to": "channel:shop:${…}:closed#ORDER_CLOSED",
       "type": "emits",
       "confidence": "static",
       "file": "src/events.service.ts",
