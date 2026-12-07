@@ -30,6 +30,32 @@ only one of them moved.
   set aside beside the ones counted, never part of a count - comes with
   `notesAre` saying so ("2 more n-plus-one set aside as notes, besides the 40
   counted and listed").
+- **The `channel` command answers a pattern's channel with what it selects
+  (R222).** A channel drawn for a subscription by a pattern is fed by the
+  publishes to every channel the pattern selects, and none of them emits onto
+  the pattern's own channel, so `channel 'tenant:*:events'` said "no
+  producers" for every pattern, declared or not, since 0.7.0.
+- **A bot's own webhook is a bot in `impact`'s `byKind` (R224).** A route the
+  address calls a webhook, where a bot of one's own is posted its updates and
+  no bot framework is read, was said under `webhooks`, and an assistant asked
+  which bots break left it out. Where the route's address or the class
+  handling it names a bot (`/hooks/support-bot/updates`,
+  `SupportBotService.handleUpdate`) it is said under `bots`.
+- **A prompt asking what nothing uses among the code it names gets `dead` on
+  each (R225).** "Which routes declared by `OrdersController` does no code
+  send a request to?" got the class's own card, which says where a class is
+  reached from and nothing of a class nothing reaches, nor the routes it
+  declares; the assistant then searched every repository. Each class, method,
+  function or route such a prompt names now gets `dead` on it, which judges
+  every route a class declares. The words read as asking what nothing uses
+  take up to eight words between "no code" and its verb, a word in brackets
+  among them, and "sends a request to".
+- **`check_contract` on a request says where each field it sends is read
+  (R226).** A field sent and read is no difference, so the comparison of a
+  caller with a route said nothing of it, and "which method reads the field
+  this caller sends" - a guard reading it where the handler takes no body -
+  was searched for though the graph held the answer. `fields.read` now lists
+  each field sent with the method, line and layer reading it.
 
 ## [0.8.0][] - 2026-12-07
 

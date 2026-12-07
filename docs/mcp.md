@@ -309,7 +309,8 @@ and no route or `Class.method`: two services named ask what one does not call
 of the other, which no card guesses at. What nothing uses is said in English:
 dead, unused, uncalled, unreferenced, orphaned; not, never or n't used, called,
 referenced, invoked or hit; nothing, no one, nobody, no code or no caller, up
-to five words before, calls, uses, hits, reaches, invokes or requests it; no
+to eight words before (a word in brackets counted as one), calls, uses, hits,
+reaches, invokes, requests or sends a request to it; no
 callers; still used, called or needed; used, called or referenced anywhere;
 called or used by anything; safe to remove, delete or drop. The kinds asked for
 are `dead`'s: routes, endpoints, entry points, ways in or handlers
@@ -319,7 +320,11 @@ providers, injectables or classes (`providers`); methods or functions
 placeholder, not a kind); none named, `dead`'s own default. The card is
 `dead`'s answer, its `complete` included, so a service with few unused routes
 is answered with no call; one with more than the card holds gets the first
-rows, the total and the `dead` call for the rest. What crosses a
+rows, the total and the `dead` call for the rest. A prompt asking what nothing
+uses among a class, a method, a function or a route it names gets `dead` on
+each in place of its own card (R225), which for a class judges every route it
+declares ("Which routes declared by `OrdersController` does no code send a
+request to?"); a channel or a type keeps its card. What crosses a
 boundary is said in English too (P429): contract; payload; DTO; a request,
 response, reply, answer, message or event body; a body's, request's,
 response's, reply's, answer's, payload's, message's or event's fields, shape,
@@ -2222,7 +2227,10 @@ publish does not send, at the first place it is read, with `notSentBy` where
 only some publishes leave it out) and `unused` (sent, read by nothing, with
 `sentBy`); without `type` a channel that carries types is compared type by
 type. On a request edge into an entry, `fields` holds the same two lists for
-the body it sends against what the route's path reads.
+the body it sends against what the route's path reads, and `read` (R226):
+where each field it sends is read, `{field, id, line, layer, sureness, by}` -
+a guard's method reading it where the handler takes no body is said there,
+though a field sent and read is no difference.
 
 **Fields of an answer each client reads (P391).** The front-end readers write,
 on every request the browser makes, which fields of the answer the code that

@@ -87,8 +87,9 @@ const VERBS = 'GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS';
  * Words that make a service named beside them a question about what nothing
  * uses (English only, P418): dead, unused, uncalled, unreferenced, orphaned;
  * not, never or n't (a word between allowed) used, called, referenced, invoked
- * or hit; nothing, no one, nobody, no code, no caller or no client, up to five
- * words before, calls, uses, hits, reaches, invokes or requests; no callers;
+ * or hit; nothing, no one, nobody, no code, no caller or no client, up to
+ * eight words before (a word in brackets one of them, R225), calls, uses,
+ * hits, reaches, invokes, requests, or sends a request; no callers;
  * still used, called or needed; used, called or referenced anywhere; called or
  * used by anything; safe to remove, delete or drop. Listed in docs/mcp.md.
  */
@@ -100,7 +101,7 @@ export const UNUSED = new RegExp(
     'unreferenced',
     'orphan(?:ed)?',
     "(?:not|never|\\w+n[’']t)(?: \\w+)? (?:used|called|referenced|invoked|hit)",
-    "(?:nothing|no ?one|nobody|no (?:code|caller|client|service|repo(?:sitory)?|app|frontend))(?: [\\w'’-]+){0,5}? (?:calls?|uses?|hits?|reach(?:es)?|invokes?|requests?)",
+    "(?:nothing|no ?one|nobody|no (?:code|caller|client|service|repo(?:sitory)?|app|frontend))(?: [\\w'’()-]+){0,8}? (?:calls?|uses?|hits?|reach(?:es)?|invokes?|requests?|sends? (?:an? |any )?requests?)",
     '(?:no|zero|without(?: any)?) callers',
     'still (?:used|called|needed)',
     '(?:used|called|referenced) anywhere',
@@ -236,6 +237,12 @@ export const callsFor = (name: CardName): PlannedCard => {
   }
 };
 
+/** The names `dead` judges by id where a prompt asks what nothing uses (R225): code and routes, not channels or types. */
+const DEAD_ANSWERS: ReadonlySet<CardName['kind']> = new Set(['route', 'handler', 'client', 'method', 'function']);
+
+/** `dead` on one name, keyed apart from the name's own card (R225). */
+const deadCardFor = (name: CardName): PlannedCard => ({ key: `dead:${name.id}`, calls: [{ tool: 'dead', args: { id: name.id } }] });
+
 /** What a prompt names that the graph holds, in the order it names them: the cards to make, and the rest past `MAX_NAMES`. */
 export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<string> = new Set()): { cards: PlannedCard[]; more: PlannedCard[] } => {
   const text = prompt.slice(0, MAX_PROMPT);
@@ -288,6 +295,12 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
       named.push(name);
       planned.push(callsFor(name));
     }
+  }
+  // A prompt asking what nothing uses among the code it names (R225): `dead` on each class, method, handler, function
+  // or route, which judges each way in a class declares. A class's own card said where it is reached from and left a
+  // class nothing reaches without a word, nor the routes it declares, so the assistant searched every repository.
+  if (UNUSED.test(text)) {
+    planned = planned.map((card, at) => (DEAD_ANSWERS.has(named[at]!.kind) ? deadCardFor(named[at]!) : card));
   }
   // A class named beside one of its methods (P426): the method's card answers for the method; the class's only where
   // that one is not kept, so the prompt does not pay for a second answer holding the first.

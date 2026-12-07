@@ -69,7 +69,8 @@ describe('which names a prompt card answers for (P386)', () => {
 
   it('asks what nothing uses in a service only when nothing in it is named', () => {
     expect(planCards('what in shop-api is unused?', INDEX).cards).toEqual([{ key: 'dead:shop-api', calls: [{ tool: 'dead', args: { service: 'shop-api' } }] }]);
-    expect(keysOf('is OrdersApi.cancel in shop-api dead?')).toEqual(['client']);
+    // A name said beside the words is asked of itself (R225).
+    expect(keysOf('is OrdersApi.cancel in shop-api dead?')).toEqual(['dead:client']);
     expect(keysOf('tell me about shop-api')).toEqual([]);
     // A folder that is a plain word is prose unless backticked.
     expect(keysOf('is the stock app still used?')).toEqual([]);
@@ -109,11 +110,24 @@ describe('which names a prompt card answers for (P386)', () => {
     expect(keys('which routes does nothing in this project call?')).toEqual([]);
     expect(keys('is the catalog still used?')).toEqual([]);
     expect(keys('what does the catalog service do?')).toEqual([]);
-    // One route or method: its own card, or none, never the service's.
-    expect(keys('is GET /api/orders/:id in shop-api dead?')).toEqual(['route-get']);
+    // One route or method: dead on it (R225), or none, never the service's.
+    expect(keys('is GET /api/orders/:id in shop-api dead?')).toEqual(['dead:route-get']);
     expect(keys('is CatalogController.archive in the catalog service dead?')).toEqual([]);
     // A file or a runtime written like a member is not one.
     expect(keys('which routes of the catalog service, a Node.js app, are never called?')).toEqual(['dead:catalog:entries']);
+  });
+
+  it('asks dead of each class, method or route a prompt names when it asks what nothing uses, channels and types keeping their cards (R225)', () => {
+    const plan = (prompt: string) => planCards(prompt, INDEX).cards;
+    const asked = 'Which HTTP routes declared by `OrdersApi.cancel` and `OrdersController.findOne` in shop-api does no code in this project (all its repositories) send a request to?';
+    expect(plan(asked)).toEqual([
+      { key: 'dead:client', calls: [{ tool: 'dead', args: { id: 'client' } }] },
+      { key: 'dead:shop-handler', calls: [{ tool: 'dead', args: { id: 'shop-handler' } }] },
+    ]);
+    expect(keysOf('which of GET /api/orders/:id and fetchOrders() are never called?')).toEqual(['dead:route-get']);
+    expect(keysOf('is `fetchOrders` unused, and who takes ORDER_PAID?')).toEqual(['dead:plain-function', 'type-paid']);
+    // Without the words, each name keeps its own card.
+    expect(keysOf('who calls `OrdersApi.cancel`?')).toEqual(['client']);
   });
 
   it('answers at most three names, each once per session, and holds the rest back', () => {
