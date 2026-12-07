@@ -741,8 +741,9 @@ export const createCustomBrokerAdapter = (config: CustomBrokerConfig): BrokerSpe
   })),
   channelKind: config.channelKind,
   // Its subscriptions are patterns where the description says how one is
-  // written (R193); else a name is a name, as R183 left it.
-  ...(config.subscriptionSpelling === undefined ? {} : { subscriptionSpelling: { pattern: spellingOf(config.subscriptionSpelling.pattern) } }),
+  // written (R193); else a whole `*` segment is taken as a one-segment
+  // wildcard, saying so (R222), and any other name is a name, as R183 left it.
+  ...(config.subscriptionSpelling === undefined ? { guessesPatterns: true as const } : { subscriptionSpelling: { pattern: spellingOf(config.subscriptionSpelling.pattern) } }),
 });
 
 /** A described pattern syntax as the reader takes it: a segment syntax's optional parts left out where unwritten. */

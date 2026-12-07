@@ -6,6 +6,31 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+### Fixed
+
+- **A bus of one's own that declares no pattern spelling joins its `*`
+  subscriptions again (R222).** Since 0.8.0 (R183) a part of a name that was
+  not read is spelled `${…}`, no longer `*`, and a custom bus's subscription
+  was a pattern only where its description declared
+  `subscriptionSpelling.pattern`. A description written for 0.7.0 declares
+  none, so a subscription or a `Consumes` marker naming `tenant:*:events`
+  sat on a channel of its own that nothing publishes to, and the publishes it
+  handles read as handled by nothing: code that 0.7.0 drew with every channel
+  joined, 0.8.0 drew with channels that have no publisher. A whole `*`
+  segment between `:`, `.` or `/` on such a bus is now taken as a one-segment
+  wildcard, each join `heuristic` and saying the bus declares no spelling;
+  declaring it makes the joins certain. A `Consumes` marker on a bus that
+  subscribes by a pattern now names one too.
+- **`start_here` and `findings` call a finding by one name, and the notes
+  say what they are (R223).** `start_here` listed likely N+1 loops as
+  `query-in-loop`, the reason a build row is written under, while `findings`
+  lists them as `n-plus-one`, and `findings({kind: "query-in-loop"})`
+  answered that there were none. `start_here` now names each finding by its
+  `findings` kind, `findings` takes a reason as its kind, and `notes` - loops
+  set aside beside the ones counted, never part of a count - comes with
+  `notesAre` saying so ("2 more n-plus-one set aside as notes, besides the 40
+  counted and listed").
+
 ## [0.8.0][] - 2026-12-07
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. An assistant

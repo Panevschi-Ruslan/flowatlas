@@ -5,11 +5,14 @@ import {
   methodsOfClass,
   namesGivenTo,
   type RecordedMarker,
+  type SubscriptionPattern,
   startLineOf,
+  SUBSCRIBED_PATTERN_META,
 } from '@flowatlas/core';
 import type { PassContext } from '@flowatlas/extract-scopes';
 import type { ClassDeclaration } from 'ts-morph';
 import type { BrokerSpec } from './adapters/index.js';
+import { guessedSpelling, readSubscribed } from './subscribed.js';
 
 const WALKED = new Set(['controller', 'injectable', 'guard', 'interceptor', 'pipe', 'middleware', 'plain']);
 
@@ -238,13 +241,23 @@ export const readBrokerMarkers = (
         });
         ctx.ensureMethodNode(method);
         for (const { name, channelId } of landing.names) {
+          const from = channelId ?? channelNodeFor(name, adapter);
+          // A marker on a bus that subscribes by a pattern names one as a
+          // subscription to it does (R222): `@Consumes('orders:*:paid')` takes
+          // every order's channel, as the bus's own subscribe call would.
+          const pattern = channelId === undefined ? markerPattern(spec, name) : undefined;
+          if (pattern !== undefined) {
+            const channel = ctx.builder.getNode(from);
+            if (channel !== undefined && channel.meta?.[SUBSCRIBED_PATTERN_META] === undefined) channel.meta = { ...channel.meta, [SUBSCRIBED_PATTERN_META]: pattern };
+          }
           ctx.builder.addEdge({
-            from: channelId ?? channelNodeFor(name, adapter),
+            from,
             to: consumerId,
             type: 'consumes',
             confidence: 'marker',
             file,
             line,
+            ...(pattern === undefined ? {} : { meta: { [SUBSCRIBED_PATTERN_META]: pattern } }),
           });
         }
         ctx.builder.addEdge({
@@ -258,4 +271,18 @@ export const readBrokerMarkers = (
       }
     }
   }
+};
+
+/**
+ * The pattern a `Consumes` marker names on a bus that subscribes by one
+ * (R222): by the bus's spelling, or, on a bus of one's own that declares
+ * none, a whole `*` segment taken as a one-segment wildcard, saying so.
+ * Undefined where the name is a name.
+ */
+const markerPattern = (spec: BrokerSpec | undefined, name: string): SubscriptionPattern | undefined => {
+  if (spec === undefined) return undefined;
+  if (spec.subscriptionSpelling !== undefined) return readSubscribed(spec.subscriptionSpelling, name, spec.name).pattern;
+  if (spec.guessesPatterns !== true) return undefined;
+  const guess = guessedSpelling(name);
+  return guess === undefined ? undefined : readSubscribed(guess.spelling, name, spec.name, { assumed: guess.assumed }).pattern;
 };

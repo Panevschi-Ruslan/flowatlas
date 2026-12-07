@@ -137,7 +137,7 @@ import { rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
 import { clientTransport, handlerTransport, narrowedTo, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
-import { readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
+import { guessedSpelling, readSubscribed, regexSubscribed, type PatternsAt, type Subscribed } from './subscribed.js';
 import { compiledRegex, readRegex, readWrittenTopics, type WrittenTopics } from './regex-subscription.js';
 import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './topic-choice.js';
 import { runnerOf, type OwnFunctionOf, type RunnerReading } from './runner.js';
@@ -766,7 +766,14 @@ export const extractBrokers = (ctx: PassContext): void => {
     // A transport binding on exchanges reads a key by its exchange's type;
     // the binding not read, a pattern only as a guess (P411).
     const read = binding ?? (spec.subscriptionSpelling?.exchange === undefined ? undefined : bindingUnread('the exchange the subscription is bound on is not read'));
-    if (read === undefined) return names.map((name) => readSubscribed(spec.subscriptionSpelling, name, spec.name, at));
+    if (read === undefined) {
+      return names.map((name) => {
+        const guess = spec.subscriptionSpelling === undefined && spec.guessesPatterns === true && at?.off !== true ? guessedSpelling(name) : undefined;
+        return guess === undefined
+          ? readSubscribed(spec.subscriptionSpelling, name, spec.name, at)
+          : readSubscribed(guess.spelling, name, spec.name, { ...at, assumed: at?.assumed ?? guess.assumed });
+      });
+    }
     if (read.route === 'every') {
       const every = fanoutOf(spec, read.exchange);
       return every === undefined ? names.map((name) => ({ name })) : [every];

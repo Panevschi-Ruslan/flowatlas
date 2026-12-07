@@ -9,8 +9,8 @@ import { createRegistry, EXTRA_PASSES } from './build/extractor.js';
 /**
  * `fixtures/custom-bus-patterns` (R193), read and linked with the build's
  * passes under its configuration: a custom bus that declares its subscription
- * syntax subscribes by P407 patterns; one that declares none subscribes by
- * names, `*` a character.
+ * syntax subscribes by P407 patterns; one that declares none takes a whole
+ * `*` segment as a one-segment wildcard, saying the reading is assumed (R222).
  */
 const FIXTURE = resolve(import.meta.dirname, '../../../fixtures/custom-bus-patterns');
 
@@ -45,8 +45,14 @@ describe('a custom bus that declares its subscription syntax (R193)', () => {
     expect(subscribed?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({ kind: 'segments', delimiter: ':', one: '*', scope: { adapter: 'tenant-bus' } });
   });
 
-  it('reads the bus that declares nothing by names: ledger:*:entries meets no publish', () => {
-    expect(joinedTo('onLedgerEntry')).toEqual(['channel:ledger:*:entries static']);
-    expect(project.edges.find((edge) => edge.type === 'consumes' && edge.from === 'channel:ledger:*:entries')?.meta?.[SUBSCRIBED_PATTERN_META]).toBeUndefined();
+  it('takes the whole `*` segment of the bus that declares nothing as a wildcard, every join only heuristic (R222)', () => {
+    expect(joinedTo('onLedgerEntry')).toEqual([
+      'channel:ledger:${…}:entries heuristic maybe via pattern',
+      'channel:ledger:*:entries static',
+      'channel:ledger:a:entries heuristic via pattern',
+    ]);
+    const subscribed = project.edges.find((edge) => edge.type === 'consumes' && edge.from === 'channel:ledger:*:entries');
+    expect(subscribed?.meta?.[SUBSCRIBED_PATTERN_META]).toMatchObject({ kind: 'segments', delimiter: ':', one: '*', scope: { adapter: 'ledger-bus' } });
+    expect(String((subscribed?.meta?.[SUBSCRIBED_PATTERN_META] as { assumed?: string }).assumed)).toContain('subscriptionSpelling');
   });
 });

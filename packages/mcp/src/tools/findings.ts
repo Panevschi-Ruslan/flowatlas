@@ -3,6 +3,7 @@ import {
   acceptedSplitOf,
   collectFindings,
   compareFindingKinds,
+  findingKindOf,
   likelyRenamed,
   precisionOf,
   rankFindings,
@@ -447,6 +448,19 @@ const findingOutput = z.object({
   next: z.string(),
 });
 
+/**
+ * What `notes` counts, in words (R223): rows set aside beside the ones
+ * counted, never part of a kind's count. `notes: {"n-plus-one": 3}` beside
+ * `counts: {"n-plus-one": 124}` read as the 124 being 3.
+ */
+const notesSaid = (notes: Readonly<Record<string, number>>, rows: readonly { kind: string }[]): string =>
+  Object.entries(notes)
+    .map(([kind, count]) => {
+      const listed = rows.filter((row) => row.kind === kind).length;
+      return `${count} more ${kind} set aside as notes, besides the ${listed} counted and listed`;
+    })
+    .join('; ');
+
 /** What findings answers: a page of one kind, or each kind counted with its top rows. */
 export const findingsOutput = {
   kind: z.string().optional(),
@@ -456,6 +470,7 @@ export const findingsOutput = {
   counts: z.record(z.string(), z.number()).optional(),
   top: z.record(z.string(), z.array(findingOutput)).optional(),
   notes: z.record(z.string(), z.number()).optional(),
+  notesAre: z.string().optional(),
   heldBack: z.record(z.string(), z.object({ count: z.number(), why: z.string() })).optional(),
   warnings: z.record(z.string(), z.number()).optional(),
   accepted: z.number().optional(),
@@ -483,18 +498,21 @@ export const registerFindings = (server: McpServer, ctx: ToolContext): void => {
       withDb(ctx.handle, (db) => {
         const { ranked: scoped, notes, accepted, heldBack, warnings } = findingsOf(db, ctx, input.service, input.severity);
         const kinds = [...new Set(scoped.map((row) => row.kind))].sort(compareFindingKinds);
+        // A reason a build row is written under names the kind it is listed
+        // under (R223): `query-in-loop`, the name start_here and doctor use, is `n-plus-one`.
+        const asked = input.kind === undefined ? undefined : findingKindOf(input.kind.trim());
         const said = {
-          ...(Object.keys(notes).length === 0 ? {} : { notes }),
+          ...(Object.keys(notes).length === 0 ? {} : { notes, notesAre: notesSaid(notes, scoped) }),
           ...(Object.keys(heldBack).length === 0 ? {} : { heldBack }),
           ...(Object.keys(warnings).length === 0 ? {} : { warnings }),
           ...(accepted === 0 ? {} : { accepted }),
         };
         // The rows counted rather than listed, each kind's by the call that lists them.
         const warningCalls = Object.keys(warnings)
-          .filter((kind) => input.kind === undefined || input.kind.trim() === kind)
+          .filter((kind) => asked === undefined || asked === kind)
           .map((kind) => callOf('findings', { kind, severity: 'warning', service: input.service }));
 
-        if (input.kind === undefined) {
+        if (asked === undefined) {
           const counts = Object.fromEntries(kinds.map((kind) => [kind, scoped.filter((row) => row.kind === kind).length]));
           const top = Object.fromEntries(
             kinds.map((kind) => [kind, scoped.filter((row) => row.kind === kind).slice(0, FINDINGS_TOP).map(wireFinding)]),
@@ -508,7 +526,7 @@ export const registerFindings = (server: McpServer, ctx: ToolContext): void => {
           );
         }
 
-        const kind = input.kind.trim();
+        const kind = asked;
         const rows = scoped.filter((row) => row.kind === kind);
         if (rows.length === 0 && notes[kind] === undefined && warnings[kind] === undefined) {
           const known = kinds;
