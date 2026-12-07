@@ -269,7 +269,8 @@ footer {
     the Serverless Framework, the CDK, SAM and CloudFormation deploy them;
     TypeORM, Prisma, Drizzle,
     Mongoose, Sequelize, Kysely, Knex, MongoDB and node-postgres; Redis, Kafka,
-    RabbitMQ, BullMQ and socket.io &mdash; and it can join to a service it
+    RabbitMQ, NATS, MQTT, BullMQ, socket.io and events emitted inside one
+    process &mdash; and it can join to a service it
     cannot read at all, from its OpenAPI or AsyncAPI document.</p>
   <p class="sub">A request made in one service is matched to the route that
     answers it in another, a message published in one to whatever handles it, a
@@ -329,7 +330,7 @@ flowatlas build          <span class="c"># read them all and join them</span></c
     <div>
       <h3>messages</h3>
       <ul>
-        <li>Kafka, RabbitMQ, BullMQ, Redis pub/sub and socket.io, from both ends, and a queue behind a layer of your own where each caller names it</li>
+        <li>Kafka, RabbitMQ (each exchange by its type), NATS, MQTT, BullMQ, Redis pub/sub and socket.io, from both ends, a subscription by a pattern joined to every channel it selects, events emitted inside one process, and a queue behind a layer of your own where each caller names it</li>
         <li>an in-house bus, described in the configuration</li>
         <li>the payload and the reply of a request, compared across the boundary</li>
       </ul>
@@ -403,7 +404,7 @@ flowatlas build          <span class="c"># read them all and join them</span></c
     because each one only ever reads its own. 104 of the edges were read from
     the code, 5 were inferred and marked <code>heuristic</code>, and 5 were
     declared by an annotation. Every edge says which of the three it is.
-    Measured with 0.6.0.</p>
+    Measured with 0.6.0; the graph figures are the same with 0.8.0.</p>
 
   <div class="pair">
     <div>
@@ -785,7 +786,10 @@ flowatlas agents install --instructions --hook   <span class="c"># when to ask t
       the graph rather than search for, and <code>--hook</code> adds three
       Claude Code hooks: after a search, what the other repositories hold;
       after an edit, who uses a name it took out; and before a prompt's first
-      turn, the graph's answer for what the prompt names.
+      turn, the graph's answer for what the prompt names &mdash; a route, a
+      method, a class, a channel, a service asked what in it nothing uses, or
+      what crosses a boundary &mdash; so most questions about the services are
+      answered in the first request.
       <a href="https://github.com/Panevschi-Ruslan/flowatlas/blob/main/docs/mcp.md">docs/mcp.md</a> is the whole thing: setup
       for Claude Code, Cursor, VS Code and Claude Desktop, what each tool takes,
       the order to call them in, and what to check when a client will not list

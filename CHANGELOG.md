@@ -6,7 +6,7 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
-## [0.8.0][] - 2026-12-06
+## [0.8.0][] - 2026-12-07
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. An assistant
 answers most questions about the services in the first request: prompt cards
@@ -21,8 +21,10 @@ buses subscribing by a pattern, RabbitMQ exchanges by their type, events
 emitted inside one process, subscription helpers read at their callers, and
 workers built on a broker's client alone. `build` says which source files it
 never read, and a checkout behind its upstream branch is said. On the agent
-benchmark (docs/benchmark.md) the assistant uses about a third of the tokens
-of Claude Code without the graph.
+benchmark's pilot (docs/benchmark.md, one session a question) Claude Code with
+the graph and every repository open used 36k tokens a question against 95k
+without it, and answered every question right from one repository, where
+Claude Code without the graph answered half.
 
 ### Migrating from 0.7.0
 

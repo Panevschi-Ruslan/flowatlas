@@ -1,0 +1,61 @@
+{
+  "runFormatVersion": 2,
+  "kind": "pilot",
+  "started": "2026-12-06T15:40:16.192Z",
+  "flowatlas": {
+    "version": "0.8.0",
+    "commit": "3620eb2d"
+  },
+  "assistant": {
+    "name": "claude-code",
+    "version": "2.1.333 (Claude Code)"
+  },
+  "modelRequested": "sonnet",
+  "seed": 1,
+  "resources": 10,
+  "reps": 1,
+  "arms": [
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "armSetups": {
+    "A": {
+      "whole": true,
+      "graph": "none"
+    },
+    "B": {
+      "whole": false,
+      "graph": "none"
+    },
+    "C": {
+      "whole": false,
+      "graph": "mcp",
+      "variant": "graph"
+    },
+    "D": {
+      "whole": true,
+      "graph": "mcp",
+      "variant": "graph"
+    }
+  },
+  "pauseSeconds": 30,
+  "timeoutSeconds": 600,
+  "promptCards": true,
+  "mcpResources": true,
+  "guide": "skill + instructions + search hook + prompt cards (flowatlas agents install --instructions --hook)",
+  "questions": [
+    "callers-backend-1",
+    "blast-1",
+    "handlers-1",
+    "dead-nest",
+    "contract-renamed",
+    "settings-object",
+    "single-1",
+    "text-1"
+  ],
+  "model": "claude-sonnet-5-5",
+  "done": true,
+  "finished": "2026-12-06T16:00:15.929Z"
+}

@@ -1,0 +1,32 @@
+{
+  "byArm": {
+    "A": {
+      "sessions": 126,
+      "tokens": 11997972,
+      "minutes": 19,
+      "costUsd": 7.61
+    },
+    "B": {
+      "sessions": 126,
+      "tokens": 17145592,
+      "minutes": 27,
+      "costUsd": 8.78
+    },
+    "C": {
+      "sessions": 126,
+      "tokens": 3709913,
+      "minutes": 6,
+      "costUsd": 5.97
+    },
+    "D": {
+      "sessions": 126,
+      "tokens": 4517557,
+      "minutes": 8,
+      "costUsd": 5.02
+    }
+  },
+  "sessions": 504,
+  "tokens": 37371034,
+  "hours": 5.2,
+  "costUsd": 27.38
+}

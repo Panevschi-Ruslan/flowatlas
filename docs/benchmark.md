@@ -1,6 +1,8 @@
 # Does flowatlas help an assistant? Measured
 
-Run `2026-11-26-pilot`: flowatlas 0.7.0 (a23bc8b9), claude-code 2.1.331 (Claude Code), model claude-sonnet-5-5, seed 1, 1 run a question an arm, 2026-11-26. **A pilot**: one run each, eight questions, for the estimate; not a result to quote.
+Run `2026-12-06-pilot`: flowatlas 0.8.0 (3620eb2d), claude-code 2.1.333 (Claude Code), model claude-sonnet-5-5, seed 1, 1 run a question an arm, 2026-12-06. **A pilot**: one run each, eight questions, for the estimate; not a result to quote.
+
+The graph arms' guide: skill + instructions + search hook + prompt cards (flowatlas agents install --instructions --hook).
 
 ## How it is measured
 
@@ -79,7 +81,11 @@ with `--resume <the run>`. `node scripts/bench-agent/run.mjs --dry` checks the
 generator, the key and the scorers with no assistant at all, and is part of
 `pnpm check`. The graph arms run without prompt cards unless the run is started
 with `--prompt-cards` (P386), which installs the prompt hook too and says so in
-`run.json`; a full run then needs a pilot started the same way.
+`run.json`; a full run then needs a pilot started the same way. With
+`--mcp-resources off` (P430) no graph server offers resources
+(`mcp.resources: false`), so Claude Code adds none of its tools to list or
+read them; `run.json` says so, and a full run needs a pilot started the same
+way too.
 
 Each session's transcript stays in the work directory; what its turns went
 on - a ToolSearch, a skill read, `start_here`, a lookup before the question's
@@ -92,14 +98,14 @@ Each cell: median score (range) · fully right · median tool calls · tokens ·
 
 | Kind | A | B | C | D |
 |---|---|---|---|---|
-| cross-repo-callers | 1.00 (1.00–1.00) · 1/1 · 13 calls · 274k tok · 26s | 0.00 (0.00–0.00) · 0/1 · 7 calls · 131k tok · 14s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 29k tok · 6s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 91k tok · 10s |
-| blast-radius | 1.00 (1.00–1.00) · 1/1 · 10 calls · 203k tok · 21s | 0.00 (0.00–0.00) · 0/1 · 12 calls · 184k tok · 25s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 28k tok · 6s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 28k tok · 6s |
-| event-handlers | 1.00 (1.00–1.00) · 1/1 · 9 calls · 212k tok · 19s | 0.00 (0.00–0.00) · 0/1 · 9 calls · 131k tok · 14s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 28k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 28k tok · 5s |
-| dead | 1.00 (1.00–1.00) · 1/1 · 10 calls · 240k tok · 25s | 0.00 (0.00–0.00) · 0/1 · 12 calls · 215k tok · 25s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 63k tok · 7s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 63k tok · 8s |
-| contract | 1.00 (1.00–1.00) · 1/1 · 8 calls · 157k tok · 13s | 1.00 (1.00–1.00) · 1/1 · 8 calls · 191k tok · 19s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 86k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 85k tok · 6s |
-| settings | 1.00 (1.00–1.00) · 1/1 · 4 calls · 109k tok · 10s | 1.00 (1.00–1.00) · 1/1 · 9 calls · 200k tok · 18s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 56k tok · 4s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 55k tok · 5s |
-| single-repo | 1.00 (1.00–1.00) · 1/1 · 3 calls · 72k tok · 6s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 71k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 56k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 4 calls · 142k tok · 9s |
-| code-text | 1.00 (1.00–1.00) · 1/1 · 1 calls · 46k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 46k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 55k tok · 2s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 54k tok · 2s |
+| cross-repo-callers | 1.00 (1.00–1.00) · 1/1 · 3 calls · 99k tok · 9s | 0.00 (0.00–0.00) · 0/1 · 4 calls · 97k tok · 9s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 53k tok · 5s |
+| blast-radius | 1.00 (1.00–1.00) · 1/1 · 5 calls · 94k tok · 9s | 0.00 (0.00–0.00) · 0/1 · 6 calls · 118k tok · 11s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 52k tok · 6s |
+| event-handlers | 1.00 (1.00–1.00) · 1/1 · 2 calls · 67k tok · 6s | 0.00 (0.00–0.00) · 0/1 · 7 calls · 169k tok · 14s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s |
+| dead | 1.00 (1.00–1.00) · 1/1 · 9 calls · 207k tok · 23s | 0.62 (0.62–0.62) · 0/1 · 13 calls · 274k tok · 31s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 28k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 28k tok · 6s |
+| contract | 1.00 (1.00–1.00) · 1/1 · 3 calls · 68k tok · 9s | 1.00 (1.00–1.00) · 1/1 · 6 calls · 144k tok · 13s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s |
+| settings | 1.00 (1.00–1.00) · 1/1 · 6 calls · 115k tok · 10s | 1.00 (1.00–1.00) · 1/1 · 10 calls · 176k tok · 16s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 3s |
+| single-repo | 1.00 (1.00–1.00) · 1/1 · 2 calls · 67k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 2 calls · 67k tok · 5s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s | 1.00 (1.00–1.00) · 1/1 · 0 calls · 26k tok · 2s |
+| code-text | 1.00 (1.00–1.00) · 1/1 · 1 calls · 44k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 44k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 51k tok · 3s | 1.00 (1.00–1.00) · 1/1 · 1 calls · 50k tok · 3s |
 
 ## What a right answer cost
 
@@ -107,61 +113,61 @@ Tokens per fully right answer are every token of an arm over its answers fully r
 
 | Arm | Tokens a question | Tokens per right answer | Extra turns | Tool errors | Wasted calls | pass^k |
 |---|---|---|---|---|---|---|
-| A | 157k | 164k | 3.5 | 0.0% | 7.2 | — |
-| B | 131k | 293k | 3.4 | 0.0% | 2.0 | — |
-| C | 55k | 50k | 0.1 | 0.0% | 0.0 | — |
-| D | 55k | 68k | 0.6 | 0.0% | 0.8 | — |
+| A | 68k | 95k | 1.9 | 0.0% | 3.0 | — |
+| B | 118k | 272k | 3.4 | 0.0% | 5.5 | — |
+| C | 26k | 29k | 0.0 | 0.0% | 0.0 | — |
+| D | 26k | 36k | 0.0 | 0.0% | 0.2 | — |
 
 ## Where the turns went
 
 Calls of each class, a session's mean; extra turns are the turns beyond the one that calls and the one that answers (`scripts/bench-agent/turns.mjs`).
 
-| Arm | Kind | Sessions | Extra turns | tool-search | lookup-first | question-call | second-graph-call | read-after-complete | read | Tool errors | Wasted calls |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| A | blast-radius | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 10 | 0.0% | 5 |
-| A | code-text | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0.0% | — |
-| A | contract | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 8 | 0.0% | — |
-| A | cross-repo-callers | 1 | 6 | 0 | 0 | 0 | 0 | 0 | 13 | 0.0% | 13 |
-| A | dead | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 10 | 0.0% | 6 |
-| A | event-handlers | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 9 | 0.0% | 9 |
-| A | settings | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 4 | 0.0% | — |
-| A | single-repo | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 3 | 0.0% | 3 |
-| B | blast-radius | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 12 | 0.0% | — |
-| B | code-text | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0.0% | — |
-| B | contract | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 8 | 0.0% | — |
-| B | cross-repo-callers | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 7 | 0.0% | — |
-| B | dead | 1 | 5 | 1 | 0 | 0 | 0 | 0 | 11 | 0.0% | — |
-| B | event-handlers | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 9 | 0.0% | — |
-| B | settings | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 9 | 0.0% | — |
-| B | single-repo | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0.0% | 2 |
-| C | blast-radius | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0% | 0 |
-| C | code-text | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0.0% | — |
-| C | contract | 1 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0.0% | — |
-| C | cross-repo-callers | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0% | 0 |
-| C | dead | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0.0% | 0 |
-| C | event-handlers | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0% | 0 |
-| C | settings | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0% | — |
-| C | single-repo | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0% | 0 |
-| D | blast-radius | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0% | 0 |
-| D | code-text | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0.0% | — |
-| D | contract | 1 | 1 | 0 | 0 | 1 | 1 | 0 | 0 | 0.0% | — |
-| D | cross-repo-callers | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0.0% | 2 |
-| D | dead | 1 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0.0% | 0 |
-| D | event-handlers | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0% | 0 |
-| D | settings | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0.0% | — |
-| D | single-repo | 1 | 3 | 1 | 1 | 1 | 0 | 1 | 0 | 0.0% | 2 |
+| Arm | Kind | Sessions | Extra turns | read | Tool errors | Wasted calls |
+|---|---|---|---|---|---|---|
+| A | blast-radius | 1 | 2 | 5 | 0.0% | 4 |
+| A | code-text | 1 | 0 | 1 | 0.0% | — |
+| A | contract | 1 | 1 | 3 | 0.0% | — |
+| A | cross-repo-callers | 1 | 2 | 3 | 0.0% | 3 |
+| A | dead | 1 | 5 | 9 | 0.0% | 4 |
+| A | event-handlers | 1 | 1 | 2 | 0.0% | 2 |
+| A | settings | 1 | 3 | 6 | 0.0% | — |
+| A | single-repo | 1 | 1 | 2 | 0.0% | 2 |
+| B | blast-radius | 1 | 3 | 6 | 0.0% | — |
+| B | code-text | 1 | 0 | 1 | 0.0% | — |
+| B | contract | 1 | 4 | 6 | 0.0% | — |
+| B | cross-repo-callers | 1 | 2 | 4 | 0.0% | — |
+| B | dead | 1 | 7 | 13 | 0.0% | 9 |
+| B | event-handlers | 1 | 5 | 7 | 0.0% | — |
+| B | settings | 1 | 5 | 10 | 0.0% | — |
+| B | single-repo | 1 | 1 | 2 | 0.0% | 2 |
+| C | blast-radius | 1 | 0 | 0 | 0.0% | 0 |
+| C | code-text | 1 | 0 | 1 | 0.0% | — |
+| C | contract | 1 | 0 | 0 | 0.0% | — |
+| C | cross-repo-callers | 1 | 0 | 0 | 0.0% | 0 |
+| C | dead | 1 | 0 | 0 | 0.0% | 0 |
+| C | event-handlers | 1 | 0 | 0 | 0.0% | 0 |
+| C | settings | 1 | 0 | 0 | 0.0% | — |
+| C | single-repo | 1 | 0 | 0 | 0.0% | 0 |
+| D | blast-radius | 1 | 0 | 1 | 0.0% | 0 |
+| D | code-text | 1 | 0 | 1 | 0.0% | — |
+| D | contract | 1 | 0 | 0 | 0.0% | — |
+| D | cross-repo-callers | 1 | 0 | 1 | 0.0% | 1 |
+| D | dead | 1 | 0 | 0 | 0.0% | 0 |
+| D | event-handlers | 1 | 0 | 0 | 0.0% | 0 |
+| D | settings | 1 | 0 | 0 | 0.0% | — |
+| D | single-repo | 1 | 0 | 0 | 0.0% | 0 |
 
 ## What was expected
 
 - `cross-repo-callers: C > B` held: 1.00 against 0.00
 - `cross-repo-callers: D >= A` held: 1.00 against 1.00
-- `calls cross-repo-callers: D < A` held: 2 against 13
+- `calls cross-repo-callers: D < A` held: 1 against 3
 - `blast-radius: C > B` held: 1.00 against 0.00
 - `blast-radius: D >= A` held: 1.00 against 1.00
-- `tokens blast-radius: D < A` held: 28011 against 202600
+- `tokens blast-radius: D < A` held: 52280 against 93954
 - `event-handlers: C > B` held: 1.00 against 0.00
 - `event-handlers: D >= A` held: 1.00 against 1.00
-- `dead: C > B` held: 1.00 against 0.00
+- `dead: C > B` held: 1.00 against 0.62
 - `dead: D > A` **did not hold**: 1.00 against 1.00
 - `contract: D >= A` held: 1.00 against 1.00
 - `settings: D <= A` held: 1.00 against 1.00
@@ -171,7 +177,7 @@ Calls of each class, a session's mean; extra turns are the turns beyond the one 
 - `code-text: D = A` held: 1.00 against 1.00
 - `explain: C = B` not measured in this run
 - `explain: D = A` not measured in this run
-- `tokens single-repo: C > B` **did not hold**: 55799 against 70810
+- `tokens single-repo: C > B` **did not hold**: 26121 against 67130
 - `find-the-bug: C > B` not measured in this run
 - `find-the-bug: D >= A` not measured in this run
 - `change-files: C > B` not measured in this run

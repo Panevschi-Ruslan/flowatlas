@@ -218,8 +218,8 @@ after the first full run.
 
 #### On a private product (not reproducible)
 
-Run 2026-11-25: flowatlas 0.7.0, Claude Code with Claude Sonnet 5.5, prompt cards on (`flowatlas agents install
---instructions --hook`). **One session per question**: 25 questions, 4 setups, 100 sessions in all.
+Run 2026-12-06: flowatlas 0.8.0, Claude Code 2.1.333 with Claude Sonnet 5.5, prompt cards on (`flowatlas agents
+install --instructions --hook`). **One session per question**: 25 questions, 4 setups, 100 sessions in all.
 
 A private 5-repository product, asked 25 questions of these kinds (who calls this, what breaks if it
 changes, is it dead, which code handles this message, does a payload carry what its consumer reads, where a setting is
@@ -230,32 +230,40 @@ not by a model. The code is private, so this run cannot be repeated by a reader;
 
 | | Claude Code | Claude Code + flowatlas | Change |
 |---|---|---|---|
-| Fully correct answers | 23 / 25 | **25 / 25** | |
-| Tokens per question, average | 163k | **49k** | −70% (3.3× fewer) |
-| Tokens per question, median | 149k | **51k** | −66% |
+| Fully correct answers | 22 / 25 | **24 / 25** | |
+| Tokens per question, median | 123k | **26k** | −79% (4.7× fewer) |
+| Tokens per question, average | 121k | **48k** | −61% |
 | Questions answered in 1–2 turns | 2 / 25 | **20 / 25** | |
-| Turns per question, average | 9.6 | **2.1** | 4.6× fewer |
-| Tool calls per question, average | 8.6 | **1.1** | 8× fewer |
-| Time per question, average | 20 s | **7 s** | 3× faster |
-| Output tokens per question, average | 2,368 | **525** | −78% |
-| Cost of the 25 questions | $3.33 | **$1.25** | −62% |
+| Turns per question, average | 5.8 | **2.2** | 2.6× fewer |
+| Tool calls per question, average | 4.8 | **1.2** | 4× fewer |
+| Time per question, average | 14 s | **6 s** | 2.3× faster |
+| Output tokens per question, average | 1,432 | **439** | −69% |
+| Cost of the 25 questions | $2.15 | **$1.25** | −42% |
 
 ##### One repository open, asked about the whole product
 
 | | Claude Code | Claude Code + flowatlas |
 |---|---|---|
-| Fully correct answers | 6 / 25 (mean score 0.31) | **25 / 25** |
-| Tokens per question, average | 161k | **42k** (−74%) |
-| Turns per question, average | 9.8 | **1.9** |
+| Fully correct answers | 6 / 25 (mean score 0.24) | **24 / 25** |
+| Tokens per question, median | 85k | **26k** (−69%) |
+| Tokens per question, average | 95k | **42k** (−55%) |
+| Turns per question, average | 4.9 | **1.8** |
 
-##### Tokens per question by kind (five repositories open)
+##### Tokens per question by kind (five repositories open, average)
 
 | Kind | Claude Code | + flowatlas | Change |
 |---|---|---|---|
-| Reach: blast radius, callers, dead code | 221k | **37k** | −83% |
-| Messages and who handles them | 190k | **48k** | −75% |
-| Contracts and settings | 131k | **58k** | −56% |
-| Single-repository and text lookups | 73k | **50k** | −32% |
+| Reach: blast radius, callers, dead code | 145k | **53k** | −63% |
+| Messages and who handles them | 156k | **34k** | −78% |
+| Contracts and settings | 105k | **46k** | −56% |
+| Single-repository and text lookups | 59k | **44k** | −25% |
+
+The same questions on 2026-11-25 (flowatlas 0.7.0, Claude Code 2.1.331) gave 163k against 49k on average, −70%.
+Claude Code without the graph has become leaner since (163k → 121k a question), while the graph arm held (49k → 48k)
+and its median halved (51k → 26k): 14 of 25 questions are now answered in the first request, against 10. The one
+question not fully right with the graph is the same in both setups: the graph names every way in that breaks, but calls
+a bot's own route a webhook rather than the bot's way in, so from one repository the assistant left that bot out, and
+with every repository open it listed the route's controller beside it.
 
 Most of the tokens are the context the assistant sends again on every turn, read from its cache at a lower price, which
 is why the cost falls less than the tokens. Building the graph is not counted: on this product the first build took 20 s
