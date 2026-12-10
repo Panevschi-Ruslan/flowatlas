@@ -6,6 +6,26 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+## [0.8.1][] - 2026-12-10
+
+`@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0 (its README's
+`Consumes` row now says a name in the bus's pattern syntax is a pattern; the
+package's code did not move). Fixes found running 0.8.0 on a project of five
+repositories: a bus of one's own subscribing by `*` is joined to its
+publishers again, a finding has one name, and three kinds of prompt card
+carry the answer they lacked.
+
+### Migrating from 0.8.0
+
+- **No rebuild is needed, and none is asked for.** The graph's
+  `SCHEMA_VERSION` stays 8; the first `build` after upgrading reads every
+  repository again, since the stamp of the tool that read it moved, and that
+  build joins the `*` subscriptions R222 is about.
+- **Nothing in the configuration changed.** A custom broker that already
+  declares `subscriptionSpelling.pattern` reads as it did; one that declares
+  none now has its whole `*` segments taken as wildcards, `heuristic`, and
+  declaring the spelling makes those joins certain.
+
 ### Fixed
 
 - **A bus of one's own that declares no pattern spelling joins its `*`
@@ -8782,7 +8802,8 @@ called unused were being called through wrappers it could not read.
 
 The first published version of both `@flowatlas/cli` and `@flowatlas/markers`.
 
-[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.0...HEAD
+[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.5.1...v0.6.0

@@ -104,8 +104,12 @@ steps with a recording of each.
 
 **Messages**
 
-- Kafka, RabbitMQ, BullMQ, Redis pub/sub and socket.io, from both ends, and a
-  queue behind a layer of your own where each caller names it
+- Kafka, RabbitMQ (each exchange by its type), NATS, MQTT, BullMQ, Redis
+  pub/sub and socket.io, from both ends, and a queue behind a layer of your
+  own where each caller names it
+- a subscription by a pattern (`orders.*`, `orders/#`, `tenant:*:events`)
+  joined to every channel it selects, and events emitted inside one process
+  (`@nestjs/event-emitter`, `eventemitter2`)
 - an in-house bus, described in the configuration
 - the types of message a consumer chooses (a `switch` and its `default`, an
   `if` chain, a table of handlers, a message parsed from text and cast), and
@@ -138,7 +142,7 @@ steps with a recording of each.
 - test code left out, and every test directory named so you can see it
 
 Every shape above is held by a fixture: a small repository written to prove it,
-compared on every push. There are 359 of them, and
+compared on every push. There are 382 of them, and
 [the fixtures page](https://panevschi-ruslan.github.io/flowatlas/fixtures.html)
 lists them all, generated from their READMEs.
 
