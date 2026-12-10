@@ -407,16 +407,39 @@ export const bodyReadsOf = (db: GraphDb, entry: string, field: string | undefine
   return { reads, names: fieldNames(all), left, reading: all };
 };
 
-/** What a request sends as the body, against what the route's path reads of it. */
+/** A field the caller sends and the code on the route's path that reads it: a guard's, a pipe's, the handler's. */
+export interface SentRead {
+  field: string;
+  id: string;
+  line: number;
+  layer?: string;
+  sureness?: string;
+}
+
+/**
+ * What a request sends as the body, against what the route's path reads of it,
+ * and where each field sent is read (R226): a field sent and read is no
+ * difference, so the comparison said nothing of it, and "which code reads the
+ * field this caller sends" - a guard reading it where the handler takes none -
+ * was searched for across the repositories though the graph held it.
+ */
 export const requestFields = (
   db: GraphDb,
   caller: { id: string; params?: readonly string[] | undefined },
   entry: string,
   field: string | undefined,
-): { missing: Missing[]; unused: Unused[]; left: string[] } | undefined => {
+): { missing: Missing[]; unused: Unused[]; read: SentRead[]; left: string[] } | undefined => {
   const sends = shapeFields(db, caller.params?.[0]);
   const path = bodyReadsOf(db, entry, undefined);
-  if (sends === undefined) return path.reading.reads.length === 0 ? undefined : { missing: [], unused: [], left: [`unsure: the body ${caller.id} sends is a shape not read`] };
+  if (sends === undefined) return path.reading.reads.length === 0 ? undefined : { missing: [], unused: [], read: [], left: [`unsure: the body ${caller.id} sends is a shape not read`] };
   const compared = compareFields([{ id: caller.id, sends }], [{ id: entry, label: db.node(entry)?.label ?? entry, reading: path.reading }], field, (use) => unreadIn(db, use));
-  return { ...compared, left: [...new Set([...compared.left, ...path.left])] };
+  const said = new Set<string>();
+  const read: SentRead[] = [];
+  for (const site of path.reads) {
+    const name = topField(site.field);
+    if (!sends.includes(name) || (field !== undefined && name !== field) || said.has(`${name}|${site.id}|${site.line}`)) continue;
+    said.add(`${name}|${site.id}|${site.line}`);
+    read.push({ field: name, id: site.id, line: site.line, ...(site.layer === undefined ? {} : { layer: site.layer }), ...(site.sureness === undefined ? {} : { sureness: site.sureness }) });
+  }
+  return { ...compared, read, left: [...new Set([...compared.left, ...path.left])] };
 };

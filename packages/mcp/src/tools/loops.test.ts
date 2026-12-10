@@ -42,4 +42,18 @@ describe('loops that run a query per item', () => {
     const answer = await call('describe_for_prompt', { id: 'GET /parcels/labels' });
     expect(answer.markdown).toMatch(/`query-in-loop` at .*parcels\.service\.ts:18.*likely N\+1\. Reached from 3 ways in\./);
   });
+
+  it('are listed by findings under the name start_here gives them, or the reason a build row is written under, the notes said apart (R223)', async () => {
+    const start = await call('start_here');
+    const named = start.topFindings.map((finding: { reason: string }) => finding.reason);
+    expect(named).toContain('n-plus-one');
+    expect(named).not.toContain('query-in-loop');
+    const byKind = await call('findings', { kind: 'n-plus-one' });
+    const byReason = await call('findings', { kind: 'query-in-loop' });
+    expect(byReason.kind).toBe('n-plus-one');
+    expect(byReason.total).toBe(byKind.total);
+    expect(byKind.total).toBeGreaterThan(0);
+    expect(byKind.notes['n-plus-one']).toBeGreaterThan(0);
+    expect(byKind.notesAre).toBe(`${byKind.notes['n-plus-one']} more n-plus-one set aside as notes, besides the ${byKind.total} counted and listed`);
+  });
 });

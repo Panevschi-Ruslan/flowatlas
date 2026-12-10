@@ -45,6 +45,7 @@
   "notes": {
     "n-plus-one": 4
   },
+  "notesAre": "4 more n-plus-one set aside as notes, besides the 3 counted and listed",
   "next": [
     "get_source({symbol: \"parcels#src/parcels/parcels.service.ts:ParcelsService.labelsFor\", fromLine: 18})",
     "get_source({symbol: \"parcels#src/parcels/handover.ts:ParcelHandover.withCarriers\", fromLine: 43})"

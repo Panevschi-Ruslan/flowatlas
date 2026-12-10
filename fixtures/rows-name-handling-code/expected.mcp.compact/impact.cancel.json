@@ -28,14 +28,14 @@
   ],
   "total": 3,
   "byKind": {
+    "bots": {
+      "shop-api": [
+        "src/bot/staff-bot.service.ts"
+      ]
+    },
     "screens": {
       "shop-web": [
         "src/app/order-detail.component.ts"
-      ]
-    },
-    "webhooks": {
-      "shop-api": [
-        "src/bot/staff-bot.service.ts"
       ]
     }
   },

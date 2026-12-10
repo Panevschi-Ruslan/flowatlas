@@ -10,7 +10,7 @@ export class AuditListener {
   start(): void {
     // A pattern: the bus is described as subscribing by `:`-separated segments.
     this.bus.subscribe('tenant:*:events', (payload) => this.onTenantEvent(payload));
-    // A name: this bus says nothing about patterns, so `*` is a character.
+    // This bus says nothing about patterns: the whole `*` segment is taken as one, saying so (R222).
     this.ledger.subscribe('ledger:*:entries', (payload) => this.onLedgerEntry(payload));
   }
 

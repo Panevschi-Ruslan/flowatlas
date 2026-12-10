@@ -64,6 +64,14 @@ describe('a field a guard reads through a key it holds as a default', () => {
     expect(answer.complete).toBe(true);
   });
 
+  it('is said where it is read in the comparison of the caller sending it, though it is no difference (R226)', async () => {
+    const answer = await call('check_contract', { from: 'ui_api_call:shop-web#src/app/orders.client.ts:13:12', to: 'entry:shop-api:http:PATCH:/api/orders/:param/cancel' });
+    expect(answer.fields.read).toEqual([
+      { field: 'userRef', id: 'shop-api#src/auth/client.guard.ts:ClientGuard.suppliedId', line: 34, layer: 'guard', sureness: 'default', by: 'ClientGuard.suppliedId' },
+    ]);
+    expect(answer.fields.missing).toEqual([]);
+  });
+
   it('a use the reading cannot follow names the method it is in', async () => {
     const answer = await call('check_contract', { edge: 'PATCH /api/orders/:id/note' });
     expect(answer.left).toEqual(['unsure: guard NoteGuard.noteOf: spread into another value, line 16']);

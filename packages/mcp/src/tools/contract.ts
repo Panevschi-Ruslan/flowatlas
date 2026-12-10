@@ -759,9 +759,16 @@ export const registerContract = (server: McpServer, ctx: ToolContext): void => {
             findings: pair.findings,
             ...(pair.cut === undefined ? {} : { cut: pair.cut }),
             ...(pair.traffic === undefined ? {} : { traffic: pair.traffic }),
-            ...(pair.fields === undefined || pair.fields.missing.length + pair.fields.unused.length === 0
+            // Where each field the caller sends is read (R226), beside the differences.
+            ...(pair.fields === undefined || pair.fields.missing.length + pair.fields.unused.length + pair.fields.read.length === 0
               ? {}
-              : { fields: { missing: pair.fields.missing, unused: pair.fields.unused } }),
+              : {
+                  fields: {
+                    missing: pair.fields.missing,
+                    unused: pair.fields.unused,
+                    ...(pair.fields.read.length === 0 ? {} : { read: pair.fields.read.map((row) => ({ ...row, by: db.node(row.id)?.label ?? row.id })) }),
+                  },
+                }),
             ...(pair.answer === undefined ? {} : { answer: pair.answer.answer }),
             ...(pair.fields === undefined && pair.answer === undefined ? {} : completeOf([...(pair.fields?.left ?? []), ...(pair.answer?.left ?? [])])),
           },

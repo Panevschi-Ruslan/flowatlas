@@ -431,6 +431,12 @@ export interface BrokerSpec extends BrokerAdapter {
   registeredTransport?: RegisteredTransport;
   /** How a subscription writes a pattern and a shared group on this transport (P410). */
   subscriptionSpelling?: SubscriptionSpelling;
+  /**
+   * A bus of one's own whose description says no `subscriptionSpelling`
+   * (R222): a subscription's whole `*` segment is taken as a one-segment
+   * wildcard, saying the reading is assumed.
+   */
+  guessesPatterns?: true;
   subscriberPatterns?: SubscriberPattern[];
   channelPrefix?: ChannelPrefix;
   /**

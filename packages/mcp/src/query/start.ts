@@ -1,5 +1,5 @@
 import { countsOf, rowKindOf, type GraphNode } from '@flowatlas/core';
-import type { AnchoredUnresolvedRow } from '@flowatlas/linker';
+import { findingKindOf, type AnchoredUnresolvedRow } from '@flowatlas/linker';
 import { projectDetail } from './detail.js';
 import type { CompactNode } from './types.js';
 
@@ -160,8 +160,10 @@ export const summariseProject = (input: StartInput, limits: StartLimits = START_
   const topGaps = topReasons(actionable, limits.gaps);
   // Every finding but one with nothing to point at, whatever its level: a
   // likely N+1 is written at `info` and is as much a finding as an unguarded route.
+  // Named by the kind `findings` lists them under (R223): a likely N+1 is
+  // `n-plus-one` there, and `query-in-loop` here named a kind no call took.
   const topFindings = topReasons(
-    inScope.filter((row) => row.level !== 'nothing' && rowKindOf(row) === 'finding'),
+    inScope.filter((row) => row.level !== 'nothing' && rowKindOf(row) === 'finding').map((row) => ({ ...row, reason: findingKindOf(row.reason) })),
     limits.findings,
   );
 
