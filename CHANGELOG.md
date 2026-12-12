@@ -13,12 +13,13 @@ only one of them moved.
   place of the call site, answered "no call" and suggested the entry's id,
   though the same route said beside `edge` was resolved. The route is now the
   entry it names, and where two services serve the address, the one the
-  caller's requests land on; landing on neither, the answer names both.
+  caller's requests land on, or the one the address spells where they land on
+  it and on another answering it; landing on neither, the answer names both.
 - **A prompt card answers the channel and the route the prompt asks about
   (R229).** A message type carried on several channels got a card on each,
   and the one the prompt named was often cut for room: now the type is
-  answered on the channel the prompt names (`tenant:<id>:events` read as the
-  graph's `tenant:${…}:events`), or else on the channels a publisher it names
+  answered on the channel the prompt names (`tenant:<id>:events` or
+  `tenant:*:events` read as the graph's `tenant:${…}:events`), or else on the channels a publisher it names
   sends it on; the channel's own card gives way to the type's on it, and a
   contract question's comparison stands in for the publisher's card. A route
   the sentence rules out ("only that route, not `/orders/:id`") gets no card.
@@ -32,7 +33,9 @@ only one of them moved.
   asked the callers of now gets `who_calls`, and the class owning the callers
   gives way to it. A field the prompt names ("with a `boxLabel` field. Which
   methods read `boxLabel`?") is now asked of the cards on a channel, a type
-  or a contract, so each lists only the code reading or sending it.
+  or a contract, so each lists only the code reading or sending it. Both
+  cards have keys of their own, so a session already told the method's or the
+  type's card still gets them.
 
 ## [0.8.1][] - 2026-12-10
 

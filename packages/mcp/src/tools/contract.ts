@@ -594,7 +594,9 @@ const spokenTo = (db: GraphDb, from: string, to: string): { id: string } | { can
   const reached = reachedFrom(db, from);
   const landed = could.filter((id) => reached.has(id));
   if (landed.length === 1) return { id: landed[0]! };
-  if (landed.length === 0 && isResolved(ref)) return { id: ref.id };
+  // The route the address spells exactly, where the caller reaches it among others answering it (`/orders/latest`
+  // beside `/orders/:param`), or where it reaches none of them.
+  if (isResolved(ref) && (landed.length === 0 || landed.includes(ref.id))) return { id: ref.id };
   return { candidates: landed.length > 0 ? landed : could };
 };
 

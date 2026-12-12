@@ -176,7 +176,8 @@ export const cardNamesOf = (
     const sent = new Set<string>();
     const seen = new Set([start.id]);
     let wave = [start.id];
-    for (let depth = 0; depth <= SENDS_DEPTH && wave.length > 0; depth += 1) {
+    // Each wave reaches one call further: the code `start` calls, then what that calls, `SENDS_DEPTH` calls in all.
+    for (let depth = 0; depth < SENDS_DEPTH && wave.length > 0; depth += 1) {
       const next: string[] = [];
       for (const id of wave) {
         for (const edge of from.get(id) ?? []) {

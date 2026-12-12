@@ -14,6 +14,9 @@ const BILLING = 'entry:billing:http:GET:/api/status';
 const ORDERS = 'entry:orders:http:GET:/api/status';
 const TO_BILLING = 'http_out:web#src/billing.client.ts:8:5';
 const ELSEWHERE = 'http_out:web#src/health.client.ts:4:5';
+const LATEST = 'entry:orders:http:GET:/api/orders/latest';
+const ONE = 'entry:orders:http:GET:/api/orders/:param';
+const TO_BOTH = 'http_out:web#src/orders.client.ts:12:5';
 
 let client: Client;
 
@@ -31,8 +34,11 @@ beforeAll(async () => {
         entry(ORDERS, { repo: 'orders', label: 'GET /api/status', meta: { method: 'GET', path: '/api/status' } }),
         node(TO_BILLING, { type: 'http_out', repo: 'web', label: 'GET /api/status', file: 'src/billing.client.ts', line: 8 }),
         node(ELSEWHERE, { type: 'http_out', repo: 'web', label: 'GET /health', file: 'src/health.client.ts', line: 4 }),
+        entry(LATEST, { repo: 'orders', label: 'GET /api/orders/latest', meta: { method: 'GET', path: '/api/orders/latest' } }),
+        entry(ONE, { repo: 'orders', label: 'GET /api/orders/:param', meta: { method: 'GET', path: '/api/orders/:param' } }),
+        node(TO_BOTH, { type: 'http_out', repo: 'web', label: 'GET /api/orders/${id}', file: 'src/orders.client.ts', line: 12 }),
       ],
-      edges: [edge(TO_BILLING, BILLING, { type: 'http_calls' })],
+      edges: [edge(TO_BILLING, BILLING, { type: 'http_calls' }), edge(TO_BOTH, LATEST, { type: 'http_calls' }), edge(TO_BOTH, ONE, { type: 'http_calls' })],
     },
     dbPath,
   );
@@ -52,6 +58,12 @@ describe('a route said aloud beside a call site (R228)', () => {
     const answer = await call('check_contract', { from: TO_BILLING, to: 'GET /api/status' });
     expect(answer.error).toBeUndefined();
     expect(answer.edge).toMatchObject({ from: TO_BILLING, to: BILLING, type: 'http_calls' });
+  });
+
+  it('is the route the address spells exactly, where the call lands on it and on another answering the address', async () => {
+    const answer = await call('check_contract', { from: TO_BOTH, to: 'GET /api/orders/latest' });
+    expect(answer.error).toBeUndefined();
+    expect(answer.edge).toMatchObject({ from: TO_BOTH, to: LATEST, type: 'http_calls' });
   });
 
   it('names both where the call lands on neither, each with the call checking it', async () => {

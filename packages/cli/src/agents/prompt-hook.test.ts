@@ -126,8 +126,8 @@ describe('which names a prompt card answers for (P386)', () => {
     ]);
     expect(keysOf('which of GET /api/orders/:id and fetchOrders() are never called?')).toEqual(['dead:route-get']);
     expect(keysOf('is `fetchOrders` unused, and who takes ORDER_PAID?')).toEqual(['dead:plain-function', 'type-paid']);
-    // Without the words, each name keeps its own card.
-    expect(keysOf('who calls `OrdersApi.cancel`?')).toEqual(['client']);
+    // Without the words, no dead: here the callers asked of (R230).
+    expect(keysOf('who calls `OrdersApi.cancel`?')).toEqual(['who_calls:client']);
   });
 
   it('answers at most three names, each once per session, and holds the rest back', () => {
@@ -282,6 +282,7 @@ describe('the names a prompt asks about, of all it spells (R229)', () => {
       { text: '/api/stores/nearby', kind: 'route', id: 'nearby', service: 'shop-api', verb: 'GET' },
       { text: 'tenant:${…}:events', kind: 'channel', id: TENANT, service: null },
       { text: 'alerts', kind: 'channel', id: 'channel:alerts', service: null },
+      { text: 'jobs:*:done', kind: 'channel', id: 'channel:jobs:*:done', service: null },
       { text: 'DESK_CALL', kind: 'type', id: `${TENANT}#DESK_CALL`, service: null },
       { text: 'DESK_CALL', kind: 'type', id: 'channel:alerts#DESK_CALL', service: null },
       { text: 'DeskService.callDesk', kind: 'method', id: 'call-desk', service: 'shop-api', sends: ['channel:alerts#DESK_CALL'] },
@@ -303,6 +304,9 @@ describe('the names a prompt asks about, of all it spells (R229)', () => {
     expect(channelShape('tenant:${…}:events')).toBe('tenant:*:events');
     expect(channelShape('orders.{region}.paid')).toBe('orders.*.paid');
     expect(keys('Who publishes on `tenant:<id>:events`?')).toEqual([TENANT]);
+    expect(keys('Who publishes on `tenant:*:events`?')).toEqual([TENANT]);
+    // A pattern the graph spells with `*`, said with the part named.
+    expect(keys('Who consumes `jobs:<id>:done`?')).toEqual(['channel:jobs:*:done']);
   });
 
   it('answers a type carried on several channels on the channel the prompt names, the channel giving way to it', () => {
@@ -342,13 +346,21 @@ describe('a question’s callers and its field (R230, R231)', () => {
   it('asks who_calls of the method a question asks the callers of, the class owning the callers giving way to it', () => {
     const cards = plan('In the desk bot, which methods of `DeskBot` call `OrdersApi.list`? Give each as Class.method.');
     expect(cards.map((card) => [card.key, card.calls.map((call) => call.tool), card.yieldsTo])).toEqual([
-      ['desk-bot#a.ts:DeskBot', ['find_symbol'], ['desk-bot#b.ts:OrdersApi.list']],
-      ['desk-bot#b.ts:OrdersApi.list', ['who_calls'], undefined],
+      ['desk-bot#a.ts:DeskBot', ['find_symbol'], ['who_calls:desk-bot#b.ts:OrdersApi.list']],
+      ['who_calls:desk-bot#b.ts:OrdersApi.list', ['who_calls'], undefined],
     ]);
     expect(plan('Who invokes the method `Ledger.close`?')[0]!.calls).toEqual([{ tool: 'who_calls', args: { symbol: 'desk-bot#c.ts:Ledger.close' } }]);
     // What a method calls, what it reaches, or what nothing calls: its own card.
     expect(plan('What does `Ledger.close` call?')[0]!.calls[0]!.tool).toBe('impact');
     expect(plan('What breaks if `Ledger.close` changes?')[0]!.calls[0]!.tool).toBe('impact');
+    // A question about something else, the call in a clause of it.
+    expect(plan('What happens when the bot calls `Ledger.close` twice?')[0]!.calls[0]!.tool).toBe('impact');
+    expect(plan('What breaks if the bot stops using `Ledger.close`?')[0]!.calls[0]!.tool).toBe('impact');
+    expect(plan('Which of these, if any, call `Ledger.close`?')[0]!.calls[0]!.tool).toBe('who_calls');
+    // A session told what the method reaches is still told who calls it.
+    expect(planCards('Who calls `Ledger.close`?', index, new Set(['desk-bot#c.ts:Ledger.close'])).cards.map((card) => card.key)).toEqual([
+      'who_calls:desk-bot#c.ts:Ledger.close',
+    ]);
     expect(plan('Does nothing call `Ledger.close`?')[0]!.calls[0]!.tool).toBe('dead');
     expect(calledAt('which methods call `X`', 'which methods call '.length)).toBe(true);
     expect(calledAt('`X` calls the store', 0)).toBe(false);
@@ -366,6 +378,13 @@ describe('a question’s callers and its field (R230, R231)', () => {
     // Two fields, or a word with no field beside it: no field.
     expect(plan('Which handlers of `PARCEL_READY` read `boxLabel` or the `boxId` field?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
     expect(plan('Which handlers of `PARCEL_READY` run `fastly`?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
+    // A dotted name after a verb may be a channel the index does not hold; a method's own name, or its output, is code.
+    expect(plan('Which handlers of `PARCEL_READY` also send `orders.updated`?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
+    expect(plan('Which handler of `PARCEL_READY` receives `close`?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
+    expect(plan('Which handler of `PARCEL_READY` receives `listAll` output?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
+    // A session told the type's answer without the field is still told this one.
+    const asked = 'Which methods read the `boxLabel` field of `PARCEL_READY`?';
+    expect(planCards(asked, index, new Set(['channel:status#PARCEL_READY'])).cards.map((card) => card.key)).toEqual(['channel:status#PARCEL_READY|field:boxLabel']);
     // A method's card takes no field.
     expect(plan('Which methods call `Ledger.close` and read its `total` field?')[0]!.calls[0]!.args).toEqual({ symbol: 'desk-bot#c.ts:Ledger.close' });
   });

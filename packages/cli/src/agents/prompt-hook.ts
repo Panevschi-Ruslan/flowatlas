@@ -266,12 +266,20 @@ const sentenceBefore = (text: string, at: number): string => {
 const CALLED_CODE: ReadonlySet<CardName['kind']> = new Set(['method', 'client', 'handler', 'function']);
 /** A name right after the verb of a question asking for its callers: "which methods call `X`", "who invokes the method `X`". */
 const CALLED_BEFORE = /\b(?:calls?|invokes?|uses?|calling|invoking|using)\s+(?:the\s+|a\s+)?(?:(?:method|function)\s+)?`?$/i;
-const ASKS_WHO = /\b(?:who|which|what)\b/i;
+const ASKS_WHO = /\b(?:who|which|what)\b/gi;
+/** Words between the question word and the verb saying the question is about something else: "what happens when `A` calls `B`". */
+const ASKS_OTHER = /\b(?:if|when|whenever|once|after|before|until|unless|while|because|happens?|breaks?|changes?|stops?|fails?)\b/i;
 
-/** Whether the name a prompt spells at `at` is what a question in its sentence asks the callers of (R230). */
+/**
+ * Whether the name a prompt spells at `at` is what a question in its sentence asks the callers of (R230): the call
+ * verb right before it, and before that a question word with no clause between them ("what breaks if `A` calls it").
+ */
 export const calledAt = (text: string, at: number): boolean => {
   const sentence = sentenceBefore(text, at);
-  return ASKS_WHO.test(sentence) && CALLED_BEFORE.test(sentence);
+  const verb = CALLED_BEFORE.exec(sentence);
+  if (verb === null) return false;
+  const asks = [...sentence.slice(0, verb.index).matchAll(ASKS_WHO)].at(-1);
+  return asks !== undefined && !ASKS_OTHER.test(sentence.slice(asks.index + asks[0].length, verb.index).replace(/\bif any\b/gi, ''));
 };
 
 /** A field as a prompt writes one in backticks: a name starting lower case, dotted for a nested one (`order.id`). */
@@ -279,10 +287,13 @@ const FIELD_SPELLING = /^[a-z_$][\w$]*(?:\.[\w$]+)*$/;
 const FIELD_WORD_BEFORE = /\b(?:field|property|key|attribute)s?\s+`?$/i;
 const FIELD_WORD_AFTER = /^`?\s+(?:field|property|key|attribute)s?\b/i;
 const FIELD_VERB_BEFORE = /\b(?:reads?|reading|sends?|sending|carr(?:y|ies)|expects?|receives?)\s+`?$/i;
+/** What follows a name that is code's output, not a field: "receives `getOrders` output". */
+const OUTPUT_AFTER = /^`?\s+(?:outputs?|results?|responses?|returns?|return values?)\b/i;
 
 /**
  * The one field a prompt names (R231): a name in backticks that the graph holds as nothing else, beside the word
- * field, property, key or attribute, or right after reads, sends, carries, expects or receives. Two fields named ask
+ * field, property, key or attribute, or, undotted, right after reads, sends, carries, expects or receives (a dotted
+ * name there is as likely a channel the index does not hold: "who sends `orders.updated`"). Two fields named ask
  * about both, which no one `field` answers: none.
  */
 export const fieldSaid = (text: string, words: readonly Spelled[], isName: (word: string) => boolean): string | undefined => {
@@ -291,7 +302,8 @@ export const fieldSaid = (text: string, words: readonly Spelled[], isName: (word
     if (!word.quoted || !FIELD_SPELLING.test(word.text) || isName(word.text)) continue;
     const before = text.slice(0, word.at);
     const after = text.slice(word.at + 1 + word.text.length);
-    if (FIELD_WORD_BEFORE.test(before) || FIELD_WORD_AFTER.test(after) || FIELD_VERB_BEFORE.test(before)) fields.add(word.text);
+    const byVerb = !word.text.includes('.') && FIELD_VERB_BEFORE.test(before) && !OUTPUT_AFTER.test(after);
+    if (FIELD_WORD_BEFORE.test(before) || FIELD_WORD_AFTER.test(after) || byVerb) fields.add(word.text);
   }
   return fields.size === 1 ? [...fields][0] : undefined;
 };
@@ -302,9 +314,17 @@ const FIELD_TOOLS: ReadonlySet<string> = new Set(['who_emits', 'who_consumes', '
 /** A card's calls on a channel, a type or a contract asked about one field, the cards it stands in for too (R231). */
 const withField = (card: PlannedCard, field: string): PlannedCard => ({
   ...card,
+  // A key of its own, so a session told the type's answer without the field is still told this one.
+  ...(card.calls.some((call) => FIELD_TOOLS.has(call.tool)) ? { key: `${card.key}|field:${field}` } : {}),
   calls: card.calls.map((call) => (FIELD_TOOLS.has(call.tool) ? { ...call, args: { ...call.args, field } } : call)),
   ...(card.instead === undefined ? {} : { instead: card.instead.map((other) => withField(other, field)) }),
 });
+
+/** `after`, the cards of `before` with some given new keys, its cards giving way to those by the new keys. */
+const rekeyed = (before: readonly PlannedCard[], after: readonly PlannedCard[]): PlannedCard[] => {
+  const to = new Map(before.map((card, at) => [card.key, after[at]!.key]));
+  return after.map((card) => (card.yieldsTo === undefined ? card : { ...card, yieldsTo: card.yieldsTo.map((key) => to.get(key) ?? key) }));
+};
 
 /** Whether the name a prompt spells at `at` is one its sentence rules out: "only that route, not `X`". */
 export const ruledOut = (text: string, at: number): boolean => {
@@ -349,12 +369,13 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
     }
   }
 
-  // A channel said with a part left open (R229): `tenant:<id>:events` is the channel the graph spells `tenant:${…}:events`.
+  // A channel said with a part left open (R229): `tenant:<id>:events` and `tenant:*:events` are the channel the graph
+  // spells `tenant:${…}:events`, and `jobs:<id>:done` the pattern it spells `jobs:*:done`.
   const byShape = new Map<string, CardName[]>();
   for (const name of index.names) {
     if (name.kind !== 'channel') continue;
     const shape = channelShape(name.text);
-    if (shape !== name.text) (byShape.get(shape) ?? byShape.set(shape, []).get(shape)!).push(name);
+    (byShape.get(shape) ?? byShape.set(shape, []).get(shape)!).push(name);
   }
 
   const hits: Array<{ at: number; names: CardName[] }> = [];
@@ -366,8 +387,7 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   }
   for (const word of words) {
     if (ruledOut(text, word.at)) continue;
-    const shape = channelShape(word.text);
-    const names = byText.get(word.text) ?? (shape === word.text ? undefined : byShape.get(shape));
+    const names = byText.get(word.text) ?? byShape.get(channelShape(word.text));
     if (names === undefined || (!word.quoted && !spelledLikeName(word.text))) continue;
     // A method is `Class.method` in prose; a plain function's name only in backticks.
     const fit = names.filter((name) => word.quoted || name.kind === 'channel' || name.kind === 'type' || name.kind === 'function' || MEMBER.test(name.text));
@@ -419,7 +439,10 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   // call `Orders.list`") says whose callers are asked about, and gives way to it.
   if (!UNUSED.test(text)) {
     const callees = named.flatMap((name, at) => (CALLED_CODE.has(name.kind) && (name.kind === 'function' || MEMBER.test(name.text)) && calledAt(text, namedAt[at]!) ? [at] : []));
-    for (const at of callees) planned[at] = { key: planned[at]!.key, calls: [{ tool: 'who_calls', args: { symbol: named[at]!.id } }] };
+    // A key of its own: a session told what the method reaches is still told who calls it.
+    const before = [...planned];
+    for (const at of callees) planned[at] = { key: `who_calls:${named[at]!.id}`, calls: [{ tool: 'who_calls', args: { symbol: named[at]!.id } }] };
+    planned = rekeyed(before, planned);
     for (const at of callees) {
       const start = namedAt[at]! - sentenceBefore(text, namedAt[at]!).length;
       for (const [index, name] of named.entries()) {
@@ -440,8 +463,10 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   }
   if (CONTRACT.test(text)) planned = withContractCards(planned, named, seen);
   // One field the prompt names (R231): the answers on a channel, a type or a contract keep the code reading or sending it.
-  const field = fieldSaid(text, words, (word) => byText.has(word));
-  if (field !== undefined) planned = planned.map((card) => withField(card, field));
+  // A method's own name (`getOrders` of `Orders.getOrders`) is code, never a field.
+  const members = new Set(index.names.filter((name) => CALLED_CODE.has(name.kind)).map((name) => name.text.slice(name.text.lastIndexOf('.') + 1)));
+  const field = fieldSaid(text, words, (word) => byText.has(word) || members.has(word));
+  if (field !== undefined) planned = rekeyed(planned, planned.map((card) => withField(card, field)));
   const fresh = planned.filter((card) => !seen.has(card.key));
   return { cards: fresh.slice(0, MAX_NAMES), more: fresh.slice(MAX_NAMES) };
 };
