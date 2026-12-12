@@ -72,6 +72,24 @@ describe('a field a guard reads through a key it holds as a default', () => {
     expect(answer.fields.missing).toEqual([]);
   });
 
+  it('takes the route said aloud beside a call site or a method as the entry it names (R228)', async () => {
+    const said = { field: 'userRef', id: 'shop-api#src/auth/client.guard.ts:ClientGuard.suppliedId', line: 34, layer: 'guard', sureness: 'default', by: 'ClientGuard.suppliedId' };
+    for (const from of ['ui_api_call:shop-web#src/app/orders.client.ts:13:12', 'shop-web#src/app/orders.client.ts:OrdersClient.cancel']) {
+      for (const to of ['PATCH /api/orders/:id/cancel', 'PATCH /api/orders/12345/cancel']) {
+        const answer = await call('check_contract', { from, to });
+        expect(answer.error, `${from} -> ${to}`).toBeUndefined();
+        expect(answer.edge.to).toBe('entry:shop-api:http:PATCH:/api/orders/:param/cancel');
+        expect(answer.fields.read).toEqual([said]);
+      }
+    }
+  });
+
+  it('a route said aloud that the caller does not reach still answers that nothing calls it from there (R228)', async () => {
+    const answer = await call('check_contract', { from: 'shop-web#src/app/orders.client.ts:OrdersClient.cancel', to: 'PATCH /api/orders/:id/note' });
+    expect(answer.error).toBe('no call from shop-web#src/app/orders.client.ts:OrdersClient.cancel to entry:shop-api:http:PATCH:/api/orders/:param/note');
+    expect(answer.next[0]).toContain('entry:shop-api:http:PATCH:/api/orders/:param/note');
+  });
+
   it('a use the reading cannot follow names the method it is in', async () => {
     const answer = await call('check_contract', { edge: 'PATCH /api/orders/:id/note' });
     expect(answer.left).toEqual(['unsure: guard NoteGuard.noteOf: spread into another value, line 16']);

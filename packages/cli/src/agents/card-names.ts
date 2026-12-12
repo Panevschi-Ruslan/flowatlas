@@ -47,6 +47,12 @@ export interface CardName {
    * to one names the caller and not always the route. None on a class.
    */
   requests?: string[];
+  /**
+   * The channels and the message types on them a method publishes to, itself or through its own code within a few
+   * calls, by id (R229): a prompt naming a publisher and a type carried on several channels asks about the channel the
+   * publisher sends it on. None on a method that publishes nothing.
+   */
+  sends?: string[];
 }
 
 export interface CardIndex {
@@ -80,6 +86,9 @@ const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 const RANK: Record<string, number> = { handler: 0, client: 1, method: 2, function: 3, consumer: 4 };
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** How many calls deep a method's own code is followed for what it publishes (R229): a publish helper and one below it. */
+const SENDS_DEPTH = 3;
 
 /** Every name a prompt card can answer for, from the joined graph. */
 export const cardNamesOf = (
@@ -162,9 +171,38 @@ export const cardNamesOf = (
     const known = code.get(key);
     if (known === undefined || classRank < known.rank || (classRank === known.rank && owner.id < known.node.id)) code.set(key, { node: owner, rank: classRank, kind: 'client' });
   }
+  /** What `start` publishes to, itself or through the code of its own repository it calls, `SENDS_DEPTH` calls deep (R229). */
+  const sendsOf = (start: GraphNode): string[] => {
+    const sent = new Set<string>();
+    const seen = new Set([start.id]);
+    let wave = [start.id];
+    for (let depth = 0; depth <= SENDS_DEPTH && wave.length > 0; depth += 1) {
+      const next: string[] = [];
+      for (const id of wave) {
+        for (const edge of from.get(id) ?? []) {
+          const to = byId.get(edge.to);
+          if (edge.type !== 'calls' || to === undefined || to.repo !== start.repo || seen.has(to.id)) continue;
+          seen.add(to.id);
+          if (to.type === 'producer') {
+            for (const emit of from.get(to.id) ?? []) if (emit.type === 'emits') sent.add(emit.to);
+          } else if (to.type === 'method' || to.type === 'function') next.push(to.id);
+        }
+      }
+      wave = next;
+    }
+    return [...sent].sort(cmp);
+  };
   for (const { node, kind } of code.values()) {
     const landsOn = kind === 'client' ? requests.get(node.id) : undefined;
-    names.push({ text: node.label, kind, id: node.id, service: node.repo ?? null, ...(landsOn === undefined ? {} : { requests: [...landsOn].sort(cmp) }) });
+    const sends = node.type === 'method' || node.type === 'function' ? sendsOf(node) : [];
+    names.push({
+      text: node.label,
+      kind,
+      id: node.id,
+      service: node.repo ?? null,
+      ...(landsOn === undefined ? {} : { requests: [...landsOn].sort(cmp) }),
+      ...(sends.length === 0 ? {} : { sends }),
+    });
   }
 
   names.sort((a, b) => cmp(a.text, b.text) || cmp(a.id, b.id));

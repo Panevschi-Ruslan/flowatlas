@@ -572,6 +572,32 @@ const callersFrom = (db: GraphDb, all: readonly GraphEdge[], from: string): { ed
   return { edges, none: `none of its callers is ${node === undefined ? `in ${from}` : from}: they are in ${said.join(', ')}` };
 };
 
+/** Every entry the requests of `from` land on: its own, and a method's or a class's requests through its own code. */
+const reachedFrom = (db: GraphDb, from: string): ReadonlySet<string> => {
+  const ids = [from, ...requestNodesFrom(db, db.node(from)).map((request) => request.id)];
+  return new Set(ids.flatMap((id) => db.edgesFrom(id, [...REQUEST_EDGES]).map((edge) => edge.to)));
+};
+
+/**
+ * A route said aloud as the receiving end beside a call site or a method (R228): `{from: <call site>, to: "PATCH
+ * /orders/:id/cancel"}` is the entry that route names, as it is said beside `edge` (P428). Where the route names
+ * several (two services serving the address), the one the caller's requests land on; where the most specific route
+ * is not the one the caller reaches, the one it reaches among those answering the address. Undefined where `to` is
+ * an id or no route said aloud; a list where the caller reaches none or several of the routes it could mean.
+ */
+const spokenTo = (db: GraphDb, from: string, to: string): { id: string } | { candidates: string[] } | undefined => {
+  const trimmed = to.trim();
+  if (db.node(trimmed) !== undefined || isEntryId(trimmed)) return undefined;
+  const ref = resolveEntryRef(db, trimmed);
+  const could = isResolved(ref) ? [ref.id, ...(ref.alsoAnswers ?? [])] : ref.candidates.map((node) => node.id);
+  if (could.length === 0) return undefined;
+  const reached = reachedFrom(db, from);
+  const landed = could.filter((id) => reached.has(id));
+  if (landed.length === 1) return { id: landed[0]! };
+  if (landed.length === 0 && isResolved(ref)) return { id: ref.id };
+  return { candidates: landed.length > 0 ? landed : could };
+};
+
 export const registerContract = (server: McpServer, ctx: ToolContext): void => {
   server.registerTool(
     'check_contract',
@@ -725,6 +751,15 @@ export const registerContract = (server: McpServer, ctx: ToolContext): void => {
                 : [],
           );
         }
+
+        const spoken = parsed.type === undefined ? spokenTo(db, parsed.from, parsed.to) : undefined;
+        if (spoken !== undefined && 'candidates' in spoken) {
+          return withNext(
+            { error: `${JSON.stringify(parsed.to)} names no one entry`, candidates: spoken.candidates.slice(0, 5) },
+            spoken.candidates.slice(0, 2).map((id) => callOf('check_contract', { from: parsed.from, to: id, field })),
+          );
+        }
+        if (spoken !== undefined) parsed.to = spoken.id;
 
         const direct = db
           .edgesFrom(parsed.from)

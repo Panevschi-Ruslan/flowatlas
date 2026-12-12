@@ -6,10 +6,10 @@ import { createFlowatlasServer } from '@flowatlas/mcp';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { MAX_ASKS, renderCards, saysNothing } from './card-render.js';
+import { isWhole, MAX_ASKS, renderCards, saysNothing } from './card-render.js';
 import { promptHookCommand, withoutPromptHook, withPromptHook, withSearchHook } from '../commands/agents.js';
 import { cardNamesOf, readCardNamesAt, routeKey, type CardIndex } from './card-names.js';
-import { ageSaid, callSaid, CARDS_SEEN_FILE, CONTRACT, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, promptCard, promptHookOutput, runPromptHook } from './prompt-hook.js';
+import { ageSaid, callSaid, CARDS_SEEN_FILE, channelShape, CONTRACT, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, promptCard, promptHookOutput, ruledOut, runPromptHook } from './prompt-hook.js';
 
 /**
  * Prompt cards (P386): the matching against a hand-made index, and the whole
@@ -270,6 +270,61 @@ describe('which names a prompt card answers for (P386)', () => {
   });
 });
 
+describe('the names a prompt asks about, of all it spells (R229)', () => {
+  const TENANT = 'channel:tenant:${…}:events';
+  const index: CardIndex = {
+    cardNamesFormatVersion: 1,
+    builtAt: '2026-01-01T00:00:00.000Z',
+    services: [{ name: 'shop-api', folder: 'api' }],
+    names: [
+      { text: '/api/stores', kind: 'route', id: 'stores', service: 'shop-api', verb: 'GET' },
+      { text: '/api/stores/:param', kind: 'route', id: 'store', service: 'shop-api', verb: 'GET' },
+      { text: '/api/stores/nearby', kind: 'route', id: 'nearby', service: 'shop-api', verb: 'GET' },
+      { text: 'tenant:${…}:events', kind: 'channel', id: TENANT, service: null },
+      { text: 'alerts', kind: 'channel', id: 'channel:alerts', service: null },
+      { text: 'DESK_CALL', kind: 'type', id: `${TENANT}#DESK_CALL`, service: null },
+      { text: 'DESK_CALL', kind: 'type', id: 'channel:alerts#DESK_CALL', service: null },
+      { text: 'DeskService.callDesk', kind: 'method', id: 'call-desk', service: 'shop-api', sends: ['channel:alerts#DESK_CALL'] },
+    ],
+  };
+  const keys = (prompt: string): string[] => planCards(prompt, index).cards.map((card) => card.key);
+
+  it('gives no card to a route the sentence rules out', () => {
+    expect(keys('Which functions send requests to `GET /api/stores`? Only that exact route, not `/api/stores/:storeId` or `/api/stores/nearby`.')).toEqual(['stores']);
+    expect(keys('Who calls `GET /api/stores/:id`, other than `GET /api/stores`?')).toEqual(['store']);
+    // A verb between "not" and the name: the name is asked about.
+    expect(keys('Which methods do not call `GET /api/stores`?')).toEqual(['stores']);
+    expect(ruledOut('Only that route, not `/a` or `/b`.', 'Only that route, not `/a` or '.length)).toBe(true);
+    expect(ruledOut('Which do not call `/a`?', 'Which do not call '.length)).toBe(false);
+  });
+
+  it('reads a channel said with a part left open as the graph spells it', () => {
+    expect(channelShape('tenant:<id>:events')).toBe('tenant:*:events');
+    expect(channelShape('tenant:${…}:events')).toBe('tenant:*:events');
+    expect(channelShape('orders.{region}.paid')).toBe('orders.*.paid');
+    expect(keys('Who publishes on `tenant:<id>:events`?')).toEqual([TENANT]);
+  });
+
+  it('answers a type carried on several channels on the channel the prompt names, the channel giving way to it', () => {
+    const plan = planCards('When `DESK_CALL` is published on `tenant:<id>:events`, which files react to it?', index).cards;
+    expect(plan.map((card) => card.key)).toEqual([`${TENANT}#DESK_CALL`, TENANT]);
+    expect(plan[1]!.yieldsTo).toEqual([`${TENANT}#DESK_CALL`]);
+  });
+
+  it('or on the channels a publisher it names sends the type on, and on every channel where it names neither', () => {
+    expect(keys('`DeskService.callDesk` publishes `DESK_CALL`; which files react to it?')).toEqual(['call-desk', 'channel:alerts#DESK_CALL']);
+    expect(keys('Which files react to `DESK_CALL`?')).toEqual([`${TENANT}#DESK_CALL`, 'channel:alerts#DESK_CALL']);
+  });
+
+  it('compares the type on a contract question in place of the publisher’s card and the channel’s whole', () => {
+    const plan = planCards('Does the payload `DeskService.callDesk` publishes as `DESK_CALL` carry every field its handlers need, under the same name?', index).cards;
+    expect(plan.map((card) => card.key)).toEqual(['contract:channel:alerts#DESK_CALL']);
+    expect(plan[0]!.instead!.map((card) => card.key)).toEqual(['call-desk', 'channel:alerts#DESK_CALL']);
+    const onChannel = planCards('Does every `DESK_CALL` on `alerts` carry the fields its handlers read, under the same name?', index).cards;
+    expect(onChannel.map((card) => card.key)).toEqual(['contract:channel:alerts#DESK_CALL']);
+  });
+});
+
 describe('the name index build writes (P386)', () => {
   it('marks a route’s handler, a method requesting another repository’s route, message types and channels', () => {
     const node = (id: string, type: GraphNode['type'], label: string, repo: string, extra: Partial<GraphNode> = {}): GraphNode => ({ id, type, label, repo, ...extra }) as GraphNode;
@@ -301,6 +356,35 @@ describe('the name index build writes (P386)', () => {
       ['type', 'PAID'],
       ['channel', 'shop'],
     ]);
+  });
+
+  it('says what a method publishes to, itself or through its own code, never another repository’s (R229)', () => {
+    const node = (id: string, type: GraphNode['type'], label: string, repo: string): GraphNode => ({ id, type, label, repo }) as GraphNode;
+    const nodes = [
+      node('api#a.ts:DeskService.callDesk', 'method', 'DeskService.callDesk', 'api'),
+      node('api#a.ts:DeskService.publish', 'method', 'DeskService.publish', 'api'),
+      node('producer:api#a.ts:9:5', 'producer', 'event alerts', 'api'),
+      node('api#b.ts:DeskService.quiet', 'method', 'DeskService.quiet', 'api'),
+      node('web#c.ts:Remote.send', 'method', 'Remote.send', 'web'),
+      node('producer:web#c.ts:4:3', 'producer', 'event audit', 'web'),
+    ];
+    const edges = [
+      { from: 'api#a.ts:DeskService.callDesk', to: 'api#a.ts:DeskService.publish', type: 'calls' },
+      { from: 'api#a.ts:DeskService.publish', to: 'producer:api#a.ts:9:5', type: 'calls' },
+      { from: 'producer:api#a.ts:9:5', to: 'channel:alerts#DESK_CALL', type: 'emits' },
+      { from: 'producer:api#a.ts:9:5', to: 'channel:alerts', type: 'emits' },
+      { from: 'api#b.ts:DeskService.quiet', to: 'web#c.ts:Remote.send', type: 'calls' },
+      { from: 'web#c.ts:Remote.send', to: 'producer:web#c.ts:4:3', type: 'calls' },
+      { from: 'producer:web#c.ts:4:3', to: 'channel:audit', type: 'emits' },
+    ] as GraphEdge[];
+    const index = cardNamesOf({ nodes, edges, builtAt: INDEX.builtAt }, { api: '/p/api', web: '/p/web' });
+    const sends = Object.fromEntries(index.names.filter((name) => name.kind === 'method').map((name) => [name.text, name.sends]));
+    expect(sends).toEqual({
+      'DeskService.callDesk': ['channel:alerts', 'channel:alerts#DESK_CALL'],
+      'DeskService.publish': ['channel:alerts', 'channel:alerts#DESK_CALL'],
+      'DeskService.quiet': undefined,
+      'Remote.send': ['channel:audit'],
+    });
   });
 
   it('names every class the graph draws with methods by its own id, as find_symbol answers it: a client, a component, a controller (P424, P426)', () => {
@@ -643,6 +727,19 @@ describe('the card a prompt gets, from the built fixture (P386)', () => {
       expect((JSON.parse(ids) as { complete: boolean }).complete).toBe(true);
       const rendered = await renderCards(dbOf(cards), [routeCard], [], lineOf(route, routeWhole) - 50, MAX_WHOLE_CARD_CHARS);
       expect(rendered.body).toBe(`${callLine(route)}:\n${ids}`);
+    });
+
+    it('puts back an answer as its call gives it, though it says what it could not read, where the room for a whole one holds it (R229)', async () => {
+      const cards = copyOfFixture('own-answer');
+      const asked = { tool: 'who_calls', args: { symbol: 'entry:stock-api:http:POST:/orders/:param/hold' } };
+      const own = await toolSays(cards, 'who_calls', asked.args);
+      expect(isWhole(own)).toBe(false);
+      const room = lineOf(asked, own) - 100;
+      const rendered = await renderCards(dbOf(cards), [{ key: asked.args.symbol, calls: [asked] }], [], room, lineOf(asked, own));
+      expect(rendered.body).toBe(`${callLine(asked)}:\n${own}`);
+      // Without the room it is cut as before.
+      const cut = await renderCards(dbOf(cards), [{ key: asked.args.symbol, calls: [asked] }], [], room);
+      expect(cut.body!.length).toBeLessThanOrEqual(room);
     });
 
     it('is the hook’s room for a whole answer, past the card’s', () => {

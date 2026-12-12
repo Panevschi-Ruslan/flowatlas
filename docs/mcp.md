@@ -338,7 +338,18 @@ calls) keep their cards. A method's request counts as landing on the route
 where `card-names.json` lists that route in the method's `requests`; where the
 contract call fails or answers nothing (no body read, no caller, no producer
 or handler), the cards it stands in for are made instead. A service the prompt names
-picks among names several services hold. At most three names and 2,000
+picks among names several services hold. A message type carried on several
+channels (R229) is answered on the channel the prompt names - a part said
+open, `tenant:<id>:events`, is the channel the graph spells
+`tenant:${…}:events` - or else on the channels a method it names publishes
+the type on (`card-names.json` lists each method's `sends`, its own code
+followed three calls deep), and on every channel where it names neither; the
+channel's own card gives way to the type's on it, and on a contract question
+the type's comparison stands in for the named publisher's card too. A name
+the sentence rules out ("only that route, not `/orders/:id` or
+`/orders/nearby`"; not, except, excluding, other than, rather than, apart
+from, leave out, with only other names, "or", "and" and commas between) gets
+no card. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
 with the most rows its share of the room holds (the tool cutting it and saying
 so: the total, what is `left` and the call for the rest), and at worst named by
@@ -348,7 +359,10 @@ where the card then stays within 5,000 characters: the call for the rest would
 cost a request, which re-sends the whole conversation, where the 3,000
 characters more are about 750 tokens (about 35 of `dead`'s rows). The other
 answers keep what they had within 2,000 characters, so a whole answer never
-crowds them out; an answer cut to ids only is still whole and stays so. Each
+crowds them out; an answer cut to ids only is still whole and stays so. An
+answer as its call gives it, though it says what it could not read, is put
+back the same way after the whole ones (R229): asking it again would only
+repeat it. Each
 call is asked at most six times: whole, ids only, then up to four row counts,
 each estimated from the sizes already seen. Each name is answered once per
 session (`<output>/cards-seen.json` keeps the ids, never the prompt). A prompt
@@ -2230,7 +2244,12 @@ type. On a request edge into an entry, `fields` holds the same two lists for
 the body it sends against what the route's path reads, and `read` (R226):
 where each field it sends is read, `{field, id, line, layer, sureness, by}` -
 a guard's method reading it where the handler takes no body is said there,
-though a field sent and read is no difference.
+though a field sent and read is no difference. The receiving end of `{from,
+to}` may be said aloud beside a call site or a method (R228): `{from:
+<call site>, to: "PATCH /orders/:id/cancel"}` is the entry that route names,
+and where two services serve the address, the one the caller's requests land
+on; landing on neither, the answer names both, each with the call checking
+it.
 
 **Fields of an answer each client reads (P391).** The front-end readers write,
 on every request the browser makes, which fields of the answer the code that

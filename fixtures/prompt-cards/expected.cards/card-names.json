@@ -172,7 +172,12 @@
       "text": "OrdersController.cancel",
       "kind": "handler",
       "id": "shop-api#src/orders/orders.controller.ts:OrdersController.cancel",
-      "service": "shop-api"
+      "service": "shop-api",
+      "sends": [
+        "channel:audit",
+        "channel:shop:${…}:orders",
+        "channel:shop:${…}:orders#ORDER_CANCELLED"
+      ]
     },
     {
       "text": "OrdersController.findOne",
@@ -220,7 +225,12 @@
       "text": "OrdersService.cancel",
       "kind": "method",
       "id": "shop-api#src/orders/orders.service.ts:OrdersService.cancel",
-      "service": "shop-api"
+      "service": "shop-api",
+      "sends": [
+        "channel:audit",
+        "channel:shop:${…}:orders",
+        "channel:shop:${…}:orders#ORDER_CANCELLED"
+      ]
     },
     {
       "text": "OrdersService.findOne",

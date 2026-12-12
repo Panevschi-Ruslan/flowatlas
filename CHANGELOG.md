@@ -6,6 +6,27 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+### Fixed
+
+- **`check_contract` takes a route said aloud beside a call site (R228).**
+  `{from: <a call site>, to: "PATCH /orders/:id/cancel"}`, or a method in
+  place of the call site, answered "no call" and suggested the entry's id,
+  though the same route said beside `edge` was resolved. The route is now the
+  entry it names, and where two services serve the address, the one the
+  caller's requests land on; landing on neither, the answer names both.
+- **A prompt card answers the channel and the route the prompt asks about
+  (R229).** A message type carried on several channels got a card on each,
+  and the one the prompt named was often cut for room: now the type is
+  answered on the channel the prompt names (`tenant:<id>:events` read as the
+  graph's `tenant:${…}:events`), or else on the channels a publisher it names
+  sends it on; the channel's own card gives way to the type's on it, and a
+  contract question's comparison stands in for the publisher's card. A route
+  the sentence rules out ("only that route, not `/orders/:id`") gets no card.
+  And an answer as its call gives it, though it says what it could not read,
+  is put back whole where the card has room for whole answers, since asking it
+  again would only repeat it. `card-names.json` lists what each method
+  publishes to (`sends`).
+
 ## [0.8.1][] - 2026-12-10
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0 (its README's

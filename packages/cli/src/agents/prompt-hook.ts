@@ -237,6 +237,36 @@ export const callsFor = (name: CardName): PlannedCard => {
   }
 };
 
+/**
+ * A channel's name with each part a person or the graph leaves open written `*` (R229): the graph's `${…}` for a
+ * part not read, and a prompt's `<id>`, `{id}`, `${id}` or `*`, so `tenant:<id>:events` is the channel the graph
+ * spells `tenant:${…}:events`.
+ */
+export const channelShape = (text: string): string =>
+  text
+    .split(/([:./])/)
+    .map((part) => (/^(?:\$\{.*\}|<[^>]*>|\{[^}]*\}|\*)$/.test(part) ? '*' : part))
+    .join('');
+
+/** The channel a message type's card is about: its id up to the type (`channel:orders#PAID` → `channel:orders`). */
+const channelOfType = (id: string): string => (id.includes('#') ? id.slice(0, id.lastIndexOf('#')) : id);
+
+/** Words that rule out the names after them (R229): "not `/a` or `/b`", "except `X`", "other than `Y`". */
+const RULED_OUT = /\b(?:not|except|excluding|other than|rather than|apart from|leave out|leaving out)\s*$/i;
+/** What may stand between such a word and a name it rules out: other names, and `or`, `and`, `nor`, commas. */
+const BETWEEN_RULED_OUT = /^(?:\s|,|\bor\b|\band\b|\bnor\b|\beither\b|\bthe\b|`[^`\n]*`|(?:[A-Z]+\s+)?\/\S+)*$/;
+
+/** Whether the name a prompt spells at `at` is one its sentence rules out: "only that route, not `X`". */
+export const ruledOut = (text: string, at: number): boolean => {
+  const before = text.slice(0, at);
+  const sentence = before.slice(Math.max(before.lastIndexOf('\n'), ...[...before.matchAll(/[.?!;]\s/g)].map((match) => match.index + 1)) + 1);
+  for (let end = sentence.length; end >= 0; end -= 1) {
+    // The backtick opening the name, where a route with its verb is read from inside it.
+    if (RULED_OUT.test(sentence.slice(0, end))) return BETWEEN_RULED_OUT.test(sentence.slice(end).replace(/`$/, ''));
+  }
+  return false;
+};
+
 /** The names `dead` judges by id where a prompt asks what nothing uses (R225): code and routes, not channels or types. */
 const DEAD_ANSWERS: ReadonlySet<CardName['kind']> = new Set(['route', 'handler', 'client', 'method', 'function']);
 
@@ -270,13 +300,25 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
     }
   }
 
+  // A channel said with a part left open (R229): `tenant:<id>:events` is the channel the graph spells `tenant:${…}:events`.
+  const byShape = new Map<string, CardName[]>();
+  for (const name of index.names) {
+    if (name.kind !== 'channel') continue;
+    const shape = channelShape(name.text);
+    if (shape !== name.text) (byShape.get(shape) ?? byShape.set(shape, []).get(shape)!).push(name);
+  }
+
   const hits: Array<{ at: number; names: CardName[] }> = [];
   for (const said of routes) {
+    // A route the prompt rules out ("only that route, not `/orders/:id`", R229) is no question of its own.
+    if (ruledOut(text, said.at)) continue;
     const names = byRoute.get(said.verb === undefined ? said.key : `${said.verb} ${said.key}`);
     if (names !== undefined) hits.push({ at: said.at, names });
   }
   for (const word of words) {
-    const names = byText.get(word.text);
+    if (ruledOut(text, word.at)) continue;
+    const shape = channelShape(word.text);
+    const names = byText.get(word.text) ?? (shape === word.text ? undefined : byShape.get(shape));
     if (names === undefined || (!word.quoted && !spelledLikeName(word.text))) continue;
     // A method is `Class.method` in prose; a plain function's name only in backticks.
     const fit = names.filter((name) => word.quoted || name.kind === 'channel' || name.kind === 'type' || name.kind === 'function' || MEMBER.test(name.text));
@@ -284,12 +326,24 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   }
   hits.sort((a, b) => a.at - b.at);
 
+  // A message type carried on several channels (R229): the cards on the channel the prompt names, or else on the
+  // channels a publisher it names sends the type on. Every channel answered left the one asked about cut from the card.
+  const channelsSaid = new Set(hits.flatMap((hit) => hit.names.filter((name) => name.kind === 'channel').map((name) => name.id)));
+  const sentByNamed = new Set(hits.flatMap((hit) => hit.names.flatMap((name) => name.sends ?? [])));
+  const onAskedChannels = (names: readonly CardName[]): readonly CardName[] => {
+    if (names.length < 2 || !names.every((name) => name.kind === 'type')) return names;
+    const onSaid = names.filter((name) => channelsSaid.has(channelOfType(name.id)));
+    if (onSaid.length > 0) return onSaid;
+    const sent = names.filter((name) => sentByNamed.has(name.id) || sentByNamed.has(channelOfType(name.id)));
+    return sent.length > 0 ? sent : names;
+  };
+
   let planned: PlannedCard[] = [];
   const named: CardName[] = [];
   const keys = new Set<string>();
   for (const hit of hits) {
-    const inNamed = hit.names.filter((name) => name.service !== null && services.has(name.service));
-    for (const name of inNamed.length > 0 ? inNamed : hit.names) {
+    const inNamed = onAskedChannels(hit.names).filter((name) => name.service !== null && services.has(name.service));
+    for (const name of inNamed.length > 0 ? inNamed : onAskedChannels(hit.names)) {
       if (keys.has(name.id)) continue;
       keys.add(name.id);
       named.push(name);
@@ -304,8 +358,9 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
   }
   // A class named beside one of its methods (P426): the method's card answers for the method; the class's only where
   // that one is not kept, so the prompt does not pay for a second answer holding the first.
+  // A channel named beside a type it carries (R229) gives way the same: the type's card on it is the question.
   for (const card of planned) {
-    const members = planned.filter((other) => other.key.startsWith(`${card.key}.`)).map((other) => other.key);
+    const members = planned.filter((other) => other.key.startsWith(`${card.key}.`) || other.key.startsWith(`${card.key}#`)).map((other) => other.key);
     if (members.length > 0) card.yieldsTo = members;
   }
   // A service asked about as a whole (P418): what nothing uses in it, the kinds the prompt names, only when the prompt
@@ -359,7 +414,16 @@ const withContractCards = (planned: readonly PlannedCard[], named: readonly Card
     if (covered.has(at)) continue;
     const [lands, ...more] = name.kind === 'client' && MEMBER.test(name.text) ? (name.requests ?? []) : [];
     if (routes.length === 0 && lands !== undefined && more.length === 0) stand(`contract:${name.id}->${lands}`, { from: name.id, to: lands }, [at]);
-    else if (name.kind === 'channel' || name.kind === 'type') stand(`contract:${name.id}`, { channel: name.id }, [at]);
+    // A channel named beside a type on it (R229): the type's comparison is the question, the channel's whole is not.
+    else if (name.kind === 'channel' && named.some((other) => other.kind === 'type' && channelOfType(other.id) === name.id)) covered.add(at);
+    // A publisher named beside the type or channel it sends (R229): the comparison holds what it sends, and its own card
+    // (where its callers come from) is not what a contract question asks.
+    else if (name.kind === 'channel' || name.kind === 'type') {
+      const publishers = named.flatMap((other, index) =>
+        !covered.has(index) && index !== at && (other.sends ?? []).some((sent) => sent === name.id || sent === channelOfType(name.id)) ? [index] : [],
+      );
+      stand(`contract:${name.id}`, { channel: name.id }, [at, ...publishers]);
+    }
   }
   return planned.flatMap((card, at) => standing.get(at) ?? (covered.has(at) ? [] : [card]));
 };
