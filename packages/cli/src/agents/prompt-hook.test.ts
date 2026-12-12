@@ -9,7 +9,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import { isWhole, MAX_ASKS, renderCards, saysNothing } from './card-render.js';
 import { promptHookCommand, withoutPromptHook, withPromptHook, withSearchHook } from '../commands/agents.js';
 import { cardNamesOf, readCardNamesAt, routeKey, type CardIndex } from './card-names.js';
-import { ageSaid, callSaid, CARDS_SEEN_FILE, channelShape, CONTRACT, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, promptCard, promptHookOutput, ruledOut, runPromptHook } from './prompt-hook.js';
+import { ageSaid, callSaid, CARDS_SEEN_FILE, channelShape, CONTRACT, MAX_CARD_CHARS, MAX_WHOLE_CARD_CHARS, planCards, type CardCall, type PlannedCard, calledAt, promptCard, promptHookOutput, ruledOut, runPromptHook } from './prompt-hook.js';
 
 /**
  * Prompt cards (P386): the matching against a hand-made index, and the whole
@@ -322,6 +322,52 @@ describe('the names a prompt asks about, of all it spells (R229)', () => {
     expect(plan[0]!.instead!.map((card) => card.key)).toEqual(['call-desk', 'channel:alerts#DESK_CALL']);
     const onChannel = planCards('Does every `DESK_CALL` on `alerts` carry the fields its handlers read, under the same name?', index).cards;
     expect(onChannel.map((card) => card.key)).toEqual(['contract:channel:alerts#DESK_CALL']);
+  });
+});
+
+describe('a question’s callers and its field (R230, R231)', () => {
+  const index: CardIndex = {
+    cardNamesFormatVersion: 1,
+    builtAt: '2026-01-01T00:00:00.000Z',
+    services: [{ name: 'desk-bot', folder: 'bot' }],
+    names: [
+      { text: 'DeskBot', kind: 'client', id: 'desk-bot#a.ts:DeskBot', service: 'desk-bot' },
+      { text: 'OrdersApi.list', kind: 'client', id: 'desk-bot#b.ts:OrdersApi.list', service: 'desk-bot', requests: ['entry:shop:http:GET:/orders'] },
+      { text: 'Ledger.close', kind: 'method', id: 'desk-bot#c.ts:Ledger.close', service: 'desk-bot' },
+      { text: 'PARCEL_READY', kind: 'type', id: 'channel:status#PARCEL_READY', service: null },
+    ],
+  };
+  const plan = (prompt: string): PlannedCard[] => planCards(prompt, index).cards;
+
+  it('asks who_calls of the method a question asks the callers of, the class owning the callers giving way to it', () => {
+    const cards = plan('In the desk bot, which methods of `DeskBot` call `OrdersApi.list`? Give each as Class.method.');
+    expect(cards.map((card) => [card.key, card.calls.map((call) => call.tool), card.yieldsTo])).toEqual([
+      ['desk-bot#a.ts:DeskBot', ['find_symbol'], ['desk-bot#b.ts:OrdersApi.list']],
+      ['desk-bot#b.ts:OrdersApi.list', ['who_calls'], undefined],
+    ]);
+    expect(plan('Who invokes the method `Ledger.close`?')[0]!.calls).toEqual([{ tool: 'who_calls', args: { symbol: 'desk-bot#c.ts:Ledger.close' } }]);
+    // What a method calls, what it reaches, or what nothing calls: its own card.
+    expect(plan('What does `Ledger.close` call?')[0]!.calls[0]!.tool).toBe('impact');
+    expect(plan('What breaks if `Ledger.close` changes?')[0]!.calls[0]!.tool).toBe('impact');
+    expect(plan('Does nothing call `Ledger.close`?')[0]!.calls[0]!.tool).toBe('dead');
+    expect(calledAt('which methods call `X`', 'which methods call '.length)).toBe(true);
+    expect(calledAt('`X` calls the store', 0)).toBe(false);
+  });
+
+  it('asks the answers on a channel, a type or a contract about the one field the prompt names', () => {
+    const cards = plan('`Packing.markReady` publishes a `PARCEL_READY` frame with a `boxLabel` field. Which methods read `boxLabel` from that event?');
+    expect(cards[0]!.calls).toEqual([
+      { tool: 'who_emits', args: { channel: 'channel:status#PARCEL_READY', field: 'boxLabel' } },
+      { tool: 'who_consumes', args: { channel: 'channel:status#PARCEL_READY', field: 'boxLabel' } },
+    ]);
+    const contract = plan('Does every `PARCEL_READY` carry the `box.id` field its handlers read, under the same name?');
+    expect(contract[0]!.calls).toEqual([{ tool: 'check_contract', args: { channel: 'channel:status#PARCEL_READY', field: 'box.id' } }]);
+    expect(contract[0]!.instead![0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY', field: 'box.id' });
+    // Two fields, or a word with no field beside it: no field.
+    expect(plan('Which handlers of `PARCEL_READY` read `boxLabel` or the `boxId` field?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
+    expect(plan('Which handlers of `PARCEL_READY` run `fastly`?')[0]!.calls[0]!.args).toEqual({ channel: 'channel:status#PARCEL_READY' });
+    // A method's card takes no field.
+    expect(plan('Which methods call `Ledger.close` and read its `total` field?')[0]!.calls[0]!.args).toEqual({ symbol: 'desk-bot#c.ts:Ledger.close' });
   });
 });
 

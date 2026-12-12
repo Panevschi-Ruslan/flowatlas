@@ -26,6 +26,13 @@ only one of them moved.
   is put back whole where the card has room for whole answers, since asking it
   again would only repeat it. `card-names.json` lists what each method
   publishes to (`sends`).
+- **A prompt card answers who calls a method, and about the field asked
+  (R230, R231).** "Which methods of `Bot` call `Orders.list`?" got
+  `find_symbol` on both names, neither saying who calls the method: the name
+  asked the callers of now gets `who_calls`, and the class owning the callers
+  gives way to it. A field the prompt names ("with a `boxLabel` field. Which
+  methods read `boxLabel`?") is now asked of the cards on a channel, a type
+  or a contract, so each lists only the code reading or sending it.
 
 ## [0.8.1][] - 2026-12-10
 

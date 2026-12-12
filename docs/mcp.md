@@ -349,7 +349,15 @@ the type's comparison stands in for the named publisher's card too. A name
 the sentence rules out ("only that route, not `/orders/:id` or
 `/orders/nearby`"; not, except, excluding, other than, rather than, apart
 from, leave out, with only other names, "or", "and" and commas between) gets
-no card. At most three names and 2,000
+no card. A question asking who calls a method or a function it names - the
+name right after calls, invokes or uses (the method, the function) in a
+sentence asking who, which or what - gets `who_calls` on it in place of its
+own card (R230), and a class named before it in that sentence ("which methods
+of `Bot` call `Orders.list`") gives way to it. One field the prompt names in
+backticks (R231), beside field, property, key or attribute, or right after
+reads, sends, carries, expects or receives, and held by no other name, is
+asked of the answers on a channel, a type and a contract (`field`), so each
+lists the code reading or sending it; two fields named ask neither. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
 with the most rows its share of the room holds (the tool cutting it and saying
 so: the total, what is `left` and the call for the rest), and at worst named by

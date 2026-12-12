@@ -256,10 +256,59 @@ const RULED_OUT = /\b(?:not|except|excluding|other than|rather than|apart from|l
 /** What may stand between such a word and a name it rules out: other names, and `or`, `and`, `nor`, commas. */
 const BETWEEN_RULED_OUT = /^(?:\s|,|\bor\b|\band\b|\bnor\b|\beither\b|\bthe\b|`[^`\n]*`|(?:[A-Z]+\s+)?\/\S+)*$/;
 
+/** The sentence a name at `at` is in, up to the name: from the last line break or `. `, `? `, `! `, `; ` before it. */
+const sentenceBefore = (text: string, at: number): string => {
+  const before = text.slice(0, at);
+  return before.slice(Math.max(before.lastIndexOf('\n'), ...[...before.matchAll(/[.?!;]\s/g)].map((match) => match.index + 1)) + 1);
+};
+
+/** The code whose callers a prompt may ask for (R230). */
+const CALLED_CODE: ReadonlySet<CardName['kind']> = new Set(['method', 'client', 'handler', 'function']);
+/** A name right after the verb of a question asking for its callers: "which methods call `X`", "who invokes the method `X`". */
+const CALLED_BEFORE = /\b(?:calls?|invokes?|uses?|calling|invoking|using)\s+(?:the\s+|a\s+)?(?:(?:method|function)\s+)?`?$/i;
+const ASKS_WHO = /\b(?:who|which|what)\b/i;
+
+/** Whether the name a prompt spells at `at` is what a question in its sentence asks the callers of (R230). */
+export const calledAt = (text: string, at: number): boolean => {
+  const sentence = sentenceBefore(text, at);
+  return ASKS_WHO.test(sentence) && CALLED_BEFORE.test(sentence);
+};
+
+/** A field as a prompt writes one in backticks: a name starting lower case, dotted for a nested one (`order.id`). */
+const FIELD_SPELLING = /^[a-z_$][\w$]*(?:\.[\w$]+)*$/;
+const FIELD_WORD_BEFORE = /\b(?:field|property|key|attribute)s?\s+`?$/i;
+const FIELD_WORD_AFTER = /^`?\s+(?:field|property|key|attribute)s?\b/i;
+const FIELD_VERB_BEFORE = /\b(?:reads?|reading|sends?|sending|carr(?:y|ies)|expects?|receives?)\s+`?$/i;
+
+/**
+ * The one field a prompt names (R231): a name in backticks that the graph holds as nothing else, beside the word
+ * field, property, key or attribute, or right after reads, sends, carries, expects or receives. Two fields named ask
+ * about both, which no one `field` answers: none.
+ */
+export const fieldSaid = (text: string, words: readonly Spelled[], isName: (word: string) => boolean): string | undefined => {
+  const fields = new Set<string>();
+  for (const word of words) {
+    if (!word.quoted || !FIELD_SPELLING.test(word.text) || isName(word.text)) continue;
+    const before = text.slice(0, word.at);
+    const after = text.slice(word.at + 1 + word.text.length);
+    if (FIELD_WORD_BEFORE.test(before) || FIELD_WORD_AFTER.test(after) || FIELD_VERB_BEFORE.test(before)) fields.add(word.text);
+  }
+  return fields.size === 1 ? [...fields][0] : undefined;
+};
+
+/** The tools whose answers keep the code reading or sending one field. */
+const FIELD_TOOLS: ReadonlySet<string> = new Set(['who_emits', 'who_consumes', 'check_contract']);
+
+/** A card's calls on a channel, a type or a contract asked about one field, the cards it stands in for too (R231). */
+const withField = (card: PlannedCard, field: string): PlannedCard => ({
+  ...card,
+  calls: card.calls.map((call) => (FIELD_TOOLS.has(call.tool) ? { ...call, args: { ...call.args, field } } : call)),
+  ...(card.instead === undefined ? {} : { instead: card.instead.map((other) => withField(other, field)) }),
+});
+
 /** Whether the name a prompt spells at `at` is one its sentence rules out: "only that route, not `X`". */
 export const ruledOut = (text: string, at: number): boolean => {
-  const before = text.slice(0, at);
-  const sentence = before.slice(Math.max(before.lastIndexOf('\n'), ...[...before.matchAll(/[.?!;]\s/g)].map((match) => match.index + 1)) + 1);
+  const sentence = sentenceBefore(text, at);
   for (let end = sentence.length; end >= 0; end -= 1) {
     // The backtick opening the name, where a route with its verb is read from inside it.
     if (RULED_OUT.test(sentence.slice(0, end))) return BETWEEN_RULED_OUT.test(sentence.slice(end).replace(/`$/, ''));
@@ -340,6 +389,7 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
 
   let planned: PlannedCard[] = [];
   const named: CardName[] = [];
+  const namedAt: number[] = [];
   const keys = new Set<string>();
   for (const hit of hits) {
     const inNamed = onAskedChannels(hit.names).filter((name) => name.service !== null && services.has(name.service));
@@ -347,6 +397,7 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
       if (keys.has(name.id)) continue;
       keys.add(name.id);
       named.push(name);
+      namedAt.push(hit.at);
       planned.push(callsFor(name));
     }
   }
@@ -363,6 +414,20 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
     const members = planned.filter((other) => other.key.startsWith(`${card.key}.`) || other.key.startsWith(`${card.key}#`)).map((other) => other.key);
     if (members.length > 0) card.yieldsTo = members;
   }
+  // A prompt asking who calls a method or a function it names (R230): `who_calls` on it, which lists its callers, in
+  // place of the card saying what it reaches; a class named before it in the question ("which methods of `Bot`
+  // call `Orders.list`") says whose callers are asked about, and gives way to it.
+  if (!UNUSED.test(text)) {
+    const callees = named.flatMap((name, at) => (CALLED_CODE.has(name.kind) && (name.kind === 'function' || MEMBER.test(name.text)) && calledAt(text, namedAt[at]!) ? [at] : []));
+    for (const at of callees) planned[at] = { key: planned[at]!.key, calls: [{ tool: 'who_calls', args: { symbol: named[at]!.id } }] };
+    for (const at of callees) {
+      const start = namedAt[at]! - sentenceBefore(text, namedAt[at]!).length;
+      for (const [index, name] of named.entries()) {
+        if (name.kind !== 'client' || MEMBER.test(name.text) || namedAt[index]! < start || namedAt[index]! > namedAt[at]!) continue;
+        planned[index] = { ...planned[index]!, yieldsTo: [...(planned[index]!.yieldsTo ?? []), planned[at]!.key] };
+      }
+    }
+  }
   // A service asked about as a whole (P418): what nothing uses in it, the kinds the prompt names, only when the prompt
   // names exactly one service and nothing in it - no route or method the graph holds, no `Class.method` it does not.
   // Two services named ask something else (what one does not call of the other), never guessed at.
@@ -374,6 +439,9 @@ export const planCards = (prompt: string, index: CardIndex, seen: ReadonlySet<st
     planned.push({ key: kinds.length === 0 ? `dead:${service}` : `dead:${service}:${kinds.join('+')}`, calls });
   }
   if (CONTRACT.test(text)) planned = withContractCards(planned, named, seen);
+  // One field the prompt names (R231): the answers on a channel, a type or a contract keep the code reading or sending it.
+  const field = fieldSaid(text, words, (word) => byText.has(word));
+  if (field !== undefined) planned = planned.map((card) => withField(card, field));
   const fresh = planned.filter((card) => !seen.has(card.key));
   return { cards: fresh.slice(0, MAX_NAMES), more: fresh.slice(MAX_NAMES) };
 };
