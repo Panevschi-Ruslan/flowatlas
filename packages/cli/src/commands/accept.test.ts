@@ -27,6 +27,13 @@ const pagePacked = (graph: GraphDb, dbPath: string) => {
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
 const BUILT = join(ROOT, 'fixtures', 'multi-repo-doctor', '.flowatlas');
+/**
+ * The configuration each copied graph was built from. Without it doctor reads
+ * whichever one the working directory sits under, and searches beside that
+ * project's repositories for a missing one.
+ */
+const BUILT_CONFIG = join(ROOT, 'fixtures', 'multi-repo-doctor', 'flowatlas.config.json');
+const ACCESS_CONFIG = join(ROOT, 'fixtures', 'nest-route-access', 'flowatlas.config.json');
 
 const quiet = { out(): void {}, err(): void {}, tty: false };
 const silent = (): void => {};
@@ -40,7 +47,7 @@ beforeAll(() => {
   db = join(directory, 'graph.db');
 });
 
-const doctor = () => runDoctorCommand({ db, baseline: false, out: join(db, '..', 'out') }, quiet).report;
+const doctor = () => runDoctorCommand({ db, config: BUILT_CONFIG, baseline: false, out: join(db, '..', 'out') }, quiet).report;
 
 describe('flowatlas accept', () => {
   it('takes an accepted reason out of what doctor counts, and says how many it left out', () => {
@@ -92,7 +99,7 @@ describe('flowatlas accept, by rule (P76)', () => {
     accessDb = join(directory, 'graph.db');
   });
   const unguarded = () =>
-    runDoctorCommand({ db: accessDb, baseline: false, out: join(accessDb, '..', 'out') }, quiet).report.unresolved.byReason.find(
+    runDoctorCommand({ db: accessDb, config: ACCESS_CONFIG, baseline: false, out: join(accessDb, '..', 'out') }, quiet).report.unresolved.byReason.find(
       (group) => group.reason === 'route-unguarded',
     );
 
@@ -242,7 +249,7 @@ describe('flowatlas accept, over a file it cannot read (P80)', () => {
   });
 
   it('is said by doctor, which then counts every gap as new', () => {
-    const report = () => runDoctorCommand({ db: brokenDb, baseline: false, out: join(brokenDb, '..', 'out') }, quiet);
+    const report = () => runDoctorCommand({ db: brokenDb, config: BUILT_CONFIG, baseline: false, out: join(brokenDb, '..', 'out') }, quiet);
     const good = readFileSync(file, 'utf8');
     const accepted = report().report.unresolved;
     expect(accepted.accepted?.rows).toBeGreaterThan(0);
@@ -252,11 +259,11 @@ describe('flowatlas accept, over a file it cannot read (P80)', () => {
       expect(run.report.unresolved.accepted).toMatchObject({ rows: 0, sites: 0, problem: { kind: 'unparseable', path: file } });
       expect(run.report.unresolved.sites).toBe(accepted.sites + accepted.accepted!.sites);
       expect(run.text).toMatch(/warning: accepted\.json at .* cannot be read \(.*\), so nothing in it is accepted; every gap is counted as new/);
-      const json = JSON.parse(runDoctorCommand({ db: brokenDb, baseline: false, format: 'json', out: join(brokenDb, '..', 'out') }, quiet).text);
+      const json = JSON.parse(runDoctorCommand({ db: brokenDb, config: BUILT_CONFIG, baseline: false, format: 'json', out: join(brokenDb, '..', 'out') }, quiet).text);
       expect(json.unresolved.accepted.problem.kind).toBe('unparseable');
-      const github = runDoctorCommand({ db: brokenDb, baseline: false, format: 'github', out: join(brokenDb, '..', 'out') }, quiet).text;
+      const github = runDoctorCommand({ db: brokenDb, config: BUILT_CONFIG, baseline: false, format: 'github', out: join(brokenDb, '..', 'out') }, quiet).text;
       expect(github).toContain('::warning title=accepted.json cannot be read::');
-      const unresolved = runCantFollowCommand({ db: brokenDb }, quiet);
+      const unresolved = runCantFollowCommand({ db: brokenDb, config: BUILT_CONFIG }, quiet);
       expect(unresolved.report.accepted?.problem?.kind).toBe('unparseable');
       expect(unresolved.text).toMatch(/warning: accepted\.json at .* cannot be read/);
       expect(readFileSync(file, 'utf8')).toBe(`${good}}`);
@@ -272,8 +279,8 @@ describe('one route rule, one answer on every surface (P80)', () => {
   /** What each of doctor, doctor --unresolved, the page and MCP cant_follow left out as accepted. */
   const surfaces = async (dbPath: string) => {
     const out = join(dbPath, '..', 'out');
-    const doctor = runDoctorCommand({ db: dbPath, baseline: false, out }, quiet).report.unresolved.accepted?.rows ?? 0;
-    const unresolved = runCantFollowCommand({ db: dbPath }, quiet).report.accepted?.rows ?? 0;
+    const doctor = runDoctorCommand({ db: dbPath, config: ACCESS_CONFIG, baseline: false, out }, quiet).report.unresolved.accepted?.rows ?? 0;
+    const unresolved = runCantFollowCommand({ db: dbPath, config: ACCESS_CONFIG }, quiet).report.accepted?.rows ?? 0;
     const graph = openGraphDb(dbPath, { readonly: true });
     let page: number;
     try {
