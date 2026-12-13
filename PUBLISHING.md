@@ -159,7 +159,7 @@ out="$(mktemp -d)"
 (cd packages/cli && pnpm pack --pack-destination "$out")
 ```
 
-After 0.8.0 that is fifty-five files, about 2.2 MB packed and 9.0 MB
+After 0.8.1 that is fifty-five files, about 2.2 MB packed and 9.0 MB
 unpacked:
 
 - `bin/flowatlas.js`, `dist/index.js`, the three Claude Code hooks
