@@ -112,7 +112,7 @@
   ],
   "topFindings": [
     {
-      "reason": "route-unguarded",
+      "reason": "unguarded",
       "count": 4,
       "services": [
         "orders"

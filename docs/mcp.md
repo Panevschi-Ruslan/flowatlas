@@ -309,7 +309,8 @@ and no route or `Class.method`: two services named ask what one does not call
 of the other, which no card guesses at. What nothing uses is said in English:
 dead, unused, uncalled, unreferenced, orphaned; not, never or n't used, called,
 referenced, invoked or hit; nothing, no one, nobody, no code or no caller, up
-to five words before, calls, uses, hits, reaches, invokes or requests it; no
+to eight words before (a word in brackets counted as one), calls, uses, hits,
+reaches, invokes, requests or sends a request to it; no
 callers; still used, called or needed; used, called or referenced anywhere;
 called or used by anything; safe to remove, delete or drop. The kinds asked for
 are `dead`'s: routes, endpoints, entry points, ways in or handlers
@@ -319,7 +320,11 @@ providers, injectables or classes (`providers`); methods or functions
 placeholder, not a kind); none named, `dead`'s own default. The card is
 `dead`'s answer, its `complete` included, so a service with few unused routes
 is answered with no call; one with more than the card holds gets the first
-rows, the total and the `dead` call for the rest. What crosses a
+rows, the total and the `dead` call for the rest. A prompt asking what nothing
+uses among a class, a method, a function or a route it names gets `dead` on
+each in place of its own card (R225), which for a class judges every route it
+declares ("Which routes declared by `OrdersController` does no code send a
+request to?"); a channel or a type keeps its card. What crosses a
 boundary is said in English too (P429): contract; payload; DTO; a request,
 response, reply, answer, message or event body; a body's, request's,
 response's, reply's, answer's, payload's, message's or event's fields, shape,
@@ -333,7 +338,31 @@ calls) keep their cards. A method's request counts as landing on the route
 where `card-names.json` lists that route in the method's `requests`; where the
 contract call fails or answers nothing (no body read, no caller, no producer
 or handler), the cards it stands in for are made instead. A service the prompt names
-picks among names several services hold. At most three names and 2,000
+picks among names several services hold. A message type carried on several
+channels (R229) is answered on the channel the prompt names - a part said
+open, `tenant:<id>:events` or `tenant:*:events`, is the channel the graph
+spells `tenant:${…}:events`, and `jobs:<id>:done` the pattern it spells
+`jobs:*:done` - or else on the channels a method it names publishes
+the type on (`card-names.json` lists each method's `sends`, its own code
+followed three calls deep), and on every channel where it names neither; the
+channel's own card gives way to the type's on it, and on a contract question
+the type's comparison stands in for the named publisher's card too. A name
+the sentence rules out ("only that route, not `/orders/:id` or
+`/orders/nearby`"; not, except, excluding, other than, rather than, apart
+from, leave out, with only other names, "or", "and" and commas between) gets
+no card. A question asking who calls a method or a function it names - the
+name right after calls, invokes or uses (the method, the function), with
+who, which or what before it and no clause between ("what happens when `A`
+calls it" asks something else) - gets `who_calls` on it in place of its own
+card (R230), and a class named before it in that sentence ("which methods of
+`Bot` call `Orders.list`") gives way to it. One field the prompt names in
+backticks (R231), beside field, property, key or attribute, or, undotted,
+right after reads, sends, carries, expects or receives (not before "output"
+or "result"), and held by no other name nor a method's own name, is asked of
+the answers on a channel, a type and a contract (`field`), so each lists the
+code reading or sending it; two fields named ask neither. Both cards have keys
+of their own, so a session already told the method's or the type's card is
+still told these. At most three names and 2,000
 characters: an answer that does not fit is asked again with `detail: 0`, then
 with the most rows its share of the room holds (the tool cutting it and saying
 so: the total, what is `left` and the call for the rest), and at worst named by
@@ -343,7 +372,10 @@ where the card then stays within 5,000 characters: the call for the rest would
 cost a request, which re-sends the whole conversation, where the 3,000
 characters more are about 750 tokens (about 35 of `dead`'s rows). The other
 answers keep what they had within 2,000 characters, so a whole answer never
-crowds them out; an answer cut to ids only is still whole and stays so. Each
+crowds them out; an answer cut to ids only is still whole and stays so. An
+answer as its call gives it, though it says what it could not read, is put
+back the same way after the whole ones (R229): asking it again would only
+repeat it. Each
 call is asked at most six times: whole, ids only, then up to four row counts,
 each estimated from the sizes already seen. Each name is answered once per
 session (`<output>/cards-seen.json` keeps the ids, never the prompt). A prompt
@@ -2222,7 +2254,16 @@ publish does not send, at the first place it is read, with `notSentBy` where
 only some publishes leave it out) and `unused` (sent, read by nothing, with
 `sentBy`); without `type` a channel that carries types is compared type by
 type. On a request edge into an entry, `fields` holds the same two lists for
-the body it sends against what the route's path reads.
+the body it sends against what the route's path reads, and `read` (R226):
+where each field it sends is read, `{field, id, line, layer, sureness, by}` -
+a guard's method reading it where the handler takes no body is said there,
+though a field sent and read is no difference. The receiving end of `{from,
+to}` may be said aloud beside a call site or a method (R228): `{from:
+<call site>, to: "PATCH /orders/:id/cancel"}` is the entry that route names,
+and where two services serve the address, the one the caller's requests land
+on; where they land on the route the address spells and on another answering
+it (`/orders/latest` and `/orders/:param`), the one it spells; landing on
+neither, the answer names both, each with the call checking it.
 
 **Fields of an answer each client reads (P391).** The front-end readers write,
 on every request the browser makes, which fields of the answer the code that

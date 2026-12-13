@@ -707,6 +707,22 @@ const MOST_CHAIN_HOPS = 64;
 /** The kind a webhook or a callback is said under, by the role `dead` reads off its address and names. */
 const RECEIVER_KINDS: Readonly<Record<string, string>> = { webhook: 'webhooks', callback: 'webhooks' };
 
+/** A path segment naming a bot: `bot`, `bots`, `support-bot`, `bot_updates`. */
+const BOT_SEGMENT = /^bots?$|[-_]bots?$|^bots?[-_]/i;
+
+/** A class named for a bot: `SupportBot`, `SupportBotService`, `BotController`. */
+const BOT_CLASS = /Bot(?:Service|Controller|Handler|Gateway|Update)?$/;
+
+/**
+ * Whether a webhook's address or the class handling it names a bot (R224): a
+ * segment of the path, or the class part of the handler's label.
+ */
+export const namesABot = (path: string, handlerLabel: string | undefined): boolean => {
+  if (path.split('/').some((segment) => BOT_SEGMENT.test(segment))) return true;
+  const cls = handlerLabel?.includes('.') === true ? handlerLabel.slice(0, handlerLabel.lastIndexOf('.')) : undefined;
+  return cls !== undefined && BOT_CLASS.test(cls.slice(cls.lastIndexOf('.') + 1));
+};
+
 /**
  * The ways in that break, by kind and service, each the file of the code that
  * handles it (P381): `{screens: {web: ["src/app/browse-page.component.ts"]}}`,
@@ -808,7 +824,14 @@ const byKindOf = (
     if (isBotFile(way.by) || isBotFile(way.node)) return { kind: 'bots' };
     const bot = throughBot(way);
     if (bot !== undefined) return { kind: 'bots', by: bot };
-    const role = classifyRoute(routeFactsOf(way.node, way.by?.label), options).role;
+    const facts = routeFactsOf(way.node, way.by?.label);
+    const role = classifyRoute(facts, options).role;
+    // A webhook a bot of one's own is posted its updates on (R224): read by no
+    // bot framework, so no bot's file is on its way, but its address or the
+    // class handling it says whose it is (`/hooks/support-bot/updates`,
+    // `SupportBotService.handleUpdate`). Said as a webhook, an assistant asked
+    // which bots break left it out.
+    if (role === 'webhook' && namesABot(facts.path, way.by?.label)) return { kind: 'bots' };
     return { kind: (role === undefined ? undefined : RECEIVER_KINDS[role]) ?? 'routes' };
   };
   for (const way of ways) {

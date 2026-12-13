@@ -58,13 +58,44 @@ const childDirs = (dir: string): string[] => {
   }
 };
 
-/** Its manifest and the setting files at its top, read as a build reads them (P77), with the compose files beside the configuration. */
-const describe = (dir: string, configDir: string): Described => {
-  const pkg = readPackageJson(dir);
-  const name = typeof pkg?.name === 'string' && pkg.name !== '' ? pkg.name : undefined;
-  const label = suggestName(pkg ?? {}, dir);
-  const settings = readProjectSettings({ services: [{ name: label, dir }], rootDir: configDir })[label];
-  return { dir, ...(name === undefined ? {} : { name }), hosts: settings?.hosts ?? [] };
+/** A directory to describe, by the service name a build would know it by. */
+interface Unread {
+  dir: string;
+  name?: string;
+  label: string;
+}
+
+/**
+ * The directories read together, each group as one project beside the
+ * configuration (R232): the configuration's directory is walked once per
+ * group rather than once per directory. No two of a group share a name, since
+ * a service is known by its name; a directory that is the configuration's own
+ * is read alone, since every other is then inside it.
+ */
+const groupsOf = (unread: readonly Unread[], configDir: string): Unread[][] => {
+  const root = realOf(configDir);
+  const groups: Unread[][] = [];
+  for (const one of unread) {
+    const alone = realOf(one.dir) === root;
+    const label = one.label.toLowerCase();
+    const group = alone ? undefined : groups.find((each) => each.every((other) => realOf(other.dir) !== root && other.label.toLowerCase() !== label));
+    if (group === undefined) groups.push([one]);
+    else group.push(one);
+  }
+  return groups;
+};
+
+/** Each one's manifest and the setting files at its top, read as a build reads them (P77), with the compose files and manifests beside the configuration. */
+const describeAll = (dirs: readonly string[], configDir: string): Described[] => {
+  const unread = dirs.map((dir): Unread => {
+    const pkg = readPackageJson(dir);
+    const name = typeof pkg?.name === 'string' && pkg.name !== '' ? pkg.name : undefined;
+    return { dir, ...(name === undefined ? {} : { name }), label: suggestName(pkg ?? {}, dir) };
+  });
+  return groupsOf(unread, configDir).flatMap((group) => {
+    const settings = readProjectSettings({ services: group.map(({ label, dir }) => ({ name: label, dir })), rootDir: configDir });
+    return group.map(({ dir, name, label }) => ({ dir, ...(name === undefined ? {} : { name }), hosts: settings[label]?.hosts ?? [] }));
+  });
 };
 
 const unscoped = (pkg: string): string => (pkg.startsWith('@') ? (pkg.split('/')[1] ?? '') : pkg);
@@ -95,15 +126,15 @@ export const candidatesFor = (groups: readonly MissingGroup[], options: Candidat
   if (groups.length === 0) return [];
   const configured = new Set(options.configured.map(realOf));
   const parents = [...new Set([...options.configured.map((dir) => dirname(resolve(dir))), ...(options.scan ?? []).map((dir) => resolve(dir))])];
-  const seen = new Map<string, Described>();
+  const seen = new Map<string, string>();
   for (const parent of parents) {
     for (const dir of childDirs(parent)) {
       const real = realOf(dir);
       if (configured.has(real) || seen.has(real)) continue;
-      seen.set(real, describe(dir, options.configDir));
+      seen.set(real, dir);
     }
   }
-  const described = [...seen.values()].sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
+  const described = describeAll([...seen.values()], options.configDir).sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
   return groups.map((group) =>
     described.flatMap((one): MissingCandidate[] => {
       const matchedBy = MATCHED_BY.filter((by) => MATCHERS[by](one, group.key));

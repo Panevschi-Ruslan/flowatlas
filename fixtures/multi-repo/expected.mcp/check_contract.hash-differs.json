@@ -18,6 +18,33 @@
     "right": "type:billing#InvoiceDto"
   },
   "findings": [],
+  "fields": {
+    "missing": [],
+    "unused": [],
+    "read": [
+      {
+        "field": "orderId",
+        "id": "billing#src/invoices/invoices.service.ts:InvoicesService.create",
+        "line": 31,
+        "layer": "handler",
+        "by": "InvoicesService.create"
+      },
+      {
+        "field": "orderId",
+        "id": "billing#src/invoices/invoices.service.ts:InvoicesService.create",
+        "line": 33,
+        "layer": "handler",
+        "by": "InvoicesService.create"
+      },
+      {
+        "field": "amount",
+        "id": "billing#src/invoices/invoices.service.ts:InvoicesService.create",
+        "line": 38,
+        "layer": "handler",
+        "by": "InvoicesService.create"
+      }
+    ]
+  },
   "complete": true,
   "next": [
     "get_type({type: \"type:billing#CreateInvoiceDto\"})",

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T10:20:42.008Z",
+  "builtAt": "2026-12-07T17:17:22.259Z",
   "services": [
     {
       "name": "tenants",
@@ -156,7 +156,7 @@
           "ledger-bus"
         ],
         "producers": 1,
-        "consumers": 0
+        "consumers": 1
       }
     },
     {
@@ -170,6 +170,22 @@
         "channelKind": "channel",
         "adapters": [
           "ledger-bus"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "ledger:*:entries",
+          "delimiter": ":",
+          "one": "*",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "ledger-bus"
+          },
+          "assumed": "the bus's description says no subscriptionSpelling, so a whole `*` segment between `:` is taken as a one-segment wildcard; declare subscriptionSpelling.pattern to make it certain"
+        },
+        "patternSelects": [
+          "channel:ledger:${…}:entries",
+          "channel:ledger:a:entries"
         ],
         "producers": 0,
         "consumers": 1
@@ -188,7 +204,7 @@
           "ledger-bus"
         ],
         "producers": 1,
-        "consumers": 0
+        "consumers": 1
       }
     },
     {
@@ -543,12 +559,61 @@
       "line": 12
     },
     {
+      "from": "channel:ledger:${…}:entries",
+      "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/listeners.ts",
+      "line": 14,
+      "meta": {
+        "via": "pattern",
+        "pattern": "ledger:*:entries",
+        "because": [
+          "a part of \"ledger:${…}:entries\" is not read (${…}); some values of it fit ledger:*:entries and some do not",
+          "the bus's description says no subscriptionSpelling, so a whole `*` segment between `:` is taken as a one-segment wildcard; declare subscriptionSpelling.pattern to make it certain"
+        ],
+        "maybe": true,
+        "patternChannel": "channel:ledger:*:entries"
+      }
+    },
+    {
       "from": "channel:ledger:*:entries",
       "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
       "type": "consumes",
       "confidence": "static",
       "file": "src/listeners.ts",
-      "line": 14
+      "line": 14,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "ledger:*:entries",
+          "delimiter": ":",
+          "one": "*",
+          "manyAt": "end",
+          "manyMayBeEmpty": false,
+          "scope": {
+            "adapter": "ledger-bus"
+          },
+          "assumed": "the bus's description says no subscriptionSpelling, so a whole `*` segment between `:` is taken as a one-segment wildcard; declare subscriptionSpelling.pattern to make it certain"
+        }
+      }
+    },
+    {
+      "from": "channel:ledger:a:entries",
+      "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/listeners.ts",
+      "line": 14,
+      "meta": {
+        "via": "pattern",
+        "pattern": "ledger:*:entries",
+        "because": [
+          "\"ledger:a:entries\" fits ledger:*:entries",
+          "the bus's description says no subscriptionSpelling, so a whole `*` segment between `:` is taken as a one-segment wildcard; declare subscriptionSpelling.pattern to make it certain"
+        ],
+        "patternChannel": "channel:ledger:*:entries"
+      }
     },
     {
       "from": "channel:tenant:${…}:events",

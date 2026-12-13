@@ -8638,10 +8638,13 @@ and `manyAt` or `manyMayBeEmpty` without `many`. Declared, the bus's
 subscriptions are patterns as NATS's or Redis's are: `'tenant:*:events'` is
 joined to `tenant:a:events` as a match and to a template publish
 `` `tenant:${id}:events` `` as a maybe, a pattern selecting nothing published
-is a row, and the answers name the pattern. Left out, a subscription's name is
-a name and `*` a character like any other: `'tenant:*:events'` meets only a
-publish to that very name (R183), and a template publish is spelled
-`tenant:${…}:events`, which no literal name meets (`fixtures/custom-bus-patterns`).
+is a row, and the answers name the pattern. Left out, a whole `*` segment
+between `:`, `.` or `/` is still taken as a one-segment wildcard (R222):
+`'tenant:*:events'` is joined the same way, every join `heuristic` and saying
+that the bus declares no spelling, so declaring it makes them certain. Any
+other name is a name, and `*` inside a segment (`tenant*`) a character
+(`fixtures/custom-bus-patterns`). A `Consumes` marker on such a bus names a
+pattern the same way as a subscription does.
 
 A listener that does exactly one thing is an alias for that thing, so the
 consumer lands on the method it delegates to. One that does several is its own

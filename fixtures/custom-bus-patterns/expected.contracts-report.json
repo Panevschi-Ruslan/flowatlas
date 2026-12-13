@@ -1,47 +1,11 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-29T10:20:42.461Z",
+  "generatedAt": "2026-12-07T17:17:22.751Z",
   "edges": [],
   "findings": [],
   "ignored": [],
   "unchecked": [
-    {
-      "edge": {
-        "from": "producer:tenants#src/events.ts:25:3",
-        "to": "channel:ledger:${…}:entries",
-        "type": "emits"
-      },
-      "edgeKey": "channel:ledger:${…}:entries|emits|producer:tenants#src/events.ts:25:3",
-      "direction": "payload",
-      "reason": "channel-without-consumer",
-      "message": "channel:ledger:${…}:entries is published to and nothing handles it",
-      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
-    },
-    {
-      "edge": {
-        "from": "channel:ledger:*:entries",
-        "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
-        "type": "consumes"
-      },
-      "edgeKey": "channel:ledger:*:entries|consumes|consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
-      "direction": "payload",
-      "reason": "channel-without-producer",
-      "message": "channel:ledger:*:entries is handled and nothing publishes to it",
-      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
-    },
-    {
-      "edge": {
-        "from": "producer:tenants#src/events.ts:29:3",
-        "to": "channel:ledger:a:entries",
-        "type": "emits"
-      },
-      "edgeKey": "channel:ledger:a:entries|emits|producer:tenants#src/events.ts:29:3",
-      "direction": "payload",
-      "reason": "channel-without-consumer",
-      "message": "channel:ledger:a:entries is published to and nothing handles it",
-      "hint": "See flowatlas dead --kind channels. Annotate the handler with @Consumes if it is there but unreadable."
-    },
     {
       "edge": {
         "from": "producer:tenants#src/events.ts:15:3",
@@ -65,6 +29,30 @@
       "reason": "no-type-on-receiver",
       "message": "audit#src/listeners.ts:AuditListener.onTenantEvent declares no type for what it expects",
       "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:tenants#src/events.ts:25:3",
+        "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+        "type": "emits"
+      },
+      "edgeKey": "producer:tenants#src/events.ts:25:3|emits|consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "audit#src/listeners.ts:AuditListener.onLedgerEntry declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:tenants#src/events.ts:29:3",
+        "to": "consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+        "type": "emits"
+      },
+      "edgeKey": "producer:tenants#src/events.ts:29:3|emits|consumer:audit#src/listeners.ts:AuditListener.onLedgerEntry",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "audit#src/listeners.ts:AuditListener.onLedgerEntry declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
     }
   ],
   "summary": {
@@ -72,7 +60,7 @@
     "shared": 0,
     "identical": 0,
     "hash_differs": 0,
-    "unchecked": 5,
+    "unchecked": 4,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

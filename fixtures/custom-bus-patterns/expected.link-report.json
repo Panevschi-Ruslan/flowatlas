@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T10:20:42.008Z",
+  "builtAt": "2026-12-07T17:17:22.259Z",
   "configHash": "890e18c8972e",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 10,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 0,
+      "durationMs": 678,
       "packages": {
         "name": "audit",
         "runtime": [],
@@ -28,7 +28,7 @@
       "edges": 8,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 631,
+      "durationMs": 713,
       "packages": {
         "name": "tenants",
         "runtime": [],
@@ -54,15 +54,10 @@
   },
   "channels": {
     "total": 6,
-    "linked": 3,
-    "byPattern": 3,
-    "noConsumers": [
-      "channel:ledger:${…}:entries",
-      "channel:ledger:a:entries"
-    ],
-    "noProducers": [
-      "channel:ledger:*:entries"
-    ]
+    "linked": 6,
+    "byPattern": 6,
+    "noConsumers": [],
+    "noProducers": []
   },
   "routes": {
     "total": 0,
@@ -77,7 +72,7 @@
   "unresolved": [],
   "totals": {
     "nodes": 28,
-    "edges": 20,
+    "edges": 22,
     "types": 1,
     "missed": 0,
     "sites": 0,

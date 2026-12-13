@@ -253,6 +253,17 @@ export const renderCards = async (
       if (total() <= wholeRoom) added += lengthOf(answered) - before;
       else answered.shown = cut;
     }
+    // Then an answer as its call gives it (R229), though it says what it could not read: asking it again would only
+    // repeat it, so a cut one costs a request for nothing new.
+    for (const answered of all) {
+      const own = answered.asked[0];
+      if (own === undefined || answered.shown === own || isWhole(own.text)) continue;
+      const before = lengthOf(answered);
+      const cut = answered.shown;
+      answered.shown = own;
+      if (total() <= wholeRoom) added += lengthOf(answered) - before;
+      else answered.shown = cut;
+    }
     const limit = Math.min(wholeRoom, room + added);
 
     // A cut answer given the rows the room left over holds, within its asks.

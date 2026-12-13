@@ -6,6 +6,115 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+## [0.8.1][] - 2026-12-13
+
+`@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0 (its README's
+`Consumes` row now says a name in the bus's pattern syntax is a pattern; the
+package's code did not move). Fixes found running 0.8.0 on a project of five
+repositories: a bus of one's own subscribing by `*` is joined to its
+publishers again, a finding has one name, prompt cards answer the channel,
+route, callers and field a question asks about, `check_contract` takes a
+route said aloud beside a call site, and `doctor` reads the project once when
+it searches for a missing repository.
+
+### Migrating from 0.8.0
+
+- **No rebuild is needed, and none is asked for.** The graph's
+  `SCHEMA_VERSION` stays 8; the first `build` after upgrading reads every
+  repository again, since the stamp of the tool that read it moved, and that
+  build joins the `*` subscriptions R222 is about.
+- **Nothing in the configuration changed.** A custom broker that already
+  declares `subscriptionSpelling.pattern` reads as it did; one that declares
+  none now has its whole `*` segments taken as wildcards, `heuristic`, and
+  declaring the spelling makes those joins certain.
+
+### Fixed
+
+- **A bus of one's own that declares no pattern spelling joins its `*`
+  subscriptions again (R222).** Since 0.8.0 (R183) a part of a name that was
+  not read is spelled `${…}`, no longer `*`, and a custom bus's subscription
+  was a pattern only where its description declared
+  `subscriptionSpelling.pattern`. A description written for 0.7.0 declares
+  none, so a subscription or a `Consumes` marker naming `tenant:*:events`
+  sat on a channel of its own that nothing publishes to, and the publishes it
+  handles read as handled by nothing: code that 0.7.0 drew with every channel
+  joined, 0.8.0 drew with channels that have no publisher. A whole `*`
+  segment between `:`, `.` or `/` on such a bus is now taken as a one-segment
+  wildcard, each join `heuristic` and saying the bus declares no spelling;
+  declaring it makes the joins certain. A `Consumes` marker on a bus that
+  subscribes by a pattern now names one too.
+- **`start_here` and `findings` call a finding by one name, and the notes
+  say what they are (R223).** `start_here` listed likely N+1 loops as
+  `query-in-loop`, the reason a build row is written under, while `findings`
+  lists them as `n-plus-one`, and `findings({kind: "query-in-loop"})`
+  answered that there were none. `start_here` now names each finding by its
+  `findings` kind, `findings` takes a reason as its kind, and `notes` - loops
+  set aside beside the ones counted, never part of a count - comes with
+  `notesAre` saying so ("2 more n-plus-one set aside as notes, besides the 40
+  counted and listed").
+- **The `channel` command answers a pattern's channel with what it selects
+  (R222).** A channel drawn for a subscription by a pattern is fed by the
+  publishes to every channel the pattern selects, and none of them emits onto
+  the pattern's own channel, so `channel 'tenant:*:events'` said "no
+  producers" for every pattern, declared or not, since 0.7.0.
+- **A bot's own webhook is a bot in `impact`'s `byKind` (R224).** A route the
+  address calls a webhook, where a bot of one's own is posted its updates and
+  no bot framework is read, was said under `webhooks`, and an assistant asked
+  which bots break left it out. Where the route's address or the class
+  handling it names a bot (`/hooks/support-bot/updates`,
+  `SupportBotService.handleUpdate`) it is said under `bots`.
+- **A prompt asking what nothing uses among the code it names gets `dead` on
+  each (R225).** "Which routes declared by `OrdersController` does no code
+  send a request to?" got the class's own card, which says where a class is
+  reached from and nothing of a class nothing reaches, nor the routes it
+  declares; the assistant then searched every repository. Each class, method,
+  function or route such a prompt names now gets `dead` on it, which judges
+  every route a class declares. The words read as asking what nothing uses
+  take up to eight words between "no code" and its verb, a word in brackets
+  among them, and "sends a request to".
+- **`check_contract` on a request says where each field it sends is read
+  (R226).** A field sent and read is no difference, so the comparison of a
+  caller with a route said nothing of it, and "which method reads the field
+  this caller sends" - a guard reading it where the handler takes no body -
+  was searched for though the graph held the answer. `fields.read` now lists
+  each field sent with the method, line and layer reading it.
+- **`check_contract` takes a route said aloud beside a call site (R228).**
+  `{from: <a call site>, to: "PATCH /orders/:id/cancel"}`, or a method in
+  place of the call site, answered "no call" and suggested the entry's id,
+  though the same route said beside `edge` was resolved. The route is now the
+  entry it names, and where two services serve the address, the one the
+  caller's requests land on, or the one the address spells where they land on
+  it and on another answering it; landing on neither, the answer names both.
+- **A prompt card answers the channel and the route the prompt asks about
+  (R229).** A message type carried on several channels got a card on each,
+  and the one the prompt named was often cut for room: now the type is
+  answered on the channel the prompt names (`tenant:<id>:events` or
+  `tenant:*:events` read as the graph's `tenant:${…}:events`), or else on the channels a publisher it names
+  sends it on; the channel's own card gives way to the type's on it, and a
+  contract question's comparison stands in for the publisher's card. A route
+  the sentence rules out ("only that route, not `/orders/:id`") gets no card.
+  And an answer as its call gives it, though it says what it could not read,
+  is put back whole where the card has room for whole answers, since asking it
+  again would only repeat it. `card-names.json` lists what each method
+  publishes to (`sends`).
+- **A prompt card answers who calls a method, and about the field asked
+  (R230, R231).** "Which methods of `Bot` call `Orders.list`?" got
+  `find_symbol` on both names, neither saying who calls the method: the name
+  asked the callers of now gets `who_calls`, and the class owning the callers
+  gives way to it. A field the prompt names ("with a `boxLabel` field. Which
+  methods read `boxLabel`?") is now asked of the cards on a channel, a type
+  or a contract, so each lists only the code reading or sending it. Both
+  cards have keys of their own, so a session already told the method's or the
+  type's card still gets them.
+- **`doctor`'s search for a missing repository reads the project once
+  (R232).** Every directory beside the configured repositories was described
+  on its own, and each description walked the whole configuration directory
+  again for its manifests: ten directories that are not services (`docs`,
+  `infra`, `scripts`, ...) meant ten walks of the project. They are now read
+  together, as one project beside the configuration, so it is walked once
+  (twice only where two directories go by one name). The directories offered
+  and what each is matched by are unchanged.
+
 ## [0.8.0][] - 2026-12-07
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0. An assistant
@@ -8731,7 +8840,8 @@ called unused were being called through wrappers it could not read.
 
 The first published version of both `@flowatlas/cli` and `@flowatlas/markers`.
 
-[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.0...HEAD
+[unreleased]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Panevschi-Ruslan/flowatlas/compare/v0.5.1...v0.6.0

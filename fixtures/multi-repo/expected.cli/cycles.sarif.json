@@ -6,8 +6,8 @@
       "tool": {
         "driver": {
           "name": "flowatlas",
-          "version": "0.8.0",
-          "semanticVersion": "0.8.0",
+          "version": "0.8.1",
+          "semanticVersion": "0.8.1",
           "informationUri": "https://panevschi-ruslan.github.io/flowatlas/",
           "rules": []
         }

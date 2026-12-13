@@ -1,3 +1,4 @@
+import { patternSelection } from '@flowatlas/linker';
 import { buildFlowTree, projectDetail, projectEdge, type FlowNode } from '@flowatlas/mcp';
 import type { Command } from 'commander';
 import { openDbFromOptions, sourceRootsFor } from '../db.js';
@@ -28,8 +29,14 @@ const answerChannel = (name: string, options: QueryOptions, io: QueryIo = proces
   try {
     const channel = resolveChannel(db, name);
 
-    const producers = db
-      .edgesTo(channel.id, ['emits'])
+    // A channel drawn for a pattern a subscription takes is fed by the
+    // publishes to every channel the pattern selects (P407): none of them
+    // emits onto the pattern's own channel, so read alone it said "no
+    // producers" for every pattern, declared or taken as one (R222).
+    const drawn = db.node(channel.id);
+    const fed = [channel.id, ...(drawn === undefined ? [] : patternSelection(drawn, 'producers'))];
+    const producers = fed
+      .flatMap((id) => db.edgesTo(id, ['emits']))
       .flatMap((edge) => {
         const publisher = db.node(edge.from);
         return publisher === undefined

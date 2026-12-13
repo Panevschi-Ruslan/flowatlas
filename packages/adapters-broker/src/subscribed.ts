@@ -83,6 +83,32 @@ const patternOf = (
   }
 };
 
+/** The separators a bus of one's own is taken to split a name by, where its description says no pattern spelling (R222). */
+const GUESSED_DELIMITERS = [':', '.', '/'] as const;
+
+/**
+ * The spelling a subscription of a bus of one's own is taken to write a
+ * pattern in, where the description says none (R222): a whole segment `*`
+ * between one of the usual separators, a one-segment wildcard, the reading
+ * only assumed and saying why. Before R183 such a `*` met a publish whose part
+ * was not read on one channel by its name; since then a name is a name unless
+ * the description says otherwise, so a description written for 0.7.0 left
+ * every such subscription on a channel nothing publishes to, silently.
+ * Undefined where the name holds no such segment, or a part not read.
+ */
+export const guessedSpelling = (name: string): { readonly spelling: SubscriptionSpelling; readonly assumed: string } | undefined => {
+  if (name.includes(UNREAD_PART)) return undefined;
+  for (const delimiter of GUESSED_DELIMITERS) {
+    const segments = name.split(delimiter);
+    if (segments.length < 2 || !segments.includes('*')) continue;
+    return {
+      spelling: { pattern: { kind: 'segments', delimiter, one: '*', manyAt: 'end', manyMayBeEmpty: false } },
+      assumed: `the bus's description says no subscriptionSpelling, so a whole \`*\` segment between \`${delimiter}\` is taken as a one-segment wildcard; declare subscriptionSpelling.pattern to make it certain`,
+    };
+  }
+  return undefined;
+};
+
 /** A subscription by a regular expression the code writes (P412), drawn on the channel named by its text. */
 export const regexSubscribed = (source: string, flags: string, adapter: string): Subscribed => {
   const pattern: SubscriptionPattern = { kind: 'regex', source, flags, scope: { adapter } };

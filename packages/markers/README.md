@@ -49,7 +49,7 @@ class Orders {
 |---|---|
 | `CallsService(service, ...routes)` | this method calls those routes in that service |
 | `Emits(...channels)` | this method publishes on those channels |
-| `Consumes(...channels)` | this method handles messages from them |
+| `Consumes(...channels)` | this method handles messages from them; on a bus that subscribes by a pattern, a name in its pattern syntax (`'orders:*:paid'`) is a pattern, as the bus's own subscribe call's would be |
 | `FlowEntry(name)` | names the flow this entry point starts, for reporting |
 | `ContractIgnore()` | drift across this boundary is intentional; report it, do not fail on it |
 

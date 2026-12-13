@@ -2,11 +2,24 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os';
 import { join, resolve, sep } from 'node:path';
 import type { MissingGroup } from '@flowatlas/linker';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { buildProject } from '../commands/build.js';
 import { runMissingCommand } from '../commands/doctor.js';
 import { linkSuggested } from '../commands/link.js';
 import { candidatesFor, missingEntryOf, sayMissing } from './missing.js';
+
+// Each read of the settings the search makes, counted (R232): the configuration's directory is walked once by each.
+const reads = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../build/settings/index.js', async (actual) => {
+  const settings = await actual<typeof import('../build/settings/index.js')>();
+  return {
+    ...settings,
+    readProjectSettings: (...args: Parameters<typeof settings.readProjectSettings>) => {
+      reads.count += 1;
+      return settings.readProjectSettings(...args);
+    },
+  };
+});
 
 /**
  * Where the repository probably missing may be on disk (P122): the
@@ -39,6 +52,36 @@ write(join(project, 'payment', 'README.md'), 'notes\n');
 write(join(project, 'ledger', 'package.json'), '{ "name": "ledger" }\n');
 write(join(project, 'ledger', '.env.example'), 'PORT=4100\n');
 write(join(project, 'docker-compose.yml'), 'services:\n  accounts:\n    build: ./ledger\n');
+// By the name its own cluster manifest gives it, kept below its top.
+write(join(project, 'storefront', 'package.json'), '{ "name": "storefront" }\n');
+write(
+  join(project, 'storefront', 'deploy', 'k8s', 'catalog.yaml'),
+  [
+    'apiVersion: apps/v1',
+    'kind: Deployment',
+    'metadata:',
+    '  name: storefront',
+    'spec:',
+    '  selector:',
+    '    matchLabels: { app: storefront }',
+    '  template:',
+    '    metadata:',
+    '      labels: { app: storefront }',
+    '    spec:',
+    '      containers:',
+    '        - name: web',
+    '          ports: [{ containerPort: 8080 }]',
+    '---',
+    'apiVersion: v1',
+    'kind: Service',
+    'metadata:',
+    '  name: catalog',
+    'spec:',
+    '  selector: { app: storefront }',
+    '  ports: [{ port: 80, targetPort: 8080 }]',
+    '',
+  ].join('\n'),
+);
 // Hidden and built directories are never offered.
 write(join(project, '.payments', 'package.json'), '{ "name": "payments" }\n');
 write(join(project, 'node_modules', 'payments', 'package.json'), '{ "name": "payments" }\n');
@@ -66,6 +109,31 @@ describe('candidatesFor', () => {
     const [byCompose, byPort] = candidatesFor([group('accounts', 'account'), group('localhost:4100')], options);
     expect(byCompose?.map((candidate) => candidate.matchedBy)).toEqual([['compose']]);
     expect(byPort?.map((candidate) => candidate.matchedBy)).toEqual([['hosts']]);
+  });
+
+  it('finds one by the name a cluster manifest below its top gives it', () => {
+    const [found] = candidatesFor([group('catalog')], options);
+    expect(found?.map((candidate) => [candidate.dir.slice(project.length + 1), candidate.matchedBy])).toEqual([['storefront', ['hosts']]]);
+  });
+
+  it('reads the settings once for every directory beside the configured ones (R232)', () => {
+    reads.count = 0;
+    const [byName, byCompose, byCluster] = candidatesFor([group('payments', 'payment'), group('accounts', 'account'), group('catalog')], options);
+    expect([byName?.length, byCompose?.length, byCluster?.length]).toEqual([2, 1, 1]);
+    expect(reads.count).toBe(1);
+  });
+
+  it('reads apart two directories a build would know by one name, each by its own files', () => {
+    const twins = join(scratch, 'twins');
+    write(join(twins, 'one', 'notifier', 'package.json'), '{ "name": "notifier" }\n');
+    write(join(twins, 'one', 'notifier', '.env.example'), 'PORT=4201\n');
+    write(join(twins, 'two', 'notifier', 'package.json'), '{ "name": "notifier" }\n');
+    write(join(twins, 'two', 'notifier', '.env.example'), 'PORT=4202\n');
+    reads.count = 0;
+    const [first, second] = candidatesFor([group('localhost:4201'), group('localhost:4202')], { ...options, scan: [join(twins, 'one'), join(twins, 'two')] });
+    expect(first?.map((candidate) => candidate.dir)).toEqual([join(twins, 'one', 'notifier')]);
+    expect(second?.map((candidate) => candidate.dir)).toEqual([join(twins, 'two', 'notifier')]);
+    expect(reads.count).toBe(2);
   });
 
   it('never offers a configured repository, and looks in --scan directories too', () => {
