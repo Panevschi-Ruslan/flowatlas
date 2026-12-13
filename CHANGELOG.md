@@ -36,6 +36,14 @@ only one of them moved.
   or a contract, so each lists only the code reading or sending it. Both
   cards have keys of their own, so a session already told the method's or the
   type's card still gets them.
+- **`doctor`'s search for a missing repository reads the project once
+  (R232).** Every directory beside the configured repositories was described
+  on its own, and each description walked the whole configuration directory
+  again for its manifests: ten directories that are not services (`docs`,
+  `infra`, `scripts`, ...) meant ten walks of the project. They are now read
+  together, as one project beside the configuration, so it is walked once
+  (twice only where two directories go by one name). The directories offered
+  and what each is matched by are unchanged.
 
 ## [0.8.1][] - 2026-12-10
 
