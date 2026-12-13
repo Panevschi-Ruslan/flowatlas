@@ -6,53 +6,16 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
-### Fixed
-
-- **`check_contract` takes a route said aloud beside a call site (R228).**
-  `{from: <a call site>, to: "PATCH /orders/:id/cancel"}`, or a method in
-  place of the call site, answered "no call" and suggested the entry's id,
-  though the same route said beside `edge` was resolved. The route is now the
-  entry it names, and where two services serve the address, the one the
-  caller's requests land on, or the one the address spells where they land on
-  it and on another answering it; landing on neither, the answer names both.
-- **A prompt card answers the channel and the route the prompt asks about
-  (R229).** A message type carried on several channels got a card on each,
-  and the one the prompt named was often cut for room: now the type is
-  answered on the channel the prompt names (`tenant:<id>:events` or
-  `tenant:*:events` read as the graph's `tenant:${…}:events`), or else on the channels a publisher it names
-  sends it on; the channel's own card gives way to the type's on it, and a
-  contract question's comparison stands in for the publisher's card. A route
-  the sentence rules out ("only that route, not `/orders/:id`") gets no card.
-  And an answer as its call gives it, though it says what it could not read,
-  is put back whole where the card has room for whole answers, since asking it
-  again would only repeat it. `card-names.json` lists what each method
-  publishes to (`sends`).
-- **A prompt card answers who calls a method, and about the field asked
-  (R230, R231).** "Which methods of `Bot` call `Orders.list`?" got
-  `find_symbol` on both names, neither saying who calls the method: the name
-  asked the callers of now gets `who_calls`, and the class owning the callers
-  gives way to it. A field the prompt names ("with a `boxLabel` field. Which
-  methods read `boxLabel`?") is now asked of the cards on a channel, a type
-  or a contract, so each lists only the code reading or sending it. Both
-  cards have keys of their own, so a session already told the method's or the
-  type's card still gets them.
-- **`doctor`'s search for a missing repository reads the project once
-  (R232).** Every directory beside the configured repositories was described
-  on its own, and each description walked the whole configuration directory
-  again for its manifests: ten directories that are not services (`docs`,
-  `infra`, `scripts`, ...) meant ten walks of the project. They are now read
-  together, as one project beside the configuration, so it is walked once
-  (twice only where two directories go by one name). The directories offered
-  and what each is matched by are unchanged.
-
-## [0.8.1][] - 2026-12-10
+## [0.8.1][] - 2026-12-13
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0 (its README's
 `Consumes` row now says a name in the bus's pattern syntax is a pattern; the
 package's code did not move). Fixes found running 0.8.0 on a project of five
 repositories: a bus of one's own subscribing by `*` is joined to its
-publishers again, a finding has one name, and three kinds of prompt card
-carry the answer they lacked.
+publishers again, a finding has one name, prompt cards answer the channel,
+route, callers and field a question asks about, `check_contract` takes a
+route said aloud beside a call site, and `doctor` reads the project once when
+it searches for a missing repository.
 
 ### Migrating from 0.8.0
 
@@ -115,6 +78,42 @@ carry the answer they lacked.
   this caller sends" - a guard reading it where the handler takes no body -
   was searched for though the graph held the answer. `fields.read` now lists
   each field sent with the method, line and layer reading it.
+- **`check_contract` takes a route said aloud beside a call site (R228).**
+  `{from: <a call site>, to: "PATCH /orders/:id/cancel"}`, or a method in
+  place of the call site, answered "no call" and suggested the entry's id,
+  though the same route said beside `edge` was resolved. The route is now the
+  entry it names, and where two services serve the address, the one the
+  caller's requests land on, or the one the address spells where they land on
+  it and on another answering it; landing on neither, the answer names both.
+- **A prompt card answers the channel and the route the prompt asks about
+  (R229).** A message type carried on several channels got a card on each,
+  and the one the prompt named was often cut for room: now the type is
+  answered on the channel the prompt names (`tenant:<id>:events` or
+  `tenant:*:events` read as the graph's `tenant:${…}:events`), or else on the channels a publisher it names
+  sends it on; the channel's own card gives way to the type's on it, and a
+  contract question's comparison stands in for the publisher's card. A route
+  the sentence rules out ("only that route, not `/orders/:id`") gets no card.
+  And an answer as its call gives it, though it says what it could not read,
+  is put back whole where the card has room for whole answers, since asking it
+  again would only repeat it. `card-names.json` lists what each method
+  publishes to (`sends`).
+- **A prompt card answers who calls a method, and about the field asked
+  (R230, R231).** "Which methods of `Bot` call `Orders.list`?" got
+  `find_symbol` on both names, neither saying who calls the method: the name
+  asked the callers of now gets `who_calls`, and the class owning the callers
+  gives way to it. A field the prompt names ("with a `boxLabel` field. Which
+  methods read `boxLabel`?") is now asked of the cards on a channel, a type
+  or a contract, so each lists only the code reading or sending it. Both
+  cards have keys of their own, so a session already told the method's or the
+  type's card still gets them.
+- **`doctor`'s search for a missing repository reads the project once
+  (R232).** Every directory beside the configured repositories was described
+  on its own, and each description walked the whole configuration directory
+  again for its manifests: ten directories that are not services (`docs`,
+  `infra`, `scripts`, ...) meant ten walks of the project. They are now read
+  together, as one project beside the configuration, so it is walked once
+  (twice only where two directories go by one name). The directories offered
+  and what each is matched by are unchanged.
 
 ## [0.8.0][] - 2026-12-07
 
