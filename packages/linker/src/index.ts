@@ -132,6 +132,7 @@ export type {
   DiffRules,
   DiffSide,
   DiffSource,
+  LinkInputs,
   DiffTiming,
   DiffWarning,
   DiffWarningReason,

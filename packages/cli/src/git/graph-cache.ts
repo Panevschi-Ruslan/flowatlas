@@ -36,7 +36,22 @@ export interface CacheMeta {
    */
   flowatlasVersion: string;
   nodeModules: 'linked' | 'present' | 'missing';
+  /** Whether each submodule it was read with was taken to start by itself, by path (R233). */
+  starts?: Record<string, boolean>;
+  /** What the configuration said of its submodules (`services[].submodules`), as it was read. */
+  submodules?: Record<string, string>;
+  /** Hash of the configuration it was read with (R236): the other side is read with the one there is now. */
+  config?: string;
 }
+
+/** What is decided outside the commit about how it is read (R233). */
+export type SubmodulesDecided = Pick<CacheMeta, 'starts' | 'submodules' | 'config'>;
+
+/** Whether a graph was read as it would be now: the same configuration, its words on submodules, and no submodule taken for the other thing. */
+const decidedAlike = (meta: SubmodulesDecided, now: SubmodulesDecided): boolean => {
+  const words = (said: Record<string, string> | undefined): string => JSON.stringify(Object.entries(said ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return meta.config === now.config && words(meta.submodules) === words(now.submodules) && Object.entries(meta.starts ?? {}).every(([path, alone]) => (now.starts?.[path] ?? alone) === alone);
+};
 
 export interface CacheEntry {
   graph: RepoGraph;
@@ -93,13 +108,14 @@ export class GraphCache {
    * rather than an error: shas do not collide in practice, and if they ever did
    * the honest answer is to read the repository again.
    */
-  get(sha: string, service: string, repo: string): CacheEntry | null {
+  get(sha: string, service: string, repo: string, decided: SubmodulesDecided = {}): CacheEntry | null {
     const dir = this.directoryFor(sha);
     try {
       const meta = JSON.parse(readFileSync(join(dir, META), 'utf8')) as CacheMeta;
       if (meta.schemaVersion !== SCHEMA_VERSION) return null;
       if (meta.flowatlasVersion !== BUILD_STAMP) return null;
       if (meta.service !== service || meta.repo !== repo) return null;
+      if (!decidedAlike(meta, decided)) return null;
       const graph = parseRepoGraph(JSON.parse(readFileSync(join(dir, GRAPH), 'utf8')));
       return { graph, meta };
     } catch {
@@ -107,7 +123,7 @@ export class GraphCache {
     }
   }
 
-  put(entry: { sha: string; service: string; repo: string; ref: string | null; graph: RepoGraph; nodeModules: CacheMeta['nodeModules'] }): CacheMeta {
+  put(entry: { sha: string; service: string; repo: string; ref: string | null; graph: RepoGraph; nodeModules: CacheMeta['nodeModules'] } & SubmodulesDecided): CacheMeta {
     const dir = this.directoryFor(entry.sha);
     mkdirSync(dir, { recursive: true });
     const meta: CacheMeta = {
@@ -119,6 +135,9 @@ export class GraphCache {
       schemaVersion: SCHEMA_VERSION,
       flowatlasVersion: BUILD_STAMP,
       nodeModules: entry.nodeModules,
+      ...(entry.starts === undefined || Object.keys(entry.starts).length === 0 ? {} : { starts: entry.starts }),
+      ...(entry.submodules === undefined ? {} : { submodules: entry.submodules }),
+      ...(entry.config === undefined ? {} : { config: entry.config }),
     };
     writeJson(join(dir, GRAPH), entry.graph);
     writeJson(join(dir, META), meta);

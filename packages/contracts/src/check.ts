@@ -361,6 +361,15 @@ const excusedBy = (
 };
 
 /**
+ * Every boundary with whether its drift is said to be deliberate (R241): what
+ * a comparison made some other way has to ask before it counts one.
+ */
+export const excusedBoundaries = (source: ProjectGraph | GraphLookup, options: CheckOptions = {}): Array<{ exchange: Exchange; isExcused: boolean }> => {
+  const lookup = asLookup(source);
+  return boundaries(lookup).map((exchange) => ({ exchange, isExcused: excusedBy(lookup, exchange, options) !== null }));
+};
+
+/**
  * The method in a browser application that makes a request nothing reaches.
  *
  * A method nothing in its repository names — not a method, a constructor, an

@@ -1,5 +1,7 @@
 import { FlowatlasError } from '@flowatlas/core';
 import { Command } from 'commander';
+import './framework-starts.js';
+import { forgetRepository } from './git/superproject.js';
 import { registerAccept } from './commands/accept.js';
 import { registerBuild } from './commands/build.js';
 import { registerChannel } from './commands/channel.js';
@@ -87,6 +89,8 @@ export const createProgram = (): Command => {
 
 /** Parses and runs. Reports a failure on stderr and sets the exit code. */
 export const run = async (argv: string[] = process.argv): Promise<void> => {
+  // Before anything asks git: a hook hands over its own repository, whatever is asked about.
+  forgetRepository();
   try {
     await createProgram().parseAsync(argv);
   } catch (error) {

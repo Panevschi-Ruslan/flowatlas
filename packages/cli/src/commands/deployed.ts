@@ -24,6 +24,7 @@ import { relative } from 'node:path';
 import { cannotRun } from '../exit.js';
 import { commitDateOf, isGitRepo, refKindOf, resolveSha, type RefKind } from '../git/worktree.js';
 import { processIo, type QueryIo } from '../query/answer.js';
+import { shellPath } from '../shell-path.js';
 
 export interface DeployedOptions {
   config?: string;
@@ -95,7 +96,7 @@ export const runDeployedSet = async (
     const repo = loaded.repoDir(configured);
     const sha = (await isGitRepo(repo)) ? await resolveSha(repo, ref) : null;
     if (sha === null) {
-      throw cannotRun(`${service}: ${ref} does not resolve in ${configured.repo}`, [`Fetch it first: git -C ${configured.repo} fetch --tags.`]);
+      throw cannotRun(`${service}: ${ref} does not resolve in ${configured.repo}`, [`Fetch it first: git -C ${shellPath(configured.repo)} fetch --tags`]);
     }
     recorded = sha;
   }

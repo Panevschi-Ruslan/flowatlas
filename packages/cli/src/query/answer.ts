@@ -65,7 +65,9 @@ export const staleLine = (stale: StaleRef): string =>
 
 /** The line a command says when a service its answer draws on holds source files the build never read (P413). */
 export const unreadLine = (unread: UnreadRef): string =>
-  `built before ${unread.files} source file${unread.files === 1 ? ' was' : 's were'} added that the graph never read (${unread.first}${unread.files > 1 ? ' and others' : ''}): run flowatlas build`;
+  unread.absent !== undefined
+    ? `built without a part of a service: ${unread.absent.join(', ')}, not checked out${unread.files === 0 ? '' : `, and before ${unread.files} source file${unread.files === 1 ? '' : 's'} were added`}: ${unread.fix}`
+    : `built before ${unread.files} source file${unread.files === 1 ? ' was' : 's were'} added that the graph never read (${unread.first}${unread.files > 1 ? ' and others' : ''}): run flowatlas build`;
 
 /** The database a command asks, or undefined when none is configured. */
 const dbPathOf = (settings: QuerySettings): string | undefined => {

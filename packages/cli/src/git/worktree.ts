@@ -6,7 +6,7 @@
  * whole reason this file exists rather than a stash and a checkout: a tool that
  * reads your repository must never be able to lose your work.
  */
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import {
   existsSync,
   lstatSync,
@@ -20,12 +20,13 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { pathKey, toPosixPath } from '@flowatlas/core';
+import { takenAwayBy, whileRunning } from '../made-by-run.js';
 
 const run = promisify(execFile);
 
 /** Runs git in a repository and hands back stdout, or throws with its stderr. */
 const git = async (repo: string, args: readonly string[]): Promise<string> => {
-  const { stdout } = await run('git', ['-C', repo, ...args], { maxBuffer: 8 * 1024 * 1024 });
+  const { stdout } = await whileRunning(() => run('git', ['-C', repo, ...args], { maxBuffer: 8 * 1024 * 1024 }));
   return stdout.trim();
 };
 
@@ -42,7 +43,7 @@ const quietly = async (repo: string, args: readonly string[]): Promise<string | 
  * is the one that expands a short name (`RUNNER~1`, which a temporary
  * directory is often spelled with) into the long one git prints (P199).
  */
-const real = (path: string): string => {
+export const real = (path: string): string => {
   try {
     return realpathSync.native(path);
   } catch {
@@ -136,7 +137,7 @@ export interface Checkout {
  * honesty about versions: the packages are the working tree's, not the ref's,
  * and that is recorded rather than hidden.
  */
-const linkDependencies = (repo: string, dir: string): NodeModules => {
+export const linkDependencies = (repo: string, dir: string): NodeModules => {
   const target = join(dir, 'node_modules');
   // A repository that keeps its stubs in git already has them here, and
   // replacing them with the checkout's would be answering a question nobody
@@ -156,12 +157,34 @@ const linkDependencies = (repo: string, dir: string): NodeModules => {
 };
 
 /** Removes a link and never what it points at; a real directory is left alone. */
-const unlinkIfSymlink = (path: string): void => {
+export const unlinkIfSymlink = (path: string): void => {
   try {
     if (lstatSync(path).isSymbolicLink()) unlinkSync(path);
   } catch {
     // Not there, which is the state we wanted it in.
   }
+};
+
+/**
+ * Git's arguments for a detached worktree of a commit at `dir`, made with none
+ * of the repository's hooks (R233). Git runs `post-checkout` for a worktree it
+ * adds, and a hook there is for the person working in the checkout:
+ * flowatlas's own would start a build for every comparison. No hook can be
+ * found below `/dev/null`, on Windows either, where there is no such directory.
+ * What a commit's files need to be read (git-lfs, line endings) is a filter, and runs.
+ */
+export const addWorktree = (dir: string, sha: string): string[] => ['-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', '--', dir, sha];
+
+/**
+ * Takes a worktree away at once, for a run that is being ended: its record in
+ * the repository `args` name to git, and its directory. Forced twice, because
+ * git keeps a lock on one it has not finished making.
+ */
+export const removeWorktreeNow = (args: readonly string[], dir: string): void => {
+  unlinkIfSymlink(join(dir, 'node_modules'));
+  spawnSync('git', [...args, 'worktree', 'remove', '--force', '--force', '--', dir], { stdio: 'ignore' });
+  rmSync(dir, { recursive: true, force: true });
+  spawnSync('git', [...args, 'worktree', 'prune'], { stdio: 'ignore' });
 };
 
 /**
@@ -189,8 +212,15 @@ export const withWorktree = async <T>(
     throw new Error(`refusing to make a worktree of ${repo} inside itself`);
   }
 
-  await git(repo, ['worktree', 'add', '--detach', dir, sha]);
+  const forget =
+    options.keep === true
+      ? undefined
+      : takenAwayBy(() => {
+          removeWorktreeNow(['-C', repo], dir);
+          rmSync(parent, { recursive: true, force: true });
+        });
   try {
+    await git(repo, addWorktree(dir, sha));
     return await fn({ dir, sha, nodeModules: linkDependencies(repo, dir) });
   } finally {
     // Kept only when somebody asked for it in as many words, and even then the
@@ -198,9 +228,10 @@ export const withWorktree = async <T>(
     // lead a later `rm -rf` back into a repository.
     unlinkIfSymlink(join(dir, 'node_modules'));
     if (options.keep !== true) {
-      await quietly(repo, ['worktree', 'remove', '--force', dir]);
+      await quietly(repo, ['worktree', 'remove', '--force', '--', dir]);
       rmSync(parent, { recursive: true, force: true });
       await pruneWorktrees(repo);
     }
+    forget?.();
   }
 };

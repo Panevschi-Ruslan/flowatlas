@@ -5,7 +5,7 @@ import { loadConfig } from '@flowatlas/core';
 import type { Command } from 'commander';
 import { cannotRun } from '../exit.js';
 import { processIo, type QueryIo } from '../query/answer.js';
-import { BUNDLE_FILE, BundleError, installBundle, openBundle, packBundle, pulledSource, type BundleManifest } from '../team/bundle.js';
+import { BUNDLE_FILE, BundleError, installBundle, isInstalledWhole, openBundle, packBundle, pulledSource, type BundleManifest } from '../team/bundle.js';
 import { fetchBundle, type FetchOptions } from '../team/fetch.js';
 
 /**
@@ -57,7 +57,11 @@ export const runPull = async (source: string | undefined, options: PullOptions, 
   const tokenEnv = loaded.config.remote?.tokenEnv;
   const token = fetchOptions.token ?? (tokenEnv === undefined ? undefined : process.env[tokenEnv]);
   const last = pulledSource(loaded.outputDir);
-  const etag = options.force === true || last?.source !== from ? undefined : last.etag;
+  // "Unchanged" is only an answer where the copy here is whole: a damaged one is fetched again (R236).
+  const isKnown = options.force !== true && last?.source === from;
+  const isWhole = !isKnown || isInstalledWhole(loaded.outputDir);
+  if (!isWhole) io.err("the team's graph pulled last is damaged here, so it is fetched again\n");
+  const etag = isKnown && isWhole ? last.etag : undefined;
   let fetched: Awaited<ReturnType<typeof fetchBundle>>;
   try {
     fetched = await fetchBundle(from, { ...fetchOptions, ...(token === undefined ? {} : { token }), ...(etag === undefined ? {} : { etag }) }, loaded.rootDir);

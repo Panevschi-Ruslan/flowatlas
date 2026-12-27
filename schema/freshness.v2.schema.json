@@ -115,7 +115,31 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "apart": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "starts": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
               }
+            }
+          },
+          "absent": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
             }
           }
         },
@@ -127,6 +151,58 @@
           "files"
         ]
       }
+    },
+    "pulled": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "builtAt": {
+            "type": "string"
+          },
+          "pulledAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "commit",
+          "builtAt",
+          "pulledAt"
+        ]
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "type": "string"
+        },
+        "documents": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "surveyedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "settings",
+        "documents"
+      ]
     }
   },
   "required": [

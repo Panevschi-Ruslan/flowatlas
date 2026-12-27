@@ -2598,7 +2598,7 @@
         "vanishedTargets"
       ],
       "expect": {
-        "complete": true,
+        "complete": false,
         "exact": [
           "vanishedTargets"
         ],
@@ -2606,7 +2606,7 @@
           "vanishedTargets": []
         }
       },
-      "note": "P387: only the alerts bot read again, where nothing changed: no lost join, the catalog's edits are not this question's."
+      "note": "P387: only the alerts bot read again, where nothing changed: no lost join. The catalog's edits are not judged, and they break the storefront, so left says the catalog changed too and the answer is not complete (R236)."
     },
     {
       "id": "answer.field-breaks",
@@ -3997,15 +3997,15 @@
       "calls": 6
     },
     "impact.handling-code": {
-      "chars": 1052,
-      "tokens": 263,
+      "chars": 1048,
+      "tokens": 262,
       "rows": 3,
       "complete": true,
       "calls": 1
     },
     "fields.default-key": {
-      "chars": 625,
-      "tokens": 157,
+      "chars": 655,
+      "tokens": 164,
       "rows": 1,
       "complete": true,
       "calls": 1
@@ -4025,15 +4025,15 @@
       "calls": 1
     },
     "impact.detail-2-lean": {
-      "chars": 1613,
-      "tokens": 404,
+      "chars": 1594,
+      "tokens": 399,
       "rows": 3,
       "complete": true,
       "calls": 1
     },
     "impact.reached-through-route": {
-      "chars": 1052,
-      "tokens": 263,
+      "chars": 1048,
+      "tokens": 262,
       "rows": 3,
       "complete": true,
       "calls": 1
@@ -4396,10 +4396,10 @@
       "calls": 1
     },
     "check_change.one-service": {
-      "chars": 748,
-      "tokens": 187,
+      "chars": 968,
+      "tokens": 242,
       "rows": 0,
-      "complete": true,
+      "complete": false,
       "calls": 1
     },
     "answer.field-breaks": {

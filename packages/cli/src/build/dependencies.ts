@@ -187,7 +187,9 @@ export const packageChange = (
   after: Record<string, FileStamp>,
 ): string | undefined => {
   for (const [file, stamp] of Object.entries(before ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
-    if (after[file]?.hash !== stamp.hash) return `installed ${file} changed`;
+    if (after[file]?.hash === stamp.hash) continue;
+    // One inside the repository and under no install was reached by an import: a submodule's (R233).
+    return climbOf(file) > 0 || /(?:^|\/)node_modules\//.test(file) ? `installed ${file} changed` : `${file} changed`;
   }
   return undefined;
 };

@@ -574,6 +574,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'The directory is above what the run reads: give the run a root that holds it, or name it as a service of its own.',
   'tsconfig-extends-installed-above': () =>
     'The package the tsconfig extends is installed only above what the run reads: install it inside the repository, or give the run a root that holds the install.',
+  'submodule-read-apart': () =>
+    'The submodule is an application of its own, holds services that are, or is put apart in the configuration, so the service around it is read without its code. If it is part of the service, set `submodules: { "<its path>": "part" }` in the service entry in flowatlas.config.json; to read it as a service, run `flowatlas link <its directory>`.',
+  'submodule-not-checked-out': () =>
+    'A part of the service is in a git submodule whose files are not here, so nothing in it is in the graph. Run `git submodule update --init -- <its path>` in the service directory and build again; if it is no part of the service, set `submodules: { "<its path>": "apart" }` in the service entry in flowatlas.config.json.',
   'test-directory-skipped': () =>
     'If the directory holds code the application runs, name it under readTestDirectories in the service entry in flowatlas.config.json.',
   'db-handover-unstated': () =>

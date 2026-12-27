@@ -4,6 +4,7 @@ import {
   adapterForceOf,
   type AdapterSlot,
   nestedServicesOf,
+  takeAsParts,
   type FlowatlasConfig,
   type PackageJson,
   type ServiceConfig,
@@ -11,7 +12,7 @@ import {
 } from '@flowatlas/core';
 import { brokersPass, helperPublishesPass, messageTypesPass, registerBrokerAdapters, streamRelaysPass } from '@flowatlas/adapters-broker';
 import { graphqlCallsPass, grpcCallsPass, leavesPass, procedureCallsPass, registerDbAdapters } from '@flowatlas/adapters-db';
-import { botButtonsPass, deployedSourceDirectories, registerEntryAdapters, requestFactsPass } from '@flowatlas/adapters-entry';
+import { botButtonsPass, deployedSourceDirectories, nuxtLayerDirsOf, registerEntryAdapters, requestFactsPass } from '@flowatlas/adapters-entry';
 import {
   ANGULAR_SOURCE_ROOTS,
   registerFrontendAdapters as registerAngularFrontend,
@@ -22,6 +23,7 @@ import {
   registerFrontendAdapters as registerReactFrontend,
 } from '@flowatlas/extractor-react';
 import type { NestExtractorPass } from '@flowatlas/extractor-nestjs';
+import '../framework-starts.js';
 import { workflowsPass } from '@flowatlas/stepfunctions';
 import { ANGULAR_EXTRACTOR, halfOf, NESTJS_EXTRACTOR, READERS, REACT_EXTRACTOR } from '../readers.js';
 
@@ -214,7 +216,8 @@ export const deployedRootsOf = (
  * The reading is told the same four things — the service's tsconfig, its
  * reader's fallback, its deployment's directories and the services nested in
  * it (R205) — and both hand them to the core, so a file one of them opens is a
- * file the other stamps (R170).
+ * file the other stamps (R170). For the same reason the layers the reading
+ * takes as parts of the service are said here too (R233).
  */
 export const sourceRootOptionsOf = (
   service: ServiceConfig,
@@ -222,6 +225,7 @@ export const sourceRootOptionsOf = (
   config: FlowatlasConfig,
   configDir: string | undefined,
 ): SourceRootOptions => {
+  takeAsParts(repoDir, nuxtLayerDirsOf(repoDir));
   const excluded = nestedServicesOf(repoDir, config, configDir);
   return {
     ...(service.tsconfig === undefined ? {} : { tsconfig: service.tsconfig }),

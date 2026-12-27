@@ -99,6 +99,21 @@ export const specDiffReportSchema = z.strictObject({
   documents: z.strictObject({ base: count, head: count }),
   changes: z.array(specChangeSchema),
   summary: z.strictObject({ errors: count, warnings: count, infos: count, breaking: count, uncalled: count }),
+  uncompared: z
+    .array(
+      z.strictObject({
+        service: z.string().min(1),
+        operation: z.string().min(1),
+        field: z.string().min(1),
+        side: z.enum(['base', 'head', 'both']),
+        file: z.string().min(1).optional(),
+        line: z.number().int().min(0).optional(),
+        users: z.array(z.string().min(1)),
+        usedAt: z.array(z.strictObject({ service: z.string().min(1), file: z.string().min(1), line: z.number().int().min(0).optional() })).optional(),
+        isNew: z.literal(true).optional(),
+      }),
+    )
+    .optional(),
   coverage: z.strictObject({ consumers: count, repositories: count, said: z.string().min(1) }).optional(),
 });
 

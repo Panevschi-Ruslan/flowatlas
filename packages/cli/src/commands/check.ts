@@ -13,11 +13,12 @@
  * head differs from its pin) at `--head` or the working tree. The comparison
  * is `diff`'s, deployed as base; the verdict counts only what the candidate
  * introduces (D1). A pin that names nothing to read is never read as the
- * working tree in its place (D3, I3): the run says it could not decide.
+ * working tree in its place (D3, I3): the run says it could not decide, as it
+ * does where what was read of the deployed side is not read of what ships (R241).
  */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { excusedBoundaries } from '@flowatlas/contracts';
 import { loadConfig, ruleSetOf, type LoadedConfig, type ProjectGraph } from '@flowatlas/core';
 import {
   CHECK_FORMAT_VERSION,
@@ -27,15 +28,20 @@ import {
   type CheckReport,
   type CheckVerdictWord,
   type DiffReport,
+  type GraphDb,
 } from '@flowatlas/linker';
+import { shapeFields, verdictOf } from '@flowatlas/mcp';
 import type { Command } from 'commander';
 import { cannotRun, CliError, EXIT, type ExitCode } from '../exit.js';
+import { forgetRepository } from '../git/superproject.js';
+import { temporaryDir } from '../made-by-run.js';
 import type { BuildAtRefOptions } from '../git/build-at-ref.js';
 import { environmentNameOf, pinSourcesOf, readEnvironment, type PinFlags, type PinSources } from '../git/environment.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { checkReasonsOf } from '../report/check-verdict.js';
 import { renderCheckMarkdown, renderCheckText, summariseCheck } from '../report/check-render.js';
 import { DIFF_MARKDOWN_DEFAULTS } from '../report/diff-markdown.js';
+import { pinsSaid, printedCommands } from '../report/printed-commands.js';
 import {
   checkFindings,
   deliverSarif,
@@ -48,7 +54,7 @@ import {
   type CheckSarifInput,
 } from '../sarif/index.js';
 import { VERSION } from '../version.js';
-import { collect, compareBuilt, count, DEFAULT_MAX_FLOWS, oneOf, whole } from './diff.js';
+import { collect, compareBuilt, count, DEFAULT_MAX_FLOWS, oneOf, whole, withGraphs } from './diff.js';
 import { sequenceDetailOf } from './flow.js';
 
 export const CHECK_FORMATS = ['text', 'markdown', 'json', 'sarif'] as const;
@@ -135,6 +141,12 @@ const undecided = (base: Omit<CheckReport, 'verdict' | 'diff'>, refusals: CheckR
   diff: null,
 });
 
+/** The fields a request declares its answer to have, by the routes it is joined to; undefined where it does not say. */
+const declaredAnswer = (db: GraphDb, request: string): string[] | undefined => {
+  const shapes = db.edgesFrom(request).filter((edge) => edge.to.startsWith('entry:')).map((edge) => shapeFields(db, edge.returns));
+  return shapes.length === 0 || shapes.includes(undefined) ? undefined : [...new Set(shapes.flatMap((fields) => fields ?? []))];
+};
+
 /** One environment: its pins, its two sides (`readEnvironment`, shared with `diff --env`), the comparison and the verdict. */
 const checkEnvironment = async (environment: string, ctx: SectionContext): Promise<Omit<CheckSection, 'file' | 'exitCode'>> => {
   const { loaded, head } = ctx;
@@ -172,16 +184,30 @@ const checkEnvironment = async (environment: string, ctx: SectionContext): Promi
     started,
   });
   graphDiffSchema.parse(diff);
-  const found = checkReasonsOf(diff, { deployed: deployed.graph, candidate: candidate.graph }, { failOnHeuristic: ruleSetOf(loaded.config).failOnHeuristic });
+  const { ignoreEdges } = loaded.config.contracts;
+  const found = withGraphs({ head: candidate, base: deployed }, (dbs) => {
+    const { open } = verdictOf(diff, { db: dbs.head });
+    return checkReasonsOf(
+      diff,
+      { deployed: deployed.graph, candidate: candidate.graph },
+      {
+        failOnHeuristic: ruleSetOf(loaded.config).failOnHeuristic,
+        moved: read.moved.map((move) => move.service),
+        open,
+        crossings: { deployed: excusedBoundaries(deployed.graph, { ignoreEdges }), candidate: excusedBoundaries(candidate.graph, { ignoreEdges }) },
+        declared: (request) => declaredAnswer(dbs.head.node(request) === undefined ? dbs.base : dbs.head, request),
+      },
+    );
+  });
   if (read.moved.length === 0 && ctx.shipped === undefined) notes.push(`nothing differs from what ${environment} runs`);
   return {
     report: {
       ...described,
       verdict: {
-        verdict: found.reasons.length > 0 ? 'not deployable' : 'deployable',
+        verdict: found.reasons.length > 0 ? 'not deployable' : found.undecided.length > 0 ? 'undecided' : 'deployable',
         reasons: found.reasons,
         already: found.already,
-        undecided: [],
+        undecided: found.undecided,
         notes: [...notes, ...found.notes],
       },
       diff,
@@ -210,12 +236,13 @@ export const runCheck = async (options: CheckCommandOptions, io: QueryIo = proce
   if (environments.length === 0) throw cannotRun('--env is required: the environment to check against, e.g. --env prod');
   for (const name of environments) environmentNameOf(name);
 
+  forgetRepository();
   const loaded = loadConfig(options.config ?? process.cwd());
   const shipped = shippedServices(loaded, options.service);
   const sources = pinSourcesOf(loaded, options);
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   mkdirSync(outputDir, { recursive: true });
-  const workDir = mkdtempSync(join(tmpdir(), 'flowatlas-check-'));
+  const { dir: workDir, remove } = temporaryDir('flowatlas-check-', options.keepWorktrees === true);
   const ctx: SectionContext = {
     loaded,
     sources,
@@ -269,7 +296,10 @@ export const runCheck = async (options: CheckCommandOptions, io: QueryIo = proce
           : sections
               .map((section) =>
                 format === 'markdown'
-                  ? renderCheckMarkdown(section.report, section.file, { maxDiagrams: DIFF_MARKDOWN_DEFAULTS.maxDiagrams })
+                  ? renderCheckMarkdown(section.report, section.file, {
+                      maxDiagrams: DIFF_MARKDOWN_DEFAULTS.maxDiagrams,
+                      commands: printedCommands({ ...options, env: section.report.environment, head: options.head ?? null, pin: pinsSaid(options.pin, section.report.pins) }),
+                    })
                   : renderCheckText(section.report, section.file),
               )
               .join('\n');
@@ -285,7 +315,7 @@ export const runCheck = async (options: CheckCommandOptions, io: QueryIo = proce
     return { sections, text, exitCode };
   } finally {
     if (options.keepWorktrees === true) io.err(`work kept: ${workDir}\n`);
-    else rmSync(workDir, { recursive: true, force: true });
+    else remove();
   }
 };
 

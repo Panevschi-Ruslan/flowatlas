@@ -271,6 +271,8 @@ export const graphDiffSchema = z.strictObject({
   ...formatThreeShape,
   ...formatFourShape,
   spec: specDiffReportSchema.nullable(),
+  config: z.string().optional(),
+  inputs: z.strictObject({ settings: z.string(), documents: z.record(z.string(), z.string()) }).optional(),
 });
 
 /**
@@ -344,6 +346,8 @@ const checkReasonSchema = z.strictObject({
   key: z.string().min(1),
   service: z.string().nullable(),
   at: checkPlaceSchema.optional(),
+  other: checkPlaceSchema.optional(),
+  order: z.string().min(1).optional(),
   confidence: z.enum(CONFIDENCE_LEVELS),
   heuristic: z.boolean(),
 });

@@ -27,6 +27,7 @@ import {
   type Mount,
   type StandInRequest,
 } from './stand-ins.js';
+import { absentSubmodulesBelow, noAddressFor, putApartInstead, submoduleRoleOf, submodulesApartBelow, type AbsentSubmodule } from './submodules.js';
 import { isDeclarationName, isTestDirectory, isTestName } from './test-files.js';
 import { findTsconfig } from './tsconfig-file.js';
 import { mayClimbTo, pathsOf, upwardCeilingOf } from './upward-walk.js';
@@ -86,6 +87,12 @@ export interface SourceRootOptions {
    * is read once, as itself. See {@link nestedServiceDirs}.
    */
   excluded?: readonly string[];
+  /**
+   * The submodules below the root that are no part of the service, relative to
+   * it, as an earlier listing found them (R233). Absent, they are found here,
+   * which only a process told what the build was told can do.
+   */
+  apart?: readonly string[];
 }
 
 export interface CreateProjectOptions extends SourceRootOptions {
@@ -299,10 +306,14 @@ const outside = (rel: string): boolean => isAbsolute(rel) || rel === '..' || rel
  * The directories {@link SourceRootOptions.excluded} names, as a walk compares
  * them: relative to the root, POSIX, with no `./`. One outside the root, or the
  * root itself, leaves nothing out.
+ *
+ * And, whatever was named, every submodule below the root that is a service or
+ * an application of its own (R233), read there through the imports that land in
+ * it. Decided here rather than by who asks, so a reading and the build's listing of it cannot disagree; a
+ * listing made again later is handed what the build found (`apart`, absolute).
  */
-const leftOutOf = (rootDir: string, excluded: readonly string[] | undefined): ReadonlySet<string> => {
-  if (excluded === undefined || excluded.length === 0) return NOTHING_LEFT_OUT;
-  const dirs = excluded.flatMap((dir) => {
+const leftOutOf = (rootDir: string, excluded: readonly string[] | undefined, apart?: readonly string[]): ReadonlySet<string> => {
+  const dirs = [...(excluded ?? []), ...(apart ?? submodulesApartBelow(rootDir))].flatMap((dir) => {
     const rel = relative(rootDir, resolve(rootDir, dir));
     return rel === '' || outside(rel) ? [] : [rel.split(sep).join('/')];
   });
@@ -1114,6 +1125,55 @@ const workspaceResolution = (
   };
 };
 
+/** How each project that has submodules below it opens the files its imports reach in them (R233). */
+const REACHES = new WeakMap<Project, () => void>();
+
+/**
+ * Opens the files of submodules below a service that its imports reach, and
+ * closes the ones none reaches any more (R233).
+ *
+ * A walk of the service stops at a submodule, so the file of a library kept in
+ * one is opened as an import names it: that file, and what it imports in turn.
+ * That is what tells a library the service runs, whose functions its calls land
+ * in, from the application next to it in the same folder. {@link createProject}
+ * has done it once; a project held open between rebuilds does it again after
+ * its files changed, as opening it afresh would. Nothing happens for a project
+ * with no submodule below it, or one whose submodules are all services of their
+ * own, which are read as themselves and not again through an import.
+ */
+export const openReachedSubmoduleFiles = (project: Project): void => REACHES.get(project)?.();
+
+const reachInto = (
+  project: Project,
+  inLibrary: (path: string) => boolean,
+  extensions: readonly string[],
+  factory: ResolutionHostFactory,
+): (() => void) => {
+  let reached = new Set<SourceFile>();
+  return () => {
+    const host = project.getModuleResolutionHost();
+    const options = project.getCompilerOptions();
+    const resolver = factory(host, () => options);
+    const now = new Set<SourceFile>();
+    const queue = project.getSourceFiles().filter((file) => !reached.has(file));
+    for (const file of queue) {
+      const names = ts.preProcessFile(file.getFullText(), true, true).importedFiles.map((each) => each.fileName);
+      const resolved = resolver.resolveModuleNames?.(names, file.getFilePath(), undefined, undefined, options, file.compilerNode) ?? [];
+      for (const target of resolved) {
+        const path = target?.resolvedFileName;
+        if (path === undefined || path.includes('/node_modules/') || isDeclarationName(path)) continue;
+        if (!extensions.some((extension) => path.endsWith(extension)) || !inLibrary(path)) continue;
+        const opened = project.addSourceFileAtPath(path);
+        if (now.has(opened)) continue;
+        now.add(opened);
+        queue.push(opened);
+      }
+    }
+    for (const file of reached) if (!now.has(file)) project.removeSourceFile(file);
+    reached = now;
+  };
+};
+
 /**
  * Loads a repository for analysis.
  *
@@ -1236,10 +1296,23 @@ export const createProject = (options: CreateProjectOptions): Project => {
     // A directory the framework builds in is the application's code, and gets
     // the imports the framework adds to it (P243); a package it declares does not.
     const application = builtIn.some((at) => isWithinDir(dir, at));
-    for (const file of sourceFilesUnder(dir, tests)) {
+    for (const file of sourceFilesUnder(dir, tests, sourceRootsOf(dir), SOURCE_EXTENSIONS, leftOutOf(dir, undefined))) {
       const added = project.addSourceFileAtPath(join(dir, file));
       if (application) opened.push(added);
     }
+  }
+  // And what those reach in an application kept as a submodule, which no walk
+  // enters (R233): where the service's roots or its packages take that place in, as
+  // they would have were it a plain folder. One beside them stays unread, as a
+  // plain folder beside them is.
+  const services = (options.excluded ?? []).map((dir) => resolve(rootDir, dir));
+  const libraries = submodulesApartBelow(rootDir).filter((dir) => !services.some((at) => isWithinDir(dir, at)));
+  if (libraries.length > 0) {
+    const covered = [...roots.map((root) => join(rootDir, root)), ...extentMembers(rootDir)];
+    const inLibrary = (path: string): boolean =>
+      libraries.some((dir) => isWithinDir(path, dir)) && covered.some((dir) => isWithinDir(path, dir)) && !services.some((at) => isWithinDir(path, at));
+    REACHES.set(project, reachInto(project, inLibrary, ownExtensions, workspaceResolution(aliases, members, sources)));
+    openReachedSubmoduleFiles(project);
   }
   // Once every file is open, so an import is added for a name only where the
   // file that gives it is read (P240).
@@ -1548,14 +1621,15 @@ export const listRepoSources = (
   // that, editing a handler body in a sibling package would leave the graph of
   // the service that calls it on disk unchanged and out of date.
   const own = sourceRootsOf(rootDir, roots);
-  const leftOut = leftOutOf(rootDir, roots.excluded);
+  const apart = roots.apart?.map((dir) => resolve(rootDir, dir));
+  const leftOut = leftOutOf(rootDir, roots.excluded, apart);
   const extensions = [...SOURCE_EXTENSIONS, ...(roots.companions ?? [])];
   const scripts = ownExtensionsOf(rootDir, tests, own, leftOut) === SCRIPT_EXTENSIONS;
   const out = [
     ...sourceFilesUnder(rootDir, tests, own, scripts ? [...new Set([...SCRIPT_EXTENSIONS, ...(roots.companions ?? [])])] : extensions, leftOut),
     ...membersBeyond(rootDir, own, leftOut).flatMap((dir) => {
       const prefix = relative(rootDir, dir).split(sep).join('/');
-      return sourceFilesUnder(dir, tests, sourceRootsOf(dir), extensions).map((file) => `${prefix}/${file}`);
+      return sourceFilesUnder(dir, tests, sourceRootsOf(dir), extensions, leftOutOf(dir, undefined, apart)).map((file) => `${prefix}/${file}`);
     }),
   ];
   return out.sort();
@@ -1616,3 +1690,87 @@ export const installedFiles = (project: Project, rootDir: string): string[] =>
     .filter((path) => path.includes('/node_modules/') && INSTALLED_SOURCE.test(path) && existsSync(path))
     .map((path) => normalizeFilePath(path, rootDir))
     .sort();
+
+/** The reason on a submodule below a service that is read as no part of it. */
+export const SUBMODULE_APART_REASON = 'submodule-read-apart';
+
+/** The reason on a submodule that is part of a service and is not checked out. */
+export const SUBMODULE_ABSENT_REASON = 'submodule-not-checked-out';
+
+/** What a person is told to do about a submodule whose files are not here. */
+const bringing = ({ path, bring }: AbsentSubmodule): string =>
+  bring === undefined
+    ? noAddressFor(path)
+    : `Run \`${bring}\` in the service's directory, then build again. Or, ${putApartInstead(path)}.`;
+
+/**
+ * Records each submodule below a service that no walk of it entered (R233), so
+ * that nothing in one is missing in silence: one that is part of it and is not
+ * checked out, and one that is no configured service itself and yet apart: put
+ * there by the configuration, an application of its own, or a directory of
+ * services that are. Each is a row that counts itself, so none is folded into
+ * another and every one is named.
+ * `nested` is {@link nestedServicesOf} of the reading.
+ */
+export const reportSubmodules = (context: Omit<UnreadableSourceContext, 'project'>, nested: readonly string[] = []): readonly Unresolved[] => {
+  const { repoDir, builder } = context;
+  const rows = absentSubmodulesBelow(repoDir).map((absent) =>
+    builder.addUnresolved({
+      file: absent.path,
+      line: 1,
+      reason: SUBMODULE_ABSENT_REASON,
+      message: `${absent.path} is a git submodule that is not checked out, so a part of this service is not here and nothing in it was read`,
+      hint: bringing(absent),
+      symbol: absent.path,
+    }),
+  );
+  for (const dir of submodulesApartBelow(repoDir)) {
+    const at = normalizeFilePath(dir, repoDir);
+    if (nested.includes(at)) continue;
+    const told = submoduleRoleOf(dir) === 'apart';
+    const what = told ? 'that the configuration puts apart' : nested.some((each) => each.startsWith(`${at}/`)) ? 'holding services of their own' : 'that is an application of its own';
+    const part = `"submodules": { ${JSON.stringify(at)}: "part" }`;
+    rows.push(
+      builder.addUnresolved({
+        file: at,
+        line: 1,
+        reason: SUBMODULE_APART_REASON,
+        level: 'info',
+        sites: 1,
+        message: `${at} is a git submodule ${what}, so its code is not read as part of this service but for the files its imports reach${told ? ', and what deploys it is not read' : ''}`,
+        hint: `If it is part of this service, set ${part} in the service's entry in flowatlas.config.json${told ? ' in place of "apart"' : '; "apart" there keeps it out'}. To read it as a service of its own, run \`flowatlas link <its directory>\`.`,
+        symbol: at,
+      }),
+    );
+  }
+  return rows;
+};
+
+/**
+ * Whether a file of a project is in a submodule its reading does not walk
+ * (R233): below the root, opened because an import of the service landed in it.
+ * Asked once per project, since the submodules are the disk's.
+ */
+export const inSubmoduleBelow = (rootDir: string): ((file: string) => boolean) => {
+  const dirs = submodulesApartBelow(rootDir);
+  return (file) => dirs.some((dir) => isWithinDir(file, dir));
+};
+
+/**
+ * Files of submodules below a service that its imports reached, repo-relative
+ * and sorted (R233). No walk lists them, so the build cannot stamp them as the
+ * service's own files; it records them beside {@link installedFiles}, and an
+ * edit to one is a change to what the service was read from.
+ */
+export const submoduleFilesRead = (project: Project, rootDir: string): string[] => {
+  if (submodulesApartBelow(rootDir).length === 0) return [];
+  const inside = inSubmoduleBelow(rootDir);
+  // The program's files, not the ones opened: a type of another service is followed without being read.
+  return project
+    .getProgram()
+    .compilerObject.getSourceFiles()
+    .map((sourceFile) => sourceFile.fileName)
+    .filter((path) => !path.includes('/node_modules/') && inside(path) && existsSync(path))
+    .map((path) => normalizeFilePath(path, rootDir))
+    .sort();
+};

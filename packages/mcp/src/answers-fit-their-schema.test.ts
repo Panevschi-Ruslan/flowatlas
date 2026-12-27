@@ -51,7 +51,7 @@ const connect = async (project: string, graph: ProjectGraph, stale: boolean): Pr
     mkdirSync(join(dir, 'src'), { recursive: true });
     writeFileSync(join(dir, 'src', 'added-since.ts'), 'export const added = 1;\n');
     const files = graph.nodes.flatMap((node) => (node.repo === name && node.file !== undefined ? [node.file] : []));
-    services[name] = { dir, commit: null, branch: null, dirty: false, files: Object.fromEntries(files.map((file) => [file, [1, 1, 'as it was read']])), dirs: { '.': 1, src: 1 }, select: {} };
+    services[name] = { dir, commit: null, branch: null, dirty: false, files: Object.fromEntries(files.map((file) => [file, [1, 1, 'as it was read']])), dirs: { '.': 1, src: 1 }, select: {}, absent: { 'libs/kept': 'git submodule update --init -- libs/kept' } };
   }
   if (stale) {
     const freshness: Freshness = { freshnessFormatVersion: FRESHNESS_FORMAT_VERSION, builtAt: '2026-12-01T10:00:00.000Z', services };
@@ -247,4 +247,12 @@ describe('every structured answer fits the output schema its tool lists, as the 
       }, 120_000);
     }
   }
+
+  it('names in unread a submodule that was not checked out (R233)', async () => {
+    const { client } = await connect('multi-repo', graphOf('multi-repo'), true);
+    for (const [name, args] of [['dead', {}], ['findings', {}], ['cant_follow', {}], ['search', { query: 'order' }], ['find_symbol', { query: 'order' }], ['list_entries', {}]] as const) {
+      const { structuredContent } = await client.callTool({ name, arguments: args });
+      expect(structuredContent, name).toMatchObject({ unread: { absent: expect.arrayContaining([expect.stringMatching(/\/libs\/kept$/)]), fix: expect.stringContaining('git submodule update --init -- libs/kept') } });
+    }
+  });
 });

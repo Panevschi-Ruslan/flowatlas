@@ -9,8 +9,7 @@
  * repository that commits its document runs `spec --check` in CI, which fails
  * when the committed file is not what would be written now.
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { loadConfig, serviceDirOf, toPosixPath, type LoadedConfig } from '@flowatlas/core';
 import {
@@ -33,6 +32,8 @@ import {
 import type { Command } from 'commander';
 import { openProjectDb } from '../analysis/open.js';
 import { cannotRun, CliError, EXIT } from '../exit.js';
+import { forgetRepository } from '../git/superproject.js';
+import { temporaryDir } from '../made-by-run.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import {
   renderInventoryJson,
@@ -255,6 +256,7 @@ export interface SpecDiffRun {
  * report is written before anything is printed or any exit code decided.
  */
 export const runSpecDiff = async (baseRef: string, headRef: string | undefined, options: SpecDiffOptions, io: QueryIo = processIo): Promise<SpecDiffRun> => {
+  forgetRepository();
   const format = oneOf(options.format, SPEC_DIFF_FORMATS, 'text', '--format');
   const failOn = oneOf(options.failOn, SPEC_FAIL_LEVELS, 'error', '--fail-on') as SpecFailLevel;
   const maxRows = whole(options.maxRows, 50, '--max-rows');
@@ -265,7 +267,7 @@ export const runSpecDiff = async (baseRef: string, headRef: string | undefined, 
   const head = headRef ?? null;
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   mkdirSync(outputDir, { recursive: true });
-  const workDir = mkdtempSync(join(tmpdir(), 'flowatlas-spec-diff-'));
+  const { dir: workDir, remove } = temporaryDir('flowatlas-spec-diff-', options.keepWorktrees === true);
   try {
     const built = await buildSides(loaded, baseRef, head, services, sharedBuild(workDir, outputDir, options));
     // Each change with what it does to the code that uses it (P390), read off both sides' graphs.
@@ -311,6 +313,7 @@ export const runSpecDiff = async (baseRef: string, headRef: string | undefined, 
     }
     io.err(`spec diff: ${summariseSpecDiff(report)} · ${file}\n`);
 
+    for (const { reason, message } of built.head.warnings) if (reason === 'pulled-graph-used') io.err(`${message}\n`);
     const unread = new Set(
       [...built.head.warnings, ...built.base.warnings]
         .filter((warning) => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found')
@@ -321,7 +324,7 @@ export const runSpecDiff = async (baseRef: string, headRef: string | undefined, 
     return { report, text, file, exitCode: failing ? EXIT.failed : EXIT.ok, ...(unread.size === 0 ? {} : { unread: [...unread] }) };
   } finally {
     if (options.keepWorktrees === true) io.err(`work kept: ${workDir}\n`);
-    else rmSync(workDir, { recursive: true, force: true });
+    else remove();
   }
 };
 

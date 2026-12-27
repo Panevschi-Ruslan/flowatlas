@@ -14,6 +14,7 @@ import type { LoadedConfig } from '@flowatlas/core';
 import type { DocState, GraphDb } from '@flowatlas/linker';
 import { checkBlock, docFiles, docsIn } from '../commands/docs.js';
 import { sayChange } from '../docs/views.js';
+import type { PrintedCommands } from './printed-commands.js';
 
 export interface StaleDoc {
   /** Relative to the configuration's directory. */
@@ -50,9 +51,11 @@ const within = (path: string, dir: string): string | undefined => {
  * A file as the head side has it: the working tree when the head is the
  * working tree; at the head ref, read from the repository of the service it
  * is in, when one was named. A file in no service's repository has no
- * history this run reads, so it is read as it stands, and said.
+ * history this run reads, so it is read as it stands, and said. `shaOf` is the
+ * commit each service was read at, which for a submodule is not what the ref
+ * names in its own repository (R233).
  */
-const reader = (loaded: LoadedConfig, headRef: string | null) => {
+const reader = (loaded: LoadedConfig, headRef: string | null, shaOf?: (service: string) => string | null) => {
   const untracked: string[] = [];
   const read = (path: string): string | undefined => {
     if (headRef !== null) {
@@ -61,7 +64,7 @@ const reader = (loaded: LoadedConfig, headRef: string | null) => {
         const rel = within(path, repo);
         if (rel === undefined) continue;
         try {
-          return execFileSync('git', ['-C', repo, 'show', `${headRef}:${rel.split(sep).join('/')}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+          return execFileSync('git', ['-C', repo, 'show', `${shaOf?.(service.name) ?? headRef}:${rel.split(sep).join('/')}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
         } catch {
           return undefined;
         }
@@ -78,14 +81,14 @@ const reader = (loaded: LoadedConfig, headRef: string | null) => {
 };
 
 /** The head side's doc blocks, checked against both graphs. Nothing is written. */
-export const staleDocsOf = (loaded: LoadedConfig, headRef: string | null, dbs: { head: GraphDb; base: GraphDb }): StaleDocs => {
+export const staleDocsOf = (loaded: LoadedConfig, headRef: string | null, dbs: { head: GraphDb; base: GraphDb }, shaOf?: (service: string) => string | null): StaleDocs => {
   const { files } = docFiles([], {
     cwd: loaded.rootDir,
     rootDir: loaded.rootDir,
     outputDir: loaded.outputDir,
     ...(loaded.config.docs?.files === undefined ? {} : { configured: loaded.config.docs.files }),
   });
-  const { read, untracked } = reader(loaded, headRef);
+  const { read, untracked } = reader(loaded, headRef, shaOf);
   const madeStale: StaleDoc[] = [];
   const alreadyStale: StaleDoc[] = [];
   let blocks = 0;
@@ -130,7 +133,7 @@ const code = (text: string): string => `\`${text.replace(/`/g, "'")}\``;
  * blocks that were stale already, in one line. Nothing at all when the
  * project has no doc blocks.
  */
-export const staleDocLines = (docs: StaleDocs | undefined, maxRows: number): string[] => {
+export const staleDocLines = (docs: StaleDocs | undefined, maxRows: number, commands: Pick<PrintedCommands, 'docsCheck' | 'docsWrite'>): string[] => {
   if (docs === undefined || docs.blocks === 0) return [];
   const lines = ['## Docs this branch makes stale', ''];
   if (docs.madeStale.length === 0) lines.push(`None of the ${docs.blocks} doc ${docs.blocks === 1 ? 'block goes' : 'blocks go'} stale on this branch.`, '');
@@ -140,8 +143,8 @@ export const staleDocLines = (docs: StaleDocs | undefined, maxRows: number): str
     if (doc.why !== undefined) lines.push(`  - ${doc.why}`);
     if (doc.near !== undefined && doc.near.length > 0) lines.push(`  - nearest: ${doc.near.map(code).join(', ')}`);
   }
-  if (docs.madeStale.length > maxRows) lines.push(`- … ${docs.madeStale.length - maxRows} more; \`flowatlas docs --check\` lists every one`);
-  if (docs.madeStale.length > 0) lines.push('', 'Run `flowatlas docs --write` on this branch to regenerate them.', '');
+  if (docs.madeStale.length > maxRows) lines.push(`- … ${docs.madeStale.length - maxRows} more; ${code(commands.docsCheck)} lists every one`);
+  if (docs.madeStale.length > 0) lines.push('', `Run ${code(commands.docsWrite)} on this branch to regenerate them.`, '');
   if (docs.alreadyStale.length > 0) {
     lines.push(
       `${docs.alreadyStale.length} more ${docs.alreadyStale.length === 1 ? 'block was' : 'blocks were'} stale before this branch: ${docs.alreadyStale.map((doc) => `\`${doc.file}:${doc.line}\``).join(', ')}.`,

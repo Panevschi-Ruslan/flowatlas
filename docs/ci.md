@@ -310,7 +310,7 @@ its token cannot comment.
 | `comment-when` | `changes` | or `always` |
 | `fail-on` | `contract-break,rule-break` | fail the check on new breaks of these kinds - `broken-call` too, a call between the services the branch leaves landing nowhere (P384), and `api-break`, an API or message change a consumer in the project feels (P390) - or `stale-docs` for doc blocks this branch makes stale; empty never fails |
 | `sarif` | `false` | also upload the new and fixed findings to code scanning; the job then needs `security-events: write` too, and `actions: read` in a private repository |
-| `api` | `true` | compare the API documents too (`diff --spec`) and weigh each change by the consumers it meets, with the flows to them (P390); `false` leaves the section out |
+| `api` | `true` | list the API changes (`diff --spec`), each weighed by the consumers it meets, with the flows to them (P390); `false` leaves the list out, unless `fail-on` has `api-break`, and the changes are still counted and weighed in the verdict (R240) |
 | `docs-check` | `true` | also `flowatlas docs --check`, as annotations, against the branch's graph `diff` built (`--head-db`); it fails nothing by itself, and one that cannot run is said under the comment |
 | `install` | `none` | `ci` runs `npm ci --ignore-scripts` in each repository first, for types the checker can follow |
 | `version` | the action's | the flowatlas version to install |
@@ -537,9 +537,13 @@ flowatlas check --env prod --service orders --head "$GITHUB_SHA" \
 ```
 
 It exits 0 when deployable, 1 when deploying would introduce a contract error, a
-violation of a rule at `error`, or a call or channel left with nothing to join
-(each named with the file and line of the end left behind), and 2 when it cannot
-decide. Problems already running in that environment are listed and never fail
+violation of a rule at `error`, a call or channel left with nothing to join
+(each named with the file and line of the end left behind), or a field of a body,
+an answer or an event the other side still needs (named at both ends, with the
+one to deploy first), and 2 when it cannot decide: a wrong ref, or a type or a
+crossing that was read of what runs and is not of what ships (R241). Let the job
+stop on 2 as on 1. What was not known before the deploy either is a note and
+stops nothing. Problems already running in that environment are listed and never fail
 the job. Several environments at once (`--env staging --env prod`) are one
 section each, and the exit is the worst.
 
@@ -603,6 +607,18 @@ generates is then absent either way.
 
 **`fetch-depth: 0`.** A shallow clone has no `origin/main` to compare against,
 and `diff` will tell you the ref was not found rather than guess.
+
+When the services are git submodules of the repository checked out, ask for them
+too, with their history: `diff main` reads each at the commit the superproject's
+`main` records, which a shallow submodule does not hold.
+
+```yaml
+- uses: actions/checkout@v7
+  with: { submodules: true, fetch-depth: 0 }   # `recursive` when submodules hold submodules
+```
+
+A recorded commit that is not there is named with the `git fetch` that brings
+it, and `--fail-on-contract-break` fails rather than pass over that service.
 
 **A large monorepo wants a larger heap.** Each repository is read in a process
 of its own and held in memory while it is read. `build` asks for a share of the

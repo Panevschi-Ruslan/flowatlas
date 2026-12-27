@@ -9,8 +9,7 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { allDependencies, readPackageJson, workspaceGlobs, type PackageJson } from '@flowatlas/core';
-import { importableByName } from '../stacks.js';
+import { allDependencies, importableByName, readPackageJson, workspaceGlobs, type PackageJson } from '@flowatlas/core';
 
 /** Up to this many repositories nothing reads are named; more are summarised. */
 export const NAMED_AT_MOST = 5;

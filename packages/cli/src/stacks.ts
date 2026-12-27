@@ -1,8 +1,9 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { allDependencies, devOnlyDependencies, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
+import { allDependencies, devOnlyDependencies, ownEntriesOf, importableByName, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
+import './framework-starts.js';
 import { halfOf, LAST_RESORT_TYPES, READERS, rowsInHalf, type ReaderRow } from './readers.js';
 
 /**
@@ -92,26 +93,6 @@ const otherHalf = (pkg: PackageJson, type: string): string | undefined => {
   if (half === undefined) return undefined;
   // A broker client is no half of its own beside a framework (P415).
   return firstMatch(pkg, rowsInHalf(half === 'server' ? 'browser' : 'server').filter(([type]) => !LAST_RESORT_TYPES.has(type)));
-};
-
-/** Keys by which a package offers itself to be imported under its name. */
-const ENTRY_POINT_KEYS = ['main', 'module', 'browser', 'bin'] as const;
-
-/**
- * Whether a package is something other packages import by name.
- *
- * The one distinction in a workspace that is written down rather than inferred:
- * a library says how to enter it, and an application does not, because nothing
- * imports an application. A `"."` export is the modern spelling of `main` and
- * counts the same; an export map of subpaths only — `{"./*": …}`, which is how a
- * server that is compiled in place but never imported as a whole is spelled —
- * does not, because there is no whole to import.
- */
-export const importableByName = (pkg: PackageJson): boolean => {
-  if (ENTRY_POINT_KEYS.some((key) => pkg[key] !== undefined)) return true;
-  const exported = pkg['exports'];
-  if (typeof exported === 'string') return true;
-  return typeof exported === 'object' && exported !== null && '.' in exported;
 };
 
 /**
@@ -228,7 +209,7 @@ export const nestedManifests = (dir: string, depth = 4): PackageJson[] => {
     if (level > depth) return;
     let entries;
     try {
-      entries = readdirSync(at, { withFileTypes: true });
+      entries = ownEntriesOf(at);
     } catch {
       return;
     }

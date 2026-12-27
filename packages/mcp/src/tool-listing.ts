@@ -148,6 +148,7 @@ const UNREAD_PROPERTIES = {
   dirsLeft: { type: 'number' },
   fix: { type: 'string' },
   rebuilding: { type: 'boolean' },
+  absent: { type: 'array', items: { type: 'string' } },
 } satisfies Record<keyof UnreadRef, unknown>;
 
 /**

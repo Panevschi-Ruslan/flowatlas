@@ -39,7 +39,9 @@ export interface SpecChangeKindInfo {
  * `warning` kinds may; `info` kinds cannot.
  * `message-property-became-optional` is beyond the ticket's list: a message
  * field consumers read that the publisher may now leave out breaks them the
- * way the response kind of it does.
+ * way the response kind of it does. The two `read-unsent` kinds are the other
+ * end's change (R240): the document is as it was, and code that uses it now
+ * reads a field it does not have.
  */
 export const SPEC_CHANGE_KINDS = {
   'endpoint-removed': { level: 'error', short: 'route removed', help: 'Every request to it now fails. Keep the route, or move its callers first.' },
@@ -56,6 +58,8 @@ export const SPEC_CHANGE_KINDS = {
   'message-property-removed': { level: 'error', short: 'message field removed', help: 'Consumers that read it get nothing. Keep sending it, or change the consumers first.' },
   'message-property-type-changed': { level: 'error', short: 'message field type changed', help: 'Consumers read the old type. Keep the old type, or change the consumers with it.' },
   'message-property-became-optional': { level: 'error', short: 'message field may now be absent', help: 'Consumers that read it may get nothing. Keep sending it, or make the consumers cope.' },
+  'response-property-read-unsent': { level: 'error', short: 'response field read and not sent', help: 'A caller now reads a field the route does not answer with. Send it first, or read the one that is sent.' },
+  'message-property-read-unsent': { level: 'error', short: 'message field read and not sent', help: 'A consumer now reads a field nothing publishes. Publish it first, or read the one that is published.' },
   'request-property-removed': { level: 'warning', short: 'request field removed', help: 'Callers still send it and it lands nowhere. Remove it from the callers.' },
   'response-status-added': { level: 'warning', short: 'failure status added', help: 'A caller may not handle the new status. Check that each caller does.' },
   'security-added': { level: 'warning', short: 'guard added', help: 'A check now stands in front of the route; callers without what it asks for are refused. Check each caller has it.' },
@@ -225,13 +229,37 @@ export interface SpecDiffSummary {
   uncalled: number;
 }
 
-/** `spec-diff.json`, and `diff.json`'s `spec` with `--spec`. */
+/**
+ * A body, an answer or an event somebody uses whose fields were not compared
+ * (R240), since its type was not read on one side or on either.
+ */
+export interface SpecUncompared {
+  service: string;
+  /** The operation, as `SpecChange.operation` names it. */
+  operation: string;
+  /** The place: `body`, `response`, `payload`, or a field below one. */
+  field: string;
+  side: 'base' | 'head' | 'both';
+  /** Where the operation is, on the head side where it is placed there. */
+  file?: string;
+  line?: number;
+  /** The services that call it or take it. */
+  users: string[];
+  /** Where each of them does (R241). */
+  usedAt?: Array<{ service: string; file: string; line?: number }>;
+  /** Set where the use is new on the head side (R241): nothing was read of it before, so no knowledge was lost. */
+  isNew?: true;
+}
+
+/** `spec-diff.json`, and `diff.json`'s `spec`. */
 export interface SpecDiffReport {
   specDiffFormatVersion: number;
   /** How many documents each side wrote. */
   documents: { base: number; head: number };
   changes: SpecChange[];
   summary: SpecDiffSummary;
+  /** What was not compared, of what somebody uses (R240); absent where everything was, and in a document written before. */
+  uncompared?: SpecUncompared[];
   /** With usage verdicts (P390): the consumers counted and where; consumers outside them are unknown. */
   coverage?: SpecCoverage;
 }

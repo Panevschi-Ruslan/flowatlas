@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import {
+  inSubmoduleService,
+  ownEntriesOf,
   ConfigPath,
   NotLiteral,
   configValueAt,
@@ -10,6 +12,7 @@ import {
   isDeclarationName,
   isWithinDir,
   readConfigLiteral,
+  readResolvedPackageJson,
   scriptFilesIn,
   toPosixPath,
   workspaceRootsAbove,
@@ -341,7 +344,7 @@ export interface NuxtLayers {
 }
 
 /** Why a layer `extends` names is not read. */
-type UnreadLayer = 'remote' | 'dynamic' | 'not-installed' | 'installed' | 'missing' | 'outside' | 'holds-application';
+type UnreadLayer = 'remote' | 'dynamic' | 'not-installed' | 'installed' | 'missing' | 'outside' | 'holds-application' | 'service';
 
 const UNREAD_LAYER: Readonly<Record<UnreadLayer, { message: (text: string, file: string) => string; hint: string }>> = {
   remote: {
@@ -371,6 +374,10 @@ const UNREAD_LAYER: Readonly<Record<UnreadLayer, { message: (text: string, file:
   'holds-application': {
     message: (text) => `${text} is a directory the application is inside of, and is not read as a layer of it`,
     hint: 'Extend the layer by a path that names its own directory.',
+  },
+  service: {
+    message: (text) => `${text} is a git submodule configured as a service of its own, so nothing of it is read as a layer of this application: its pages and routes are that service's`,
+    hint: 'Nothing to do, or take the service out of flowatlas.config.json to read the layer as part of the application.',
   },
 };
 
@@ -485,6 +492,11 @@ export const nuxtLayersOf = (repoDir: string, pkg: PackageJson = {}, environment
     const real = realOf(dir);
     if (seen.has(real)) return;
     seen.add(real);
+    // A layer is part of the application however it is kept, unless the project reads it as a service (R233).
+    if (inSubmoduleService(dir)) {
+      rows.push(unreadRow(by, name, 'service'));
+      return;
+    }
     const layout = layoutAt(root, dir, app.version, environment);
     const layer: NuxtLayer = { dir, at: fromRepo(root, dir), name, ...(by === application ? {} : { extendedBy: by.at }), layout };
     layers.push(layer);
@@ -495,6 +507,12 @@ export const nuxtLayersOf = (repoDir: string, pkg: PackageJson = {}, environment
   for (const name of localLayerNames(root)) take(join(root, 'layers', name), `layers/${name}`, application);
   follow(application);
   return { layers, rows, bounds };
+};
+
+/** The directories of the layers a repository's Nuxt application is built from, absolute; none where Nuxt is not declared (R233). */
+export const nuxtLayerDirsOf = (repoDir: string): string[] => {
+  const pkg = readResolvedPackageJson(repoDir) ?? {};
+  return hasDependency(pkg, 'nuxt') ? nuxtLayersOf(repoDir, pkg).layers.slice(1).map((layer) => layer.dir) : [];
 };
 
 /** A Nuxt application's parts, and the modules of the repository they are built with (P251). */
@@ -720,7 +738,7 @@ const heldFiles = (repoDir: string, dir: string): string[] => {
   const walk = (at: string): void => {
     let entries: string[];
     try {
-      entries = readdirSync(at).sort();
+      entries = ownEntriesOf(at).map((entry) => entry.name).sort();
     } catch {
       return;
     }
@@ -1065,6 +1083,7 @@ export const nuxtConventions: ConventionsOf = (repoDir, pkg): ProjectConventions
       ]),
     ],
     ...(extent.length === 0 ? {} : { extent }),
+    ...(layers.length === 1 ? {} : { parts: layers.slice(1).map((layer) => layer.dir) }),
     ...(layers.length === 1 ? {} : { precedence: `the order of Nuxt's layers: ${inWords(layers.map((layer) => (layer.at === '' ? 'the application' : layer.at)))}` }),
   };
 };

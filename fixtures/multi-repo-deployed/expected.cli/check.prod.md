@@ -21,7 +21,7 @@ Running in prod now, and not counted against this deploy.
 
 | kind | what | where | confidence |
 | --- | --- | --- | --- |
-| contract | orders → billing: receiver billing requires `customerRef: string`; sender orders does not send it | `orders src/orders/orders.service.ts:10` | static |
+| contract | orders → billing: receiver billing requires `customerRef: string`; sender orders does not send it | `orders src/orders/orders.service.ts:10` ↔ `billing src/invoices/placed.consumer.ts:9` | static |
 | rule | billing-reads-no-order-events: billing PlacedConsumer.onPlaced consumes channel order.placed | `billing src/invoices/placed.consumer.ts:9` | static |
 
 | service | base | head | read |
@@ -34,8 +34,8 @@ Running in prod now, and not counted against this deploy.
 
 | changed | service | reachable from |
 | --- | --- | --- |
-| `AppModule` | orders | no entry points and nothing reaches it — see `flowatlas dead` |
-| `orders` | orders | no entry points and nothing reaches it — see `flowatlas dead` |
+| `AppModule` | orders | no entry points and nothing reaches it — see `flowatlas dead --config <scratch>/project/flowatlas.config.json` |
+| `orders` | orders | no entry points and nothing reaches it — see `flowatlas dead --config <scratch>/project/flowatlas.config.json` |
 | `GET /orders/:param` | orders | 1 http entry (gateway); as of base — this node is gone in head |
 | `OrdersController.findOne` | orders | 2 http entries (gateway, orders); as of base — this node is gone in head |
 
@@ -141,6 +141,10 @@ Not introduced by this revision, and not counted against it.
 | --- | --- | --- | --- | --- | --- |
 | info | extra_field | orders → billing | payload | customerId | sender orders sends `customerId: string`; receiver billing declares no such field |
 | error | missing_required | orders → billing | payload | customerRef | receiver billing requires `customerRef: string`; sender orders does not send it |
+
+## API changes
+
+Fields of bodies, answers and events compared: 1 breaking, 0 to check. `flowatlas diff --env prod drop-lookup --spec --service orders --config <scratch>/project/flowatlas.config.json` lists each.
 
 ## Rules
 

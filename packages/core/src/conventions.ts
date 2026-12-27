@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import type { Project, SourceFile } from 'ts-morph';
 import { ts } from 'ts-morph';
@@ -12,6 +12,7 @@ import type { FlowatlasConfig } from './config.js';
 import type { Unresolved } from './model/graph.js';
 import { boundedConfigHost } from './installs-above.js';
 import { installCeilingOf, widenServiceExtent } from './workspace.js';
+import { ownEntriesOf, takeAsParts } from './submodules.js';
 
 /**
  * What a framework's own build writes for the compiler, said by a reader for a
@@ -114,6 +115,11 @@ export interface ProjectConventions {
    */
   readonly extent?: readonly string[];
   /**
+   * Absolute directories the framework builds into the application, inside its
+   * root as well: one kept in a git submodule is read as part of it (`takeAsParts`, R233).
+   */
+  readonly parts?: readonly string[];
+  /**
    * How the reader ranks the files that give one name, as a row says it
    * (P243): `the order of its layers: the application, layers/base`.
    */
@@ -138,6 +144,7 @@ export const conventionsFor = (
   const stated = registry.conventions(pkg, rootDir, config === undefined ? {} : adapterForceOf(config.adapters), config);
   // Before anything asks what the service is (P243).
   widenServiceExtent(rootDir, stated.flatMap((convention) => convention.extent ?? []));
+  takeAsParts(rootDir, stated.flatMap((convention) => convention.parts ?? []));
   return stated;
 };
 
@@ -302,7 +309,7 @@ export const scriptFilesIn = (rootDir: string, dir: string, nested = false): str
   const walk = (absolute: string, depth: number): void => {
     let entries: string[];
     try {
-      entries = readdirSync(absolute).sort();
+      entries = ownEntriesOf(absolute).map((entry) => entry.name).sort();
     } catch {
       return;
     }

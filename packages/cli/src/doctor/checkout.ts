@@ -1,4 +1,5 @@
-import { behindLine, checkoutLine, unreadLine, type CheckoutBehind, type CheckoutMoved, type UnreadService, type Unresolved } from '@flowatlas/core';
+import { existsSync } from 'node:fs';
+import { absentSubmodulesBelow, behindLine, checkoutLine, putApartInstead, SUBMODULE_ABSENT_REASON, unreadLine, type CheckoutBehind, type CheckoutMoved, type Freshness, type UnreadService, type Unresolved } from '@flowatlas/core';
 
 /**
  * The reason a row about a checkout that moved since the build carries (P230).
@@ -33,7 +34,8 @@ export const UNREAD_REASON = 'files-unread';
 
 /** One row per service holding source files added since the build that the graph never read. */
 export const unreadRows = (found: readonly UnreadService[]): Unresolved[] =>
-  found.map((item) => ({
+  // A submodule that was not here has a row of its own, which the build wrote.
+  found.filter((item) => item.files.length > 0).map((item) => ({
     file: item.files[0] as string,
     line: 1,
     reason: UNREAD_REASON,
@@ -41,7 +43,7 @@ export const unreadRows = (found: readonly UnreadService[]): Unresolved[] =>
     service: item.service,
     symbol: item.service,
     ...(item.files.length > 1 ? { sites: item.files.length } : {}),
-    message: `${unreadLine(item)}: an answer that nobody calls something may be missing the caller in it`,
+    message: `${unreadLine({ service: item.service, files: item.files, dirsLeft: item.dirsLeft })}: an answer that nobody calls something may be missing the caller in it`,
     hint: 'Run flowatlas build; mcp.rebuild: on-change has the graph server rebuild in the background when an answer finds one.',
   }));
 
@@ -64,3 +66,23 @@ export const behindRows = (behind: readonly CheckoutBehind[], nowMs: number = Da
     message: `${behindLine(item, nowMs)}: the graph describes the code on this disk, not what the team merged`,
     hint: "Pull, then run flowatlas build; or flowatlas pull for the team's graph.",
   }));
+
+/**
+ * One row per submodule that is part of a service, was read by the build and is
+ * not checked out any more (R233): asked now, since the graph still has it. One
+ * the build did not find either has the row the reading wrote.
+ */
+export const goneRows = (freshness: Freshness | undefined): Unresolved[] =>
+  Object.entries(freshness?.services ?? {}).flatMap(([service, known]) =>
+    (existsSync(known.dir) ? absentSubmodulesBelow(known.dir) : [])
+      .filter(({ path }) => known.absent?.[path] === undefined)
+      .map(({ path, bring }) => ({
+        file: path,
+        line: 1,
+        reason: SUBMODULE_ABSENT_REASON,
+        service,
+        symbol: path,
+        message: `${path} is a git submodule that is no longer checked out: the graph has it as the build found it, and the next build will not`,
+        hint: `${bring === undefined ? 'Put its files back, or take it out of the repository.' : `Run \`${bring}\` in the service's directory.`} Or, ${putApartInstead(path)}.`,
+      })),
+  );

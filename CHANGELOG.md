@@ -8,6 +8,74 @@ only one of them moved.
 
 ### Changed
 
+- **`safe` rests on every service as it is now (R236).** `check-change --base` and
+  `check_change` took a service that did not differ from the ref from the last
+  build, however old: a call it gained since was lost with nothing said. It is now
+  read again, once for both sides (`readAsNow`), and so is one the configuration
+  gained since. New files count when they are staged, committed or ignored by git
+  too. A graph built under another configuration or version makes the answer
+  `unknown`, and so does code that moved on since `flowatlas diff` for
+  `what_changed({verdict: true})`. A service declared by a
+  document is on both sides of every comparison; before, declaring one
+  also made `diff` and `check-change` read the others without the configuration.
+- **Every diff compares the fields (R240).** Without `--spec`, a renamed field of an
+  event, a body or an answer was not compared, and `what_changed({verdict: true})`
+  and the pull request comment could say `safe` of it. They are compared on every run
+  now (under a second in a diff of a minute); `--spec` decides whether each is
+  listed or only counted. A field a consumer or a caller now reads and nothing sends
+  is found too (`message-property-read-unsent`, `response-property-read-unsent`), and
+  a type that is no longer read gives `unknown`. The report says that the fields were
+  compared, at zero too, and the commands it names work as printed. `diff.json`
+  always holds `spec`, and one written before without it gives `unknown` where a
+  crossing or a type changed.
+- **`check --env` weighs the fields (R241).** A renamed, removed or newly required
+  field of an event that the other side still reads gave `deployable`; it is
+  `not deployable` now, as for a body or an answer, whichever end ships first, with
+  the file and line of both ends and which to deploy first (`other` and `order` of a
+  reason, `kind: field`). A `--head` that only a service not deployed there yet has is
+  that service's first deployment. **Your pipeline may stop where 0.8.1 exited 0**;
+  these are all the cases of `check --env`:
+  - exit 1: an event's field was renamed, removed or changed its type and a consumer
+    that runs still reads it, or a consumer that ships reads or requires a field
+    nothing that runs sends. That consumer would get nothing in its place. Deploy
+    the end the answer names first. Two such reads stay exit 0, with a note: of a
+    service that takes the event or the answer for the first time (a first
+    deployment, or its first consumer of it), and of one that already read fields
+    nothing is seen to send, since something may add them on the way.
+  - exit 2: the type of a body, an answer or an event was read in what runs and is
+    not in what ships (it became `any`, or a body is now built as `{}` or by
+    `JSON.parse`), so a field may have gone unseen. Give it a type.
+  - exit 2: a request, a publish or a handler that was read in what runs is not in
+    what ships, and something that is not read is new at that place: its address or
+    channel is worked out by code now, or its client was cast to `any`. Others still
+    use that route or channel; with none left it was exit 1 already. One simply taken
+    out stays exit 0, unless its file has a new gap too: the two cannot be told apart.
+    A renamed or moved file, class or method stays exit 0 with everything still read.
+  - exit 2: `--head` names something no service has: a wrong name or a missing
+    fetch. It was "nothing to deploy".
+  - exit 2: a service, or a library it keeps as a submodule, is not checked out or
+    its commit is not on disk (R233, R236). It was read as empty.
+
+  `diff --env <name> <head>` exits 2 for the last two as well, and with
+  `--fail-on-api-break` exits 1 where something that ships reads a field nothing
+  sends. What could not be read of what runs either does not stop anything: the
+  answer stays `deployable`, and its notes name the bodies, the answers a route gives
+  and the events without a type, the changed fields whose use is not known, the
+  crossings that run and are not in what ships (taken out, or no longer read) and the
+  new gaps, those inside one service included. They do not name a caller that takes
+  the answer as `any` (`get<any>`), before and now: which fields it reads is not
+  known, so a new one is not seen. A boundary `@ContractIgnore` or `contracts.ignoreEdges` excuses decides
+  nothing.
+- **A `diff.json` made by 0.8.1 reads `unknown` in `what_changed({verdict: true})`
+  until `flowatlas diff` is run again (R241)**: it does not say what the services
+  were joined with.
+- **`what_changed` sees a compose file, a chart or a declared document that changed
+  after `diff.json` was made (R241)**, and answers `unknown`; `diff.json` keeps their
+  hashes as `inputs`.
+- **Smaller things a comparison now says (R236).** `what_changed` answers `unknown`
+  after the configuration changed; `check-change --service` names the other services
+  that changed and were not judged; `flowatlas pull` replaces a damaged copy though
+  the source has nothing new.
 - **The GitHub Action calls actions that run on Node 24 (P433).** It now uses
   `actions/setup-node@v7`, `actions/cache@v6`, `actions/upload-artifact@v7` and
   `github/codeql-action/upload-sarif@v4`: GitHub's runners no longer have
@@ -18,6 +86,42 @@ only one of them moved.
 
 ### Added
 
+- **Services kept as git submodules (R233).** `init` reads `.gitmodules` and
+  proposes each submodule that is an application, at any depth, from the
+  superproject's root or from inside any submodule. The root is proposed only
+  when something of its own starts an application, and a submodule with no
+  checkout is named with the command that brings it, written for the directory
+  `init` was run in. A service no longer reads the code of submodules below it
+  that are applications - configured services, or ones that certainly start by
+  themselves - but for the files its imports reach; one that is not configured is
+  said in a `submodule-read-apart` row, and what deploys it is still read. Any
+  other submodule is part of the service, as before: a library, a Nuxt layer.
+  `freshness.json` records what was decided, as `select.apart` and
+  `select.starts` of a service (optional; the format version is unchanged).
+- **`submodules` in a service's entry (R233)** says which submodules are part of
+  it: `{ "libs/pricing": "part", "tools/admin": "apart" }`. Optional, and it goes
+  before what flowatlas finds. 0.8.1 and earlier reject a configuration that has
+  it, so update everywhere the file is read first.
+- **A submodule that is not checked out is said (R233).** It was an empty folder,
+  and what it holds read as code the service does not have. `build` and `doctor`
+  name it in a `submodule-not-checked-out` row with the command that brings it
+  and the setting that leaves it out,
+  an answer of the graph server has it in `unread` (`absent`), and `freshness.json`
+  in `absent` of the service. A comparison without it is `unknown`, and
+  `check-change` says which side lacks it and how to bring it.
+- **A ref of a superproject reads each submodule where it was (R233).** `diff`,
+  `spec diff`, `visualise --diff` and `check-change --base` read a service that
+  is a submodule at the commit the superproject's ref records, when the project
+  reaches outside that submodule; a project wholly inside one keeps the
+  submodule's own refs, and so do `--env` and pins. A recorded commit not on
+  disk is named with the command that fetches it, and the gates refuse. A
+  library a service keeps as a submodule is read at the commit the ref records
+  too; one that is not checked out, or whose commit the service reads and is not
+  on disk, makes that service not comparable, said the same way. Whether a
+  submodule is an application is decided once for both sides. A service whose submodule is not checked out is
+  not compared either, and `check-change` answers `unknown` for it. `hook install` writes the superproject's hooks too, under the same condition.
+  `diff.json` may hold two new warning reasons, `own-ref-used` and
+  `service-absent`, which an earlier flowatlas does not read.
 - **`scripts/action-mirror.mjs` writes the action as a repository of its own
   (P433)**, which is what a Marketplace listing needs: `action.yml` at the root,
   a README, the licence, and the version it was released with. That copy
@@ -26,6 +130,34 @@ only one of them moved.
 
 ### Fixed
 
+- **A service taken from the team's graph is on both sides of a comparison (R236).**
+  After `build --on-pulled`, `check-change` and `check_change` left it out of the
+  working tree's side, so everything in it read as removed and a harmless edit as
+  `unsafe`; with `--base`, and in `diff <ref>`, `spec diff` and `visualise --diff`, it
+  was on neither side, and an edit that broke it read as `safe` or was passed over.
+  It is now the pulled graph on both, with its age in the answer (a
+  `pulled-graph-used` warning in `diff.json`, which an earlier flowatlas does not
+  read; `pulled` in `freshness.json`). One that nothing stands for makes the answer
+  `unknown`. A directory with no source of the service in it is not a checkout, a
+  damaged pulled graph is named with `flowatlas pull`, and `visualise --diff` lists
+  the services the team's graph stands for.
+- **A comparison leaves the repositories it reads alone (R233).** `diff`,
+  `spec diff`, `check` and `check-change` run none of their hooks: a
+  `post-checkout` hook, flowatlas's own among them, ran for every worktree a
+  comparison made, and a `post-index-change` hook when git wrote the index back
+  after looking at it. Ended by Ctrl-C or a timeout, they take away the worktrees
+  they made.
+- **Comparisons work from a git hook (R233).** Git names the hook's repository
+  in `GIT_DIR` and others, and every service was then looked for in that one;
+  the commands now ignore those variables, one set by hand included.
+- **`visualise --diff` says what was not compared (R233).** It prints the
+  warnings `diff` prints, and the Changes tab lists first the services that
+  were not compared, with why and what to do. Before, they looked unchanged.
+- A submodule at a path flowatlas does not read (a backslash, a symbolic link,
+  outside the repository) is named by `init`, and a service that reads a
+  library there is not compared (R233).
+- Paths in the git commands that `init` and the comparisons print are quoted
+  for a shell (R233).
 - **Security: the GitHub Action refuses a `base` that is not the name of a
   commit, a branch or a tag.** It was handed to git as it was, and a value
   written for the purpose could make git run a command or write a branch. It

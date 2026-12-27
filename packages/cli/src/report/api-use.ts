@@ -78,6 +78,8 @@ const DIRECTION: Readonly<Record<SpecChangeKind, readonly [SpecChangeDirection, 
   'message-property-removed': ['breaking', 'the message no longer carries it'],
   'message-property-type-changed': ['breaking', 'the message carries another type'],
   'message-property-became-optional': ['breaking', 'widens the message: it may now be absent'],
+  'response-property-read-unsent': ['breaking', 'a caller reads what the answer does not hold'],
+  'message-property-read-unsent': ['breaking', 'a consumer reads what nothing publishes'],
   'security-added': ['breaking', 'narrows who may call it'],
   'channel-consumer-removed': ['unconfirmed', 'what is published there is no longer handled here'],
   'endpoint-added': ['compatible', 'added: nothing that worked before can rely on it'],
@@ -463,6 +465,10 @@ const deployOrderOf = (change: SpecChange, at: SpecUseContext, direction: SpecCh
   if (change.callers.length === 0 || change.kind === 'description-changed') return undefined;
   const service = change.service;
   const what = change.field === null ? '' : code(inner(inner(inner(change.field, 'body'), 'payload'), 'response'));
+  if (change.kind.endsWith('-read-unsent')) {
+    const readers = [...new Set(change.callers.map((caller) => caller.service))].join(', ');
+    return { first: at.operation.kind === 'send' ? 'producers' : 'server', said: `${service} first: send ${what}, then ${readers}` };
+  }
   if (at.operation.kind === 'send') {
     if (direction === 'compatible') return { first: 'producers', said: `${service} first: a consumer can read ${what || 'it'} only once it is sent` };
     if (change.kind === 'channel-removed') return { first: 'consumers', said: `consumers first: stop depending on it, then ${service}` };
@@ -631,7 +637,11 @@ export const usageOf = (graphs: UseGraphs, repositories: number): ((change: Spec
           : request
             ? `narrows the request: ${literal.values.join(', ')} refused`
             : `narrows what it carries: ${literal.values.join(', ')} no longer sent`;
-    const readers = readersOf(graphs, change, at, direction, literal);
+    const readers = readersOf(graphs, change, at, direction, literal).map((reader) =>
+      at.isGuess === true && reader.level === 'error'
+        ? { ...reader, said: `${reader.said}; it read others that are not in what is sent here, so something may add it on the way`, level: 'warning' as const }
+        : reader,
+    );
     const publicNote = at.operation.public !== undefined && direction !== 'compatible';
     let level: SpecChangeLevel =
       direction === 'compatible' || SPEC_CHANGE_KINDS[change.kind].level === 'info'

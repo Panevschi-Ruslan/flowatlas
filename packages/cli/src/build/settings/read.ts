@@ -7,6 +7,7 @@ import {
   looksSecret,
   portOf,
   proxyRule,
+  submodulesSetApartBelow,
   type ContainerRun,
   type HostAlias,
   type ImageUnread,
@@ -1350,7 +1351,8 @@ export const readProjectSettings = (input: SettingsInput): Record<string, RepoSe
       }
     }
     readWorkspaceEnv(into, service.dir);
-    manifests.push({ read: readManifestsUnder(service.dir, new Set(), choice), owner: service.name });
+    // Less the submodules below it that are services or put apart, each with manifests of its own (R233).
+    manifests.push({ read: readManifestsUnder(service.dir, new Set(submodulesSetApartBelow(service.dir)), choice), owner: service.name });
     composeAt(service.dir, (name) => name, service.name);
   }
   // The compose files at the top of each workspace a service is a package of,

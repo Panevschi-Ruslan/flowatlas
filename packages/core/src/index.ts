@@ -6,6 +6,7 @@
  * the core only through the registry.
  */
 
+export { hashConfig } from './config-hash.js';
 export { EDGE_END_MISSING_REASON, GraphBuilder } from './builder.js';
 export type { GraphBuilderOptions, GraphCounts } from './builder.js';
 
@@ -576,6 +577,39 @@ export {
   readingCeilingOf,
 } from './workspace.js';
 export { addScanRoot, checkoutTopOf, forgetCheckouts, isNoRepositoryDir, mayClimbTo, pathsOf, scanRootOf, sharedTopOf, upwardCeilingOf } from './upward-walk.js';
+export {
+  ownEntriesOf,
+  absentSubmodulesBelow,
+  deploymentEntriesOf,
+  giveStarts,
+  GITMODULES,
+  inSubmoduleService,
+  isAbsent,
+  isPutApart,
+  putApartInstead,
+  isApartSubmodule,
+  isSubmoduleDir,
+  parseGitmodules,
+  refusedSubmodulesOf,
+  rememberServices,
+  submodulesApartBelow,
+  submodulesFoundApart,
+  submodulesSetApartBelow,
+  submoduleStartsBelow,
+  submodulePath,
+  submoduleRefusal,
+  submodulesOf,
+  superprojectOf,
+  takeAsParts,
+  uninitialisedIn,
+  withServices,
+  type AbsentSubmodule,
+  type RefusedSubmodule,
+  type Submodule,
+  type SubmoduleRole,
+} from './submodules.js';
+export { hasStartingEntry, hasStartScript, importableByName, rememberStartCommands, rememberStarts, type StartingCommands } from './starts.js';
+export { oneLine, shellPath } from './shell-path.js';
 export { boundedInstalls } from './bounded-installs.js';
 export { boundedConfigHost, installsHiddenAbove } from './installs-above.js';
 export { extendedPackageConfig, tsconfigReachOf, type TsconfigReach } from './tsconfig-reach.js';
@@ -589,12 +623,15 @@ export {
   createProject,
   findTsconfig,
   forgetPackageAliases,
+  inSubmoduleBelow,
   installedFiles,
   listRepoSources,
   reportSkippedTestDirectories,
+  reportSubmodules,
   reportTsconfigReach,
   reportUnreadableSources,
   SKIPPED_TEST_DIRECTORY_REASON,
+  SUBMODULE_ABSENT_REASON,
   TSCONFIG_EXTENDS_ABOVE_REASON,
   TSCONFIG_NOT_READ_ABOVE_REASON,
   TSCONFIG_READ_ABOVE_REASON,
@@ -602,6 +639,8 @@ export {
   nestedServiceDirs,
   nestedServicesOf,
   sourceRootsOf,
+  openReachedSubmoduleFiles,
+  submoduleFilesRead,
   SOURCE_EXTENSIONS,
   TSCONFIG_CANDIDATES,
   UNREADABLE_FILE_REASON,
@@ -1284,6 +1323,7 @@ export {
   unreadIn,
   unreadLine,
 } from './freshness.js';
+export { absentLine, bringingAll } from './freshness.js';
 export type { Checkout, CheckoutMoved, CitedFile, FileSelection, Freshness, FreshnessService, Stale, Unread, UnreadService } from './freshness.js';
 export { agoOf, behindLine, checkoutsBehind, UPSTREAM_ENV, upstreamOf } from './upstream.js';
 export type { CheckoutBehind, GitRunner, Upstream } from './upstream.js';

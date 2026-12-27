@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { specGraph, type SpecGraphOptions } from '../document/__fixtures__/spec-graph.js';
 import { writeSpecs } from '../document/specs.js';
 import type { WrittenSpec } from '../document/written.js';
+import { fieldIn } from './compare.js';
 import { diffSpecs, specFailures } from './diff.js';
 import { parseSpecDiff } from './schema.js';
 import { SPEC_CHANGE_KIND_NAMES, type SpecChange } from './types.js';
@@ -24,6 +25,32 @@ type Doc = Record<string, any>; // eslint-disable-line @typescript-eslint/no-exp
 
 const openapi = (documents: Map<string, WrittenSpec>): Doc => documents.get('openapi|orders')!.document as Doc;
 const asyncapi = (documents: Map<string, WrittenSpec>, name: string): Doc => documents.get(`asyncapi|${name}`)!.document as Doc;
+
+describe('what a shape holds (R240)', () => {
+  const document = {
+    components: {
+      schemas: {
+        Order: { type: 'object', properties: { id: { type: 'string' }, lines: { type: 'array', items: { $ref: '#/components/schemas/Line' } }, extra: { 'x-flowatlas-unread': 'type-unread' } } },
+        Line: { type: 'object', properties: { sku: { type: 'string' } } },
+        Paid: { type: 'object', properties: { at: { type: 'string' } } },
+        Free: { type: 'object', properties: {}, additionalProperties: { type: 'string' } },
+      },
+    },
+  };
+  const ref = (name: string) => ({ $ref: `#/components/schemas/${name}` });
+  const held = (schema: Record<string, unknown> | undefined, path: string) => fieldIn({ document, schema }, path);
+
+  it('finds a field under objects, lists and choices, and says no only of a shape it read', () => {
+    expect([held(ref('Order'), 'id'), held(ref('Order'), 'lines.sku'), held({ type: 'array', items: ref('Order') }, 'id')]).toEqual(['yes', 'yes', 'yes']);
+    expect([held(ref('Order'), 'colour'), held(ref('Order'), 'lines.colour')]).toEqual(['no', 'no']);
+    expect([held({ anyOf: [ref('Order'), ref('Paid')] }, 'at'), held({ anyOf: [ref('Order'), { type: 'null' }] }, 'at')]).toEqual(['yes', 'no']);
+  });
+
+  it('leaves open what was not read, and takes a member of a value for what it is', () => {
+    expect([held(undefined, 'id'), held(ref('Order'), 'extra.any'), held({ anyOf: [ref('Paid'), { 'x-flowatlas-unread': 'type-unread' }] }, 'id')]).toEqual(['unread', 'unread', 'unread']);
+    expect([held(ref('Order'), 'lines.length'), held(ref('Order'), 'id.length'), held(ref('Free'), 'anything')]).toEqual(['yes', 'yes', 'yes']);
+  });
+});
 
 describe('diffSpecs (P118)', () => {
   it('finds nothing between a side and itself', () => {
@@ -115,6 +142,8 @@ describe('diffSpecs (P118)', () => {
           Object.assign(operation, { key: 'GET /health/{probe}', route: 'GET:/health/:param', pointer: ['paths', '/health/{probe}', 'get'] });
         }),
       ),
+      // The other end's change: it reads a field that is not there, of an answer and of a message.
+      diffSpecs(specs(), specs(), { newUseOf: ({ callers }) => ({ reads: [{ field: 'colour', callers: [...callers], isGuess: false }], unread: [], fits: false }) }),
     ];
     const kinds = new Set(graphs.flatMap((report) => report.changes.map((change) => change.kind)));
     expect([...kinds].sort()).toEqual([...SPEC_CHANGE_KIND_NAMES].sort());
@@ -152,6 +181,42 @@ describe('diffSpecs (P118)', () => {
       Object.assign(spec.operations.find((operation) => operation.key === 'GET /orders/{id}')!, { key: 'GET /orders/{orderId}', pointer: ['paths', '/orders/{orderId}', 'get'] });
     });
     expect(diffSpecs(specs(), head).changes).toEqual([]);
+  });
+
+  it('looks for a field in what a channel is sent once, whichever publish is asked about', () => {
+    let looked = 0;
+    const payload = (field: string) => ({
+      type: 'object',
+      get properties() {
+        looked += 1;
+        return { [field]: { type: 'string' } };
+      },
+    });
+    const names = ['one', 'two', 'three'];
+    const callers = [{ id: 'consumer', service: 'mailer', via: 'consumes' }] as unknown as WrittenSpec['operations'][number]['callers'];
+    const shop = (): WrittenSpec => ({
+      kind: 'asyncapi',
+      service: 'shop',
+      name: 'shop',
+      document: {
+        operations: Object.fromEntries(names.map((name) => [name, { messages: [{ $ref: `#/components/messages/${name}` }] }])),
+        components: { messages: Object.fromEntries(names.map((name) => [name, { payload: payload(name) }])) },
+      },
+      operations: names.map((name) => ({ key: `send ${name}`, kind: 'send', node: `producer:${name}`, pointer: ['operations', name], channel: 'channel:sold', callers, confidence: 'static' })),
+      omitted: {},
+      unread: {},
+    });
+    const cost: Array<[string, string, boolean]> = [];
+    diffSpecs([shop()], [shop()], {
+      newUseOf: ({ operation, isSent }) => {
+        const before = looked;
+        const held = [isSent('three'), isSent('colour')].join();
+        cost.push([operation.key, held, looked > before]);
+        return { reads: [], unread: [], fits: true };
+      },
+    });
+    // Any of the three sends it, and the second and the third ask nothing again.
+    expect(cost).toEqual([['send one', 'yes,no', true], ['send two', 'yes,no', false], ['send three', 'yes,no', false]]);
   });
 
   it('weighs a change by the callers an override gives', () => {

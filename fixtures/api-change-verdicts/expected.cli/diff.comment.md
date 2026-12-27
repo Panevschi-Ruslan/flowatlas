@@ -6,6 +6,8 @@ Verdict: **unsafe** (`what_changed({verdict: true})` says why).
 
 ## API changes
 
+Fields of bodies, answers and events compared: 4 breaking, 3 to check.
+
 4 errors, 3 warnings, 5 infos · 12 breaking by kind, 1 of them with no caller in this project
 
 Judged by use: 8 consumers in 4 repositories; consumers outside them unknown.

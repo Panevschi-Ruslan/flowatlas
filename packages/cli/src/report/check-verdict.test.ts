@@ -18,7 +18,7 @@ const request = (line: number): GraphNode => ({
 /** As much of a comparison as the verdict reads: nothing but the gaps the candidate added. */
 const reportOf = (added: GapRef[]): DiffReport =>
   ({
-    contracts: { new: [], fixed: [], preexisting: [], excused: [] },
+    contracts: { new: [], fixed: [], preexisting: [], ignored: [] },
     rules: { new: [], fixed: [], existing: [], excused: [] },
     joins: { lost: [] },
     unresolved: { added, removed: [] },

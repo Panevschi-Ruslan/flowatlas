@@ -280,6 +280,10 @@ const GAPS: readonly string[] = [
   // An edge a reader drew to a node it never wrote, left out (core/builder.ts, R180)
   'edge-end-missing',
   'test-directory-skipped',
+  // A git submodule that is an application of its own, left out of the service around it (R233)
+  'submodule-read-apart',
+  // One that is part of the service and is not checked out (R233)
+  'submodule-not-checked-out',
   // What a tsconfig names above the directory the reading is bounded by and that is not read (P357)
   'tsconfig-not-read-above-root',
   'tsconfig-extends-installed-above',
@@ -837,6 +841,7 @@ export const ROUTES_UNREAD_REASONS: ReadonlySet<string> = new Set([
   'proxy-rule-unread',
   'proxy-chain-unfollowed',
   'manifest-unread',
+  'submodule-not-checked-out',
 ]);
 
 /**
@@ -852,4 +857,5 @@ export const DEPLOYMENT_UNREAD_REASONS: ReadonlySet<string> = new Set([
   'environment-value-unread',
   'construct-conditional',
   'deployment-copy-not-read',
+  'submodule-not-checked-out',
 ]);

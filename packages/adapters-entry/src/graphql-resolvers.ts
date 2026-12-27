@@ -1,6 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
+  ownEntriesOf,
   allDependencies,
   hasAnyDependency,
   makeEntryId,
@@ -86,7 +87,7 @@ const filesUnder = (dir: string, named: RegExp, depth = 0): string[] => {
   if (depth > 12) return [];
   let entries;
   try {
-    entries = readdirSync(dir, { withFileTypes: true });
+    entries = ownEntriesOf(dir);
   } catch {
     return [];
   }

@@ -2,7 +2,7 @@ check prod: deployable — deploying gateway introduces nothing that breaks
 deployed: billing v1 (e93604ab) · gateway v1 (5cce0519) · orders v1 (f36068c5)
 moving: gateway v1 (5cce0519) → invoice-on-checkout (66604417)
 already deployed (listed, not counted):
-  - [contract] orders → billing: receiver billing requires `customerRef: string`; sender orders does not send it  (orders src/orders/orders.service.ts:10)
+  - [contract] orders → billing: receiver billing requires `customerRef: string`; sender orders does not send it  (orders src/orders/orders.service.ts:10 ↔ billing src/invoices/placed.consumer.ts:9)
   - [rule] billing-reads-no-order-events: billing PlacedConsumer.onPlaced consumes channel order.placed  (billing src/invoices/placed.consumer.ts:9)
 the whole answer: <scratch>/project/.flowatlas/check.prod.json
 

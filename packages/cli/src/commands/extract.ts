@@ -8,6 +8,7 @@ import {
   createLogger,
   DEFAULT_OUTPUT,
   findConfig,
+  giveStarts,
   listRepoSources,
   loadConfig,
   parseConfig,
@@ -158,7 +159,14 @@ export interface ExtractOptions {
    * out itself.
    */
   standIns?: string;
-}
+  /** Whether each submodule below it starts by itself, by path, as JSON: what a comparison decided for both its sides (R233). */
+  submoduleStarts?: string;
+  /**
+   * The folder the project's configuration is in, when `config` is a copy
+   * written elsewhere (R236): what paths in it are relative to, and how far up
+   * a reading looks, as in a build.
+   */
+  projectRoot?: string;}
 
 /**
  * The build's stand-ins, when it handed a file over and the file is one this
@@ -277,7 +285,8 @@ export const runExtract = async (
   const ownConfig = join(rootDir, CONFIG_FILENAME);
   const configPath =
     options.config ?? (existsSync(ownConfig) ? ownConfig : findConfig(process.cwd()));
-  const { repo, service, config, configDir } = resolveService(rootDir, configPath);
+  const { repo, service, config, configDir: besideConfig } = resolveService(rootDir, configPath);
+  const configDir = besideConfig === undefined ? undefined : (options.projectRoot ?? besideConfig);
   // A walk up in a directory of no checkout stops at what this reading was
   // asked to read (P340): the repository, and where a configuration names it
   // as a service, the configuration's directory and every service's, as the
@@ -287,6 +296,7 @@ export const runExtract = async (
       ? []
       : [configDir, ...config.services.map((each) => (isAbsolute(each.repo) ? each.repo : resolve(configDir, each.repo)))];
   boundWalksAt([...configured, rootDir]);
+  if (options.submoduleStarts !== undefined) giveStarts(rootDir, JSON.parse(options.submoduleStarts) as Record<string, boolean>);
 
   const registry = createRegistry();
   const logger = createLogger(options.verbose === true ? 'debug' : 'warn');
@@ -460,7 +470,9 @@ export const registerExtract = (program: Command): void => {
     .option('-v, --verbose', 'log each pass')
     // What `build` hands each reading it starts (P82); not for typing by hand.
     .addOption(new Option('--stand-ins <file>', 'stand-ins worked out by the build').hideHelp())
-    .action(async (repoPath: string, options: ExtractOptions) => {
+    // What a comparison hands the reading of each side (R233).
+    .addOption(new Option('--submodule-starts <json>', 'which submodules start by themselves').hideHelp())
+    .addOption(new Option('--project-root <dir>', 'the folder of the configuration this one is a copy of').hideHelp())    .action(async (repoPath: string, options: ExtractOptions) => {
       const { graph, outPath } = await runExtract(repoPath, options);
       if (options.json === true) {
         process.stdout.write(`${JSON.stringify({ out: outPath, ...counts(graph) }, null, 2)}\n`);

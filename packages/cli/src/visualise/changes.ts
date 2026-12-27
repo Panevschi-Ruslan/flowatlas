@@ -1,4 +1,5 @@
 import type { DiffReport } from '@flowatlas/linker';
+import { distinct, saysNotCompared } from '../report/diff-markdown.js';
 
 /**
  * What a branch did, for the Changes tab (P73), read from `flowatlas diff`'s
@@ -19,6 +20,10 @@ export interface ChangeRoute {
 export interface PackedChanges {
   base: string | null;
   head: string | null;
+  /** Services no difference is known of, because one side could not be read, and why (R233); absent when every one was compared. */
+  notCompared?: Array<{ service: string; message: string; hint: string }>;
+  /** Services the team's pulled graph stands for on both sides, and how old it is (R236); absent when there is none. */
+  fromTeam?: Array<{ service: string; message: string; hint: string }>;
   routes: { added: ChangeRoute[]; removed: ChangeRoute[] };
   /** Removed routes something on the head side still calls, with what calls them. */
   stillCalled: Array<ChangeRoute & { callers: string[] }>;
@@ -65,9 +70,16 @@ export const packChanges = (report: DiffReport): PackedChanges => {
       .map((edge) => placeOfId(edge.from));
     return callers.length === 0 ? [] : [{ ...route, callers: [...new Set(callers)].sort() }];
   });
+  const said = distinct(report.warnings);
+  const rowsOf = (warnings: DiffReport['warnings']): Array<{ service: string; message: string; hint: string }> =>
+    warnings.map(({ service, message, hint }) => ({ service: service ?? '', message, hint }));
+  const notCompared = rowsOf(said.filter(saysNotCompared));
+  const fromTeam = rowsOf(said.filter(({ reason }) => reason === 'pulled-graph-used'));
   return {
     base: report.base.ref,
     head: report.head.ref,
+    ...(notCompared.length === 0 ? {} : { notCompared }),
+    ...(fromTeam.length === 0 ? {} : { fromTeam }),
     routes: { added: routes(report.nodes.added), removed },
     stillCalled,
     shapes: report.types.changed.map((change) => ({

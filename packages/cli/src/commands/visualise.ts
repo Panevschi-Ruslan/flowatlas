@@ -16,6 +16,7 @@ import { diffNamesOf, minCountOf, readDiffPair } from './observe.js';
 import { packChanges, type PackedChanges } from '../visualise/changes.js';
 import { runDiff } from './diff.js';
 import { shipped } from '../own-path.js';
+import { distinct } from '../report/diff-markdown.js';
 
 /** A file the page is made of, beside the code whether that is source or build output. */
 const part = (name: string): string => {
@@ -381,11 +382,17 @@ export const runVisualise = (options: VisualiseOptions = {}): VisualiseResult =>
 /**
  * The Changes tab's content: `flowatlas diff` run as it is, its printed
  * document kept quiet, and its report packed. `diff.json` is still written,
- * so the page and the file never disagree.
+ * so the page and the file never disagree. Its warnings are printed, since a
+ * service that was not compared looks like one that did not change (R233).
  */
-export const changesAgainst = async (ref: string, options: DbOptions): Promise<PackedChanges> => {
+export const changesAgainst = async (
+  ref: string,
+  options: DbOptions,
+  print: (message: string) => void = (message) => process.stdout.write(`${message}\n`),
+): Promise<PackedChanges> => {
   const quiet = { out: () => undefined, err: () => undefined };
   const { report } = await runDiff(ref, undefined, options.config === undefined ? {} : { config: options.config }, quiet);
+  for (const warning of distinct(report.warnings)) print(`warning: ${warning.message} ${warning.hint}`);
   return packChanges(report);
 };
 

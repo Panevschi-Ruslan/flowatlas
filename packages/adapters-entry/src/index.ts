@@ -145,6 +145,7 @@ export {
   nuxtApplicationOf,
   nuxtConventions,
   nuxtLayerOf,
+  nuxtLayerDirsOf,
   nuxtLayersOf,
   nuxtLayoutOf,
   sveltekitConventions,

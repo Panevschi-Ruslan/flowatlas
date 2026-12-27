@@ -19,10 +19,12 @@ import {
   type FlowChange,
   type LostJoin,
   type RuleViolation,
+  type SpecDiffReport,
   type TypeChange,
 } from '@flowatlas/linker';
 import { groupEntries, reachableSummary } from '../query/callers.js';
 import { foldSteps, notWalked, renderSequenceDiagram } from '../render/sequence.js';
+import { printedCommands, type PrintedCommands } from './printed-commands.js';
 import { staleDocLines, type StaleDocs } from './stale-docs.js';
 import { specDiffLines } from './spec.js';
 
@@ -43,8 +45,12 @@ export interface DiffMarkdownOptions {
   maxChars?: number;
   /** False for step lists without the Mermaid. */
   diagrams?: boolean;
+  /** The commands the document names, as they work for the run that made it (R240); from its two refs alone when absent. */
+  commands?: PrintedCommands;
   /** The doc blocks the head side holds, checked on both sides (P120); absent, the section is left out. */
   docs?: StaleDocs;
+  /** List the API and message changes (`--spec`); without, the ones a consumer may feel are counted, since the verdict weighs them (R240). */
+  api?: boolean;
   /**
    * Lines in place of the `## flowatlas diff` heading and its refs: what
    * `check` (P117) puts above the same body, its verdict first.
@@ -68,17 +74,18 @@ export type DiffSection = (typeof DIFF_SECTIONS)[number];
  * 65,536 characters a pull-request comment on GitHub may hold, with room for
  * whatever a workflow adds around it.
  */
-export const DIFF_MARKDOWN_DEFAULTS: Readonly<Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections'>>> = Object.freeze({
+export const DIFF_MARKDOWN_DEFAULTS: Readonly<Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections' | 'commands'>>> = Object.freeze({
   maxRows: 50,
   maxDiagrams: 5,
   context: 3,
   maxChars: 60_000,
   diagrams: true,
+  api: false,
 });
 
 const DEFAULTS = DIFF_MARKDOWN_DEFAULTS;
 
-type Settings = Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections'>> & DiffMarkdownOptions;
+type Settings = Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections' | 'commands'>> & DiffMarkdownOptions;
 
 const escape = (text: string): string => text.replace(/\|/g, '\\|');
 
@@ -132,7 +139,7 @@ const more = (dropped: number, what: string, file?: string): string[] =>
 
 /** `main a1b2c3d → HEAD e4f5a6b`, per repository, on one line each. */
 const sideLines = (report: DiffReport): string[] => {
-  const names = Object.keys(report.head.services).sort();
+  const names = [...new Set([...Object.keys(report.head.services), ...Object.keys(report.base.services)])].sort();
   if (names.length === 0) return [];
   return [
     row(['service', 'base', 'head', 'read']),
@@ -142,7 +149,9 @@ const sideLines = (report: DiffReport): string[] => {
       const head = report.head.services[name];
       const how =
         base?.cached === true ? 'base from cache' : base?.sha === head?.sha ? 'unchanged' : 'read';
-      return row([code(name), short(base?.sha ?? null), short(head?.sha ?? null), how]);
+      // A side with no source has no such service: a submodule added or removed between the two (R233).
+      const at = (side: typeof base): string => (side === undefined ? 'not there' : short(side.sha));
+      return row([code(name), at(base), at(head), how]);
     }),
     '',
   ];
@@ -174,7 +183,7 @@ const impactLines = (report: DiffReport, options: Required<Pick<DiffMarkdownOpti
   const shown = cut(report.impact, options.maxRows);
   lines.push(row(['changed', 'service', 'reachable from']), row(['---', '---', '---']));
   for (const item of shown.rows) {
-    lines.push(row([code(item.label), item.service, escape(summaryOf(item))]));
+    lines.push(row([code(item.label), item.service, escape(summaryOf(item, options.commands?.dead ?? 'flowatlas dead'))]));
   }
   lines.push('');
   lines.push(...more(shown.dropped, 'changed nodes', options.file));
@@ -309,7 +318,7 @@ const flowLines = (report: DiffReport, settings: Settings, room: FlowRoom): stri
 };
 
 /** The one sentence, with every qualifier it has earned and no more. */
-const summaryOf = (item: BlastRow): string => {
+const summaryOf = (item: BlastRow, dead: string): string => {
   const head = reachableSummary(item.entries.map(asNode), item.servicesWithoutEntry).replace(
     'Reachable from: ',
     '',
@@ -319,7 +328,7 @@ const summaryOf = (item: BlastRow): string => {
   if (item.truncated > 0) parts.push(`${item.truncated} more not listed`);
   if (item.partial) parts.push('the walk was cut short, so these counts are a floor');
   if (item.entries.length === 0 && item.reached === 0) {
-    return `no entry points and nothing reaches it — see \`flowatlas dead\`${item.side === 'base' ? ' (as of base)' : ''}`;
+    return `no entry points and nothing reaches it — see \`${dead}\`${item.side === 'base' ? ' (as of base)' : ''}`;
   }
   return parts.join('; ');
 };
@@ -563,7 +572,7 @@ const graphLines = (report: DiffReport): string[] => {
  * Both readings warn about a service neither of them could read, so a project
  * of four services produced eight identical lines and then four more.
  */
-const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings'] => {
+export const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings'] => {
   const seen = new Set<string>();
   return warnings.filter((warning) => {
     const key = `${warning.reason}\u0000${warning.service ?? ''}\u0000${warning.message}`;
@@ -573,11 +582,14 @@ const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings'] => {
   });
 };
 
+/** Whether a warning is that a service was not compared: it could not be read at the ref it was given. */
+export const saysNotCompared = (warning: DiffReport['warnings'][number]): boolean => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found';
+
 /** Services the comparison could not read at the ref it was given. */
 const unread = (report: DiffReport): string[] => [
   ...new Set(
     report.warnings
-      .filter((warning) => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found')
+      .filter(saysNotCompared)
       .map((warning) => warning.service ?? '')
       .filter((name) => name !== ''),
   ),
@@ -625,6 +637,35 @@ const footer = (report: DiffReport): string[] => {
 };
 
 /**
+ * What the comparison of the fields came to, in a line (R240): said at zero
+ * too, since silence reads as "not compared", with what was not compared
+ * where a type was not read.
+ */
+const fieldsSaid = ({ summary: { errors, warnings }, uncompared = [] }: SpecDiffReport): string => {
+  const [first] = uncompared;
+  const compared = `Fields of bodies, answers and events compared: ${errors} breaking, ${warnings} to check.`;
+  if (first === undefined) return compared;
+  const where = { base: 'in base', head: 'in head', both: 'on either side' }[first.side];
+  const more = uncompared.length === 1 ? '' : `, and ${uncompared.length - 1} more`;
+  return `${compared} Not compared: ${code(`${first.operation} ${first.field}`)}, not read ${where}${more}.`;
+};
+
+/** The section when the changes are not listed: the line, and the command that lists them where there are any. */
+const apiCountLines = (report: SpecDiffReport, commands: PrintedCommands): string[] => {
+  const { errors, warnings } = report.summary;
+  return ['## API changes', '', `${fieldsSaid(report)}${errors + warnings === 0 ? '' : ` ${code(commands.spec)} lists each.`}`, ''];
+};
+
+/** The table of them, under the same line. */
+const apiListLines = (report: SpecDiffReport, settings: Settings): string[] => {
+  const [heading = '', ...rest] = specDiffLines(report, { maxRows: settings.maxRows, ...(settings.file === undefined ? {} : { file: settings.file }) });
+  return [heading, '', fieldsSaid(report), ...rest];
+};
+
+/** A document an earlier flowatlas wrote without comparing them. */
+const API_NOT_COMPARED = ['## API changes', '', 'Fields of bodies, answers and events were not compared.', ''];
+
+/**
  * The whole document, under `maxChars`: the changed flows' diagrams are
  * dropped from the last one back, then the flows themselves, each said in a
  * line, before anything else is; every table is already bounded by `maxRows`.
@@ -634,6 +675,8 @@ export const renderDiffMarkdown = (report: DiffReport, options: DiffMarkdownOpti
   const changed = report.flows.filter(flowChanged).length;
   const drawn = Math.min(changed, settings.maxDiagrams);
   const picked = settings.sections === undefined || settings.sections.length === 0 ? undefined : new Set(settings.sections);
+  const commands = settings.commands ?? printedCommands({ ...(report.base.ref === null ? {} : { base: report.base.ref }), head: report.head.ref });
+  const isApiListed = settings.api === true || picked?.has('api') === true;
   const only = (section: DiffSection, lines: () => string[]): string[] => (picked === undefined || picked.has(section) ? lines() : []);
   const render = (room: FlowRoom): string => {
     const lines = [
@@ -649,9 +692,9 @@ export const renderDiffMarkdown = (report: DiffReport, options: DiffMarkdownOpti
       ...warningLines(report),
       ...only('impact', () => impactLines(report, settings)),
       ...only('flows', () => flowLines(report, settings, room)),
-      ...only('docs', () => staleDocLines(settings.docs, settings.maxRows)),
+      ...only('docs', () => staleDocLines(settings.docs, settings.maxRows, commands)),
       ...only('contracts', () => contractLines(report, settings)),
-      ...only('api', () => (report.spec === null ? [] : specDiffLines(report.spec, { maxRows: settings.maxRows, ...(settings.file === undefined ? {} : { file: settings.file }) }))),
+      ...only('api', () => (report.spec === null ? API_NOT_COMPARED : isApiListed ? apiListLines(report.spec, settings) : apiCountLines(report.spec, commands))),
       ...only('rules', () => ruleLines(report, settings)),
       ...only('joins', () => joinLines(report, settings)),
       ...only('gaps', () => gapLines(report, settings)),

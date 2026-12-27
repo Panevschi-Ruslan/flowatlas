@@ -22,11 +22,10 @@
  * (P193): each service at its pin, read the way `check --env` reads it, and
  * the same document `check` carries under its verdict, without the verdict.
  */
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { checkContracts, type CheckOptions } from '@flowatlas/contracts';
-import { loadConfig, ruleSetOf, SCHEMA_VERSION, type LoadedConfig } from '@flowatlas/core';
+import { hashConfig, loadConfig, ruleSetOf, SCHEMA_VERSION, type LoadedConfig } from '@flowatlas/core';
 import {
   blastRadius,
   diffGraphs,
@@ -43,6 +42,8 @@ import {
 import { DEFAULT_WALK_NODES } from '@flowatlas/mcp';
 import type { Command } from 'commander';
 import { cannotRun, CliError, EXIT } from '../exit.js';
+import { forgetRepository } from '../git/superproject.js';
+import { temporaryDir } from '../made-by-run.js';
 import { buildAtRef, type BuildAtRefOptions, type BuildAtRefResult } from '../git/build-at-ref.js';
 import { environmentNameOf, pinSourcesOf, readEnvironment, type EnvironmentSaid, type PinFlags } from '../git/environment.js';
 import { isDirty } from '../git/worktree.js';
@@ -52,14 +53,17 @@ import { checkReasonsOf } from '../report/check-verdict.js';
 import { classifyContracts, contractBreaks } from '../report/contract-delta.js';
 import { DIFF_MARKDOWN_DEFAULTS, DIFF_SECTIONS, renderDiffMarkdown, summariseDiff } from '../report/diff-markdown.js';
 import { pulledSide } from '../team/pulled-side.js';
+import { pulledStandIns } from '../team/stand-in.js';
 import { COMMENT_FILE, commentFacts, commentMarker, renderDiffComment } from '../report/diff-comment.js';
 
 /** What a comment's marker and verdict take of `--max-chars`. */
 const COMMENT_HEADER_ROOM = 600;
 import { flowChanges } from '../report/flow-changes.js';
+import { pinsSaid, printedCommands } from '../report/printed-commands.js';
 import { staleDocsOf, type StaleDocs } from '../report/stale-docs.js';
 import { classifyRules, ruleBreaks } from '../report/rule-delta.js';
 import { specBetween } from '../report/spec-delta.js';
+import { linkInputsOf } from './build.js';
 import { ruleReportOf } from './rules.js';
 import { sequenceDetailOf } from './flow.js';
 import {
@@ -139,7 +143,7 @@ export interface DiffOptions extends PinFlags {
   diagrams?: boolean;
   /** Most ways in walked for `flows`; the rest are counted in a warning. */
   maxFlows?: string;
-  /** Write both sides' API documents in memory and add their changes as `spec` (P118). */
+  /** List the API and message changes in the printed report (P118); they are compared, and in `diff.json`, without it (R240). */
   spec?: boolean;
   /** Only these parts of the Markdown, e.g. `impact`; `diff.json` stays whole. */
   section?: string[];
@@ -265,7 +269,7 @@ const impactOf = (
 };
 
 /** Both sides' databases, open for as long as `use` reads them. */
-const withGraphs = <T>(built: { head: BuildAtRefResult; base: BuildAtRefResult }, use: (dbs: { head: GraphDb; base: GraphDb }) => T): T => {
+export const withGraphs = <T>(built: { head: BuildAtRefResult; base: BuildAtRefResult }, use: (dbs: { head: GraphDb; base: GraphDb }) => T): T => {
   const head = openGraphDb(built.head.dbPath);
   const base = openGraphDb(built.base.dbPath);
   try {
@@ -291,8 +295,6 @@ export interface CompareInput {
   started: number;
   /** Said beside the two sides' own warnings. */
   warnings?: readonly DiffWarning[];
-  /** Compare the two sides' API documents too (`diff --spec`, P118). */
-  spec?: boolean;
 }
 
 /**
@@ -324,7 +326,9 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
     const rows = impactOf(dbs, diff, { maxEntries, maxNodes });
     return {
       // Each API change with what it does to the code that uses it (P390), read off both sides' graphs.
-      spec: input.spec === true ? specBetween(loaded, builtBase.graph, builtHead.graph, { use: dbs }) : null,
+      // Always compared, asked for or not (R240): the verdict weighs a field as it does a route, and it costs a fraction
+      // of a second where the two sides cost a minute.
+      spec: specBetween(loaded, builtBase.graph, builtHead.graph, { use: dbs }),
       rules: classifyRules(ruleReportOf(dbs.base, ruleSet, acceptedBeside), ruleReportOf(dbs.head, ruleSet, acceptedBeside)),
       impact: rows,
       flows: flowChanges({ impact: rows.rows, nodes: diff.nodes, types: diff.types }, dbs, {
@@ -359,6 +363,8 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
     diffFormatVersion: DIFF_FORMAT_VERSION,
     schemaVersion: SCHEMA_VERSION,
     generatedAt: input.generatedAt,
+    config: hashConfig(loaded.config),
+    inputs: linkInputsOf(loaded),
     base: sideOf(input.baseRef, builtBase),
     head: sideOf(input.headRef, builtHead),
     nodes: diff.nodes,
@@ -399,7 +405,8 @@ export const sharedBuild = (
  * Both sides built, as `diff` and `spec diff` read them (one cache): the head
  * side first, and in full - it is what ships, it is what the blast radius is
  * walked on, and it is what a repository the base ref does not reach falls
- * back to - then the base side of the repositories compared.
+ * back to - then the base side of the repositories compared. One that is not
+ * checked out here is the team's pulled graph on both, where there is one (R236).
  */
 export const buildSides = async (
   loaded: LoadedConfig,
@@ -408,13 +415,24 @@ export const buildSides = async (
   services: readonly string[],
   shared: Omit<BuildAtRefOptions, 'side'>,
 ): Promise<{ head: BuildAtRefResult; base: BuildAtRefResult }> => {
-  const head = await buildAtRef(loaded, headRef, { ...shared, side: 'head' });
+  const pulled = pulledStandIns(loaded, [baseRef, ...(headRef === null ? [] : [headRef])]);
+  const isRead = (name: string): boolean => pulled.repoGraphs[name] === undefined;
+  const head = await buildAtRef(loaded, headRef, {
+    ...shared,
+    side: 'head',
+    services: loaded.config.services.map((service) => service.name).filter(isRead),
+    inherit: pulled.repoGraphs,
+    inheritSources: pulled.sources,
+  });
+  head.warnings.push(...pulled.warnings);
   const base = await buildAtRef(loaded, baseRef, {
     ...shared,
     side: 'base',
-    services,
+    // A service the head side could not be read for is one graph on both, compared with nothing (R233).
+    services: services.filter((name) => isRead(name) && !head.uncompared.includes(name)),
     inherit: head.repoGraphs,
     inheritSources: head.sources,
+    standIn: head,
   });
   return { head, base };
 };
@@ -471,14 +489,17 @@ const pulledSides = async (
   } catch (cause) {
     throw cannotRun(cause instanceof Error ? cause.message : String(cause));
   }
-  const here = loaded.config.services.filter((service) => existsSync(loaded.repoDir(service))).map((service) => service.name);
+  const pulled = pulledStandIns(loaded, headRef === null ? [] : [headRef]);
+  const here = loaded.config.services.map((service) => service.name).filter((name) => pulled.repoGraphs[name] === undefined);
   const head = await buildAtRef(loaded, headRef, {
     ...shared,
     side: 'head',
     services: here,
+    standIn: base,
     inherit: Object.fromEntries(Object.entries(base.repoGraphs).filter(([name]) => !here.includes(name))),
     inheritSources: Object.fromEntries(Object.entries(base.sources).filter(([name]) => !here.includes(name))),
   });
+  head.warnings.push(...pulled.warnings);
   return { head, base };
 };
 
@@ -551,13 +572,14 @@ export const runDiff = async (
 
   const against = baseSideOf(baseRef, options);
 
+  forgetRepository();
   const loaded = loadConfig(options.config ?? process.cwd());
   const services = wantedServices(loaded, options.service);
   const head = headRef ?? null;
 
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   mkdirSync(outputDir, { recursive: true });
-  const workDir = mkdtempSync(join(tmpdir(), 'flowatlas-diff-'));
+  const { dir: workDir, remove } = temporaryDir('flowatlas-diff-', options.keepWorktrees === true);
 
   const shared = sharedBuild(workDir, outputDir, options);
 
@@ -584,12 +606,13 @@ export const runDiff = async (
       generatedAt: options.generatedAt ?? new Date().toISOString(),
       started,
       warnings: dirty,
-      ...(options.spec === true || options.failOnApiBreak === true ? { spec: true } : {}),
     });
+    // Listed when asked for; counted, and weighed in the verdict, in any case (R240).
+    const isApiListed = options.spec === true || options.failOnApiBreak === true;
     const { contracts, rules } = report;
     const ruleSet = ruleSetOf(loaded.config);
     // Read, never written: `diff` says which pages to update, `docs --write` updates them (P120).
-    const docs = withGraphs({ head: builtHead, base: builtBase }, (dbs) => staleDocsOf(loaded, head, dbs));
+    const docs = withGraphs({ head: builtHead, base: builtBase }, (dbs) => staleDocsOf(loaded, head, dbs, said === undefined ? (service) => builtHead.sources[service]?.sha ?? null : undefined));
 
     // Read back through the schema before anything reads it from disk: a
     // document a consumer cannot parse is worse than one that was never written.
@@ -605,6 +628,15 @@ export const runDiff = async (
     const facts = format === 'comment' ? commentFacts(report, docs, ruleSet.failOnHeuristic) : undefined;
     if (facts !== undefined) writeFileSync(join(outputDir, COMMENT_FILE), `${JSON.stringify({ marker: commentMarker(commentKey), ...facts }, null, 2)}\n`, 'utf8');
 
+    const drawn = {
+      file,
+      ...markdown,
+      docs,
+      api: isApiListed,
+      sections,
+      commands: printedCommands({ ...options, ...(baseRef === undefined ? {} : { base: baseRef }), head, pin: pinsSaid(options.pin, said?.pins ?? []) }),
+      ...(said === undefined ? {} : { lead: environmentLead(said, head) }),
+    };
     // The new and fixed contract findings and rule violations (P115): a new
     // one placed on the head side, a fixed one where it was on the base side.
     const text =
@@ -613,8 +645,8 @@ export const runDiff = async (
             toSarif({
               command: 'diff',
               version: VERSION,
-              findings: diffFindings(report, { head: lookupOf(builtHead.graph), base: lookupOf(builtBase.graph) }),
-              ...(report.spec?.coverage === undefined ? {} : { notes: [{ level: 'note' as const, text: report.spec.coverage.said }] }),
+              findings: diffFindings(isApiListed ? report : { contracts, rules }, { head: lookupOf(builtHead.graph), base: lookupOf(builtBase.graph) }),
+              ...(!isApiListed || report.spec?.coverage === undefined ? {} : { notes: [{ level: 'note' as const, text: report.spec.coverage.said }] }),
               paths: sarifPathsOf({ config: loaded.configPath }, options.sarifRoot),
               maxResults: sarifBound(undefined),
               ...(sarifLevel === undefined ? {} : { minLevel: sarifLevel }),
@@ -630,9 +662,9 @@ export const runDiff = async (
                 commentKey,
                 facts,
                 // The header's room comes out of the comment's (D: one comment holds 65,536).
-                renderDiffMarkdown(report, { file, ...markdown, maxChars: Math.max(1000, markdown.maxChars - COMMENT_HEADER_ROOM), docs, sections, ...(said === undefined ? {} : { lead: environmentLead(said, head) }) }),
+                renderDiffMarkdown(report, { ...drawn, maxChars: Math.max(1000, markdown.maxChars - COMMENT_HEADER_ROOM) }),
               )
-            : renderDiffMarkdown(report, { file, ...markdown, docs, sections, ...(said === undefined ? {} : { lead: environmentLead(said, head) }) });
+            : renderDiffMarkdown(report, drawn);
     if (format !== 'sarif') io.out(text);
     io.err(`${summariseDiff(report)}\n`);
     for (const note of said?.notes ?? []) io.err(`note: ${note}\n`);
@@ -703,7 +735,7 @@ export const runDiff = async (
     };
   } finally {
     if (options.keepWorktrees === true) io.err(`work kept: ${workDir}\n`);
-    else rmSync(workDir, { recursive: true, force: true });
+    else remove();
   }
 };
 
@@ -736,7 +768,7 @@ export const registerDiff = (program: Command): void => {
     .option('--sequence-detail <level>', 'one participant per service (default) or per class')
     .option('--max-chars <n>', `about the most characters of Markdown (default ${DIFF_MARKDOWN_DEFAULTS.maxChars})`)
     .option('--no-diagrams', 'list the steps of each changed flow without its Mermaid diagram')
-    .option('--spec', 'compare the two sides\' OpenAPI and AsyncAPI documents too, under "API changes"')
+    .option('--spec', 'list what changed in the two sides\' OpenAPI and AsyncAPI documents, under "API changes" (compared and counted without it)')
     .option('--concurrency <n>', 'how many repositories to read at once')
     .option('--out <dir>', 'where to write diff.json (default: the configured output)')
     .option('--head-db <file>', "keep the head side's graph at this file, for docs --check --db or a query to read")

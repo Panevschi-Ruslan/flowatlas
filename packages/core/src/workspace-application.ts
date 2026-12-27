@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { ts } from 'ts-morph';
 import { isWithinDir, toPosixPath } from './ids.js';
@@ -7,6 +7,7 @@ import { readPackageJson, type PackageJson } from './package-json.js';
 import { boundedConfigHost } from './installs-above.js';
 import { findTsconfig } from './tsconfig-file.js';
 import { checkoutTopOf, isNoRepositoryDir, mayClimbTo, scanRootOf, upwardCeilingOf } from './upward-walk.js';
+import { ownEntriesOf } from './submodules.js';
 
 /**
  * An application a workspace builds without giving it a manifest of its own (R180).
@@ -259,7 +260,7 @@ const specifiersUnder = (dir: string): Set<string> => {
   const walk = (at: string): void => {
     let entries;
     try {
-      entries = readdirSync(at, { withFileTypes: true });
+      entries = ownEntriesOf(at);
     } catch {
       return;
     }

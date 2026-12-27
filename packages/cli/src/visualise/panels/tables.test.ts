@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { PackedChanges } from '../changes.js';
 import type { PackedGraph } from '../pack.js';
 import { createTables } from './tables.js';
 import { textOf } from './test-dom.js';
@@ -40,6 +41,30 @@ describe('the table tabs', () => {
     createTables(page).drawChanges();
     expect(document.getElementById('tab-sheet')!.childNodes).toHaveLength(0);
     expect(document.getElementById('tab-changes')!.hidden).toBe(true);
+  });
+
+  it('says first which services were not compared and why, as text', () => {
+    const changes: PackedChanges = {
+      base: 'main', head: null, routes: { added: [], removed: [] }, stillCalled: [], shapes: [], gaps: [], unresolved: { base: 0, head: 0 },
+      counts: { nodesAdded: 0, nodesRemoved: 0, nodesChanged: 0, edgesAdded: 0, edgesRemoved: 0 },
+    };
+    const headings = (given: PackedChanges) => {
+      const { page, document } = mountPage({ ...data, changes: given }, { upTo: createTables });
+      createTables(page).drawChanges();
+      return { document, titles: document.querySelectorAll('#tab-sheet h4').map(textOf) };
+    };
+    expect(headings(changes).titles[0]).toMatch(/^Removed but still called/);
+    const { document, titles } = headings({ ...changes, notCompared: [{ service: '<b>orders</b>', message: 'it reads <img src=x>, not here', hint: 'Fetch it first: git -C "a" fetch' }] });
+    expect(titles[0]).toBe('Not compared · 1');
+    const row = document.querySelector('#tab-sheet li')!;
+    expect(textOf(row)).toBe('<b>orders</b> it reads <img src=x>, not here Fetch it first: git -C "a" fetch');
+    expect(row.querySelectorAll('img')).toHaveLength(0);
+    // The team's graph on both sides is said as well (R236), after what was not compared.
+    const both = headings({ ...changes, notCompared: [{ service: 'orders', message: 'm', hint: 'h' }], fromTeam: [{ service: 'billing', message: '<img src=x> built 3 days ago', hint: 'flowatlas pull' }] });
+    expect(both.titles.slice(0, 2)).toEqual(['Not compared · 1', "Taken from the team's graph · 1"]);
+    const team = both.document.querySelectorAll('#tab-sheet li')[1]!;
+    expect(textOf(team)).toBe('billing <img src=x> built 3 days ago flowatlas pull');
+    expect(team.querySelectorAll('img')).toHaveLength(0);
   });
 
   /** `data` with its one crossing copied until there are `count`, so the table is long. */

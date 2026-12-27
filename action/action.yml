@@ -33,7 +33,7 @@ inputs:
     description: Also upload the new and fixed findings to code scanning (needs security-events write).
     default: 'false'
   api:
-    description: 'Compare the API documents too and weigh each change by the consumers it meets, with the flows to them (`false` leaves the section out).'
+    description: 'List the API changes, each weighed by the consumers it meets, with the flows to them (`false` leaves the list out, unless `fail-on` has `api-break`; the changes are still counted and weighed in the verdict).'
     default: 'true'
   docs-check:
     description: Also run `flowatlas docs --check` against the branch's graph, as annotations; it fails nothing by itself.

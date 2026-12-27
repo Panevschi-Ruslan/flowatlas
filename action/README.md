@@ -110,7 +110,7 @@ write** on this one. Without the second, the report is in the job summary only.
 | `comment-when` | `changes` | `changes` posts only when there is something to say, and updates a comment already there to say nothing changed; or `always` |
 | `fail-on` | `contract-break,rule-break` | the new breaks that fail the check, below; empty never fails on one |
 | `sarif` | `false` | `true` also uploads the new and fixed findings to code scanning |
-| `api` | `true` | compare the API documents too, each change weighed by the consumers it meets; `false` leaves that out |
+| `api` | `true` | list the API changes, each weighed by the consumers it meets; `false` leaves the list out, unless `fail-on` has `api-break`, and the changes are still counted and weighed in the verdict |
 | `docs-check` | `true` | also check the project's doc blocks against the code, as annotations; fails nothing by itself |
 | `install` | `none` | `ci` runs `npm ci --ignore-scripts` in each repository first, so that types from packages are read |
 | `version` | the action's own version | the `@flowatlas/cli` version to install, or `installed` for the one already on the path |

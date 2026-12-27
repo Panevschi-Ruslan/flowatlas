@@ -36,7 +36,12 @@
       "removed": 0
     },
     "lostJoins": 1,
-    "flows": 5
+    "flows": 5,
+    "api": {
+      "errors": 2,
+      "warnings": 0,
+      "infos": 2
+    }
   },
   "nodes": {
     "added": [
@@ -65,6 +70,21 @@
       "type:orders#CreateOrderDto"
     ]
   },
+  "api": [
+    {
+      "level": "error",
+      "operation": "GET /shipments/{id}",
+      "verdict": "1 of 1 caller: requests it",
+      "deploy": "callers first: move them off it, then orders"
+    },
+    {
+      "level": "error",
+      "operation": "POST /orders",
+      "field": "body.channel",
+      "verdict": "1 of 1 caller: sends customerId, note; no `channel`",
+      "deploy": "callers first: send `channel`, then orders"
+    }
+  ],
   "breaks": [
     {
       "message": "receiver orders requires `channel: string`; sender gateway does not send it",
@@ -82,6 +102,7 @@
   "verdict": "unsafe",
   "because": [
     "1 new contract error: receiver orders requires `channel: string`; sender gateway does not send it",
+    "2 API changes a consumer in the project feels, listed under api",
     "1 call lost its target: `http_out:gateway#src/clients/orders.client.ts:26:12` joined `entry:orders:http:GET:/shipments/:param` and is now target-route-not-found",
     "1 removed way in is still called from another service: `entry:orders:http:GET:/shipments/:param` (called from gateway)",
     "1 new gap on a path from a change to a way in, which the reading cannot see past: call-dynamic-receiver in `orders#src/shipments/shipments.service.ts:ShipmentsService.track`"

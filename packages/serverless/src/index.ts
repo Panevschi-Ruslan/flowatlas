@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { toPosixPath, type Deployment, type DeploymentReadOptions, type DeploymentReader } from '@flowatlas/core';
+import { deploymentEntriesOf, toPosixPath, type Deployment, type DeploymentReadOptions, type DeploymentReader } from '@flowatlas/core';
 import { COMPOSE_FILES, readCompose } from './compose.js';
 import { readServiceFile } from './document.js';
 import { emptyParts } from './reading.js';
@@ -45,7 +45,7 @@ const filesNamed = (repoDir: string, looked: readonly string[]): string[] => {
   const walk = (dir: string, depth: number): void => {
     let entries;
     try {
-      entries = readdirSync(dir, { withFileTypes: true });
+      entries = deploymentEntriesOf(dir);
     } catch {
       return;
     }

@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, statSync, watch as watchFs, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { isWithinDir, loadConfig, SERVICES_DIRECTORY, standInsOfBuild, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
+import { isWithinDir, loadConfig, SERVICES_DIRECTORY, standInsOfBuild, submodulesSetApartBelow, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
 import { missedOf } from '@flowatlas/linker';
 import { watch, type FSWatcher } from 'chokidar';
 import {
@@ -257,10 +257,14 @@ const isOutput = (repoDir: string, path: string, outputDir: string): boolean => 
  * Whether a path is one of ours rather than one of the repository's.
  *
  * Judged on the path relative to the repository, because the repository itself
- * may well sit inside a directory whose name starts with a dot.
+ * may well sit inside a directory whose name starts with a dot. The applications
+ * in submodules below the repository are others (R233): one that is a service has
+ * a watch of its own, and a file of one an import reached is watched as every
+ * file read from outside the repositories is (`watch-surroundings.ts`).
  */
-export const isIgnored = (repoDir: string, path: string, outputDir?: string): boolean => {
+export const isIgnored = (repoDir: string, path: string, outputDir?: string, submodules: readonly string[] = []): boolean => {
   if (outputDir !== undefined && isOutput(repoDir, path, outputDir)) return true;
+  if (submodules.some((dir) => isWithinDir(path, dir))) return true;
   const rest = relative(repoDir, path);
   if (rest === '') return false;
   if (rest === '..' || rest.startsWith(`..${sep}`) || isAbsolute(rest)) return true;
@@ -333,10 +337,21 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
   let surroundings: FileWatcher | undefined;
   let targets: WatchTarget[] = [];
 
+  /** The submodules below each repository that are no part of it, asked of the disk once per rebuild: a watcher asks of every path. */
+  const submodules = new Map<string, readonly string[]>();
+  const submodulesBelow = (repoDir: string): readonly string[] => {
+    let known = submodules.get(repoDir);
+    if (known === undefined) {
+      known = submodulesSetApartBelow(repoDir);
+      submodules.set(repoDir, known);
+    }
+    return known;
+  };
+
   const seenByRepository = (path: string): boolean =>
     services.some((service) => {
       const repoDir = loaded.repoDir(service);
-      return isWithinDir(path, repoDir) && !isIgnored(repoDir, path, outputDir);
+      return isWithinDir(path, repoDir) && !isIgnored(repoDir, path, outputDir, submodulesBelow(repoDir));
     });
 
   const lastCache = (): BuildCache | null => {
@@ -376,7 +391,7 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
   const watchRepository = async (service: ServiceConfig): Promise<void> => {
     const repoDir = loaded.repoDir(service);
     if (!isDirectory(repoDir)) return;
-    const watcher = await openWatcher([repoDir], (path) => isIgnored(repoDir, path, outputDir));
+    const watcher = await openWatcher([repoDir], (path) => isIgnored(repoDir, path, outputDir, submodulesBelow(repoDir)));
     watcher.on(() => touched());
     repositories.set(service.name, watcher);
   };
@@ -440,6 +455,7 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
   };
 
   const rebuild = async (): Promise<void> => {
+    submodules.clear();
     await reload();
     await reopenMoved();
     try {

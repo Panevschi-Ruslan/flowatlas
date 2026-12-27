@@ -23,7 +23,7 @@ import { openProjectDb } from '../analysis/open.js';
 import { dbPathFor } from '../db.js';
 import { CliError, EXIT } from '../exit.js';
 import { documentAgeRows, gitAgeReader, type DeclaredDocument } from '../doctor/age.js';
-import { behindRows, checkoutRows, unreadRows } from '../doctor/checkout.js';
+import { behindRows, checkoutRows, goneRows, unreadRows } from '../doctor/checkout.js';
 import { editIndexRows } from '../doctor/edit-index.js';
 import { sharedStoreRows } from '../doctor/shared-store.js';
 import { expandReasons, isKnownReason, KNOWN_REASONS, nearestReasons } from '../doctor/hints.js';
@@ -608,6 +608,8 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
     const moved = checkoutRows(checkoutsMoved(freshness));
     // Source files added since the build that it never read (P413), asked now as above.
     moved.push(...unreadRows(unreadByService(freshness)));
+    // A submodule of a service that went since the build (R233): asked now, where the configuration says which are services.
+    if (settings.rootDir !== undefined) moved.push(...goneRows(freshness));
     // A checkout behind its upstream as of the last fetch (P414): asked of git now, never fetched; not of a pulled graph.
     if (basename(dirname(dbPathFor(options))) !== PULLED_DIR) moved.push(...behindRows(checkoutsBehind(freshness)));
     // The edit hook's index beside the graph, missing or recorded as not written (P396): asked now, as above.

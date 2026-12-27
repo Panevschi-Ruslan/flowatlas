@@ -2403,21 +2403,21 @@ started without them says so.
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `what_changed` | the last `flowatlas diff`, read back: nodes, edges and types added, removed or changed, the ways in that reach them, and the contracts the branch broke; with `--spec`, `api`: each API or message change a consumer feels or may feel, with its level from use and the verdict in the words `diff --spec` prints (`1 of 1 caller: sends header accept; no \`header.x-tenant\``) and who deploys first, errors first, every change counted by level under `counts.api` (P402); with `verdict`, whether it is safe to merge and why, an API change a consumer feels making it `unsafe`. `file: "check.prod.json"` reads what `flowatlas check --env prod` compared instead (the deployed side as base) and adds `check: { environment, verdict, because }` | `service`, `file`, `verdict`, `offset` |
+| `what_changed` | the last `flowatlas diff`, read back: nodes, edges and types added, removed or changed, the ways in that reach them, and the contracts the branch broke; `api`: each API or message change a consumer feels or may feel, with its level from use and the verdict in the words `diff --spec` prints (`1 of 1 caller: sends header accept; no \`header.x-tenant\``) and who deploys first, errors first, every change counted by level under `counts.api` (P402); with `verdict`, whether it is safe to merge and why, an API change a consumer feels making it `unsafe`. `file: "check.prod.json"` reads what `flowatlas check --env prod` compared instead (the deployed side as base) and adds `check: { environment, verdict, because }` | `service`, `file`, `verdict`, `offset` |
 
-| `check_change` | the working tree against the built graph, before anything is committed (P387): the verdict and `because` as `what_changed({verdict: true})` gives them, then calls and channel ends that lost what they joined (`vanishedTargets`), new contract errors (`breaks`), new findings and gaps, the ways in the changed code reaches (`retest`), each API or message change judged by use (`api`, P402), `read` (the services read again), `ms`, and `complete: false` with `left` naming what was not checked; with `base`, that git ref in place of the built graph | `base`, `services`, `timeoutSeconds`, `service`, `offset` |
+| `check_change` | the working tree against the built graph, before anything is committed (P387): the verdict and `because` as `what_changed({verdict: true})` gives them, then calls and channel ends that lost what they joined (`vanishedTargets`), new contract errors (`breaks`), new findings and gaps, the ways in the changed code reaches (`retest`), each API or message change judged by use (`api`, P402), `read` (the services read again), `readAsNow` (those the build is behind on, read once and the same on both sides, R236), `ms`, and `complete: false` with `left` naming what was not checked, and each service that is not checked out here with the age of the team's graph that stands for it on both sides (R236); with `base`, that git ref in place of the built graph | `base`, `services`, `timeoutSeconds`, `service`, `offset` |
 
-`check_change` reads again only the services whose files changed since the
-build - a file the build read that changed or went, against the stamps it wrote
-beside the graph, or a new file git lists - and takes every other one from the
-built graph on both sides, so an edit to one service is compared in the time
+`check_change` reads again only the services a build would read again - a file it
+read that changed or went, or a new one it would read, committed or not - and
+takes every other one from the built graph on both sides, so an edit to one service is compared in the time
 that service takes to read. `services` names the ones to read instead; with
-`base` they are those that differ from the ref. The command line runs it in a
+`base` they are those that differ from the ref, and one the build is behind on is
+read once for both sides (`readAsNow`). The command line runs it in a
 process of its own (`flowatlas check-change`) and stops it at `timeoutSeconds`
 (120 unless asked, at most 600), answering an error that says so and how to ask
 again; a later page reads the same check rather than building again. A service
-the build wrote no stamps for is read whole, and one not on disk is the built
-graph's on both sides, each said under `left`. The field a message or a body
+the build kept no record of is read whole; one not on disk is the built
+graph's on both sides, said under `left`. The field a message or a body
 sends under another name is said by the edit hook as it is made; it is not yet
 a contract break here.
 
@@ -2459,7 +2459,13 @@ with a score:
   producer or no consumer; a removed way in that another service still calls.
 - **unknown**: a service the base ref could not be read for (read from its
   working tree on both sides, so reported unchanged without being compared); a
-  new gap on a path from a changed node back to a way in, which the reading
+  service whose files changed since the comparison was made, where its head side
+  is the working tree, or a configuration, a compose file, a chart or a declared
+  service's document that is another now (R236, R241: "run flowatlas diff again";
+  a document that did not keep which it was compared with is compared again too); a document an earlier flowatlas wrote without comparing
+  the fields, where a crossing or a type changed (R240); a body, an answer or an
+  event whose type was read in base and is not in head, so its fields could not be
+  compared; a new gap on a path from a changed node back to a way in, which the reading
   cannot see past; a `diff.json` older than format 4, which holds no rule
   violations (format 1 no gap rows either: "rerun flowatlas diff for new gaps,
   lost joins and rule violations"). The verdict does not read flows, so their
@@ -2628,7 +2634,12 @@ answer cites and the one asked about; `who_calls`, `impact`, `dead`, `findings`,
 `who_emits`, `who_consumes` and `cant_follow` look at every service (unless
 `callersIn` keeps one), since the caller they would miss can be anywhere, and so
 does an answer that cites and names nothing. The look is made at most once every
-2 seconds. `start_here` says the same per service under `added`. A file in a
+2 seconds. `start_here` says the same per service under `added`. A
+service built with a part of it not here, in a git submodule nobody checked out,
+is said the same way: `absent` names each as `service/path`, `files` is 0 unless
+a file was added too, and `fix` starts with the commands that bring all of them,
+or says what to do about one that no `.gitmodules` names;
+no rebuild is started for it (R233). A file in a
 directory the build never read from (a new top-level folder) stays invisible
 until a rebuild or `build --watch`; a pulled team graph is never checked.
 

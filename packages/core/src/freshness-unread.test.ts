@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, statSync, unlinkSync, utimesSync, write
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { contentHash, dirStamps, FRESHNESS_FORMAT_VERSION, freshnessSchema, unreadByService, unreadIn, unreadLine, type Freshness } from './freshness.js';
+import { bringingAll, contentHash, dirStamps, FRESHNESS_FORMAT_VERSION, freshnessSchema, unreadByService, unreadIn, unreadLine, type Freshness } from './freshness.js';
 import { listRepoSources } from './project.js';
 
 const scratch = mkdtempSync(join(tmpdir(), 'flowatlas-unread-'));
@@ -65,6 +65,28 @@ describe('source files added since the build (P413)', () => {
     writeFileSync(join(dir, 'src', 'refunds', 'deep', 'refund.handler.ts'), 'export {}\n');
     writeFileSync(join(dir, 'src', 'refunds', 'index.ts'), 'export {}\n');
     expect(unreadByService(freshness)[0]?.files).toEqual(['src/refunds/deep/refund.handler.ts', 'src/refunds/index.ts']);
+  });
+
+  it('brings every submodule that was not here, of every service, and names one nothing brings (R233)', () => {
+    const [shop, site] = [built('parts-shop', { 'src/a.ts': 'export {}\n' }), built('parts-site', { 'src/a.ts': 'export {}\n' })];
+    const services = {
+      shop: { ...shop.freshness.services['parts-shop']!, absent: { 'libs/a': 'bring a', 'libs/b': 'bring b', 'libs/lost': '' } },
+      site: { ...site.freshness.services['parts-site']!, absent: { layer: 'bring layer' } },
+    };
+    const freshness: Freshness = { ...shop.freshness, services };
+    const found = unreadByService(freshness);
+    const lost = 'shop/libs/lost: The .gitmodules around it does not name it, so git has no address to clone it from: add it there, or put its files in place. Or, if the service does not need it, set "submodules": { "libs/lost": "apart" } in its entry in flowatlas.config.json.';
+    expect(unreadIn(freshness, found)).toMatchObject({
+      files: 0,
+      absent: ['shop/libs/a', 'shop/libs/b', 'shop/libs/lost', 'site/layer'],
+      bring: `cd ${shop.dir} && bring a && bring b && cd ${site.dir} && bring layer`,
+    });
+    expect(unreadIn(freshness, found, new Set(['site']))?.bring).toBe(`cd ${site.dir} && bring layer`);
+    expect(unreadLine(found[0]!)).toBe(`shop: a part of it was not here when the graph was built: libs/a, libs/b, libs/lost, git submodules not checked out: cd ${shop.dir} && bring a && bring b, then run flowatlas build. ${lost}`);
+    // Where no command brings one, a build alone would find no more of it than the last.
+    const alone = unreadByService({ ...freshness, services: { shop: { ...services.shop, absent: { 'libs/lost': '' } } } });
+    expect(unreadIn(freshness, alone)).toMatchObject({ absent: ['shop/libs/lost'], unnamed: lost });
+    expect(bringingAll(alone[0]!)).toBe(`${lost} Then run flowatlas build.`);
   });
 
   it('says nothing when a directory moved for a delete alone', () => {

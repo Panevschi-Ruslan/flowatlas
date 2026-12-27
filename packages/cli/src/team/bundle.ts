@@ -126,16 +126,7 @@ export const openBundle = (archive: Buffer): { files: ArchiveFile[]; manifest: B
   }
   const sums = files.find((file) => file.name === SUMS_FILE);
   if (sums === undefined) throw new BundleError(`not a flowatlas bundle: it has no ${SUMS_FILE}`);
-  const expected = new Map(
-    sums.data
-      .toString('utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => {
-        const [hash, ...name] = line.split('  ');
-        return [name.join('  '), hash] as const;
-      }),
-  );
+  const expected = sumsIn(sums.data.toString('utf8'));
   for (const file of files) {
     if (file.name === SUMS_FILE) continue;
     const want = expected.get(file.name);
@@ -154,6 +145,40 @@ export const openBundle = (archive: Buffer): { files: ArchiveFile[]; manifest: B
     );
   }
   return { files, manifest };
+};
+
+/** The checksums a bundle carries, by file. */
+const sumsIn = (text: string): Map<string, string> =>
+  new Map(
+    text
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => {
+        const [hash, ...name] = line.split('  ');
+        return [name.join('  '), hash as string] as const;
+      }),
+  );
+
+/**
+ * Whether the graph pulled last is still what was installed (R236): every
+ * file against the checksum it came with, and the freshness file, which is
+ * rewritten for this machine, by whether it can be read. A source that says
+ * nothing changed speaks of what it holds, not of the copy here.
+ */
+export const isInstalledWhole = (outputDir: string): boolean => {
+  const dir = join(outputDir, PULLED_DIR);
+  try {
+    const sums = sumsIn(readFileSync(join(dir, SUMS_FILE), 'utf8'));
+    return (
+      sums.size > 0 &&
+      [...sums].every(([name, hash]) => {
+        const data = readFileSync(join(dir, name));
+        return name === FRESHNESS_FILE ? typeof JSON.parse(data.toString('utf8')) === 'object' : sha256(data) === hash;
+      })
+    );
+  } catch {
+    return false;
+  }
 };
 
 export interface PulledSource {

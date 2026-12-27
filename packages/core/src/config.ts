@@ -9,6 +9,7 @@ import { checkoutTopOf } from './upward-walk.js';
 import { ENTRY_KINDS } from './model/nodes.js';
 import { requestReadingSchema } from './request.js';
 import { ruleSchema, rulesSettingsSchema } from './rule-config.js';
+import { rememberServices } from './submodules.js';
 import { boundWalksAt } from './workspace.js';
 
 export const CONFIG_FILENAME = 'flowatlas.config.json';
@@ -183,6 +184,15 @@ const serviceEntrySchema = z.strictObject({
    * is left out, and reported as `test-directory-skipped`.
    */
   readTestDirectories: z.array(z.string().min(1)).optional(),
+  /**
+   * Which git submodules below the service are part of it (R233), by path
+   * relative to the service's directory: `part` reads one as a plain folder of
+   * the service, `apart` leaves it out. One not named here is part of the
+   * service unless it is certainly an application of its own, and a row says so
+   * of each left out. A submodule that is a service of the configuration is
+   * read as that service, whatever is said here.
+   */
+  submodules: z.record(z.string().min(1), z.enum(['part', 'apart'])).optional(),
   /**
    * Whether a reader's built-in declaration shapes stand in for packages this
    * service does not have installed. Overrides the project-wide setting of the
@@ -2024,6 +2034,14 @@ export const loadConfig = (
   // at the configuration's directory or the service's, each widened to the
   // workspace declaring it, inside a checkout as outside one.
   boundWalksAt([rootDir, ...config.services.map((service) => repoDirOf(service))]);
+  // And no reading enters a submodule that is a service of its own (R233). A
+  // service that is a document has its document's folder here, not code.
+  const withCode = config.services.filter((service) => service.document === undefined);
+  rememberServices(
+    configPath,
+    withCode.map((service) => repoDirOf(service)),
+    withCode.flatMap((service) => Object.entries(service.submodules ?? {}).map(([path, role]) => [resolve(repoDirOf(service), path), role] as const)),
+  );
 
   return {
     config,

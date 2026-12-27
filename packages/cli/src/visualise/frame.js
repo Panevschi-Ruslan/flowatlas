@@ -589,6 +589,8 @@ export const PAGE_WORDS = Object.freeze({
     'graphql-fragment-not-read': 'fragment not read',
     'template-not-found': 'template not found',
     'template-not-parsed': 'template did not parse',
+    'submodule-not-checked-out': 'submodule not checked out',
+    'submodule-read-apart': 'submodule is another application',
     'test-directory-skipped': 'test directory skipped',
     'tsconfig-extends-installed-above': 'tsconfig base installed above the root',
     'tsconfig-not-read-above-root': 'tsconfig path above the root not read',

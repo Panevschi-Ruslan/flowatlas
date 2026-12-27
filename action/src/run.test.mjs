@@ -120,6 +120,30 @@ describe('the run step, with the inputs it defaults to (P231)', () => {
     }
   });
 
+  it('counts a renamed event field with the API changes left out of the comment, and lists it where the job fails on it (R240)', () => {
+    // `billing` reads `total` of the event `orders` publishes, and nothing sends it any more.
+    const service = join(project, 'orders', 'src', 'orders', 'orders.service.ts');
+    const was = readFileSync(service, 'utf8');
+    const summary = join(scratch, 'summary.md');
+    try {
+      const renamed = was.replace("emit('order.created', dto)", "emit('order.created', { id: dto.id, customerId: dto.customerId, status: dto.status, sum: dto.total })");
+      assert.notEqual(renamed, was);
+      writeFileSync(service, renamed);
+      writeFileSync(summary, '');
+      const counted = runStep({ api: 'false', 'fail-on': '' });
+      assert.equal(counted.status, 0, counted.log);
+      assert.match(counted.outputs, /^verdict=unsafe$/m);
+      assert.match(counted.outputs, /^api-breaks=[1-9]\d*$/m);
+      assert.doesNotMatch(readFileSync(summary, 'utf8'), /payload\.total/);
+      writeFileSync(summary, '');
+      const listed = runStep({ api: 'false', 'fail-on': 'api-break' });
+      assert.equal(listed.status, 1, listed.log);
+      assert.match(readFileSync(summary, 'utf8'), /payload\.total/);
+    } finally {
+      writeFileSync(service, was);
+    }
+  });
+
   it('stops with one error line and exit 2 on a configuration that is not JSON, never exit 1 or a stack trace', () => {
     const was = readFileSync(config, 'utf8');
     try {

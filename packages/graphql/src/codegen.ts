@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { isDeclarationName } from '@flowatlas/core';
+import { isDeclarationName, submodulesApartBelow, toPosixPath } from '@flowatlas/core';
 import type { FileSystemHost, Project } from 'ts-morph';
 import { SyntaxKind } from 'ts-morph';
 import type { DocumentReading } from './documents.js';
@@ -234,12 +234,17 @@ const indexOf = (project: Project, dir: string, globs: readonly string[], genera
   const known = indexes.get(files)?.get(key);
   if (known !== undefined) return known;
   const patterns = globs.map((glob) => (glob.startsWith('/') ? glob : posix.join(dir, glob)));
+  // A `**` stops at an application in a submodule below the configuration, as every walk of the
+  // repository does; a glob that names a submodule's own folder is read there (R233).
+  const stopped = submodulesApartBelow(dir).map((each) => `${toPosixPath(each)}/`);
+  const named = stopped.filter((each) => patterns.some((pattern) => pattern.startsWith(each)));
+  const stops = stopped.filter((each) => !named.includes(each));
   let paths: string[] = [];
   try {
     paths = files
       .globSync(patterns)
       .map((path) => path.replace(/\\/g, '/'))
-      .filter((path) => (/\.(graphql|gql|graphqls)$/.test(path) || (SOURCE_DOCUMENT.test(path) && !isDeclarationName(path) && !generated.includes(withoutExtension(path)))) && !path.includes('/node_modules/'));
+      .filter((path) => (/\.(graphql|gql|graphqls)$/.test(path) || (SOURCE_DOCUMENT.test(path) && !isDeclarationName(path) && !generated.includes(withoutExtension(path)))) && !path.includes('/node_modules/') && !stops.some((each) => path.startsWith(each)));
   } catch {
     paths = [];
   }

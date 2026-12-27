@@ -1,6 +1,6 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { stackOutputKey } from '@flowatlas/core';
+import { deploymentEntriesOf, stackOutputKey } from '@flowatlas/core';
 import { commandsAround, commandValue, embeddedAt, embedding, Imported, isFilledIn, isRecord, readServiceYaml, textOf, under, Unread, type Command, type DeployedValue } from '@flowatlas/serverless';
 import { lookupIn, renderJinja, UNRENDERED, type Loader, type Rendering } from './jinja.js';
 
@@ -205,7 +205,7 @@ const MOST_GROUP_DEPTH = 4;
 const yamlFilesUnder = (repoDir: string, dir: string, depth = 0): string[] => {
   let entries;
   try {
-    entries = readdirSync(join(repoDir, dir), { withFileTypes: true });
+    entries = deploymentEntriesOf(join(repoDir, dir));
   } catch {
     return [];
   }
@@ -234,7 +234,7 @@ const sceptreTemplate = (root: string, stack: Record<string, unknown>): string |
 const filesUnder = (repoDir: string, dir: string, name: RegExp, depth = 0): string[] => {
   let entries;
   try {
-    entries = readdirSync(join(repoDir, dir), { withFileTypes: true });
+    entries = deploymentEntriesOf(join(repoDir, dir));
   } catch {
     return [];
   }
@@ -581,7 +581,7 @@ const projectsBeside = (repoDir: string, root: string): string[] => {
     at = posix.dirname(at);
     let entries;
     try {
-      entries = readdirSync(join(repoDir, at), { withFileTypes: true });
+      entries = deploymentEntriesOf(join(repoDir, at));
     } catch {
       continue;
     }
@@ -610,7 +610,7 @@ const sceptreProjects = (repoDir: string): readonly string[] => {
   const walk = (dir: string, depth: number): void => {
     let entries;
     try {
-      entries = readdirSync(join(repoDir, dir), { withFileTypes: true }).filter((entry) => entry.isDirectory());
+      entries = deploymentEntriesOf(join(repoDir, dir)).filter((entry) => entry.isDirectory());
     } catch {
       return;
     }

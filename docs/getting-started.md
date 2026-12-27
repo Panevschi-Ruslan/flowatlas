@@ -86,6 +86,13 @@ flowatlas init --dir .    # look under this directory instead
 > does hold others, it looks at them, as before. Its first line says which
 > it chose and the `--dir` for the other.
 
+**Services kept as git submodules.** Run `flowatlas init` at the superproject's
+root, or inside any of its submodules. It reads `.gitmodules` and proposes each
+submodule that is an application, however deep it is kept. One that is not
+checked out is named with the `git submodule update --init -- <path>` that brings
+it: run that, then run `init --force` to write the configuration again, or
+`flowatlas link <path>` to add that one.
+
 Over a copy of `fixtures/multi-repo`, with its configuration deleted, it
 proposes this:
 
