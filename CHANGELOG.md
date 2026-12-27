@@ -6,6 +6,53 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+### Changed
+
+- **The GitHub Action calls actions that run on Node 24 (P433).** It now uses
+  `actions/setup-node@v7`, `actions/cache@v6`, `actions/upload-artifact@v7` and
+  `github/codeql-action/upload-sarif@v4`: GitHub's runners no longer have
+  Node 20. A runner of your own must be version 2.327.1 or later. The caching
+  of npm's downloads that `setup-node` does by default since its v5 is turned
+  off. Inputs, outputs, the comment and the flowatlas a tag installs are as
+  they were.
+
+### Added
+
+- **`scripts/action-mirror.mjs` writes the action as a repository of its own
+  (P433)**, which is what a Marketplace listing needs: `action.yml` at the root,
+  a README, the licence, and the version it was released with. That copy
+  installs its own version when it is used at a commit or a branch;
+  `Panevschi-Ruslan/flowatlas/action@v...` picks its version as before.
+
+### Fixed
+
+- **Security: the GitHub Action refuses a `base` that is not the name of a
+  commit, a branch or a tag.** It was handed to git as it was, and a value
+  written for the purpose could make git run a command or write a branch. It
+  matters where a workflow fills `base` from something other people write, such
+  as a pull request's title or its branch name. Earlier versions of the action
+  have the fault; until you upgrade, give `base` only fixed values. The refs in
+  `repositories` are now checked the same way; those did not have the fault.
+- **The GitHub Action never calls a pull request safe that it did not read.** On
+  `pull_request_target`, `actions/checkout` takes the default branch unless told
+  otherwise, and the action compared that. The repository of the pull request is
+  now compared only when the commit checked out is the pull request's or has it
+  in it; otherwise the verdict is `unknown` and the log says how to check it out.
+  It is `unknown` too when no service is the pull request's repository.
+- **The GitHub Action passes a pull request that breaks nothing when it clones
+  other repositories (R234).** It asked each of them for the calling
+  repository's base commit, which none has, so with the default inputs the
+  verdict was `unknown` and `fail-on` failed every pull request. A repository
+  the action clones is now compared with the commit cloned, and the calling one
+  with the pull request's base, as before. `base` also takes a branch the
+  checkout did not fetch, and a repository that lacks its base is named in the
+  log with what to do.
+- **The GitHub Action no longer cuts a full checkout's history short.** It
+  fetched the base as one commit even where the whole history was there. A
+  checkout it did not make keeps its files, commit, branches and depth. Clones
+  that an earlier run left on a runner of your own are not updated, and the
+  comment says that they may be old.
+
 ## [0.8.1][] - 2026-12-13
 
 `@flowatlas/cli` only; `@flowatlas/markers` stays at 0.2.0 (its README's

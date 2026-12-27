@@ -6,7 +6,7 @@
  * The comment's text is written by `flowatlas diff --format comment`; this
  * only fetches the other repositories, finds the comment and posts it.
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 
 /**
@@ -20,7 +20,7 @@ export const parseRepositories = (text) => {
     const line = raw.trim();
     if (line === '' || line.startsWith('#')) continue;
     const match = /^([^=\s]+)\s*=\s*([\w.-]+\/[\w.-]+)(?:@(\S+))?$/.exec(line);
-    if (match === null) throw new Error(`repositories, line ${index + 1}: ${JSON.stringify(line)} is not name=owner/repo or name=owner/repo@ref`);
+    if (match === null || match[2].split('/').some((part) => /^\.{1,2}$/.test(part))) throw new Error(`repositories, line ${index + 1}: ${JSON.stringify(line)} is not name=owner/repo or name=owner/repo@ref`);
     found.push({ name: match[1], repo: match[2], ...(match[3] === undefined ? {} : { ref: match[3] }) });
   }
   return found;
@@ -62,7 +62,7 @@ export const readJson = (path, what, empty) => {
  * exit 2, the code for a run that could not run, never a stack trace and the
  * exit 1 a check failing on a break uses. `stop` is injectable for tests.
  */
-export const readJsonOrStop = (path, what, empty, stop = (message) => (console.log(`::error::${message}`), process.exit(2))) => {
+export const readJsonOrStop = (path, what, empty, stop = (message) => (console.log(annotation('error', message)), exit(2)), exit = process.exit) => {
   try {
     return readJson(path, what, empty);
   } catch (error) {
@@ -80,11 +80,29 @@ export const servicesOf = (configPath, config = readJson(configPath, 'the config
 };
 
 /**
- * What to fetch: every service whose directory is not there and that
- * `repositories` names. A service in neither is reported, and the diff runs
- * without it - `diff` says what a missing repository costs.
+ * Whether a value from a workflow can be handed to git as a name: never one git
+ * would take for an option (`-`), a refspec (`:`) or two arguments.
  */
-export const checkoutPlan = (services, repositories, exists = existsSync) => {
+export const plainName = (value) => !/^-|[:\s\p{Cc}]/u.test(value);
+
+/** One line of the log GitHub shows on the run, whatever the names in it hold. */
+export const annotation = (level, text) => `::${level}::${text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A')}`;
+
+/** Whether something is where a service should be. An empty directory is nothing: git clones into one. */
+const isThere = (dir) => {
+  try {
+    return readdirSync(dir).length > 0;
+  } catch {
+    return existsSync(dir);
+  }
+};
+
+/**
+ * What to fetch: every service whose directory is not there and that
+ * `repositories` names. A service in neither is reported, since flowatlas
+ * cannot read a project one of whose services is not there.
+ */
+export const checkoutPlan = (services, repositories, exists = isThere) => {
   const byName = new Map(repositories.map((item) => [item.name, item]));
   const fetch = [];
   const missing = [];
@@ -107,7 +125,7 @@ export const checkoutPlan = (services, repositories, exists = existsSync) => {
  * it. `secret` is what the log is told to mask.
  */
 export const cloneOf = (item, token, env = process.env) => {
-  const args = ['clone', '--quiet', '--depth=1', ...(item.ref === undefined ? [] : ['--branch', item.ref]), `https://github.com/${item.repo}.git`, item.dir];
+  const args = ['clone', '--quiet', '--depth=1', ...(item.ref === undefined ? [] : ['--branch', item.ref]), '--', `https://github.com/${item.repo}.git`, item.dir];
   if (token === undefined || token === '') return { args, env: {} };
   const secret = Buffer.from(`x-access-token:${token}`).toString('base64');
   // After any configuration the runner already hands git this way, not over it.
@@ -123,12 +141,29 @@ export const cloneOf = (item, token, env = process.env) => {
   };
 };
 
-/** The flowatlas version to install: the input, or the tag the action was used at, or the newest. */
-export const versionOf = (input, actionRef) => {
+/**
+ * The flowatlas version to install: the input, or the exact tag the action was
+ * used at, or the version this copy was `released` with (the `release.json` of
+ * the repository scripts/action-mirror.mjs writes), or the newest.
+ */
+export const versionOf = (input, actionRef, released) => {
   if (input !== undefined && input.trim() !== '') return input.trim();
   const tag = /^v?(\d+\.\d+\.\d+(?:-[\w.]+)?)$/.exec(actionRef ?? '');
-  return tag === null ? 'latest' : tag[1];
+  return tag === null ? (released ?? 'latest') : tag[1];
 };
+
+/** Where the action keeps the refs it writes for `diff` (R234). */
+export const BASE_REFS = 'refs/flowatlas/base';
+
+/**
+ * The ref a base is given to `diff` under: the base's own name in the action's
+ * folder of refs, so a log that prints it still says it, or `given` for one no
+ * ref can be called, such as `HEAD~1`.
+ */
+export const baseRefOf = (base) => `${BASE_REFS}/${/^[\w-]+(?:[./][\w-]+)*$/.test(base) && !/\.lock(?:\/|$)/.test(base) ? base : 'given'}`;
+
+/** A text `diff` wrote, naming the base as the workflow does and not by the action's ref. */
+export const namingBase = (text, ref, base) => text.replaceAll(ref, () => base);
 
 /** The marker a comment is found by: its first line. */
 export const markerOf = (body) => /^<!-- flowatlas:diff config=[0-9a-f]+ -->/.exec(body)?.[0];
@@ -230,8 +265,17 @@ export const exitOf = (diffExit, facts, failOn) => (diffExit !== 0 ? diffExit : 
 /** What the comment says under the report when the docs check did not run. */
 export const docsNote = (skipped) => `\n> **The docs check did not run:** ${skipped}.\n`;
 
+/** What the comment says under the report when clones an earlier run left were compared: `names` as prepare.mjs hands them on. */
+export const oldNote = (names) => `\n> **May be old:** ${names} ${names.includes(',') ? 'were' : 'was'} cloned by an earlier run on this runner and not updated, so a break that only newer code would feel is not here.\n`;
+
+/** What `diff` advises for a service it could not read at the base: it knows nothing of the action, so this is no help there. */
+const DIFF_ADVICE = 'Pass --service, or use a ref that exists in every repository.';
+
+/** The comment when no service is the pull request's repository: the action's advice, `said`, in place of diff's. */
+export const unseenNote = (written, said) => `${written.replaceAll(DIFF_ADVICE, 'See the end of this comment.')}\n> **Nothing of this pull request was compared:** ${said}.\n`;
+
 /** The comment for a change with nothing to say: the marker, and one line. */
-export const nothingChanged = (marker, base) => `${marker}\nNo flow, contract or rule changes since \`${String(base).slice(0, 12)}\`.\n`;
+export const nothingChanged = (marker, base) => `${marker}\nNo flow, contract or rule changes since \`${/^[0-9a-f]{13,}$/.test(base) ? base.slice(0, 12) : base}\`.\n`;
 
 /**
  * Whether the run may write to the pull request: not from a fork, which gets
@@ -239,7 +283,7 @@ export const nothingChanged = (marker, base) => `${marker}\nNo flow, contract or
  */
 export const canComment = (event, repository) => {
   const repo = event?.pull_request?.head?.repo;
-  if (event?.pull_request === undefined || repo === null) return false;
+  if ((event?.pull_request ?? null) === null || repo === null) return false;
   return repo?.full_name === undefined || repo.full_name === repository;
 };
 

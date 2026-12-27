@@ -243,6 +243,52 @@ git push origin vX.Y.Z
 The tag is what the changelog's compare links point at, so a release without one
 leaves a broken link at the bottom of `CHANGELOG.md`.
 
+**10. Publish the action.** The Marketplace lists a repository that holds an
+action and nothing else, so `action/` is written into one of its own,
+`Panevschi-Ruslan/flowatlas-action`, and that one is published. Until that
+repository exists, skip this step. Once it does, do it at every release, even
+one that did not touch the action: the action installs the flowatlas of its own
+version, so the two versions must match. `MIRROR` is a folder outside this
+checkout:
+
+```sh
+git checkout vX.Y.Z
+git clone git@github.com:Panevschi-Ruslan/flowatlas-action.git "$MIRROR"   # the first time
+node scripts/action-mirror.mjs --out "$MIRROR"
+git -C "$MIRROR" status                      # only the listed files
+git -C "$MIRROR" add -A
+git -C "$MIRROR" commit -m "X.Y.Z"
+git -C "$MIRROR" tag -a vX.Y.Z -m "X.Y.Z"
+git -C "$MIRROR" push origin main vX.Y.Z
+```
+
+The first time, the repository has to be empty: made on GitHub with no README,
+licence or `.gitignore`, so that its clone holds nothing but `.git`. After that
+the script knows its own earlier copy by `src/release.json`, and refuses a folder
+with files and without one.
+
+The script writes files and nothing else. It refuses unless `HEAD` is the
+release's tag and what it copies has no uncommitted change, and it ends by
+printing these commands with the version filled in. Set the clone's `user.name`
+and `user.email` before its first commit. With `--check` it writes nothing, and
+exits 1 when the folder is not this release's.
+
+Then, in this order:
+
+- in another repository, open a pull request that uses
+  `Panevschi-Ruslan/flowatlas-action@vX.Y.Z`, with `sarif: true` the first
+  time. The log installs `@flowatlas/cli@X.Y.Z`, one comment appears, and a
+  second push updates it;
+- on GitHub, open the new repository's `action.yml`, choose "Draft a release",
+  tick "Publish this Action to the GitHub Marketplace", wait for "Everything
+  looks good!", choose the tag, and publish;
+- open the listing and read its README, its version and the `uses:` line it
+  offers.
+
+Never edit that repository by hand, since the next release writes over it, and
+never delete it: the listing goes with it, and every workflow that uses it
+breaks. To take a listing back, edit each published release and untick the box.
+
 ## Releasing the markers
 
 The same steps, on `packages/markers`: bump its `version`, write a changelog

@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const FIXTURES = join(ROOT, 'fixtures');
@@ -29,6 +30,9 @@ const defaultsOf = (yaml) => {
 
 // Beside the fixtures, as the command's own tests keep theirs, and its own, because it makes git repositories.
 const scratch = mkdtempSync(join(FIXTURES, '.scratch-action-'));
+// Only files for git, and nobody's configuration or passwords: a mistake in a test cannot reach github.com.
+writeFileSync(join(scratch, 'gitconfig'), `[url "${pathToFileURL(join(scratch, 'no-hub')).href}/"]\n\tinsteadOf = https://github.com/\n[credential]\n\thelper =\n`);
+Object.assign(process.env, { GIT_ALLOW_PROTOCOL: 'file', GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(scratch, 'gitconfig') });
 const project = join(scratch, 'project');
 const config = join(project, 'flowatlas.config.json');
 
