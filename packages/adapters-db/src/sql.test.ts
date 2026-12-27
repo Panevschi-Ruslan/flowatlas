@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isValuePosition, sqlIsBatch, sqlIsConditional, sqlOperation, sqlTables } from './sql.js';
 
@@ -94,6 +95,424 @@ describe('names a WITH clause introduces (R155)', () => {
   });
 });
 
+/** A text, and the tables it names, joined with a comma. */
+type Read = [sql: string, tables: string];
+
+const readsAs = (reads: Read[]): void => {
+  it.each(reads)('reads %s as %j', (sql, tables) => {
+    expect(sqlTables(sql).join(',')).toBe(tables);
+  });
+};
+
+describe('words of a statement that are no table (R251)', () => {
+  describe('an update that is no statement of its own', () => {
+    readsAs([
+      ['INSERT INTO a (x) VALUES (1) ON CONFLICT (x) DO UPDATE SET x = 2', 'a'],
+      ['INSERT INTO a (x) SELECT x FROM b ON DUPLICATE KEY UPDATE y = 1, z = 2', 'a,b'],
+      ['SELECT x FROM jobs FOR UPDATE SKIP LOCKED', 'jobs'],
+      ['SELECT x FROM jobs FOR NO KEY UPDATE NOWAIT', 'jobs'],
+      ['SELECT x FROM jobs j, runs r FOR UPDATE OF j, r NOWAIT', 'jobs,runs'],
+      ['ALTER TABLE a ADD FOREIGN KEY (b) REFERENCES b (id) ON UPDATE CASCADE', ''],
+      ['CREATE TRIGGER t BEFORE UPDATE OF x ON a', ''],
+      ['UPDATE jobs SET x = 2', 'jobs'],
+      ['WITH done AS (UPDATE jobs SET x = 2 RETURNING id) SELECT id FROM done', 'jobs'],
+      ['SELECT x FROM jobs WHERE x = update RETURNING y', 'jobs'],
+      ['SET NOCOUNT ON UPDATE jobs SET x = 2', 'jobs'],
+      ['SELECT key UPDATE jobs SET x = 2', 'jobs'],
+      ['UPDATE set SET x = 2', 'set'],
+      ['UPDATE of o SET x = 2', 'of'],
+      ['INSERT INTO jobs (set) VALUES (1) ON CONFLICT (set) DO UPDATE SET set = 2', 'jobs'],
+    ]);
+  });
+
+  describe('a FROM that takes a value', () => {
+    readsAs([
+      ['SELECT EXTRACT(year FROM made) FROM orders', 'orders'],
+      ["SELECT TRIM(BOTH ' ' FROM name), SUBSTRING (code FROM start) FROM orders", 'orders'],
+      ["SELECT OVERLAY(name PLACING 'x' FROM start FOR 2), POSITION('x' IN name) FROM orders", 'orders'],
+      ['SELECT EXTRACT(epoch FROM (SELECT max(made) FROM days)) FROM orders', 'days,orders'],
+      ['INSERT INTO position (SELECT x FROM orders)', 'position,orders'],
+      ['SELECT 1 FROM orders o WHERE o.a IS DISTINCT FROM o.b AND o.c IS NOT DISTINCT FROM o.d', 'orders'],
+      ['CREATE TABLE p PARTITION OF orders FOR VALUES FROM (minvalue) TO (3)', ''],
+      ['SELECT * FROM orders WHERE made > :from ORDER BY made', 'orders'],
+      ['SELECT m.from sender FROM messages m', 'messages'],
+      ['SELECT ... FROM messages WHERE id = ?', 'messages'],
+      // The word before the `FROM` is a column here.
+      ['SELECT key, values FROM settings', 'settings'],
+      ['SELECT p.values FROM plans p', 'plans'],
+      ['SELECT m, array_agg(v) AS values FROM metrics GROUP BY m', 'metrics'],
+      ['INSERT INTO settings (id, values) SELECT id, values FROM users', 'settings,users'],
+      ['SELECT x, distinct FROM orders', 'orders'],
+      ['SELECT x AS for, values FROM orders', 'orders'],
+    ]);
+  });
+
+  describe('comments', () => {
+    readsAs([
+      ['SELECT x FROM orders -- copied from legacy', 'orders'],
+      ['SELECT x -- from legacy\nFROM orders', 'orders'],
+      ['SELECT x /* from legacy, */ FROM /* the */ orders', 'orders'],
+      ["SELECT x -- don't\nFROM orders", 'orders'],
+      ["SELECT '--', '/*' FROM orders", 'orders'],
+      ['SELECT x FROM "a--b" JOIN orders ON true', 'a--b,orders'],
+      ['SELECT x FROM orders /* from legacy', 'orders'],
+    ]);
+  });
+
+  describe('quoted text', () => {
+    readsAs([
+      ["SELECT 'moved from here' FROM orders", 'orders'],
+      ["SELECT 'it''s from here' FROM orders", 'orders'],
+      // One that never closes takes no table with it; what follows is read on.
+      ["SELECT x, 'open FROM orders", 'orders'],
+      ["SELECT x FROM orders WHERE a = 'from b", 'orders,b'],
+      ['SELECT "moved from here" FROM orders', 'orders'],
+      ['SELECT x FROM "it\'s" JOIN orders ON true', "it's,orders"],
+    ]);
+  });
+
+  describe('a backslash before a quote', () => {
+    readsAs([
+      ["SELECT E'it\\'s from x' FROM orders", 'orders'],
+      ["SELECT E'it\\'s from x, it\\'s from y' FROM orders", 'orders'],
+      ["SELECT E'it\\'s from x' FROM orders WHERE a LIKE ? ESCAPE '\\' AND b IN (SELECT b FROM lines)", 'orders,lines'],
+      ["SELECT 'it\\'s from x' FROM orders", 'orders'],
+      ["SELECT x FROM orders WHERE a LIKE ? ESCAPE '\\' AND EXISTS (SELECT 1 FROM b WHERE c = 'x')", 'orders,b'],
+      // Closed whichever way it is read: `from x` is in the text for one database only.
+      ["SELECT 'it\\' from x, \\'s' FROM orders", 'orders'],
+    ]);
+  });
+
+  describe('dollar quotes', () => {
+    readsAs([
+      ['SELECT $$ from users $$ FROM orders', 'orders'],
+      ["SELECT $body$ it's $$ from users $body$ FROM orders", 'orders'],
+      ['DO $$UPDATE orders SET x = 1$$', ''],
+      ['SELECT x FROM orders WHERE a = $1 AND b IN (SELECT b FROM lines WHERE c = $2)', 'orders,lines'],
+      ['SELECT x FROM a$b JOIN c$d ON true', 'a$b,c$d'],
+      ['SELECT x FROM orders WHERE a = $$ from users', 'orders,users'],
+    ]);
+  });
+
+  describe('functions that give rows', () => {
+    readsAs([
+      ['SELECT * FROM unnest($1::int[]) WITH ORDINALITY AS u(a, b), orders', 'orders'],
+      ['SELECT * FROM orders o, jsonb_each(o.data) e, generate_series(1, 3)', 'orders'],
+      ['SELECT * FROM orders o JOIN public.lines_of(o.id) l ON true', 'orders'],
+      ['SELECT * FROM orders o LEFT JOIN LATERAL (SELECT 1 FROM lines) l ON true', 'orders,lines'],
+      ['SELECT * FROM orders o JOIN LATERAL jsonb_each(o.data) e ON true', 'orders'],
+      ['SELECT * FROM orders (NOLOCK)', 'orders'],
+      ['INSERT INTO orders(a, b) VALUES (1, 2)', 'orders'],
+      ['SELECT * FROM (VALUES (a, b), (c, d)) AS v(x, y), orders', 'orders'],
+      ['SELECT * FROM values v', 'values'],
+      ['SELECT * FROM (VALUES ROW(a, b)) v JOIN orders ON true', 'orders'],
+      ['SELECT * FROM (values v JOIN orders ON true)', 'values,orders'],
+      // The hints of SQL Server, which need no `WITH`.
+      ['SELECT * FROM orders (XLOCK), lines (HOLDLOCK, ROWLOCK)', 'orders,lines'],
+      ['SELECT * FROM orders (INDEX(i)) JOIN lines (INDEX = i) ON true', 'orders,lines'],
+      ['SELECT * FROM lines_of(index), lines_of(snapshot.id)', ''],
+    ]);
+  });
+});
+
+describe('a # that opens a comment, and one that does not (R251)', () => {
+  readsAs([
+    ["SELECT x # don't\nFROM orders", 'orders'],
+    ["SELECT x # don't\nFROM orders # won't", 'orders'],
+    ["SELECT 'it\\'s from x' # don't\nFROM orders", 'orders'],
+    ["SELECT data #> '{a}' FROM orders", 'orders'],
+    ["SELECT 'a#b', data #>> '{from x}' FROM orders WHERE a # b = 1", 'orders'],
+    ["SELECT data #> '{a}' || 'b\nc' FROM orders", 'orders'],
+    ["SELECT a # b || 'x\nfrom y' FROM orders", 'orders'],
+  ]);
+});
+
+describe('a word that may introduce a table, or be one (R251)', () => {
+  readsAs([
+    ['SELECT x FROM ignore i JOIN b ON true', 'ignore,b'],
+    ['SELECT x FROM b JOIN low_priority l ON true', 'b,low_priority'],
+    ['UPDATE ONLY jobs SET x = 2', 'jobs'],
+    ['UPDATE ONLY jobs j SET x = 2', 'jobs'],
+    ['UPDATE ONLY (jobs) SET x = 2', 'jobs'],
+    ['UPDATE IGNORE jobs SET x = 2', 'jobs'],
+    ['UPDATE LOW_PRIORITY IGNORE shop.jobs j SET x = 2', 'jobs'],
+    ['SELECT x FROM ONLY jobs', 'jobs'],
+    ['SELECT x FROM ONLY jobs j JOIN ONLY b ON true', 'jobs,b'],
+    ['SELECT x FROM ONLY (jobs)', 'jobs'],
+    ['DELETE FROM ONLY jobs WHERE x = 1', 'jobs'],
+    ['TRUNCATE ONLY (jobs)', 'jobs'],
+    ['TRUNCATE TABLE jobs', 'jobs'],
+    ['INSERT INTO TABLE jobs SELECT x FROM b', 'jobs,b'],
+    ['SELECT x FROM jobs, LATERAL lines_of(jobs.id) l', 'jobs'],
+    ['SELECT x FROM jobs, LATERAL (SELECT y FROM b) l', 'jobs,b'],
+    // With no table after it, the word is one.
+    ['SELECT x FROM only', 'only'],
+    ['SELECT x FROM only WHERE x = 1', 'only'],
+    ['SELECT x FROM only (NOLOCK)', 'only'],
+    ['SELECT x FROM b JOIN lateral USING (id)', 'b,lateral'],
+    ['INSERT INTO ignore (x) VALUES (1)', 'ignore'],
+    ['INSERT INTO table (x) VALUES (1)', 'table'],
+    ['INSERT INTO values (x) VALUES (1)', 'values'],
+    ['UPDATE ignore SET x = 2', 'ignore'],
+    ['UPDATE only SET x = 2', 'only'],
+    ['IF UPDATE(x) SELECT y FROM b', 'b'],
+  ]);
+
+  const AFTER = [
+    'LEFT JOIN b ON true', 'RIGHT JOIN b ON true', 'INNER JOIN b ON true', 'FULL JOIN b ON true', 'CROSS JOIN b',
+    'NATURAL JOIN b', 'UNION SELECT y FROM b', 'EXCEPT SELECT y FROM b', 'INTERSECT SELECT y FROM b',
+  ];
+  readsAs(AFTER.map((after) => [`SELECT x FROM only ${after}`, 'only,b']));
+
+  const ENDS = ['GROUP BY x', 'ORDER BY x', 'HAVING x', 'LIMIT 1', 'OFFSET 1', 'FETCH FIRST ROW ONLY', 'WINDOW w AS ()', 'FOR UPDATE'];
+  readsAs(ENDS.map((after) => [`SELECT x FROM only ${after}`, 'only']));
+  readsAs([['DELETE FROM only RETURNING x', 'only']]);
+});
+
+/**
+ * Every word `sql.ts` names, in every place a name of one's own can stand: the
+ * file is read for them, so one added to a list there is asked about here.
+ */
+describe('a word of the lists as a name of one\'s own (R251)', () => {
+  const source = readFileSync(new URL('./sql.ts', import.meta.url), 'utf8');
+  const words = [...new Set([...source.matchAll(/'([a-z_]{2,})'/g)].map((match) => match[1] ?? ''))];
+  /** Reserved in PostgreSQL, MySQL and SQL Server alike, so a statement has to quote them. */
+  const reserved = new Set(['select', 'where', 'with', 'from', 'join', 'on', 'as', 'and', 'or', 'using']);
+
+  const PLACES: Array<[text: string, tables: string]> = [
+    ['SELECT ? FROM orders', 'orders'],
+    ['SELECT ?, a FROM orders', 'orders'],
+    ['SELECT a, ? FROM orders', 'orders'],
+    ['SELECT o.? FROM orders o', 'orders'],
+    ['SELECT a AS ?, b FROM orders', 'orders'],
+    ['SELECT a ? FROM orders', 'orders'],
+    ['SELECT EXTRACT(year FROM ?) FROM orders', 'orders'],
+    ['SELECT a FROM orders WHERE ? = 1 ORDER BY ?, b', 'orders'],
+    // With a word after it that a statement would take for its table.
+    ['SELECT ? n FROM orders', 'orders'],
+    ['SELECT a, ? n FROM orders', 'orders'],
+    ['SELECT DISTINCT ? n FROM orders', 'orders'],
+    ["SELECT EXTRACT(year FROM ? AT TIME ZONE 'x') FROM orders", 'orders'],
+    ['SELECT a FROM orders WHERE ? IS NULL AND ? IS NULL OR ? IS NULL', 'orders'],
+    ['SELECT a FROM orders WHERE NOT ? IS NULL ORDER BY ? DESC', 'orders'],
+    ['UPDATE orders SET a = 1 RETURNING ? n', 'orders'],
+    ['SELECT a FROM orders, lines_of(o.?)', 'orders'],
+    ['INSERT INTO orders (a, ?) SELECT a, ? FROM lines', 'orders,lines'],
+    ['INSERT INTO orders (?) VALUES (1) ON CONFLICT (?) DO UPDATE SET ? = 2', 'orders'],
+    ['INSERT INTO orders (a) VALUES (1) ON DUPLICATE KEY UPDATE ? = 2', 'orders'],
+    ['UPDATE orders SET ? = 1 WHERE ? = 2', 'orders'],
+    ['SELECT a FROM orders ? WHERE b = 1', 'orders'],
+    ['SELECT a FROM orders ? JOIN lines l ON true', 'orders,lines'],
+    ['SELECT a FROM orders AS ? JOIN lines l ON true', 'orders,lines'],
+    ['SELECT a FROM orders ?, lines', 'orders,lines'],
+    ['SELECT a FROM orders AS ?, lines', 'orders,lines'],
+    ['UPDATE orders AS ? SET a = 1', 'orders'],
+    ['DELETE FROM orders ? USING lines', 'orders,lines'],
+    ['SELECT a FROM ?', '?'],
+    ['SELECT a FROM ? t JOIN lines l ON true', '?,lines'],
+    ['SELECT a FROM ? AS t JOIN lines l ON true', '?,lines'],
+    ['SELECT a FROM lines JOIN ? t ON true', 'lines,?'],
+    ['SELECT a FROM lines, ? WHERE b = 1', 'lines,?'],
+    ['SELECT a FROM ?, lines', '?,lines'],
+    ['SELECT a FROM public.? JOIN lines ON true', '?,lines'],
+    ['SELECT a FROM ? (NOLOCK)', '?'],
+    ['INSERT INTO ? (a) VALUES (1)', '?'],
+    ['INSERT INTO ? VALUES (1)', '?'],
+    ['INSERT INTO ? SELECT a FROM lines', '?,lines'],
+    ['UPDATE ? SET a = 1', '?'],
+    ['UPDATE ? t SET a = 1', '?'],
+    ['DELETE FROM ? WHERE a = 1', '?'],
+    ['TRUNCATE TABLE ?, lines', '?,lines'],
+  ];
+
+  it('knows the words', () => {
+    expect(words.length).toBeGreaterThan(60);
+    expect(words).toEqual(expect.arrayContaining(['values', 'only', 'nolock', 'returning', ...reserved]));
+  });
+
+  /** Where a word before the `t` makes `t` the table, unless it is quoted. */
+  const introduces = (word: string, text: string): boolean => {
+    if (text.includes('UPDATE ? t')) return ['only', 'ignore', 'low_priority'].includes(word);
+    return /(?:FROM|JOIN) \? t /.test(text) && ['only', 'lateral'].includes(word);
+  };
+
+  it.each(PLACES)('in %s', (text, tables) => {
+    const read = (word: string, written: string): string[] => {
+      const sql = text.replaceAll('?', written);
+      const found = sqlTables(sql).join(',');
+      const table = written === word && introduces(word, text) ? 't' : word;
+      return found === tables.replaceAll('?', table) ? [] : [`${sql}: ${found}`];
+    };
+    expect(words.flatMap((word) => (reserved.has(word) ? [] : read(word, word)))).toEqual([]);
+    expect(words.flatMap((word) => [...read(word, `"${word}"`), ...read(word, `[${word}]`)])).toEqual([]);
+  });
+});
+
+describe('words that go on with what stands before them (R251)', () => {
+  const HINTS = [
+    'fastfirstrow', 'forcescan', 'forceseek', 'holdlock', 'ignore_constraints', 'ignore_triggers', 'keepdefaults',
+    'keepidentity', 'noexpand', 'nolock', 'nowait', 'paglock', 'readcommitted', 'readcommittedlock', 'readpast',
+    'readuncommitted', 'repeatableread', 'rowlock', 'serializable', 'snapshot', 'spatial_window_max_cells = 512',
+    'tablock', 'tablockx', 'updlock', 'xlock',
+  ];
+  readsAs(HINTS.map((hint) => [`SELECT x FROM orders (${hint})`, 'orders']));
+
+  const ACTIONS = ['CASCADE', 'RESTRICT', 'NO ACTION', 'SET NULL', 'CURRENT_TIMESTAMP', 'NOW()', 'LOCALTIME', 'LOCALTIMESTAMP'];
+  readsAs(ACTIONS.map((action) => [`CREATE TABLE a (x int REFERENCES b ON UPDATE ${action})`, '']));
+
+  const AFTER = ['VALUES (1)', 'VALUE (1)', 'DEFAULT VALUES', 'SET x = 1', 'RETURNING x', 'OUTPUT x', 'OVERRIDING USER VALUE'];
+  readsAs(AFTER.map((after) => [`INSERT INTO table ${after}`, 'table']));
+
+  const JOINED = ['UNION', 'EXCEPT', 'INTERSECT'];
+  readsAs(JOINED.map((word) => [`SELECT x FROM lateral ${word} (SELECT y FROM b)`, 'lateral,b']));
+
+  readsAs([
+    ['CREATE RULE r AS ON UPDATE TO a DO NOTHING', ''],
+    ['SELECT values FROM (a JOIN b ON true)', 'a,b'],
+    ['SELECT o.for values FROM orders o', 'orders'],
+    ['DELETE FROM a WHERE using IS NULL', 'a'],
+    ['SELECT x FROM a USE INDEX FOR JOIN (i)', 'a'],
+    ['SELECT x FROM a FOR JOIN b ON true', 'a,b'],
+  ]);
+});
+
+/** Every one of these calls its own `o`, so the table the `UPDATE` names is `o`. */
+describe('a statement after an update (R251)', () => {
+  readsAs([
+    ['UPDATE o SET x = 1; FROM orders o', 'o,orders'],
+    ['UPDATE o SET x = 1 SELECT y FROM orders o', 'o,orders'],
+    ['UPDATE o SET x = 1 INSERT log FROM orders o', 'o,orders'],
+    ['UPDATE o SET x = 1 DELETE o FROM orders o', 'o,orders'],
+    ['UPDATE o SET x = 1 FROM orders o', 'orders'],
+  ]);
+});
+
+describe('tables after the first one (R251)', () => {
+  readsAs([
+    ['SELECT x FROM a; CALL b, c', 'a'],
+    ['UPDATE a SET x = 1, y[1] = 2', 'a'],
+    ['SELECT x FROM a WHERE x MATCH y, z', 'a'],
+    ['SELECT x FROM a UNION VALUES (1, 2), (b, c)', 'a'],
+    ['SELECT x FROM a GROUP BY x, y', 'a'],
+    ['SELECT x FROM a o FOR SHARE OF o, l', 'a'],
+    ['SELECT x FROM a INSERT b, c', 'a'],
+    ['SELECT x FROM a DELETE b, c', 'a'],
+    ['SELECT x FROM a INTO v1, v2', 'a'],
+    ['SELECT x FROM a LATERAL VIEW explode(x) t AS k, v', 'a'],
+    ['DELETE FROM a OUTPUT deleted.x, deleted.y', 'a'],
+    ['DELETE FROM a RETURNING x, y', 'a'],
+    ['SELECT x FROM a WINDOW w AS (ORDER BY x), v AS (ORDER BY y)', 'a'],
+    ['SELECT x FROM a HAVING x, y', 'a'],
+    ['SELECT x FROM a LIMIT p, q', 'a'],
+    ['SELECT x FROM a, b', 'a,b'],
+    ['SELECT x FROM a AS x, b y', 'a,b'],
+    ['SELECT x FROM a, (SELECT y, z FROM c) d, e', 'a,c,e'],
+    ['SELECT x FROM a JOIN c ON c.i = a.i AND f(c.i, a.j) > 0, b', 'a,b,c'],
+    ['SELECT x FROM (a JOIN b ON a.i = b.i)', 'a,b'],
+    ['SELECT x FROM a WHERE y IN (1, z) GROUP BY u, v ORDER BY w, q', 'a'],
+    ['SELECT x FROM a SETTINGS b = 1, c = 2', 'a'],
+    ['SELECT x FROM orders o, o.items', 'orders'],
+    ['SELECT a, b FROM c', 'c'],
+    ['DELETE FROM a USING b, c WHERE a.i = b.i RETURNING x, y', 'a,b,c'],
+    ['DELETE FROM a USING b JOIN c USING (id)', 'a,b,c'],
+    ['SELECT x FROM a JOIN b USING (id)', 'a,b'],
+    ['CREATE INDEX i ON a USING gin (x)', ''],
+    ['UPDATE a SET x = 1, y = 2 FROM b, c', 'a,b,c'],
+    ['TRUNCATE a, b', 'a,b'],
+    ['TRUNCATE TABLE ONLY a, b', 'a,b'],
+  ]);
+});
+
+describe('the table a statement changes comes first (R251)', () => {
+  readsAs([
+    ['INSERT INTO a SELECT x FROM b JOIN c ON b.i = c.i', 'a,b,c'],
+    ['UPDATE a SET x = 1 FROM b JOIN c ON b.i = c.i', 'a,b,c'],
+    ['UPDATE a JOIN b ON a.i = b.i SET x = 1', 'a,b'],
+    ['UPDATE a SET x = (SELECT y FROM b)', 'a,b'],
+    ['DELETE FROM a USING b', 'a,b'],
+    ['DELETE FROM a WHERE x IN (SELECT x FROM b JOIN c ON true)', 'a,b,c'],
+    ['SELECT x FROM b; DELETE FROM a', 'b,a'],
+    ['DELETE FROM a; SELECT x FROM b; DELETE FROM c', 'a,c,b'],
+    ['DELETE FROM a USING b; DELETE FROM c', 'a,c,b'],
+    ['TRUNCATE a; SELECT x FROM b', 'a,b'],
+    // What reads keeps its order, and so does what opens with no verb `sqlOperation` knows.
+    ['SELECT x FROM b JOIN c ON b.i = c.i', 'b,c'],
+    ['WITH gone AS (UPDATE a SET x = 1 RETURNING x) SELECT x FROM gone, b', 'b,a'],
+    ['WITH r AS (SELECT x FROM b) INSERT INTO a TABLE r', 'b,a'],
+    ['/* nightly */ INSERT INTO a SELECT x FROM b', 'b,a'],
+  ]);
+
+  describe('and is the table, where the UPDATE names its alias', () => {
+    readsAs([
+      ['UPDATE o SET x = 1 FROM lines l JOIN orders AS o ON l.o = o.i', 'orders,lines'],
+      ['UPDATE o SET x = 1 FROM orders o', 'orders'],
+      ['UPDATE o SET x = 1 FROM orders p', 'o,orders'],
+      ['UPDATE public.o SET x = 1 FROM orders o', 'o,orders'],
+      ['UPDATE o SET x = (SELECT 1 FROM orders o)', 'o,orders'],
+      ['UPDATE o SET x = 1; SELECT x FROM orders o', 'o,orders'],
+    ]);
+  });
+});
+
+describe('names that are quoted (R251)', () => {
+  readsAs([
+    ['SELECT x FROM "Order", `Line`, [Item]', 'order,line,item'],
+    ['SELECT x FROM [dbo].[Order Lines] JOIN `shop`.`line` ON true', 'order lines,line'],
+    ['SELECT x FROM warehouse.public.orders', 'orders'],
+    ['SELECT x FROM "select"', 'select'],
+    ['SELECT ARRAY[(SELECT x FROM a)], b[1] FROM c', 'a,c'],
+  ]);
+});
+
+describe('a WITH name and the table of the same name (R251)', () => {
+  readsAs([
+    ['WITH "recent" AS (SELECT * FROM orders) SELECT * FROM "recent"', 'orders'],
+    ['WITH a AS (SELECT 1), /* , */ b (x) AS NOT MATERIALIZED (SELECT 2) SELECT * FROM a, b, c', 'c'],
+    ['WITH "orders" AS (SELECT * FROM "orders") SELECT * FROM "orders"', 'orders'],
+    ['WITH recent AS (SELECT * FROM orders) SELECT * FROM archive.recent', 'orders,recent'],
+    ['WITH RECURSIVE a AS (SELECT * FROM b), b AS (SELECT * FROM c) SELECT * FROM a', 'c'],
+    ['WITH tree AS (SELECT * FROM roles UNION ALL SELECT * FROM roles r JOIN tree t ON true) SELECT * FROM tree', 'roles'],
+  ]);
+});
+
+describe('what a statement does, around an upsert and a comment (R251)', () => {
+  it('stays as it was', () => {
+    expect(sqlOperation('INSERT INTO a (x) VALUES (1) ON CONFLICT (x) DO UPDATE SET x = 2')).toBe('write');
+    expect(sqlOperation('SELECT x FROM jobs FOR UPDATE SKIP LOCKED')).toBe('read');
+    // The gap `unknown-db-operation` is made of: the verb is not the first word.
+    expect(sqlOperation('/* nightly */ SELECT 1')).toBeNull();
+  });
+});
+
+describe('a text that cannot be read (R251)', () => {
+  // Read in milliseconds when each part is looked at once, and in minutes when it is not.
+  const times = 200_000;
+  it.each([
+    ['colons', `SELECT x FROM a${':'.repeat(times)}`],
+    ['at signs', `SELECT x FROM a ${'@'.repeat(times)}`],
+    ['dollar signs', `SELECT x FROM a ${'$'.repeat(times + 1)}`],
+    ['hash signs', `SELECT x FROM a ${'#'.repeat(times)}'`],
+    ['lines of hash signs', `SELECT x FROM a ${"# don't\n".repeat(times)}`],
+    ['words that introduce a table', `SELECT x FROM ${'only '.repeat(times)}`],
+    ['quotes', "'".repeat(times + 1)],
+    ['escaped quotes', `'${"\\'a".repeat(times)}`],
+    ['dollar quotes', Array.from({ length: times }, (_, index) => `$t${index}$ `).join('')],
+    ['comments that never close', '/*'.repeat(times)],
+    ['brackets that never close', `SELECT x FROM a${',['.repeat(times)}`],
+    ['parentheses that never close', `SELECT x FROM ${'('.repeat(times)}`],
+    ['parentheses that never opened', ')'.repeat(times)],
+    ['definitions that never close', `WITH ${'a AS (WITH '.repeat(times)}`],
+    ['commas', `WITH ${', a('.repeat(times)}`],
+    ['schemas', `SELECT x FROM ${'a.'.repeat(times)}`],
+    ['conditions', `UPDATE a SET x = 1 ${'WHERE and '.repeat(times)}`],
+    ['functions and spaces', `SELECT ${'extract('.repeat(times)}${' '.repeat(times)}x`],
+  ])('is passed over once: %s', (_what, sql) => {
+    const start = performance.now();
+    expect(() => [sqlTables(sql), sqlOperation(sql), sqlIsBatch(sql), sqlIsConditional(sql)]).not.toThrow();
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+});
+
 describe('where a substitution can only be a value (R155)', () => {
   it.each([
     "SELECT * FROM orders WHERE region = '",
@@ -105,6 +524,15 @@ describe('where a substitution can only be a value (R155)', () => {
     'SELECT * FROM orders WHERE id IN (1, ',
     'INSERT INTO orders (a, b) VALUES (',
     'WITH input_pairs(a, b) AS (VALUES ',
+    // After a comment that ends, and beside marks of one that is quoted (R251).
+    "SELECT x -- don't\nFROM orders WHERE id = ",
+    "SELECT x /* don't */ FROM orders WHERE region = '",
+    'SELECT * FROM orders WHERE id = /* the id */ ',
+    "SELECT * FROM orders WHERE note = '-- ",
+    "SELECT '/*' FROM orders WHERE note = '*/ ",
+    "SELECT concat('",
+    // Inside a comment that is still open, a hole is what it was.
+    "SELECT x FROM orders -- isn't ",
   ])('takes the hole after %j for a value', (before) => {
     expect(isValuePosition(before)).toBe(true);
   });
@@ -119,6 +547,11 @@ describe('where a substitution can only be a value (R155)', () => {
     'INSERT INTO orders (a, ',
     'SELECT * FROM orders WHERE id IN (SELECT id FROM ',
     '"',
+    "SELECT x -- don't\nFROM ",
+    "SELECT x /* don't */ FROM ",
+    "SELECT x -- won't (\nFROM orders WHERE id IN (SELECT id FROM ",
+    "SELECT '--' FROM ",
+    'SELECT x FROM orders WHERE a = -- by ',
   ])('does not take the hole after %j for one', (before) => {
     expect(isValuePosition(before)).toBe(false);
   });

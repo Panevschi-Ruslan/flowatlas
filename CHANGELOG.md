@@ -170,6 +170,23 @@ only one of them moved.
   among them; deployment files follow the same names. The name decides, so the
   default of `CACHE_KEY` is no longer shown either. `publish` and `pull` take such
   a default out of a graph an earlier version made too, and `pull` says so.
+- **A SQL statement written as text no longer names words that are no table, and
+  names more of the tables it has (R251).** An upsert (`ON CONFLICT … DO UPDATE
+  SET`) had a table `set`, so every service that upserts seemed to share one;
+  `FOR UPDATE SKIP LOCKED` had `skip`,
+  `EXTRACT(year FROM made)` had `made`, and a word after `from` in a comment or a
+  quoted text was a table too. Functions that give rows (`unnest(…)`,
+  `jsonb_each(…)`) and a quoted name of a `WITH` are no tables either. Missed
+  before and read now: the tables after a comma (`FROM a, b`), after `USING` in a
+  `DELETE`, in parentheses, and under a schema in brackets (`[dbo].[Orders]`);
+  and a table read inside a `WITH` that has its name. **After the next build a
+  table such as `set` is gone, and one that was missed may appear.** A query of
+  nothing but such functions is counted, as `SELECT 1` is, and no longer drawn.
+  A query that opens with `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` is named by the
+  table it changes, and no longer by one it only reads: `INSERT INTO a SELECT …
+  FROM b` was `write b`. One that opens with `WITH` is still named by what it reads.
+  What a function body in dollar quotes does is not read. A statement in which a
+  backslash before a quote can be read two ways gives only the tables both have.
 - **A service taken from the team's graph is on both sides of a comparison (R236).**
   After `build --on-pulled`, `check-change` and `check_change` left it out of the
   working tree's side, so everything in it read as removed and a harmless edit as
