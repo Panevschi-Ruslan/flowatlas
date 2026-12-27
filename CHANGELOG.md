@@ -52,6 +52,8 @@ only one of them moved.
   checkout it did not make keeps its files, commit, branches and depth. Clones
   that an earlier run left on a runner of your own are not updated, and the
   comment says that they may be old.
+- An MCP client that checks answers against their schema no longer refuses one
+  given after an edit: every tool's output schema names `stale` and `unread` (R237).
 
 ## [0.8.1][] - 2026-12-13
 
