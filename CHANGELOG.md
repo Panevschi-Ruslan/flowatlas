@@ -130,6 +130,46 @@ only one of them moved.
 
 ### Fixed
 
+- **Security: a user name and password written in the address of a request were
+  kept in the graph (R247).** For `http://user:password@host/path` in code - a
+  literal, a constant, the base address of a client, the default of a setting -
+  the password was written into `project-graph.json`, `graph.db`, the services'
+  `graph.json`, `link-report.json` and `card-names.json`, and from there into
+  what `diff`, `contracts`, `doctor`, `visualise`, `spec`, `export` and
+  `publish` make, the cached graphs of commits, prompt cards and the answers of
+  the graph server. A channel named by such an address, a type that is one and
+  code quoted in a message had it too, and so had the graph of a service a
+  document declares. `stand-ins.json` kept the whole `package.json` of every
+  package of the project: the token or password of a `git+https://…` dependency,
+  of `repository` and in `scripts`; it now keeps only the fields an import is
+  resolved by. Every graph is written without them, by whichever reader it was
+  made; the scheme, host, port and path stay, so a request joins the route it
+  joined. Where it cannot be told where a password ends (an unescaped slash in
+  it), the address is left out and the request is said to be unread. Code shown
+  by `get_source` and `flow --detail 3`, and the source `pull` names, are shown
+  without them as well.
+  **Updating does not clean what is already written.** Delete the output
+  directory (`.flowatlas`), which also holds `stand-ins.json`, the cached graphs
+  of commits and the files written beside the graph, and build again. Delete the
+  files you had written elsewhere with `--out` or `--output` too: reports, pages,
+  exports, a published graph. Publish a published graph again: `pull` takes the
+  passwords out of one an earlier version packed as it installs it, and says so,
+  but the published file keeps them. Change a password or a token that was in a
+  file you shared or committed.
+  Still kept as written: a password in capitals, or in digits, before an
+  unescaped slash (`http://u:SEC/ret@orders/x`), which reads as a port; one with
+  such a slash before a host of one word with no port or path, under a scheme
+  that is not the web's nor a known store's or broker's (`own://u:sec/ret@host`;
+  `postgres://`, `redis://`, `amqp://` and the like are left out); a token in a query (`?token=…`); and in code that is
+  shown, a password that is in no address and an address put together otherwise
+  than with `+` or a template (`.concat`, `.join`, `url.password = …`).
+- **Security: the default of a setting named as a secret was kept in the graph
+  (R247).** `config.get('DB_PASSWORD', 'dev-password')` wrote `dev-password` as the
+  setting's `defaultValue`. That there is a default is still said (`fallback`), and
+  not what it is, for every name that reads as a secret, `DB_PASS` and `ADMIN_PW` now
+  among them; deployment files follow the same names. The name decides, so the
+  default of `CACHE_KEY` is no longer shown either. `publish` and `pull` take such
+  a default out of a graph an earlier version made too, and `pull` says so.
 - **A service taken from the team's graph is on both sides of a comparison (R236).**
   After `build --on-pulled`, `check-change` and `check_change` left it out of the
   working tree's side, so everything in it read as removed and a harmless edit as

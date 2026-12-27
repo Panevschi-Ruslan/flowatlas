@@ -8,6 +8,7 @@
 export const PACKAGE_NAME = '@flowatlas/adapters-db';
 
 export { extractLeaves, leavesPass } from './leaves-pass.js';
+export { STORE_SCHEMES } from './server-schemes.js';
 export {
   dataNameHints,
   dbAdapters,

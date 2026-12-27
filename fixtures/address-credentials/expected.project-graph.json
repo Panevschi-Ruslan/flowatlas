@@ -1,0 +1,3622 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-27T13:15:35.945Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react"
+    },
+    {
+      "name": "console",
+      "repo": "./console",
+      "type": "angular",
+      "extractor": "@flowatlas/extractor-angular"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cache_op:gateway#src/stores.service.ts:23:11",
+      "type": "cache_op",
+      "label": "other redis://cache.example.test/orders",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 23,
+      "meta": {
+        "op": "other",
+        "keyPattern": "redis://cache.example.test/orders",
+        "package": "ioredis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "channel:live/watch",
+      "type": "channel",
+      "label": "live/watch",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 24,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "socketio"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:orders-q",
+      "type": "channel",
+      "label": "orders-q",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 22,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "channel:redis://cache.example.test/orders",
+      "type": "channel",
+      "label": "redis://cache.example.test/orders",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 23,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 0
+      }
+    },
+    {
+      "id": "config_key:gateway#BROKER_ADDRESS",
+      "type": "config_key",
+      "label": "BROKER_ADDRESS",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 34,
+      "meta": {
+        "key": "BROKER_ADDRESS",
+        "source": "config.get",
+        "defaultValue": "…"
+      }
+    },
+    {
+      "id": "config_key:gateway#ORDERS_HOST",
+      "type": "config_key",
+      "label": "ORDERS_HOST",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 21,
+      "meta": {
+        "key": "ORDERS_HOST",
+        "source": "process.env"
+      }
+    },
+    {
+      "id": "config_key:gateway#ORDERS_PASSWORD",
+      "type": "config_key",
+      "label": "ORDERS_PASSWORD",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 23,
+      "meta": {
+        "key": "ORDERS_PASSWORD",
+        "source": "process.env"
+      }
+    },
+    {
+      "id": "config_key:gateway#ORDERS_URL",
+      "type": "config_key",
+      "label": "ORDERS_URL",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 6,
+      "meta": {
+        "key": "ORDERS_URL",
+        "source": "process.env",
+        "fallback": true,
+        "moduleLevel": true
+      }
+    },
+    {
+      "id": "config_key:gateway#ORDERS_WHOLE",
+      "type": "config_key",
+      "label": "ORDERS_WHOLE",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 25,
+      "meta": {
+        "key": "ORDERS_WHOLE",
+        "source": "process.env",
+        "fallback": true
+      }
+    },
+    {
+      "id": "config_key:gateway#PASS_THROUGH",
+      "type": "config_key",
+      "label": "PASS_THROUGH",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 25,
+      "meta": {
+        "key": "PASS_THROUGH",
+        "source": "config.get",
+        "defaultValue": "open"
+      }
+    },
+    {
+      "id": "config_key:gateway#STORE_ADDRESS",
+      "type": "config_key",
+      "label": "STORE_ADDRESS",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 34,
+      "meta": {
+        "key": "STORE_ADDRESS",
+        "source": "config.get",
+        "defaultValue": "…"
+      }
+    },
+    {
+      "id": "config_key:gateway#STORE_PASS",
+      "type": "config_key",
+      "label": "STORE_PASS",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 25,
+      "meta": {
+        "key": "STORE_PASS",
+        "source": "config.get",
+        "fallback": true
+      }
+    },
+    {
+      "id": "config_key:gateway#STORE_PASSWORD",
+      "type": "config_key",
+      "label": "STORE_PASSWORD",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 25,
+      "meta": {
+        "key": "STORE_PASSWORD",
+        "source": "config.get",
+        "fallback": true
+      }
+    },
+    {
+      "id": "config_key:gateway#STORE_TOKEN",
+      "type": "config_key",
+      "label": "STORE_TOKEN",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 25,
+      "meta": {
+        "key": "STORE_TOKEN",
+        "source": "config.get",
+        "fallback": true
+      }
+    },
+    {
+      "id": "console#node_modules/@angular/common:HttpClient",
+      "type": "provider",
+      "label": "HttpClient",
+      "repo": "console",
+      "file": "node_modules/@angular/common",
+      "kind": "external",
+      "meta": {
+        "package": "@angular/common",
+        "external": true
+      }
+    },
+    {
+      "id": "console#src/app/items.service.ts:ItemsService",
+      "type": "provider",
+      "label": "ItemsService",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 7,
+      "kind": "injectable",
+      "meta": {
+        "providedIn": "root"
+      }
+    },
+    {
+      "id": "console#src/app/items.service.ts:ItemsService.constant",
+      "type": "method",
+      "label": "ItemsService.constant",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "unreferenced": true
+      }
+    },
+    {
+      "id": "console#src/app/items.service.ts:ItemsService.literal",
+      "type": "method",
+      "label": "ItemsService.literal",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "unreferenced": true
+      }
+    },
+    {
+      "id": "console#src/app/items.service.ts:ItemsService.live",
+      "type": "method",
+      "label": "ItemsService.live",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "EventSource"
+        },
+        "unreferenced": true
+      }
+    },
+    {
+      "id": "console#src/app/items.service.ts:ItemsService.remove",
+      "type": "method",
+      "label": "ItemsService.remove",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "unreferenced": true
+      }
+    },
+    {
+      "id": "console#src/app/items.service.ts:ItemsService.slash",
+      "type": "method",
+      "label": "ItemsService.slash",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "unreferenced": true
+      }
+    },
+    {
+      "id": "consumer:shop#src/Items.tsx:Items",
+      "type": "consumer",
+      "label": "Items",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 24,
+      "kind": "sse",
+      "meta": {
+        "kind": "sse",
+        "client": "EventSource",
+        "events": [
+          "message"
+        ],
+        "entryId": null,
+        "subscriptions": [
+          {
+            "line": 24,
+            "column": 24,
+            "through": "EventSource.message"
+          }
+        ]
+      }
+    },
+    {
+      "id": "db_query:gateway#src/stores.service.ts:27:12",
+      "type": "db_query",
+      "label": "read items",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 27,
+      "meta": {
+        "op": "read",
+        "table": "items",
+        "tables": [
+          "items"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "entry:gateway:http:GET:/proxy/requests/:param",
+      "type": "entry",
+      "label": "GET /proxy/requests/:param",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 13,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/proxy/requests/:param",
+        "rawPath": "/proxy/requests/:id",
+        "controller": "ProxyController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:gateway:http:GET:/proxy/stores",
+      "type": "entry",
+      "label": "GET /proxy/stores",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/proxy/stores",
+        "rawPath": "/proxy/stores",
+        "controller": "ProxyController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:DELETE:/console",
+      "type": "entry",
+      "label": "DELETE /console",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 51,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/console",
+        "rawPath": "/console",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/built",
+      "type": "entry",
+      "label": "GET /built",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 21,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/built",
+        "rawPath": "/built",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/constant",
+      "type": "entry",
+      "label": "GET /constant",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/constant",
+        "rawPath": "/constant",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/defaulted",
+      "type": "entry",
+      "label": "GET /defaulted",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 26,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/defaulted",
+        "rawPath": "/defaulted",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/items/:param",
+      "type": "entry",
+      "label": "GET /items/:param",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/items/:param",
+        "rawPath": "/items/:id",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/literal",
+      "type": "entry",
+      "label": "GET /literal",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 6,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/literal",
+        "rawPath": "/literal",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/users/:param",
+      "type": "entry",
+      "label": "GET /users/:param",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 31,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/users/:param",
+        "rawPath": "/users/:mail",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:PATCH:/screen",
+      "type": "entry",
+      "label": "PATCH /screen",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 46,
+      "kind": "http",
+      "meta": {
+        "method": "PATCH",
+        "path": "/screen",
+        "rawPath": "/screen",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/client",
+      "type": "entry",
+      "label": "POST /client",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 36,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/client",
+        "rawPath": "/client",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:PUT:/module",
+      "type": "entry",
+      "label": "PUT /module",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 41,
+      "kind": "http",
+      "meta": {
+        "method": "PUT",
+        "path": "/module",
+        "rawPath": "/module",
+        "controller": "ItemsController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "external_api::param",
+      "type": "external_api",
+      "label": ":param",
+      "repo": "gateway",
+      "meta": {
+        "host": ":param"
+      }
+    },
+    {
+      "id": "external_api:orders.example.test",
+      "type": "external_api",
+      "label": "orders.example.test",
+      "repo": "gateway",
+      "meta": {
+        "host": "orders.example.test"
+      }
+    },
+    {
+      "id": "gateway#node_modules/@golevelup/nestjs-rabbitmq:RabbitMQModule",
+      "type": "module",
+      "label": "RabbitMQModule",
+      "repo": "gateway",
+      "file": "node_modules/@golevelup/nestjs-rabbitmq",
+      "kind": "external",
+      "meta": {
+        "package": "@golevelup/nestjs-rabbitmq",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "provider",
+      "label": "HttpService",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/axios",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/axios",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "module",
+      "label": "ClientsModule",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/microservices",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/microservices",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#node_modules/@nestjs/mongoose:MongooseModule",
+      "type": "module",
+      "label": "MongooseModule",
+      "repo": "gateway",
+      "file": "node_modules/@nestjs/mongoose",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/mongoose",
+        "external": true
+      }
+    },
+    {
+      "id": "gateway#src/addresses.ts:servers",
+      "type": "function",
+      "label": "servers",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "config",
+              "type": "object"
+            }
+          ],
+          "returns": "string[]"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/addresses.ts:settings",
+      "type": "function",
+      "label": "settings",
+      "repo": "gateway",
+      "file": "src/addresses.ts",
+      "line": 24,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "config",
+              "type": "object"
+            }
+          ],
+          "returns": "string[]"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "gateway",
+      "file": "src/app.module.ts",
+      "line": 11,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "ProxyController"
+        ],
+        "providers": [
+          "RequestsService",
+          "StoresService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "gateway#src/proxy.controller.ts:ProxyController",
+      "type": "provider",
+      "label": "ProxyController",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 6,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/proxy.controller.ts:ProxyController.all",
+      "type": "method",
+      "label": "ProxyController.all",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/proxy.controller.ts:ProxyController.data",
+      "type": "method",
+      "label": "ProxyController.data",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 20,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/requests.service.ts:RequestsService",
+      "type": "provider",
+      "label": "RequestsService",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 13,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/requests.service.ts:RequestsService.clients",
+      "type": "method",
+      "label": "RequestsService.clients",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 33,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "target",
+              "type": "string|type:gateway#Target"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/requests.service.ts:RequestsService.odd",
+      "type": "method",
+      "label": "RequestsService.odd",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 42,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/requests.service.ts:RequestsService.pick",
+      "type": "method",
+      "label": "RequestsService.pick",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 55,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "all",
+              "type": "string[]",
+              "rest": true
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/requests.service.ts:RequestsService.plain",
+      "type": "method",
+      "label": "RequestsService.plain",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/stores.service.ts:StoresService",
+      "type": "provider",
+      "label": "StoresService",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 10,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/stores.service.ts:StoresService.read",
+      "type": "method",
+      "label": "StoresService.read",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 18,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:19:11",
+      "type": "http_out",
+      "label": "GET /literal",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 19,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/literal",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:20:11",
+      "type": "http_out",
+      "label": "GET /constant",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 20,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/constant",
+        "path": "/constant",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:21:11",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 21,
+      "meta": {
+        "method": "GET",
+        "url": "http://${…}/items/${…}",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": ":param"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:22:11",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 22,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/items/${…}",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:23:11",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 23,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/items/${…}",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:24:11",
+      "type": "http_out",
+      "label": "GET /defaulted",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 24,
+      "meta": {
+        "method": "GET",
+        "url": "${ORDERS_URL}/defaulted",
+        "path": "/defaulted",
+        "baseUrlEnv": "ORDERS_URL",
+        "baseUrlDefault": "http://orders.example.test",
+        "baseUrlDefaultFrom": "src/addresses.ts",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://orders.example.test",
+        "baseUrlFrom": "src/addresses.ts (the code’s own fallback)",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:25:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 25,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:26:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 26,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:27:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 27,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:28:11",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 28,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/items/${…}",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:29:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 29,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:34:11",
+      "type": "http_out",
+      "label": "POST /client",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 34,
+      "meta": {
+        "method": "POST",
+        "url": "/client",
+        "path": "/client",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{name:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "name"
+        ]
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:37:5",
+      "type": "http_out",
+      "label": "PUT /module",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 37,
+      "meta": {
+        "method": "PUT",
+        "url": "/module",
+        "path": "/module",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{name:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "name"
+        ]
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:38:5",
+      "type": "http_out",
+      "label": "PUT /module",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 38,
+      "meta": {
+        "method": "PUT",
+        "url": "http://orders.example.test/module",
+        "path": "/module",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "type:gateway#Target",
+        "bodyFrom": "value",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:43:11",
+      "type": "http_out",
+      "label": "GET /users/a@b.example",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 43,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/users/a@b.example",
+        "path": "/users/a@b.example",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:44:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 44,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:45:11",
+      "type": "http_out",
+      "label": "GET /orders.example.test/literal",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 45,
+      "meta": {
+        "method": "GET",
+        "url": "//orders.example.test/literal",
+        "path": "/orders.example.test/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "originless": true
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:46:11",
+      "type": "http_out",
+      "label": "GET /literal",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 46,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/literal",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:47:11",
+      "type": "http_out",
+      "label": "GET /literal",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 47,
+      "meta": {
+        "method": "GET",
+        "url": "http://[::1]:3000/literal",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "[::1]:3000",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:48:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 48,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:49:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 49,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:50:11",
+      "type": "http_out",
+      "label": "ALL ?",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 50,
+      "meta": {
+        "method": "ALL",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/requests.service.ts:51:11",
+      "type": "http_out",
+      "label": "GET /literal",
+      "repo": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 51,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/literal",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "headerKeys": [
+          "with"
+        ],
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 5,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "ItemsController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController",
+      "type": "provider",
+      "label": "ItemsController",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 4,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.built",
+      "type": "method",
+      "label": "ItemsController.built",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.client",
+      "type": "method",
+      "label": "ItemsController.client",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 36,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.console",
+      "type": "method",
+      "label": "ItemsController.console",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 51,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.constant",
+      "type": "method",
+      "label": "ItemsController.constant",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.defaulted",
+      "type": "method",
+      "label": "ItemsController.defaulted",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.item",
+      "type": "method",
+      "label": "ItemsController.item",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.literal",
+      "type": "method",
+      "label": "ItemsController.literal",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.module",
+      "type": "method",
+      "label": "ItemsController.module",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 41,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.screen",
+      "type": "method",
+      "label": "ItemsController.screen",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 46,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string[]"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/items.controller.ts:ItemsController.user",
+      "type": "method",
+      "label": "ItemsController.user",
+      "repo": "orders",
+      "file": "src/items.controller.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "mail",
+              "type": "string"
+            }
+          ],
+          "returns": "string"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "producer:gateway#src/stores.service.ts:22:5",
+      "type": "producer",
+      "label": "message orders-q",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "sendToQueue"
+      }
+    },
+    {
+      "id": "producer:gateway#src/stores.service.ts:23:11",
+      "type": "producer",
+      "label": "message redis://cache.example.test/orders",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 23,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:gateway#src/stores.service.ts:24:5",
+      "type": "producer",
+      "label": "event live/watch",
+      "repo": "gateway",
+      "file": "src/stores.service.ts",
+      "line": 24,
+      "kind": "event",
+      "meta": {
+        "kind": "event",
+        "adapter": "socketio",
+        "channelVia": "literal",
+        "method": "emit"
+      }
+    },
+    {
+      "id": "repo:console",
+      "type": "repo",
+      "label": "console",
+      "repo": "console",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "templates": 0,
+          "skippedExternalCalls": {
+            "@angular/common": 4
+          }
+        },
+        "adapters": {
+          "frontend": [
+            "angular"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:gateway",
+      "type": "repo",
+      "label": "gateway",
+      "repo": "gateway",
+      "meta": {
+        "stats": {
+          "files": 6,
+          "filesRead": 6,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "axios": 2,
+            "ky": 1,
+            "rxjs": 2,
+            "@nestjs/axios": 2,
+            "amqplib": 3,
+            "ioredis": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http",
+            "nestjs-microservice"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3001,
+            "file": "src/main.ts",
+            "line": 13
+          }
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "orders-x",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:shop",
+      "type": "repo",
+      "label": "shop",
+      "repo": "shop",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "functions": 1,
+          "components": 1,
+          "hooks": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "frontend": [
+            "react"
+          ],
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "shop#src/Items.tsx:Items",
+      "type": "ui_component",
+      "label": "Items",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 11,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ id, base }",
+              "type": "{id:string;base:string}"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "table:gateway#items",
+      "type": "table",
+      "label": "items",
+      "repo": "gateway"
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:30:15",
+      "type": "ui_action",
+      "label": "onClick={literal}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 30,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "literal",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:31:15",
+      "type": "ui_action",
+      "label": "onClick={constant}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 31,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "constant",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:32:15",
+      "type": "ui_action",
+      "label": "onClick={item}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 32,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "item",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:33:15",
+      "type": "ui_action",
+      "label": "onClick={defaulted}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 33,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "defaulted",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:34:15",
+      "type": "ui_action",
+      "label": "onClick={patch}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 34,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "patch",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:35:15",
+      "type": "ui_action",
+      "label": "onClick={patchKy}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 35,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "patchKy",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:36:15",
+      "type": "ui_action",
+      "label": "onClick={patchOfetch}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 36,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "patchOfetch",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:37:15",
+      "type": "ui_action",
+      "label": "onClick={built}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 37,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "built",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:38:15",
+      "type": "ui_action",
+      "label": "onClick={slash}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 38,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "slash",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:39:15",
+      "type": "ui_action",
+      "label": "onClick={chosen}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 39,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "chosen",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop#src/Items.tsx:40:15",
+      "type": "ui_action",
+      "label": "onClick={live}",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 40,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "live",
+        "component": "shop#src/Items.tsx:Items",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_api_call:console#src/app/items.service.ts:12:12",
+      "type": "ui_api_call",
+      "label": "DELETE /console",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "url": "${apiUrl}/console",
+        "path": "/console",
+        "baseUrlEnv": "apiUrl",
+        "responseType": "string[]",
+        "bodyType": null,
+        "answerRead": [],
+        "package": "@angular/common/http",
+        "via": "template-env",
+        "baseFrom": "interceptor",
+        "baseUrl": "http://orders.example.test",
+        "baseUrlFrom": "src/environments/environment.ts",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:console#src/app/items.service.ts:16:12",
+      "type": "ui_api_call",
+      "label": "GET /literal",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/literal",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": "string[]",
+        "bodyType": null,
+        "answerRead": [],
+        "package": "@angular/common/http",
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:console#src/app/items.service.ts:20:12",
+      "type": "ui_api_call",
+      "label": "GET /constant",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/constant",
+        "path": "/constant",
+        "baseUrlEnv": null,
+        "responseType": "string[]",
+        "bodyType": null,
+        "answerRead": [],
+        "package": "@angular/common/http",
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:console#src/app/items.service.ts:24:12",
+      "type": "ui_api_call",
+      "label": "GET ?",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 24,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": "string[]",
+        "bodyType": null,
+        "answerRead": [],
+        "package": "@angular/common/http",
+        "via": null
+      }
+    },
+    {
+      "id": "ui_api_call:console#src/app/items.service.ts:28:12",
+      "type": "ui_api_call",
+      "label": "GET /live",
+      "repo": "console",
+      "file": "src/app/items.service.ts",
+      "line": 28,
+      "kind": "sse",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/live",
+        "path": "/live",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "package": null,
+        "client": "EventSource",
+        "via": "literal",
+        "host": "orders.example.test"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:12:25",
+      "type": "ui_api_call",
+      "label": "GET /literal",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/literal",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:13:26",
+      "type": "ui_api_call",
+      "label": "GET /constant",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 13,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/constant",
+        "path": "/constant",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:14:22",
+      "type": "ui_api_call",
+      "label": "GET /items/:param",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/items/:param",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:15:27",
+      "type": "ui_api_call",
+      "label": "GET /defaulted",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 15,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "${VITE_ORDERS}/defaulted",
+        "path": "/defaulted",
+        "baseUrlEnv": "VITE_ORDERS",
+        "baseUrlDefault": "http://orders.example.test",
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "template-env",
+        "baseUrl": "http://orders.example.test",
+        "baseUrlFrom": "src/Items.tsx (the code’s own fallback)",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:16:23",
+      "type": "ui_api_call",
+      "label": "PATCH /screen",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "PATCH",
+        "url": "http://orders.example.test/screen",
+        "path": "/screen",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{name:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "name"
+        ],
+        "answerRead": [],
+        "package": "axios",
+        "client": "axios",
+        "via": "literal",
+        "host": "orders.example.test",
+        "sendsJson": true,
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:17:25",
+      "type": "ui_api_call",
+      "label": "PATCH /screen",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 17,
+      "kind": "http",
+      "meta": {
+        "method": "PATCH",
+        "url": "http://orders.example.test/screen",
+        "path": "/screen",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": "ky",
+        "client": "ky",
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:18:29",
+      "type": "ui_api_call",
+      "label": "PATCH /screen",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 18,
+      "kind": "http",
+      "meta": {
+        "method": "PATCH",
+        "url": "http://orders.example.test/screen",
+        "path": "/screen",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "ofetch",
+        "via": "literal",
+        "host": "orders.example.test",
+        "sendsJson": true,
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:19:23",
+      "type": "ui_api_call",
+      "label": "GET ?",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 19,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": null
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:20:23",
+      "type": "ui_api_call",
+      "label": "GET ?",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": null
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:21:24",
+      "type": "ui_api_call",
+      "label": "GET ?",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 21,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": null
+      }
+    },
+    {
+      "id": "ui_api_call:shop#src/Items.tsx:23:20",
+      "type": "ui_api_call",
+      "label": "GET /live",
+      "repo": "shop",
+      "file": "src/Items.tsx",
+      "line": 23,
+      "kind": "sse",
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/live",
+        "path": "/live",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "package": null,
+        "client": "EventSource",
+        "via": "literal",
+        "host": "orders.example.test"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "console#src/app/items.service.ts:ItemsService",
+      "to": "console#node_modules/@angular/common:HttpClient",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 9
+    },
+    {
+      "from": "console#src/app/items.service.ts:ItemsService.constant",
+      "to": "ui_api_call:console#src/app/items.service.ts:20:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 20
+    },
+    {
+      "from": "console#src/app/items.service.ts:ItemsService.literal",
+      "to": "ui_api_call:console#src/app/items.service.ts:16:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 16
+    },
+    {
+      "from": "console#src/app/items.service.ts:ItemsService.live",
+      "to": "ui_api_call:console#src/app/items.service.ts:28:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 28
+    },
+    {
+      "from": "console#src/app/items.service.ts:ItemsService.remove",
+      "to": "ui_api_call:console#src/app/items.service.ts:12:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 12
+    },
+    {
+      "from": "console#src/app/items.service.ts:ItemsService.slash",
+      "to": "ui_api_call:console#src/app/items.service.ts:24:12",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/app/items.service.ts",
+      "line": 24
+    },
+    {
+      "from": "consumer:shop#src/Items.tsx:Items",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 24
+    },
+    {
+      "from": "db_query:gateway#src/stores.service.ts:27:12",
+      "to": "table:gateway#items",
+      "type": "queries",
+      "confidence": "heuristic",
+      "file": "src/stores.service.ts",
+      "line": 27
+    },
+    {
+      "from": "entry:gateway:http:GET:/proxy/requests/:param",
+      "to": "gateway#src/proxy.controller.ts:ProxyController.all",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "unknown",
+      "file": "src/proxy.controller.ts",
+      "line": 13,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:gateway:http:GET:/proxy/stores",
+      "to": "gateway#src/proxy.controller.ts:ProxyController.data",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/proxy.controller.ts",
+      "line": 20
+    },
+    {
+      "from": "entry:orders:http:DELETE:/console",
+      "to": "orders#src/items.controller.ts:ItemsController.console",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 51
+    },
+    {
+      "from": "entry:orders:http:GET:/built",
+      "to": "orders#src/items.controller.ts:ItemsController.built",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 21
+    },
+    {
+      "from": "entry:orders:http:GET:/constant",
+      "to": "orders#src/items.controller.ts:ItemsController.constant",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "entry:orders:http:GET:/defaulted",
+      "to": "orders#src/items.controller.ts:ItemsController.defaulted",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 26
+    },
+    {
+      "from": "entry:orders:http:GET:/items/:param",
+      "to": "orders#src/items.controller.ts:ItemsController.item",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/items.controller.ts",
+      "line": 16,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/literal",
+      "to": "orders#src/items.controller.ts:ItemsController.literal",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 6
+    },
+    {
+      "from": "entry:orders:http:GET:/users/:param",
+      "to": "orders#src/items.controller.ts:ItemsController.user",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "string",
+      "file": "src/items.controller.ts",
+      "line": 31,
+      "meta": {
+        "params": "{mail:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:PATCH:/screen",
+      "to": "orders#src/items.controller.ts:ItemsController.screen",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 46
+    },
+    {
+      "from": "entry:orders:http:POST:/client",
+      "to": "orders#src/items.controller.ts:ItemsController.client",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 36
+    },
+    {
+      "from": "entry:orders:http:PUT:/module",
+      "to": "orders#src/items.controller.ts:ItemsController.module",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "string[]",
+      "file": "src/items.controller.ts",
+      "line": 41
+    },
+    {
+      "from": "gateway#src/addresses.ts:servers",
+      "to": "config_key:gateway#BROKER_ADDRESS",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/addresses.ts",
+      "line": 34
+    },
+    {
+      "from": "gateway#src/addresses.ts:servers",
+      "to": "config_key:gateway#STORE_ADDRESS",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/addresses.ts",
+      "line": 34
+    },
+    {
+      "from": "gateway#src/addresses.ts:settings",
+      "to": "config_key:gateway#PASS_THROUGH",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/addresses.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/addresses.ts:settings",
+      "to": "config_key:gateway#STORE_PASS",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/addresses.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/addresses.ts:settings",
+      "to": "config_key:gateway#STORE_PASSWORD",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/addresses.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/addresses.ts:settings",
+      "to": "config_key:gateway#STORE_TOKEN",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/addresses.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/app.module.ts:AppModule",
+      "to": "gateway#node_modules/@golevelup/nestjs-rabbitmq:RabbitMQModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 11,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "gateway#src/app.module.ts:AppModule",
+      "to": "gateway#node_modules/@nestjs/microservices:ClientsModule",
+      "type": "imports",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 11,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "gateway#src/app.module.ts:AppModule",
+      "to": "gateway#node_modules/@nestjs/mongoose:MongooseModule",
+      "type": "imports",
+      "confidence": "heuristic",
+      "file": "src/app.module.ts",
+      "line": 11,
+      "meta": {
+        "moduleKind": "external"
+      }
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController",
+      "to": "gateway#src/requests.service.ts:RequestsService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/proxy.controller.ts",
+      "line": 9
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController",
+      "to": "gateway#src/stores.service.ts:StoresService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/proxy.controller.ts",
+      "line": 10
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController.all",
+      "to": "gateway#src/requests.service.ts:RequestsService.clients",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string|type:gateway#Target"
+      ],
+      "returns": "void",
+      "file": "src/proxy.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController.all",
+      "to": "gateway#src/requests.service.ts:RequestsService.odd",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/proxy.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController.all",
+      "to": "gateway#src/requests.service.ts:RequestsService.plain",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/proxy.controller.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController.data",
+      "to": "gateway#src/stores.service.ts:StoresService.read",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/proxy.controller.ts",
+      "line": 22
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService",
+      "to": "gateway#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 15
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.clients",
+      "to": "http_out:gateway#src/requests.service.ts:34:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 34
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.clients",
+      "to": "http_out:gateway#src/requests.service.ts:37:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 37
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.clients",
+      "to": "http_out:gateway#src/requests.service.ts:38:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 38
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "gateway#src/addresses.ts:servers",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "object"
+      ],
+      "returns": "string[]",
+      "file": "src/requests.service.ts",
+      "line": 52
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "gateway#src/addresses.ts:settings",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "object"
+      ],
+      "returns": "string[]",
+      "file": "src/requests.service.ts",
+      "line": 52
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "gateway#src/requests.service.ts:RequestsService.pick",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string[]"
+      ],
+      "returns": "string",
+      "file": "src/requests.service.ts",
+      "line": 49
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:43:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 43
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:44:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 44
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:45:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 45
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:46:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 46
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:47:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 47
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:48:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 48
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:49:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 49
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:50:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 50
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.odd",
+      "to": "http_out:gateway#src/requests.service.ts:51:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 51
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "config_key:gateway#ORDERS_HOST",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 21
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "config_key:gateway#ORDERS_PASSWORD",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "config_key:gateway#ORDERS_WHOLE",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:19:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 19
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:20:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 20
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:21:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 21
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:22:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 22
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:23:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:24:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 24
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:25:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:26:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 26
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:27:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 27
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:28:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 28
+    },
+    {
+      "from": "gateway#src/requests.service.ts:RequestsService.plain",
+      "to": "http_out:gateway#src/requests.service.ts:29:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 29
+    },
+    {
+      "from": "gateway#src/stores.service.ts:StoresService.read",
+      "to": "cache_op:gateway#src/stores.service.ts:23:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/stores.service.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/stores.service.ts:StoresService.read",
+      "to": "db_query:gateway#src/stores.service.ts:27:12",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stores.service.ts",
+      "line": 27
+    },
+    {
+      "from": "gateway#src/stores.service.ts:StoresService.read",
+      "to": "producer:gateway#src/stores.service.ts:22:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stores.service.ts",
+      "line": 22
+    },
+    {
+      "from": "gateway#src/stores.service.ts:StoresService.read",
+      "to": "producer:gateway#src/stores.service.ts:23:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/stores.service.ts",
+      "line": 23
+    },
+    {
+      "from": "gateway#src/stores.service.ts:StoresService.read",
+      "to": "producer:gateway#src/stores.service.ts:24:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/stores.service.ts",
+      "line": 24
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:19:11",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 19,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:20:11",
+      "to": "entry:orders:http:GET:/constant",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 20,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:21:11",
+      "to": "external_api::param",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 21
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:22:11",
+      "to": "entry:orders:http:GET:/items/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 22,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:23:11",
+      "to": "entry:orders:http:GET:/items/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 23,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:24:11",
+      "to": "entry:orders:http:GET:/defaulted",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "src/requests.service.ts",
+      "line": 24,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "orders",
+        "baseUrl": "http://orders.example.test",
+        "baseUrlFrom": "src/addresses.ts (the code’s own fallback)"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:28:11",
+      "to": "entry:orders:http:GET:/items/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 28,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:38:5",
+      "to": "entry:orders:http:PUT:/module",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 38,
+      "params": [
+        "type:gateway#Target"
+      ],
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:43:11",
+      "to": "entry:orders:http:GET:/users/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 43,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:46:11",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 46,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:47:11",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 47,
+      "meta": {
+        "via": "host",
+        "targetService": "orders",
+        "listensAt": "src/main.ts:7"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:51:11",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 51,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "producer:gateway#src/stores.service.ts:22:5",
+      "to": "channel:orders-q",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "file": "src/stores.service.ts",
+      "line": 22
+    },
+    {
+      "from": "producer:gateway#src/stores.service.ts:23:11",
+      "to": "channel:redis://cache.example.test/orders",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/stores.service.ts",
+      "line": 23
+    },
+    {
+      "from": "producer:gateway#src/stores.service.ts:24:5",
+      "to": "channel:live/watch",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "{id:number}"
+      ],
+      "file": "src/stores.service.ts",
+      "line": 24
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:12:25",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 12
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:13:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 13
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:14:22",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 14
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:15:27",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 15
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:16:23",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 16
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:17:25",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 17
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:18:29",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 18
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:19:23",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/Items.tsx",
+      "line": 19
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:20:23",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/Items.tsx",
+      "line": 20
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:21:24",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/Items.tsx",
+      "line": 21
+    },
+    {
+      "from": "shop#src/Items.tsx:Items",
+      "to": "ui_api_call:shop#src/Items.tsx:23:20",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 23
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:30:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 30
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:31:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 31
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:32:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 32
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:33:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 33
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:34:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 34
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:35:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 35
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:36:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 36
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:37:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 37
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:38:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 38
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:39:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 39
+    },
+    {
+      "from": "ui_action:shop#src/Items.tsx:40:15",
+      "to": "shop#src/Items.tsx:Items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 40
+    },
+    {
+      "from": "ui_api_call:console#src/app/items.service.ts:12:12",
+      "to": "entry:orders:http:DELETE:/console",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/app/items.service.ts",
+      "line": 12,
+      "returns": "string[]",
+      "meta": {
+        "via": "base-url-value",
+        "targetService": "orders",
+        "baseUrl": "http://orders.example.test",
+        "baseUrlFrom": "src/environments/environment.ts"
+      }
+    },
+    {
+      "from": "ui_api_call:console#src/app/items.service.ts:16:12",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 16,
+      "returns": "string[]",
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:console#src/app/items.service.ts:20:12",
+      "to": "entry:orders:http:GET:/constant",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 20,
+      "returns": "string[]",
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:console#src/app/items.service.ts:28:12",
+      "to": "external_api:orders.example.test",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app/items.service.ts",
+      "line": 28
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:12:25",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 12,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:13:26",
+      "to": "entry:orders:http:GET:/constant",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 13,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:14:22",
+      "to": "entry:orders:http:GET:/items/:param",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 14,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:15:27",
+      "to": "entry:orders:http:GET:/defaulted",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/Items.tsx",
+      "line": 15,
+      "meta": {
+        "via": "base-url-value",
+        "targetService": "orders",
+        "baseUrl": "http://orders.example.test",
+        "baseUrlFrom": "src/Items.tsx (the code’s own fallback)"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:16:23",
+      "to": "entry:orders:http:PATCH:/screen",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 16,
+      "params": [
+        "{name:string}"
+      ],
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:17:25",
+      "to": "entry:orders:http:PATCH:/screen",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 17,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:18:29",
+      "to": "entry:orders:http:PATCH:/screen",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 18,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:23:20",
+      "to": "consumer:shop#src/Items.tsx:Items",
+      "type": "triggers",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 24
+    },
+    {
+      "from": "ui_api_call:shop#src/Items.tsx:23:20",
+      "to": "external_api:orders.example.test",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 23
+    }
+  ],
+  "types": {
+    "type:gateway#Target": {
+      "name": "Target",
+      "kind": "object",
+      "declaredIn": "gateway#src/addresses.ts",
+      "structuralHash": "e1c2beb8169ee011",
+      "fields": [
+        {
+          "name": "base",
+          "type": "'http://orders.example.test'",
+          "optional": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "service": "console",
+      "file": "src/app/items.service.ts",
+      "line": 12,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "apiUrl is http://orders.example.test in src/environments/environment.ts, which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add apiUrl to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "ui_api_call:console#src/app/items.service.ts:12:12",
+      "meta": {
+        "variable": "apiUrl",
+        "value": "http://orders.example.test",
+        "from": "src/environments/environment.ts"
+      }
+    },
+    {
+      "file": "src/app/items.service.ts",
+      "line": 24,
+      "reason": "api-path-dynamic",
+      "hint": "The address is built at run time. Annotate the method with /** @flowatlas-calls METHOD /path */.",
+      "symbol": "this.http.get<string[]>('…')",
+      "service": "console"
+    },
+    {
+      "file": "src/app/items.service.ts",
+      "line": 28,
+      "reason": "stream-handler-unread",
+      "level": "info",
+      "message": "A handler is registered for the frames of this stream, and which function it is could not be followed.",
+      "hint": "Register a function declared by name, or one written in place that calls one.",
+      "symbol": "ItemsService.live",
+      "service": "console"
+    },
+    {
+      "service": "console",
+      "file": "src/app/items.service.ts",
+      "line": 28,
+      "reason": "target-route-not-found",
+      "message": "target service orders has no route GET /live",
+      "hint": "Route renamed? Check orders's controllers, or annotate the method with /** @flowatlas-calls GET /live */.",
+      "symbol": "ui_api_call:console#src/app/items.service.ts:28:12"
+    },
+    {
+      "file": "src/app.module.ts",
+      "line": 13,
+      "reason": "module-import-dynamic",
+      "hint": "Import a module class, or X.forRoot(...); a computed import cannot be followed.",
+      "symbol": "AppModule imports HttpModule",
+      "service": "gateway"
+    },
+    {
+      "file": "src/app.module.ts",
+      "line": 25,
+      "reason": "module-import-not-installed",
+      "hint": "MongooseModule is a module of @nestjs/mongoose, which is not installed; it is read by its import alone. Install the dependencies where the map is built.",
+      "symbol": "AppModule imports MongooseModule",
+      "meta": {
+        "package": "@nestjs/mongoose",
+        "module": "MongooseModule"
+      },
+      "service": "gateway"
+    },
+    {
+      "service": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 20,
+      "reason": "route-unguarded",
+      "message": "GET /proxy/stores has no guard in front of it and reaches items.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /proxy/stores"
+    },
+    {
+      "service": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 24,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "ORDERS_URL is http://orders.example.test in src/addresses.ts (the code’s own fallback), which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add ORDERS_URL to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "http_out:gateway#src/requests.service.ts:24:11",
+      "meta": {
+        "variable": "ORDERS_URL",
+        "value": "http://orders.example.test",
+        "from": "src/addresses.ts (the code’s own fallback)"
+      }
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 25,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(process.env.ORDERS_WHOLE ?? 'http://orders.example.test/defaulted')",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 26,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(new URL('/built', 'http://orders.example.test'))",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 27,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(new URL('http://orders.example.test/built'))",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 29,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(orderAddress('literal'))",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 44,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch('…')",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 48,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(['http://orders.example.test', id].join('/'))",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 49,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(this.pick('http://orders.example.test/literal', id))",
+      "service": "gateway"
+    },
+    {
+      "file": "src/requests.service.ts",
+      "line": 50,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "axios.request({ url: 'http://orders.example.test/literal', method: id as 'GET' }",
+      "service": "gateway"
+    },
+    {
+      "file": "src/stores.service.ts",
+      "line": 19,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 4,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "StoresService.read -> mongoose.connect",
+      "meta": {
+        "causes": [
+          {
+            "cause": "module-not-installed",
+            "package": "@types/node",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 22,
+                "symbol": "StoresService.read -> Buffer.from"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "mongoose",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 19,
+                "symbol": "StoresService.read -> mongoose.connect"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "pg",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 27,
+                "symbol": "StoresService.read -> this.pool.query"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "ws",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 26,
+                "symbol": "StoresService.read -> live.send"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "gateway"
+    },
+    {
+      "file": "src/stores.service.ts",
+      "line": 22,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "gateway"
+    },
+    {
+      "file": "src/stores.service.ts",
+      "line": 24,
+      "reason": "receiver-handed-back",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on values a client of socket.io-client handed back (io()), with socket.io-client not installed: each by the package the source names, its class not known, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "socket.io-client",
+      "meta": {
+        "package": "socket.io-client",
+        "handedBy": [
+          "io()"
+        ]
+      },
+      "service": "gateway"
+    },
+    {
+      "service": "shop",
+      "file": "src/Items.tsx",
+      "line": 15,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "VITE_ORDERS is http://orders.example.test in src/Items.tsx (the code’s own fallback), which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add VITE_ORDERS to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "ui_api_call:shop#src/Items.tsx:15:27",
+      "meta": {
+        "variable": "VITE_ORDERS",
+        "value": "http://orders.example.test",
+        "from": "src/Items.tsx (the code’s own fallback)"
+      }
+    },
+    {
+      "file": "src/Items.tsx",
+      "line": 19,
+      "reason": "api-path-dynamic",
+      "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
+      "symbol": "fetch(new URL('/built', 'http://orders.example.test'))",
+      "service": "shop"
+    },
+    {
+      "file": "src/Items.tsx",
+      "line": 20,
+      "reason": "api-path-dynamic",
+      "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
+      "symbol": "fetch('…')",
+      "service": "shop"
+    },
+    {
+      "file": "src/Items.tsx",
+      "line": 21,
+      "reason": "api-path-dynamic",
+      "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
+      "symbol": "fetch(base + 'http://orders.example.test'.slice(1))",
+      "service": "shop"
+    },
+    {
+      "service": "shop",
+      "file": "src/Items.tsx",
+      "line": 23,
+      "reason": "target-route-not-found",
+      "message": "target service orders has no route GET /live",
+      "hint": "Route renamed? Check orders's controllers, or annotate the method with /** @flowatlas-calls GET /live */.",
+      "symbol": "ui_api_call:shop#src/Items.tsx:23:20"
+    }
+  ]
+}

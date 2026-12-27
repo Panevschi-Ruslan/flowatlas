@@ -17,6 +17,7 @@
  */
 import { readdirSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
+import { valueWithoutCredentials } from './address-credentials.js';
 import { readPackageJson } from './package-json.js';
 import { forgetWorkspaces, workspaceGlobs, workspacePackages } from './workspace.js';
 import { WORK_COUNTS } from './work-counts.js';
@@ -58,6 +59,18 @@ export const NEVER_A_SOURCE: ReadonlySet<string> = new Set(['node_modules', 'dis
 
 const text = (value: unknown): string | undefined => (typeof value === 'string' && value !== '' ? value : undefined);
 
+/** The fields of a manifest an import of the package is resolved by. */
+const WAY_IN: ReadonlySet<string> = new Set(['name', 'version', 'type', 'exports', 'imports', 'types', 'typings', 'typesVersions', 'module', 'main', 'browser']);
+
+/**
+ * What of a manifest is kept, in memory and in the file a build hands its
+ * readers: the way in and nothing else. A dependency's address, the
+ * repository's own and a script are where a password or a token is written
+ * (R247), and nothing asks this for any of them.
+ */
+const wayInOf = (manifest: Readonly<Record<string, unknown>>): Readonly<Record<string, unknown>> =>
+  valueWithoutCredentials(Object.fromEntries(Object.entries(manifest).filter(([field]) => WAY_IN.has(field))));
+
 const sourceAt = (
   dir: string,
   origin: PackageSourceOrigin,
@@ -70,7 +83,7 @@ const sourceAt = (
   return {
     name,
     dir: resolve(dir),
-    manifest,
+    manifest: wayInOf(manifest),
     origin,
     ...(version === undefined ? {} : { version }),
     ...(service === undefined ? {} : { service }),

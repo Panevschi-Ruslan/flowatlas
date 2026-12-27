@@ -628,6 +628,12 @@ describe('a link address built over a parameter, piece by piece (P259)', () => {
     expect(linkOf(graph, 'entries.record')).toEqual({ protocol: 'trpc', path: '/rpc', host: 'ledger.internal:4000' });
   });
 
+  it('reads it without a user name and a password, and not at all where it cannot be told where they end (R247)', () => {
+    const linkWith = (address: string) => linkOf(graphOf('@Module({}) export class AppModule {}', `const LEDGER_URL = '${address}';`), 'entries.record');
+    expect(linkWith('http://user:secret@ledger.internal:4000')).toEqual({ protocol: 'trpc', path: '/rpc', host: 'ledger.internal:4000' });
+    expect(linkWith('http://user:sec/ret@ledger.internal:4000')).toEqual({ protocol: 'trpc', dynamic: true });
+  });
+
   it('reads nothing where a piece after the first is not text the files hold', () => {
     const graph = graphOf('@Module({ imports: [BillingClientModule.forRoot({ base: process.env.BILLING_URL })] }) export class AppModule {}', 'declare const LEDGER_URL: string;');
     expect(linkOf(graph, 'entries.record')).toEqual(expect.objectContaining({ dynamic: true }));

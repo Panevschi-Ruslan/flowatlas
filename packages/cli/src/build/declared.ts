@@ -21,7 +21,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
-import type { RepoGraph, ServiceConfig } from '@flowatlas/core';
+import { withoutCredentials, writtenWithoutCredentials, type RepoGraph, type ServiceConfig } from '@flowatlas/core';
 import { DocumentError, documentReader } from '@flowatlas/linker';
 
 export interface DeclaredServiceOptions {
@@ -77,9 +77,8 @@ export const readDeclaredService = async (
     const text = options.read === undefined ? await readFile(absolute, 'utf8') : options.read(absolute);
     raw = /^\s*[[{]/.test(text) ? JSON.parse(text) : text;
   } catch (cause) {
-    throw new DocumentError(
-      `${documentPath} could not be read: ${cause instanceof Error ? cause.message : String(cause)}`,
-    );
+    // What a parser says of a document may quote it.
+    throw new DocumentError(withoutCredentials(`${documentPath} could not be read: ${cause instanceof Error ? cause.message : String(cause)}`));
   }
 
   const { kind, services } = service.document as { kind: string; services?: readonly string[] };
@@ -98,5 +97,8 @@ export const readDeclaredService = async (
     },
   });
 
-  return { graph, declared, documentPath, kind };
+  // No builder made this graph, and a document's description, example or
+  // server may hold an address with a password: here for every kind there is
+  // and will be (R247).
+  return { graph: writtenWithoutCredentials(graph), declared, documentPath, kind };
 };

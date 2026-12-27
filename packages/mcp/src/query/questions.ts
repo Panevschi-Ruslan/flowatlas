@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { gapIdOf, whenFree, type FlowatlasConfig } from '@flowatlas/core';
+import { gapIdOf, whenFree, writtenWithoutCredentials, type FlowatlasConfig } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 
 /**
@@ -167,7 +167,8 @@ export const recordQuestion = (dbPath: string, entry: QuestionEntry, maxBytes = 
   const path = questionsPathFor(dbPath);
   rotate(path, maxBytes);
   try {
-    appendFileSync(path, `${JSON.stringify(entry)}\n`, 'utf8');
+    // What was asked may be an address, copied from code (R247).
+    appendFileSync(path, `${JSON.stringify(writtenWithoutCredentials(entry))}\n`, 'utf8');
     return true;
   } catch {
     return false;

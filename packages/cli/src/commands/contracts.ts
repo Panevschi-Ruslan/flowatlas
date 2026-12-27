@@ -20,7 +20,7 @@ import {
   type Severity,
   type TrafficReport,
 } from '@flowatlas/contracts';
-import { loadConfig, type LoadedConfig } from '@flowatlas/core';
+import { loadConfig, writtenWithoutCredentials, type LoadedConfig } from '@flowatlas/core';
 import { DEFAULT_SPEC_DEPTH, SPEC_AGAINST_FILE, type SpecAgainstReport } from '@flowatlas/linker';
 import type { Command } from 'commander';
 import { openProjectDb, type ReadOptions } from '../analysis/open.js';
@@ -282,7 +282,7 @@ export const runContracts = (options: ContractsOptions, io: QueryIo = processIo)
     // The documents services commit by hand, against their code (P195): the
     // comparison `spec --against` makes, for every one the configuration lists.
     const committed = settings.loaded === undefined ? [] : configuredCommitted(settings.loaded);
-    const documents = settings.loaded === undefined || committed.length === 0 ? undefined : againstReport(settings.loaded, db, committed, DEFAULT_SPEC_DEPTH);
+    const documents = settings.loaded === undefined || committed.length === 0 ? undefined : writtenWithoutCredentials(againstReport(settings.loaded, db, committed, DEFAULT_SPEC_DEPTH));
 
     const out = options.out ?? settings.outputDir;
     let file: string | undefined;

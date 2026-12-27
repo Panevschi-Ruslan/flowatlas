@@ -13,6 +13,8 @@
  * line above the declaration upward, over decorators, to the first line that
  * is neither a comment nor a decorator.
  */
+import { withoutCredentials } from './address-credentials.js';
+
 export const DEFAULT_NOTE_TAGS: readonly string[] = Object.freeze(['WHY', 'NOTE', 'DECISION', 'HACK', 'SEE']);
 
 export const MAX_NOTES = 3;
@@ -58,7 +60,8 @@ export const leadingNotes = (text: string, line: number, tags: readonly string[]
   let current: { tag: string; words: string[] } | undefined;
   const flush = (): void => {
     if (current === undefined) return;
-    const said = current.words.join(' ').replace(/\s+/g, ' ').trim();
+    // Cleaned before it is cut: of a password cut in half nothing says what it is (R247).
+    const said = withoutCredentials(current.words.join(' ').replace(/\s+/g, ' ').trim());
     if (said !== '') notes.push(`${current.tag}: ${said.length > MAX_NOTE_CHARS ? `${said.slice(0, MAX_NOTE_CHARS - 1)}…` : said}`);
     current = undefined;
   };

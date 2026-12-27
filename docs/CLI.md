@@ -2771,7 +2771,7 @@ repository. The whole guide is [One graph for the team](team.md).
 | Command | Does |
 |---|---|
 | `flowatlas publish [--output <file>]` | writes the graph just built, each service's own graph, and what is read beside them, with a manifest and checksums, as `<output>/flowatlas-graph.tgz`; never source |
-| `flowatlas pull [source]` | fetches `source` or the configuration's `remote.url` (`gh:owner/repo/artifact`, `https://…`, a file), checks it, and installs it in `<output>/pulled/`; `--force` pulls even when nothing changed |
+| `flowatlas pull [source]` | fetches `source` or the configuration's `remote.url` (`gh:owner/repo/artifact`, `https://…`, a file), checks it, and installs it in `<output>/pulled/`; `--force` pulls even when nothing changed. A user name and password in an address and the default of a setting named as a secret, which 0.8.1 and earlier kept, are taken out as it is installed, and said to be in the source still |
 | `flowatlas build --on-pulled` | reads the repositories checked out here, and takes every other one from the pulled graph |
 | `flowatlas diff --pulled [head-ref]` | compares this checkout with the pulled graph, which is read rather than built |
 
@@ -6458,6 +6458,23 @@ address is kept, and of it only the scheme, the host and the path: a setting
 whose name says it is a secret, a value with credentials, a query or a token in
 its path, and anything that is not an `http`, `https`, `ws` or `arn:` address are
 dropped before anything is stored.
+
+An address written in the code is kept with its query, and without a user name
+and a password (`http://user:password@host/path` is kept as `http://host/path`),
+in the graph, whether code or a document says it, and in the code a message
+quotes or `flow --detail 3` shows. A name alone goes from a web address, where it
+is a token as often as a name, and stays in any other (`s3://bucket@region/key`).
+Where it cannot be told where the password ends, a slash in it unescaped, the
+address is left out and the request is said to be unread; a password in capitals
+or digits before that slash reads as a port and is not recognised, nor one before a host of one word under a
+scheme that is neither the web's nor a known store's or broker's. The default of a
+setting whose name says it is a secret is said to be there, and not what it is.
+Code that is shown is otherwise as written: a password in no address, or in one
+put together with `.concat` or `.join`, is in it (R247).
+
+None of this changes a file already written. After updating from 0.8.1 or
+earlier delete the output directory, `stand-ins.json` in it included, and what
+was written elsewhere with `--out` or `--output`, and build again.
 
 The host is then matched against the configured services: a service's name, its
 `hosts`, the names a compose file gives the container built from it, and

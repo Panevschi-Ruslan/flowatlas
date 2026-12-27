@@ -390,6 +390,16 @@ export type {
   SubscriptionPattern,
 } from './subscription-pattern.js';
 export {
+  addressWithoutCredentials,
+  codeWithoutCredentials,
+  graphWithoutCredentials,
+  quotedCode,
+  rememberServerSchemes,
+  valueWithoutCredentials,
+  withoutCredentials,
+  writtenWithoutCredentials,
+} from './address-credentials.js';
+export {
   addressOnly,
   hostOf,
   innerServiceName,

@@ -19,7 +19,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { excusedBoundaries } from '@flowatlas/contracts';
-import { loadConfig, ruleSetOf, type LoadedConfig, type ProjectGraph } from '@flowatlas/core';
+import { loadConfig, ruleSetOf, writtenWithoutCredentials, type LoadedConfig, type ProjectGraph } from '@flowatlas/core';
 import {
   CHECK_FORMAT_VERSION,
   checkReportSchema,
@@ -263,7 +263,9 @@ export const runCheck = async (options: CheckCommandOptions, io: QueryIo = proce
   try {
     const sections: CheckSection[] = [];
     for (const environment of environments) {
-      const section = await checkEnvironment(environment, ctx);
+      const checked = await checkEnvironment(environment, ctx);
+      // The graphs in it are clean; the environment's own address is the configuration's (R247).
+      const section = { ...checked, report: writtenWithoutCredentials(checked.report) };
       checkReportSchema.parse(section.report);
       const file = join(outputDir, checkFileOf(environment));
       writeFileSync(file, `${JSON.stringify(section.report, null, 2)}\n`, 'utf8');

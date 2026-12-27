@@ -14,7 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SCHEMA_VERSION, parseRepoGraph, type RepoGraph } from '@flowatlas/core';
+import { SCHEMA_VERSION, parseRepoGraph, writtenWithoutCredentials, type RepoGraph } from '@flowatlas/core';
 import { BUILD_STAMP } from '../version.js';
 
 /** What a cached graph was, so a later run can tell whether it may be used. */
@@ -86,7 +86,7 @@ const temporaryFor = (path: string): string => `${path}.${process.pid}.tmp`;
 
 const writeJson = (path: string, value: unknown): void => {
   const temporary = temporaryFor(path);
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  writeFileSync(temporary, `${JSON.stringify(writtenWithoutCredentials(value), null, 2)}\n`, 'utf8');
   renameSync(temporary, path);
 };
 

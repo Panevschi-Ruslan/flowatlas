@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { loadConfig } from '@flowatlas/core';
+import { loadConfig, withoutCredentials } from '@flowatlas/core';
 import type { Command } from 'commander';
 import { cannotRun } from '../exit.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { BUNDLE_FILE, BundleError, installBundle, isInstalledWhole, openBundle, packBundle, pulledSource, type BundleManifest } from '../team/bundle.js';
 import { fetchBundle, type FetchOptions } from '../team/fetch.js';
+import { VERSION } from '../version.js';
 
 /**
  * One graph for the team (P236): `publish` in CI writes the bundle of the graph
@@ -54,11 +55,13 @@ export const runPull = async (source: string | undefined, options: PullOptions, 
   const loaded = loadConfig(options.config ?? process.cwd());
   const from = source ?? loaded.config.remote?.url;
   if (from === undefined) throw cannotRun('nothing to pull from: name a source, or set remote.url in the configuration');
+  // What is printed and kept of it, in `source.json` and in every answer that names it: no password (R247).
+  const shown = withoutCredentials(from);
   const tokenEnv = loaded.config.remote?.tokenEnv;
   const token = fetchOptions.token ?? (tokenEnv === undefined ? undefined : process.env[tokenEnv]);
   const last = pulledSource(loaded.outputDir);
   // "Unchanged" is only an answer where the copy here is whole: a damaged one is fetched again (R236).
-  const isKnown = options.force !== true && last?.source === from;
+  const isKnown = options.force !== true && last?.source === shown;
   const isWhole = !isKnown || isInstalledWhole(loaded.outputDir);
   if (!isWhole) io.err("the team's graph pulled last is damaged here, so it is fetched again\n");
   const etag = isKnown && isWhole ? last.etag : undefined;
@@ -67,8 +70,9 @@ export const runPull = async (source: string | undefined, options: PullOptions, 
     fetched = await fetchBundle(from, { ...fetchOptions, ...(token === undefined ? {} : { token }), ...(etag === undefined ? {} : { etag }) }, loaded.rootDir);
   } catch (cause) {
     // Never the token: only what the source answered.
-    throw cannotRun(`could not pull ${from}: ${cause instanceof Error ? cause.message : String(cause)}`);
+    throw cannotRun(withoutCredentials(`could not pull ${from}: ${cause instanceof Error ? cause.message : String(cause)}`));
   }
+  fetched = { ...fetched, from: withoutCredentials(fetched.from) };
   // A file has no ETag: its checksum says whether it is the one pulled last.
   if (fetched.archive !== undefined && fetched.etag === undefined) {
     const sum = createHash('sha256').update(fetched.archive).digest('hex');
@@ -81,14 +85,20 @@ export const runPull = async (source: string | undefined, options: PullOptions, 
   }
   const repoDirs = new Map(loaded.config.services.map((service) => [service.name, loaded.repoDir(service)]));
   let bundle;
+  let heldPassword: boolean;
   try {
     bundle = openBundle(fetched.archive);
-    installBundle(loaded.outputDir, bundle, { source: from, ...(fetched.etag === undefined ? {} : { etag: fetched.etag }) }, (name) => repoDirs.get(name));
+    ({ heldPassword } = installBundle(loaded.outputDir, bundle, { source: shown, ...(fetched.etag === undefined ? {} : { etag: fetched.etag }) }, (name) => repoDirs.get(name)));
   } catch (cause) {
     throw cannotRun(cause instanceof BundleError ? cause.message : `could not install ${fetched.from}: ${cause instanceof Error ? cause.message : String(cause)}`);
   }
   const commits = bundle.manifest.services.map((service) => `${service.name}@${service.commit === null ? 'no commit' : service.commit.slice(0, 7)}`);
   io.err(`pulled the team's graph, built ${bundle.manifest.builtAt} by flowatlas ${bundle.manifest.flowatlasVersion}: ${commits.join(', ')}\n`);
+  if (heldPassword) {
+    io.err(
+      `flowatlas ${bundle.manifest.flowatlasVersion} kept the user names and passwords written in addresses in the code, and the defaults of settings named as secrets: they are taken out of the copy here, and what was found is still in ${fetched.from}. Build and publish it again with ${VERSION}, delete the old file, and change the passwords and tokens in use.\n`,
+    );
+  }
   return { state: 'installed', from: fetched.from, manifest: bundle.manifest };
 };
 

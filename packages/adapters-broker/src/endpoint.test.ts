@@ -1,3 +1,4 @@
+import { withoutCredentials } from '@flowatlas/core';
 import { Node, Project, type CallExpression, type ClassDeclaration, type SourceFile } from 'ts-morph';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { socketio } from './adapters/index.js';
@@ -80,6 +81,16 @@ export class Sockets {
 export class Browser {
   private readonly renamed = connect(base + '/orders');
   private feed = io(\`\${base}/\${runtime.namespace}\`);
+
+  private readonly named = io('ws://user:secret@api.test/orders');
+  private readonly slashed = io('ws://user:sec/ret@api.test/orders');
+  private readonly handed = io(\`ws://user:sec/ret@api.test/\${runtime.namespace}\`);
+
+  hold(): void {
+    this.named.emit('order:hold');
+    this.slashed.emit('order:release');
+    this.handed.emit('order:hand');
+  }
 
   send(): void {
     this.renamed.emit('order:cancel');
@@ -168,6 +179,17 @@ describe('the endpoint a value carries', () => {
 
   it('refuses a field given two different endpoints', () => {
     expect(channelOf('moved')).toBe('unreadable: this.moving');
+  });
+
+  it('is on the endpoint after the user name and the password, and on none where it cannot be told where they end (R247)', () => {
+    expect(channelOf('order:hold')).toBe('orders/order:hold');
+    // The builder takes the password out of the code a row quotes.
+    expect(channelOf('order:release')).toMatch(/^unreadable: /);
+    expect(channelOf('order:hand')).toMatch(/^unreadable: /);
+  });
+
+  it('keeps each broker of a list of addresses, without its user name and password (R247)', () => {
+    expect(withoutCredentials('amqp://user:secret@one.example.test,amqp://user:secret@two.example.test')).toBe('amqp://one.example.test,amqp://two.example.test');
   });
 
   // A map is not the transport, so nothing it returns says anything about an

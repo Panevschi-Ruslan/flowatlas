@@ -33,6 +33,7 @@ export { endpointShapingAt, endpointUnstatedAt, isUnreadable, unreadableEndpoint
 export type { Endpoint, EndpointShaping } from './endpoint.js';
 export { pairKey, readBrokerMarkers } from './markers.js';
 export { rowAbout } from './row-site.js';
+export { BROKER_SCHEMES } from './server-schemes.js';
 export { helperPublishesPass } from './helper-publishes.js';
 export { messageTypesPass, readMessageType, readMessageTypes, readSelections, readSubscription } from './message-type.js';
 export type { ChosenHandler, MessageTypeHost, MessageTypeReading, ReadSelection, SelectionLookup, SelectionOptions, SelectionReading } from './message-type.js';

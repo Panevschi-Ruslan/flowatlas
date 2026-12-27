@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { codeWithoutCredentials } from '@flowatlas/core';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { projectDetail } from '../query/detail.js';
@@ -242,7 +243,12 @@ export const registerSource = (server: McpServer, ctx: ToolContext): void => {
 
         // A file checked out with CRLF, as Windows does by default, is read
         // by the same lines and answers no `\r` (P199).
-        const lines = readFileSync(path, 'utf8').split(/\r?\n/);
+        const read = readFileSync(path, 'utf8');
+        const lines = read.split(/\r?\n/);
+        // What is shown is without the password of an address, taken out of the
+        // whole file since one may be put together over two lines (R247). It
+        // has as many lines; where a declaration ends is asked of the file's own.
+        const shown = codeWithoutCredentials(read).split(/\r?\n/);
         const start = Math.max((node.line ?? 1) - 1, 0);
         const window = sourceWindow(lines, start, {
           ...(input.fromLine === undefined ? {} : { fromLine: input.fromLine }),
@@ -259,7 +265,7 @@ export const registerSource = (server: McpServer, ctx: ToolContext): void => {
               file: node.file,
               line: start + 1,
               endLine: window.end + 1,
-              code: classSkeleton(lines, start, window.end),
+              code: classSkeleton(shown, start, window.end),
               skeleton: true,
               ...requestsOf(db, node),
             },
@@ -277,7 +283,7 @@ export const registerSource = (server: McpServer, ctx: ToolContext): void => {
             file: node.file,
             line: window.from + 1,
             endLine: past ? window.end + 1 : to + 1,
-            code: lines.slice(window.from, to + 1).join('\n'),
+            code: shown.slice(window.from, to + 1).join('\n'),
             ...(continues
               ? {
                   truncated: cut

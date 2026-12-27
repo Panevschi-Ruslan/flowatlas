@@ -38,6 +38,8 @@ describe('what a value a file gives a setting may be kept as', () => {
     expect(looksSecret('PASSPORT_URL')).toBe(false);
     expect(looksSecret('AUTH_SERVICE_URL')).toBe(false);
     expect(looksSecret('KEYCLOAK_URL')).toBe(false);
+    for (const name of ['DB_PASS', 'SMTP_PASS', 'dbPass', 'PASS', 'PW', 'ADMIN_PW', 'DB_PWD']) expect([name, looksSecret(name)]).toEqual([name, true]);
+    for (const name of ['PASSENGER_API', 'BYPASS_CACHE', 'COMPASS_URL', 'PASS_THROUGH', 'PWD', 'OLDPWD']) expect([name, looksSecret(name)]).toEqual([name, false]);
     expect(keptValue('WEBHOOK_URL', 'https://hooks.example.com/in')).toBeUndefined();
     expect(keptValue('ORDERS_URL', 'http://orders:3000')).toBe('http://orders:3000');
   });

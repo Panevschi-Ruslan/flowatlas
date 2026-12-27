@@ -7,6 +7,7 @@ import {
   type ClassMethod,
   type GraphNode,
   lineAndColumnAt,
+  quotedCode,
 } from '@flowatlas/core';
 import {
   endpointShapingAt,
@@ -140,7 +141,7 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
     const channelArg = args[pattern.channelArg];
     const resolution: ChannelResolution =
       channelArg === undefined
-        ? { unresolved: 'channel-dynamic', text: call.getText().slice(0, 60) }
+        ? { unresolved: 'channel-dynamic', text: quotedCode(call.getText(), 60) }
         : resolveChannelName(channelArg, ctx.config);
     const shaping = endpointShapingAt(SPEC, owner, receiver);
     const names = channelsOf(resolution, shaping);
@@ -230,7 +231,7 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
     const channelArg = args[pattern.channelArg];
     const resolution: ChannelResolution =
       channelArg === undefined
-        ? { unresolved: 'channel-dynamic', text: call.getText().slice(0, 60) }
+        ? { unresolved: 'channel-dynamic', text: quotedCode(call.getText(), 60) }
         : resolveChannelName(channelArg, ctx.config);
     const shaping = endpointShapingAt(SPEC, owner, receiver);
     const names = channelsOf(resolution, shaping);

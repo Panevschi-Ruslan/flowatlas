@@ -1,5 +1,6 @@
 import { FlowatlasError } from '@flowatlas/core';
 import { Command } from 'commander';
+import './address-schemes.js';
 import './framework-starts.js';
 import { forgetRepository } from './git/superproject.js';
 import { registerAccept } from './commands/accept.js';

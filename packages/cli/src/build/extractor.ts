@@ -23,6 +23,7 @@ import {
   registerFrontendAdapters as registerReactFrontend,
 } from '@flowatlas/extractor-react';
 import type { NestExtractorPass } from '@flowatlas/extractor-nestjs';
+import '../address-schemes.js';
 import '../framework-starts.js';
 import { workflowsPass } from '@flowatlas/stepfunctions';
 import { ANGULAR_EXTRACTOR, halfOf, NESTJS_EXTRACTOR, READERS, REACT_EXTRACTOR } from '../readers.js';

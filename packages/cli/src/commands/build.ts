@@ -43,6 +43,7 @@ import {
   checkoutTopOf,
   isWithinDir,
   submodulesOf,
+  writtenWithoutCredentials,
   type LoadedConfig,
   type PackageJson,
   type RepoGraph,
@@ -1166,10 +1167,11 @@ const factsFromSession = (
   };
 };
 
+/** A file of the output, without the password of any address in it, whatever made what is written (R247). */
 const writeJson = async (path: string, value: unknown): Promise<void> => {
   await mkdir(dirname(path), { recursive: true });
   const temporary = temporaryFor(path);
-  await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+  await writeFile(temporary, `${JSON.stringify(writtenWithoutCredentials(value), null, 2)}\n`, 'utf8');
   await rename(temporary, path);
 };
 

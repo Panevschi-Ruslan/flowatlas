@@ -349,8 +349,16 @@ const wordsOf = (name: string): string[] =>
     .filter((word) => word !== '')
     .map((word) => word.toLowerCase());
 
+/** Short for a password where a name ends in it, `DB_PASS`, `adminPw`; `PASS_THROUGH` lets something pass. */
+const SECRET_AT_THE_END = new Set(['pass', 'pw']);
+
 /** Whether a setting's name says its value is a secret. */
-export const looksSecret = (name: string): boolean => wordsOf(name).some((word) => SECRET_WORDS.has(word));
+export const looksSecret = (name: string): boolean => {
+  const words = wordsOf(name);
+  // The shell's own `PWD` is the working directory; `DB_PWD` is a password.
+  if (words.length === 1 && words[0] === 'pwd') return false;
+  return words.some((word) => SECRET_WORDS.has(word)) || SECRET_AT_THE_END.has(words.at(-1) ?? '');
+};
 
 /** The schemes a base address is written with; a database or cache address is never one. */
 const ADDRESS_SCHEMES = new Set(['http:', 'https:', 'ws:', 'wss:']);

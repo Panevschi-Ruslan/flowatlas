@@ -34,6 +34,7 @@ import {
   describedRequestsAt,
   precedenceOf,
   precedenceRows,
+  quotedCode,
   type BodyRead,
   type DescribedRequest,
   type CallFrame,
@@ -390,7 +391,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: siteOf(at).line,
         reason: 'api-client-base-unread',
         hint: `${why}. Requests through the framework's client are recorded with an opening not read, \`\${…}\` before the path each call writes, and join nothing. Write the base as a literal or a setting, and the rewrite unconditionally or under a test of the address.`,
-        symbol: at.getText().slice(0, 80),
+        symbol: quotedCode(at.getText(), 80),
       });
     }
     return intercepting;
@@ -554,7 +555,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the method with /** @flowatlas-calls METHOD /path */.',
-        symbol: call.getText().slice(0, 80),
+        symbol: quotedCode(call.getText(), 80),
       });
     }
     if (verb === null) {
@@ -563,7 +564,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-method-dynamic',
         hint: 'The verb is chosen at run time. Annotate the method with /** @flowatlas-calls METHOD /path */.',
-        symbol: call.getText().slice(0, 80),
+        symbol: quotedCode(call.getText(), 80),
       });
     }
     if (
@@ -576,7 +577,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-base-unknown',
         hint: `Add ${address.baseUrlEnv} to services[].apiBaseEnv, and services[].apiTarget to say which service answers it.`,
-        symbol: call.getText().slice(0, 80),
+        symbol: quotedCode(call.getText(), 80),
       });
     }
   };
@@ -684,7 +685,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
     if (clients.length === 0) return undefined;
     const matches = describedRequestsAt(site, clients);
     if (matches.length === 0) return undefined;
-    const at = { file, line: siteOf(site).line, symbol: site.getExpression().getText().slice(0, 60) };
+    const at = { file, line: siteOf(site).line, symbol: quotedCode(site.getExpression().getText(), 60) };
     const choice = builtIn
       ? { chosen: [], shadowed: [...new Set(matches.flatMap((match) => match.client.describedBy ?? []))], ambiguous: [] }
       : precedenceOf(matches, (match) => match.client.describedBy);

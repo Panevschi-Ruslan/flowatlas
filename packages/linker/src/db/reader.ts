@@ -241,6 +241,11 @@ export class GraphDb {
     return row === undefined ? undefined : (JSON.parse(row.value) as LinkReport);
   }
 
+  /** The version of flowatlas that wrote the graph; undefined where it is not said. */
+  flowatlasVersion(): string | undefined {
+    return (this.#db.prepare('SELECT value FROM meta WHERE key = ?').get('flowatlas_version') as { value: string } | undefined)?.value;
+  }
+
   services(): ServiceSummary[] {
     const row = this.#db.prepare('SELECT value FROM meta WHERE key = ?').get('services') as
       | { value: string }

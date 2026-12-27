@@ -19,6 +19,7 @@ import {
   patternFilesFor,
   SCHEMA_VERSION,
   countsOf,
+  writtenWithoutCredentials,
   type FlowatlasConfig,
   type PackageJson,
   type Logger,
@@ -353,7 +354,7 @@ export const runExtract = async (
   // writing it, so two runs on one repository do not take each other's.
   await mkdir(dirname(outPath), { recursive: true });
   const temporary = temporaryFor(outPath);
-  await writeFile(temporary, `${JSON.stringify(graph, null, 2)}\n`, 'utf8');
+  await writeFile(temporary, `${JSON.stringify(writtenWithoutCredentials(graph), null, 2)}\n`, 'utf8');
   await rename(temporary, outPath);
 
   if (options.cache !== false) {

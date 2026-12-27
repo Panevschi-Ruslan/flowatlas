@@ -14,7 +14,7 @@
  */
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import { expandGlob, isGlob, NOTES_META } from '@flowatlas/core';
+import { expandGlob, isGlob, NOTES_META, writtenWithoutCredentials } from '@flowatlas/core';
 import {
   DOC_STATES,
   DOCS_FORMAT_VERSION,
@@ -438,7 +438,7 @@ export const runDocs = (paths: readonly string[], options: DocsOptions, io: Quer
     });
     const indexPath = docsPathFor(handle.path);
     mkdirSync(dirname(indexPath), { recursive: true });
-    writeFileSync(indexPath, `${JSON.stringify(index, null, 2)}\n`, 'utf8');
+    writeFileSync(indexPath, `${JSON.stringify(writtenWithoutCredentials(index), null, 2)}\n`, 'utf8');
 
     const run = { index, results, problems, written };
     const text =

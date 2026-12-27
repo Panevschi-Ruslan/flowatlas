@@ -1,4 +1,5 @@
 import { CAUSE_META, CAUSES_META, CauseTally, PACKAGE_META } from './cant-follow.js';
+import { writtenWithoutCredentials } from './address-credentials.js';
 import { attachNotes, type SourceText } from './notes.js';
 import { DanglingEdgeError, DuplicateTypeError } from './errors.js';
 import type { GraphEdge } from './model/edges.js';
@@ -365,6 +366,7 @@ export class GraphBuilder {
       unresolved: this.#rows(),
     };
     if (this.#meta !== undefined) graph.meta = this.#meta;
-    return graph;
+    // Last, over everything a reader wrote: no address keeps its user name or password (R247).
+    return writtenWithoutCredentials(graph);
   }
 }

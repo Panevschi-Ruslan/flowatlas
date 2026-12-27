@@ -9,6 +9,7 @@ import {
   makeExternalApiId,
   makeLeafId,
   normalizeFilePath,
+  quotedCode,
   recordStreamConsumer,
   recordSubjectSubscribers,
   siteOf,
@@ -133,7 +134,7 @@ export const streamsPass = definePass('streams', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the function with /** @flowatlas-calls GET /path */.',
-        symbol: network.getText().slice(0, 80),
+        symbol: quotedCode(network.getText(), 80),
       });
     }
     return id;

@@ -1,4 +1,4 @@
-import { calledFunction, classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, resolveTypeOrigin, returnedBy, type Unresolved } from '@flowatlas/core';
+import { addressWithoutCredentials, calledFunction, classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, quotedCode, resolveTypeOrigin, returnedBy, type Unresolved } from '@flowatlas/core';
 import type { CallExpression, ClassDeclaration, ClassExpression, Node as TsNode, VariableDeclaration } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import type { BrokerSpec, ChannelPrefix, EndpointCarrier } from './adapters/types.js';
@@ -116,7 +116,9 @@ const ORIGIN = /^(?:[a-z][a-z0-9+.-]*:\/\/[^/]*|\u0000[^/]*(?=\/))/i;
  * and a server's `of('/orders')` names it too.
  */
 const endpointIn = (address: string): string => {
-  const withoutOrigin = address.replace(ORIGIN, '');
+  // A password with a slash in it would leave its end in the path: where it
+  // cannot be told where it ends, the endpoint is not read (R247).
+  const withoutOrigin = (addressWithoutCredentials(address) ?? HOLE).replace(ORIGIN, '');
   const query = withoutOrigin.search(/[?#]/);
   return trimEndpoint(query === -1 ? withoutOrigin : withoutOrigin.slice(0, query));
 };
@@ -216,11 +218,14 @@ const isOptionsOnly = (address: TsNode): boolean => {
 const endpointOfAddress = (address: TsNode | undefined, bound: Bound): Found => {
   if (address === undefined || isOptionsOnly(address)) return { endpoint: '' };
   const value = evaluateExpression(address);
-  if (value.resolved && typeof value.value === 'string') return { endpoint: endpointIn(value.value) };
+  if (value.resolved && typeof value.value === 'string') {
+    const endpoint = endpointIn(value.value);
+    return endpoint.includes(HOLE) ? { unreadable: quotedCode(address.getText(), 60) } : { endpoint };
+  }
   const holes: Holes = [];
   const path = endpointIn(skeletonOf(address, bound, holes));
   if (!path.includes(HOLE)) return { endpoint: path };
-  return { unreadable: address.getText().slice(0, 60), holes: holesIn(path, holes) };
+  return { unreadable: quotedCode(address.getText(), 60), holes: holesIn(path, holes) };
 };
 
 /** How far a value is followed before it is taken to say nothing. */
@@ -320,7 +325,7 @@ const agreed = (endpoints: ReadonlyArray<Found | undefined>, name: TsNode): Foun
   if (first === undefined) return undefined;
   const key = (each: Found): string => ('endpoint' in each ? `endpoint ${each.endpoint}` : `unreadable ${each.unreadable}`);
   const same = found.every((each) => key(each) === key(first));
-  return same ? first : { unreadable: name.getText().slice(0, 60) };
+  return same ? first : { unreadable: quotedCode(name.getText(), 60) };
 };
 
 /**

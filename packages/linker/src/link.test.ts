@@ -506,6 +506,39 @@ describe('a graph from an older version of the tool', () => {
   });
 });
 
+/**
+ * A repository's graph an earlier version wrote, pulled or left where its
+ * repository could not be read again, holds what that version kept of an
+ * address (R247).
+ */
+describe('an address with a user name and a password in a graph an earlier version wrote (R247)', () => {
+  const ADDRESS = 'http://user:secret@orders.example.test/orders/7';
+  const old = () => {
+    const gateway = callerGraph({ meta: { url: ADDRESS, host: 'user:secret@orders.example.test', baseUrlDefault: ADDRESS } });
+    return {
+      ...gateway,
+      nodes: [...gateway.nodes, call('gateway', 'http_out:gateway#client.ts:20:1', { method: 'GET', url: 'http://user:secret@away.example.test/x', path: '/x', host: 'user:secret@away.example.test', baseUrlEnv: null }), node('external_api:user:secret@away.example.test', 'gateway', { type: 'external_api', label: 'user:secret@away.example.test' }), node('channel:redis:redis://user:secret@cache.example.test/orders', 'gateway', { type: 'channel', label: 'redis://user:secret@cache.example.test/orders' })],
+      edges: [...gateway.edges, edge('gateway#client.ts:Client.fetch', 'http_out:gateway#client.ts:20:1', 'calls'), edge('http_out:gateway#client.ts:20:1', 'external_api:user:secret@away.example.test', 'calls'), edge('gateway#client.ts:Client.fetch', 'channel:redis:redis://user:secret@cache.example.test/orders', 'emits')],
+      unresolved: [{ file: 'client.ts', line: 30, reason: 'dynamic-http-url' as const, symbol: `fetch(pick('${ADDRESS}'))`, message: `not read: ${ADDRESS}` }],
+    };
+  };
+
+  it('is in neither the project graph nor the report', () => {
+    const linked = link([old(), ordersGraph()]);
+    expect(JSON.stringify(linked.project)).toContain('orders.example.test/orders/7');
+    expect(JSON.stringify(linked.report)).toContain('redis://cache.example.test/orders');
+    expect(JSON.stringify(linked)).not.toMatch(/user|secret/);
+  });
+
+  it('joins what the same graph without them joins, and names the same third party', () => {
+    const plain = JSON.parse(JSON.stringify(old()).replaceAll('user:secret@', '')) as RepoGraph;
+    const { project, report } = link([old(), ordersGraph()]);
+    expect(project.edges.filter((item) => item.type === 'http_calls')).toHaveLength(1);
+    expect(project.nodes.map((item) => item.id)).toContain('external_api:away.example.test');
+    expect({ project, report }).toEqual(link([plain, ordersGraph()]));
+  });
+});
+
 describe('a graph from a newer version of the tool (P370)', () => {
   it('is refused, saying a newer flowatlas reads it rather than to rebuild', () => {
     const newer = { ...graph('orders'), schemaVersion: SCHEMA_VERSION + 1 };
