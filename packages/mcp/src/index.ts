@@ -79,7 +79,7 @@ export type { ContractStatus } from './tools/contract.js';
 // Read-side helpers the terminal needs for the same two levels the tools serve:
 // what a type refers to (L2) and where a declaration ends (L3).
 export { expandType } from './tools/types.js';
-export { endOfDeclaration } from './tools/source.js';
+export { declarationStart, endOfDeclaration } from './tools/source.js';
 // What each end of a crossing reads and sends (P368), for the usage verdicts `diff --spec` gives (P390).
 export { consumerReading, isWrapping, readingOf, readsField, shapeFields, topField, unwrapped } from './query/fields.js';
 export type { FieldSite, Reading } from './query/fields.js';

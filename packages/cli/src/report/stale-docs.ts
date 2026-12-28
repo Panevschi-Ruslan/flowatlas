@@ -64,7 +64,7 @@ const reader = (loaded: LoadedConfig, headRef: string | null, shaOf?: (service: 
         const rel = within(path, repo);
         if (rel === undefined) continue;
         try {
-          return execFileSync('git', ['-C', repo, 'show', `${shaOf?.(service.name) ?? headRef}:${rel.split(sep).join('/')}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+          return execFileSync('git', ['-C', repo, 'show', `${shaOf?.(service.name) ?? headRef}:./${rel.split(sep).join('/')}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
         } catch {
           return undefined;
         }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:56.435Z",
+  "builtAt": "2026-12-28T06:06:51.169Z",
   "services": [
     {
       "name": "api",
@@ -1749,7 +1749,7 @@
       "level": "info",
       "sites": 5,
       "message": "The frames of this stream are pushed into LiveEventsService.events, and nothing in this repository was read subscribing to it.",
-      "hint": "Subscribe through the service that holds the subject (a field it exposes, a getter, or the subject itself), with .subscribe(…) after any .pipe(…).",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "LiveEventsService.open",
       "service": "web"
     },

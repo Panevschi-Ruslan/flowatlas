@@ -142,6 +142,11 @@ export const uncheckedNote = (
         message: `${detail ?? 'the type'} on ${subject} came from a package and was not read`,
         hint: 'Declare the shape in your own code, or list the package in sharedPackages so it is read in full.',
       };
+    case 'type-unread':
+      return {
+        message: `what ${subject} ${direction === 'response' ? 'answers' : 'takes'} was not read: ${detail ?? 'its type is not one this knows'}`,
+        hint: 'What is decided as the program runs cannot be compared. Declare the shape where the reason points, or check this one by hand.',
+      };
     case 'ambiguous-handler':
       return {
         message: `${subject} is declared by more than one handler, and which one answers is decided by registration order`,

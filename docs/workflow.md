@@ -123,7 +123,11 @@ flowatlas dead                 # what nothing reaches any more
 `diff` is the one to read. It names callers in repositories the change does not
 touch, such as the gateway route and the browser button above a renamed orders
 route. For an agent, the `pr-review` prompt runs `what_changed` with a verdict and
-follows its `next` steps. With an API change, `flowatlas spec diff main` compares
+follows its `next` steps. To have each affected place read, and the one fact
+the change is safe because of proved or called unproven, install the review
+skill once (`flowatlas agents install --review-skill`) and type
+`/flowatlas-review-change main` in Claude Code
+([what its words mean](mcp.md#review-a-change-past-its-callers-p431)). With an API change, `flowatlas spec diff main` compares
 the OpenAPI / AsyncAPI documents of both sides.
 
 ## 4. In CI

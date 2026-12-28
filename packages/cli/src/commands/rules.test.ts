@@ -1,12 +1,14 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join, resolve, sep } from 'node:path';
-import { parseRulesReport } from '@flowatlas/linker';
+import { openGraphDb, parseRulesReport } from '@flowatlas/linker';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { edge, node, writeTestDb } from '../analysis/__fixtures__/test-db.js';
 import { CliError, EXIT } from '../exit.js';
 import { runAccept } from './accept.js';
 import { buildProject } from './build.js';
 import { runDoctorCommand } from './doctor.js';
-import { runRules } from './rules.js';
+import { ruleReportOf, runRules } from './rules.js';
 
 /**
  * `fixtures/multi-repo-rules` (P114): the bookshop with tags and five rules,
@@ -54,6 +56,38 @@ beforeAll(async () => {
 }, 300_000);
 
 afterAll(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+
+describe('the rules over a graph an earlier version built (R249)', () => {
+  it('names both ends of a violation without the secrets in them, in its key as well', () => {
+    const from = 'entry:orders:queue:redis://bus.example.test/in';
+    const to = 'channel:redis://bus.example.test/out';
+    const path = writeTestDb({
+      nodes: [node(from, { type: 'entry' }), node(to, { type: 'channel', label: 'redis://bus.example.test/out' })],
+      edges: [edge(from, to, { type: 'emits' })],
+    });
+    const ruleSet = { rules: [{ name: 'no-bus', severity: 'error' as const, forbid: { from: { service: '*' }, to: { type: 'channel' }, via: ['emits' as const] } }], tags: {}, failOnHeuristic: false };
+    const keysOf = (): string[] => {
+      const db = openGraphDb(path);
+      try {
+        const report = ruleReportOf(db, ruleSet);
+        expect(JSON.stringify(report)).not.toContain('hush');
+        return report.violations.map((item) => item.key);
+      } finally {
+        db.close();
+      }
+    };
+    expect(keysOf()).toEqual([`rule|no-bus|${from}|${to}`]);
+
+    // As 0.8.0 wrote it.
+    const Database = createRequire(import.meta.url)('better-sqlite3') as new (path: string) => { exec(sql: string): void; close(): void };
+    const old = new Database(path);
+    const aged = (column: string): string => `${column} = replace(${column}, 'redis://', 'redis://shop:hush@')`;
+    old.exec(`UPDATE nodes SET ${aged('id')}, ${aged('label')}; UPDATE edges SET ${aged('from_id')}, ${aged('to_id')}`);
+    old.close();
+    expect(readFileSync(path, 'latin1')).toContain('hush');
+    expect(keysOf()).toEqual([`rule|no-bus|${from}|${to}`]);
+  });
+});
 
 describe('flowatlas rules (P114)', () => {
   it('lists the four violations, each at the crossing hop with the rule\'s note', () => {

@@ -1,0 +1,4 @@
+{
+  "text": "// catalog#app/exports.py:last_of app/exports.py:81-84\ndef last_of(titles: list[str]) -> str:\n    if not titles:\n        return \"\"\n    return titles[-1]\n\n// next: who_calls({symbol: \"catalog#app/exports.py:last_of\"}) · impact({symbol: \"catalog#app/exports.py:last_of\"})",
+  "structuredContent": false
+}

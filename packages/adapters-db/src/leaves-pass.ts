@@ -59,6 +59,7 @@ import {
   UNREAD_SPAN,
   wasRead,
   type BuiltQuery,
+  type Confidence,
   type GraphEdge,
   type GraphNode,
 } from '@flowatlas/core';
@@ -120,7 +121,7 @@ import {
   settingReader,
   splitAtParameterIn,
 } from './leaves/trace.js';
-import { sqlOperation, sqlTables } from './sql.js';
+import { sqlOperation, sqlQueries, type SqlQuery } from './sql.js';
 import { perItemMetaOf } from './descriptors/per-item.js';
 
 /** Cache libraries, and what each of their methods does to a key. */
@@ -1139,6 +1140,18 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     return !(Node.isCallExpression(at) && Node.isPropertyAccessExpression(at.getExpression()));
   };
 
+  /** Whether an earlier link of the chain is a write of the same library. */
+  const isOnWrite = (receiver: TsNode, descriptor: DbDescriptor): boolean => {
+    let at = receiver;
+    while (Node.isCallExpression(at)) {
+      const callee = at.getExpression();
+      if (!Node.isPropertyAccessExpression(callee)) return false;
+      if (operationOf(descriptor, callee.getName()) === 'write') return true;
+      at = callee.getExpression();
+    }
+    return false;
+  };
+
   /** The static calls into this repository's methods, gathered the first time a row asks (P88). */
   let drawn: ReturnType<typeof explainedByEdge> | undefined;
   const drawnCall = (): ReturnType<typeof explainedByEdge> => {
@@ -1174,6 +1187,10 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
 
     const reading = readingFor(descriptor, origin);
 
+    // `insert(archive).select(query)` is the insert, which is read at its own
+    // link; the query it is handed is a call of its own (R253).
+    if (descriptor !== undefined && reading?.filledBy === method && isOnWrite(receiver, descriptor)) return true;
+
     // A method that takes its statement as text, when the library has one: the
     // call is read as a driver's query is, or not read as a query at all.
     const statement = descriptor === undefined ? undefined : statementOf(call, method, descriptor);
@@ -1197,6 +1214,8 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
 
     let parsedTables: string[] | undefined;
     let parsedOp: 'read' | 'write' | 'delete' | null | undefined;
+    // What the statement does beside that: `INSERT INTO a SELECT … FROM b` reads `b`.
+    let beside: SqlQuery[] = [];
     const sql =
       statement?.sql ??
       (descriptor?.tableOverride?.kind === 'sql-parse'
@@ -1212,8 +1231,10 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
       // Only a whole statement is read. One whose tables are decided at run time
       // names none, and says so in the row the core writes for it.
       const whole = sql.complete ? sql.text : null;
-      parsedTables = whole === null ? [] : sqlTables(whole);
-      parsedOp = whole === null ? null : sqlOperation(whole);
+      const [first, ...others] = whole === null ? [] : sqlQueries(whole);
+      parsedTables = first?.tables ?? [];
+      parsedOp = first?.op ?? null;
+      beside = others;
     }
 
     // A library whose table is in an expression rather than in the types. The
@@ -1221,10 +1242,11 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     // fact that it was decided at run time, which is reported below rather than
     // guessed at. A statement names its tables in its text, and no locator is
     // asked.
+    const isRead = descriptor === undefined || operationOf(descriptor, method) === 'read';
     const locatedInCall =
       reading === undefined || descriptor === undefined || statement !== undefined
         ? null
-        : locateTableAt(call, reading.locators, {
+        : locateTableAt(call, (isRead ? undefined : reading.changeLocators) ?? reading.locators, {
             isOperation: (name) => operationOf(descriptor, name) !== null,
             ...(origin?.declaration === undefined ? {} : { typeDeclaration: origin.declaration }),
           });
@@ -1461,18 +1483,43 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
       line: site.line,
     });
 
-    for (const table of classification.tables) {
-      const tableId = makeTableId(ctx.repo, table);
-      ctx.builder.addNode({ id: tableId, type: 'table', label: table, repo: ctx.repo });
-      ctx.builder.addEdge({
-        from: id,
-        to: tableId,
-        type: 'queries',
-        confidence,
+    const joinTables = (from: string, tables: readonly string[], known: Confidence): void => {
+      for (const table of tables) {
+        const tableId = makeTableId(ctx.repo, table);
+        ctx.builder.addNode({ id: tableId, type: 'table', label: table, repo: ctx.repo });
+        ctx.builder.addEdge({ from, to: tableId, type: 'queries', confidence: known, file, line: site.line });
+      }
+    };
+    joinTables(id, classification.tables, confidence);
+
+    // A query of its own for what the statement does beside that (R253), so
+    // that a table it only reads is not said to be written. Its id is the one
+    // of the call with `@2` after it, as the Python reader writes it. What a
+    // loop around the call says is on the first alone: the statement is sent once.
+    beside.forEach((query, at) => {
+      const besideId = `${id}@${at + 2}`;
+      const known = fromSource || query.op === null ? 'heuristic' : 'static';
+      const [table = null] = query.tables;
+      ctx.builder.addNode({
+        id: besideId,
+        type: 'db_query',
+        label: `${query.op ?? 'access'} ${table ?? '?'}`,
+        repo: ctx.repo,
         file,
         line: site.line,
+        meta: {
+          op: query.op,
+          table,
+          tables: query.tables,
+          package: classification.package,
+          method,
+          receiver: quotedCode(receiver.getText(), 80),
+          source: classification.source,
+        },
       });
-    }
+      ctx.builder.addEdge({ from: holderId, to: besideId, type: 'calls', confidence: known, file, line: site.line });
+      joinTables(besideId, query.tables, known);
+    });
 
     if (classification.unresolved !== undefined) reportUnresolved(classification.unresolved);
 

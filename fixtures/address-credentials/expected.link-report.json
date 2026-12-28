@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-27T13:15:35.945Z",
+  "builtAt": "2026-12-28T05:46:13.441Z",
   "configHash": "8ad5cfcce526",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 9,
       "types": 0,
       "unresolved": 2,
-      "durationMs": 1117,
+      "durationMs": 1559,
       "packages": {
         "name": "address-credentials-console",
         "runtime": [
@@ -28,11 +28,11 @@
       "repo": "./gateway",
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
-      "nodes": 65,
-      "edges": 67,
+      "nodes": 85,
+      "edges": 88,
       "types": 1,
-      "unresolved": 12,
-      "durationMs": 1646,
+      "unresolved": 17,
+      "durationMs": 2359,
       "packages": {
         "name": "address-credentials-gateway",
         "runtime": [
@@ -66,7 +66,7 @@
       "edges": 10,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1371,
+      "durationMs": 1873,
       "packages": {
         "name": "address-credentials-orders",
         "runtime": [
@@ -85,7 +85,7 @@
       "edges": 31,
       "types": 0,
       "unresolved": 3,
-      "durationMs": 1133,
+      "durationMs": 1648,
       "packages": {
         "name": "address-credentials-shop",
         "runtime": [
@@ -99,14 +99,14 @@
     }
   ],
   "httpOut": {
-    "total": 23,
-    "linked": 11,
+    "total": 32,
+    "linked": 14,
     "byMarker": 0,
     "unknownEnv": 0,
     "noRoute": 0,
     "ambiguous": 0,
     "external": 1,
-    "dynamic": 11
+    "dynamic": 17
   },
   "ui": {
     "total": 16,
@@ -128,9 +128,10 @@
     "noProducers": []
   },
   "routes": {
-    "total": 12,
+    "total": 13,
     "called": 8,
     "uncalled": [
+      "entry:gateway:http:GET:/proxy/keys/:param",
       "entry:gateway:http:GET:/proxy/requests/:param",
       "entry:gateway:http:GET:/proxy/stores",
       "entry:orders:http:GET:/built",
@@ -170,7 +171,7 @@
     {
       "service": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 20,
+      "line": 28,
       "reason": "route-unguarded",
       "message": "GET /proxy/stores has no guard in front of it and reaches items.",
       "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
@@ -217,13 +218,13 @@
     }
   ],
   "totals": {
-    "nodes": 125,
-    "edges": 120,
+    "nodes": 145,
+    "edges": 141,
     "types": 1,
-    "missed": 19,
-    "sites": 22,
+    "missed": 24,
+    "sites": 28,
     "notes": 4,
     "findings": 1,
-    "unresolved": 19
+    "unresolved": 24
   }
 }

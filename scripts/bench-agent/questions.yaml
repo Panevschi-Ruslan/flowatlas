@@ -7,8 +7,9 @@
 # answer is marked: a set (precision and recall), an exact value, or yes/no.
 #
 # The kinds where flowatlas should not help (single-repo, code-text, explain)
-# are here on purpose, and reported like the rest. `pilot: true` marks the
-# eight the pilot runs: two of each group.
+# are here on purpose, and reported like the rest. `pilot: true` marks
+# eight the pilot runs, two of each group; it also asks the first question of
+# each kind that has none marked, twelve in all.
 #
 # Do not change a prompt after a recorded run: a changed prompt is a new
 # question, with a new id.

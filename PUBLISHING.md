@@ -159,13 +159,13 @@ out="$(mktemp -d)"
 (cd packages/cli && pnpm pack --pack-destination "$out")
 ```
 
-After 0.8.1 that is fifty-five files, about 2.2 MB packed and 9.0 MB
-unpacked:
+Since the Python reader (P435, after 0.8.1) that is fifty-eight files, about
+2.2 MB packed and 9.1 MB unpacked:
 
 - `bin/flowatlas.js`, `dist/index.js`, the three Claude Code hooks
   `agents install --hook` writes (`dist/search-hook.js`, `dist/edit-hook.js`,
   `dist/prompt-hook.js`, each an entry of its own so a hook starts without
-  loading the command), and the nineteen chunks under `dist/chunks/` that the
+  loading the command), and the twenty-two chunks under `dist/chunks/` that the
   bundle is split into;
 - the page `flowatlas visualise` writes, read as text from `dist/visualise/`:
   `page.html`, `page.css`, `graph.js`, `frame.js`, `map.js`, `steps.js`,

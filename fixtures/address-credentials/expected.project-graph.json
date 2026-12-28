@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-27T13:15:35.945Z",
+  "builtAt": "2026-12-28T05:46:13.441Z",
   "services": [
     {
       "name": "orders",
@@ -104,6 +104,32 @@
       }
     },
     {
+      "id": "config_key:gateway#BROKER_SASL",
+      "type": "config_key",
+      "label": "BROKER_SASL",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 37,
+      "meta": {
+        "key": "BROKER_SASL",
+        "source": "config.get",
+        "fallback": true
+      }
+    },
+    {
+      "id": "config_key:gateway#BROKER_SASL_MECHANISM",
+      "type": "config_key",
+      "label": "BROKER_SASL_MECHANISM",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 37,
+      "meta": {
+        "key": "BROKER_SASL_MECHANISM",
+        "source": "config.get",
+        "defaultValue": "plain"
+      }
+    },
+    {
       "id": "config_key:gateway#ORDERS_HOST",
       "type": "config_key",
       "label": "ORDERS_HOST",
@@ -125,6 +151,20 @@
       "meta": {
         "key": "ORDERS_PASSWORD",
         "source": "process.env"
+      }
+    },
+    {
+      "id": "config_key:gateway#ORDERS_TOKENED",
+      "type": "config_key",
+      "label": "ORDERS_TOKENED",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 5,
+      "meta": {
+        "key": "ORDERS_TOKENED",
+        "source": "process.env",
+        "fallback": true,
+        "moduleLevel": true
       }
     },
     {
@@ -165,6 +205,19 @@
         "key": "PASS_THROUGH",
         "source": "config.get",
         "defaultValue": "open"
+      }
+    },
+    {
+      "id": "config_key:gateway#SAS_URL",
+      "type": "config_key",
+      "label": "SAS_URL",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 37,
+      "meta": {
+        "key": "SAS_URL",
+        "source": "config.get",
+        "defaultValue": "http://orders.example.test"
       }
     },
     {
@@ -362,12 +415,28 @@
       }
     },
     {
+      "id": "entry:gateway:http:GET:/proxy/keys/:param",
+      "type": "entry",
+      "label": "GET /proxy/keys/:param",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/proxy/keys/:param",
+        "rawPath": "/proxy/keys/:id",
+        "controller": "ProxyController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
       "id": "entry:gateway:http:GET:/proxy/requests/:param",
       "type": "entry",
       "label": "GET /proxy/requests/:param",
       "repo": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 13,
+      "line": 15,
       "kind": "http",
       "meta": {
         "method": "GET",
@@ -383,7 +452,7 @@
       "label": "GET /proxy/stores",
       "repo": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 20,
+      "line": 28,
       "kind": "http",
       "meta": {
         "method": "GET",
@@ -663,17 +732,107 @@
       "label": "AppModule",
       "repo": "gateway",
       "file": "src/app.module.ts",
-      "line": 11,
+      "line": 12,
       "kind": "static",
       "meta": {
         "controllers": [
           "ProxyController"
         ],
         "providers": [
+          "KeysService",
           "RequestsService",
           "StoresService"
         ],
         "exports": []
+      }
+    },
+    {
+      "id": "gateway#src/keys.service.ts:KeysService",
+      "type": "provider",
+      "label": "KeysService",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 10,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "gateway#src/keys.service.ts:KeysService.headers",
+      "type": "method",
+      "label": "KeysService.headers",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/keys.service.ts:KeysService.pick",
+      "type": "method",
+      "label": "KeysService.pick",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 40,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "all",
+              "type": "string[]",
+              "rest": true
+            }
+          ],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/keys.service.ts:KeysService.query",
+      "type": "method",
+      "label": "KeysService.query",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "gateway#src/keys.service.ts:KeysService.settings",
+      "type": "method",
+      "label": "KeysService.settings",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 36,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "config",
+              "type": "object"
+            }
+          ],
+          "returns": "string[]"
+        }
       }
     },
     {
@@ -682,7 +841,7 @@
       "label": "ProxyController",
       "repo": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 6,
+      "line": 7,
       "kind": "controller",
       "meta": {
         "module": "AppModule"
@@ -694,7 +853,7 @@
       "label": "ProxyController.all",
       "repo": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 13,
+      "line": 15,
       "meta": {
         "signature": {
           "params": [
@@ -714,11 +873,31 @@
       "label": "ProxyController.data",
       "repo": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 20,
+      "line": 28,
       "meta": {
         "signature": {
           "params": [],
           "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "gateway#src/proxy.controller.ts:ProxyController.keyed",
+      "type": "method",
+      "label": "ProxyController.keyed",
+      "repo": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
         },
         "fieldsRead": []
       }
@@ -836,6 +1015,173 @@
           "params": [],
           "returns": "unknown"
         }
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:18:11",
+      "type": "http_out",
+      "label": "GET /literal",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 18,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/literal?token=…&page=1",
+        "path": "/literal",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:19:11",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 19,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/items/${…}?api_key=…&sort=price",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:20:11",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 20,
+      "meta": {
+        "method": "GET",
+        "url": "http://orders.example.test/items/${…}?sig=…&page=3",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:21:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 21,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:22:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 22,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:27:11",
+      "type": "http_out",
+      "label": "POST /client",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 27,
+      "meta": {
+        "method": "POST",
+        "url": "/client",
+        "path": "/client",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{name:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "name"
+        ],
+        "headerKeys": [
+          "x-api-key"
+        ]
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:28:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 28,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "headerKeys": [
+          "accept",
+          "x-api-key"
+        ]
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:29:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 29,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "headerKeys": [
+          "authorization"
+        ]
+      }
+    },
+    {
+      "id": "http_out:gateway#src/keys.service.ts:32:11",
+      "type": "http_out",
+      "label": "GET ?",
+      "repo": "gateway",
+      "file": "src/keys.service.ts",
+      "line": 32,
+      "meta": {
+        "method": "GET",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "headerKeys": [
+          "authorization"
+        ]
       }
     },
     {
@@ -1508,12 +1854,12 @@
       "repo": "gateway",
       "meta": {
         "stats": {
-          "files": 6,
-          "filesRead": 6,
+          "files": 7,
+          "filesRead": 7,
           "filesUnreadable": 0,
-          "classes": 4,
+          "classes": 5,
           "skippedExternalCalls": {
-            "axios": 2,
+            "axios": 3,
             "ky": 1,
             "rxjs": 2,
             "@nestjs/axios": 2,
@@ -2229,6 +2575,21 @@
       "line": 27
     },
     {
+      "from": "entry:gateway:http:GET:/proxy/keys/:param",
+      "to": "gateway#src/proxy.controller.ts:ProxyController.keyed",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/proxy.controller.ts",
+      "line": 22,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
       "from": "entry:gateway:http:GET:/proxy/requests/:param",
       "to": "gateway#src/proxy.controller.ts:ProxyController.all",
       "type": "handles",
@@ -2238,7 +2599,7 @@
       ],
       "returns": "unknown",
       "file": "src/proxy.controller.ts",
-      "line": 13,
+      "line": 15,
       "meta": {
         "params": "{id:string}"
       }
@@ -2251,7 +2612,7 @@
       "params": [],
       "returns": "unknown",
       "file": "src/proxy.controller.ts",
-      "line": 20
+      "line": 28
     },
     {
       "from": "entry:orders:http:DELETE:/console",
@@ -2417,7 +2778,7 @@
       "type": "imports",
       "confidence": "static",
       "file": "src/app.module.ts",
-      "line": 11,
+      "line": 12,
       "meta": {
         "moduleKind": "external"
       }
@@ -2428,7 +2789,7 @@
       "type": "imports",
       "confidence": "static",
       "file": "src/app.module.ts",
-      "line": 11,
+      "line": 12,
       "meta": {
         "moduleKind": "external"
       }
@@ -2439,10 +2800,138 @@
       "type": "imports",
       "confidence": "heuristic",
       "file": "src/app.module.ts",
-      "line": 11,
+      "line": 12,
       "meta": {
         "moduleKind": "external"
       }
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.headers",
+      "to": "gateway#src/keys.service.ts:KeysService.pick",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string[]"
+      ],
+      "returns": "string",
+      "file": "src/keys.service.ts",
+      "line": 28
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.headers",
+      "to": "http_out:gateway#src/keys.service.ts:27:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 27
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.headers",
+      "to": "http_out:gateway#src/keys.service.ts:28:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/keys.service.ts",
+      "line": 28
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.headers",
+      "to": "http_out:gateway#src/keys.service.ts:29:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/keys.service.ts",
+      "line": 29
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.headers",
+      "to": "http_out:gateway#src/keys.service.ts:32:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/keys.service.ts",
+      "line": 32
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.query",
+      "to": "gateway#src/keys.service.ts:KeysService.pick",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string[]"
+      ],
+      "returns": "string",
+      "file": "src/keys.service.ts",
+      "line": 22
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.query",
+      "to": "http_out:gateway#src/keys.service.ts:18:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 18
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.query",
+      "to": "http_out:gateway#src/keys.service.ts:19:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 19
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.query",
+      "to": "http_out:gateway#src/keys.service.ts:20:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 20
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.query",
+      "to": "http_out:gateway#src/keys.service.ts:21:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/keys.service.ts",
+      "line": 21
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.query",
+      "to": "http_out:gateway#src/keys.service.ts:22:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/keys.service.ts",
+      "line": 22
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.settings",
+      "to": "config_key:gateway#BROKER_SASL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 37
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.settings",
+      "to": "config_key:gateway#BROKER_SASL_MECHANISM",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 37
+    },
+    {
+      "from": "gateway#src/keys.service.ts:KeysService.settings",
+      "to": "config_key:gateway#SAS_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 37
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController",
+      "to": "gateway#src/keys.service.ts:KeysService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/proxy.controller.ts",
+      "line": 12
     },
     {
       "from": "gateway#src/proxy.controller.ts:ProxyController",
@@ -2450,7 +2939,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/proxy.controller.ts",
-      "line": 9
+      "line": 10
     },
     {
       "from": "gateway#src/proxy.controller.ts:ProxyController",
@@ -2458,7 +2947,7 @@
       "type": "injects",
       "confidence": "static",
       "file": "src/proxy.controller.ts",
-      "line": 10
+      "line": 11
     },
     {
       "from": "gateway#src/proxy.controller.ts:ProxyController.all",
@@ -2470,7 +2959,7 @@
       ],
       "returns": "void",
       "file": "src/proxy.controller.ts",
-      "line": 16
+      "line": 18
     },
     {
       "from": "gateway#src/proxy.controller.ts:ProxyController.all",
@@ -2482,7 +2971,7 @@
       ],
       "returns": "void",
       "file": "src/proxy.controller.ts",
-      "line": 17
+      "line": 19
     },
     {
       "from": "gateway#src/proxy.controller.ts:ProxyController.all",
@@ -2494,7 +2983,7 @@
       ],
       "returns": "void",
       "file": "src/proxy.controller.ts",
-      "line": 15
+      "line": 17
     },
     {
       "from": "gateway#src/proxy.controller.ts:ProxyController.data",
@@ -2504,7 +2993,31 @@
       "params": [],
       "returns": "unknown",
       "file": "src/proxy.controller.ts",
-      "line": 22
+      "line": 30
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController.keyed",
+      "to": "gateway#src/keys.service.ts:KeysService.headers",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/proxy.controller.ts",
+      "line": 25
+    },
+    {
+      "from": "gateway#src/proxy.controller.ts:ProxyController.keyed",
+      "to": "gateway#src/keys.service.ts:KeysService.query",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/proxy.controller.ts",
+      "line": 24
     },
     {
       "from": "gateway#src/requests.service.ts:RequestsService",
@@ -2797,6 +3310,42 @@
       "confidence": "heuristic",
       "file": "src/stores.service.ts",
       "line": 24
+    },
+    {
+      "from": "http_out:gateway#src/keys.service.ts:18:11",
+      "to": "entry:orders:http:GET:/literal",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 18,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/keys.service.ts:19:11",
+      "to": "entry:orders:http:GET:/items/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 19,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/keys.service.ts:20:11",
+      "to": "entry:orders:http:GET:/items/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/keys.service.ts",
+      "line": 20,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
     },
     {
       "from": "http_out:gateway#src/requests.service.ts:19:11",
@@ -3377,7 +3926,7 @@
     },
     {
       "file": "src/app.module.ts",
-      "line": 13,
+      "line": 14,
       "reason": "module-import-dynamic",
       "hint": "Import a module class, or X.forRoot(...); a computed import cannot be followed.",
       "symbol": "AppModule imports HttpModule",
@@ -3385,7 +3934,7 @@
     },
     {
       "file": "src/app.module.ts",
-      "line": 25,
+      "line": 26,
       "reason": "module-import-not-installed",
       "hint": "MongooseModule is a module of @nestjs/mongoose, which is not installed; it is read by its import alone. Install the dependencies where the map is built.",
       "symbol": "AppModule imports MongooseModule",
@@ -3396,9 +3945,122 @@
       "service": "gateway"
     },
     {
+      "file": "src/keys.service.ts",
+      "line": 21,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(ORDERS_WITH_TOKEN)",
+      "service": "gateway"
+    },
+    {
+      "file": "src/keys.service.ts",
+      "line": 22,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(this.pick('http://orders.example.test/literal?key=…&page=4', id))",
+      "service": "gateway"
+    },
+    {
+      "file": "src/keys.service.ts",
+      "line": 28,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(this.pick('/literal', id), { headers: { 'x-api-key': '…', accept: 'text/cs",
+      "service": "gateway"
+    },
+    {
+      "file": "src/keys.service.ts",
+      "line": 29,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(this.pick('/literal', id), { headers: { Authorization: 'Bearer …' } })",
+      "service": "gateway"
+    },
+    {
+      "file": "src/keys.service.ts",
+      "line": 32,
+      "reason": "dynamic-http-url",
+      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
+      "symbol": "fetch(this.pick('/literal', id), { headers })",
+      "service": "gateway"
+    },
+    {
+      "file": "src/keys.service.ts",
+      "line": 37,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 5,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "KeysService.settings -> config.get",
+      "meta": {
+        "causes": [
+          {
+            "cause": "interface-type",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/keys.service.ts",
+                "line": 37,
+                "symbol": "KeysService.settings -> config.get"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "@types/node",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 22,
+                "symbol": "StoresService.read -> Buffer.from"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "mongoose",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 19,
+                "symbol": "StoresService.read -> mongoose.connect"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "pg",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 27,
+                "symbol": "StoresService.read -> this.pool.query"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "ws",
+            "sites": 1,
+            "samples": [
+              {
+                "file": "src/stores.service.ts",
+                "line": 26,
+                "symbol": "StoresService.read -> live.send"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "gateway"
+    },
+    {
       "service": "gateway",
       "file": "src/proxy.controller.ts",
-      "line": 20,
+      "line": 28,
       "reason": "route-unguarded",
       "message": "GET /proxy/stores has no guard in front of it and reaches items.",
       "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
@@ -3481,68 +4143,6 @@
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
       "symbol": "axios.request({ url: 'http://orders.example.test/literal', method: id as 'GET' }",
-      "service": "gateway"
-    },
-    {
-      "file": "src/stores.service.ts",
-      "line": 19,
-      "reason": "call-dynamic-receiver",
-      "level": "info",
-      "sites": 4,
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "StoresService.read -> mongoose.connect",
-      "meta": {
-        "causes": [
-          {
-            "cause": "module-not-installed",
-            "package": "@types/node",
-            "sites": 1,
-            "samples": [
-              {
-                "file": "src/stores.service.ts",
-                "line": 22,
-                "symbol": "StoresService.read -> Buffer.from"
-              }
-            ]
-          },
-          {
-            "cause": "module-not-installed",
-            "package": "mongoose",
-            "sites": 1,
-            "samples": [
-              {
-                "file": "src/stores.service.ts",
-                "line": 19,
-                "symbol": "StoresService.read -> mongoose.connect"
-              }
-            ]
-          },
-          {
-            "cause": "module-not-installed",
-            "package": "pg",
-            "sites": 1,
-            "samples": [
-              {
-                "file": "src/stores.service.ts",
-                "line": 27,
-                "symbol": "StoresService.read -> this.pool.query"
-              }
-            ]
-          },
-          {
-            "cause": "module-not-installed",
-            "package": "ws",
-            "sites": 1,
-            "samples": [
-              {
-                "file": "src/stores.service.ts",
-                "line": 26,
-                "symbol": "StoresService.read -> live.send"
-              }
-            ]
-          }
-        ]
-      },
       "service": "gateway"
     },
     {

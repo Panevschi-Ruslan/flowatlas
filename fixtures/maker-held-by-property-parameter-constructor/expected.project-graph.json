@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:38:15.099Z",
+  "builtAt": "2026-12-28T05:55:31.698Z",
   "services": [
     {
       "name": "api",
@@ -933,7 +933,7 @@
       "reason": "call-dynamic-receiver",
       "level": "info",
       "sites": 9,
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "GET /products@6 -> res.json",
       "meta": {
         "causes": [

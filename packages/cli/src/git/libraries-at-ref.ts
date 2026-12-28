@@ -17,9 +17,10 @@ import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
-import { absentSubmodulesBelow, checkoutTopOf, GITMODULES, isWithinDir, parseJsonc, refusedSubmodulesOf, submodulePath, submoduleRefusal, submodulesOf, type AbsentSubmodule } from '@flowatlas/core';
+import { absentSubmodulesBelow, checkoutTopOf, GITMODULES, isTestFile, isWithinDir, parseJsonc, refusedSubmodulesOf, submodulePath, submoduleRefusal, submodulesOf, type AbsentSubmodule } from '@flowatlas/core';
 import { takenAwayBy, whileRunning } from '../made-by-run.js';
 import { shellPath } from '../shell-path.js';
+import type { ReadBy } from './read-by.js';
 import { addWorktree, linkDependencies, removeWorktreeNow, unlinkIfSymlink } from './worktree.js';
 
 const run = promisify(execFile);
@@ -271,9 +272,9 @@ const isMember = (tree: string, path: string): boolean => {
  * not to be compared is a nuisance, and one compared without its code is wrong.
  * A backslash is taken for a separator here, in the path and in what names it.
  */
-const names = (tree: string, prefix: string, at: string): boolean => {
+const names = (tree: string, prefix: string, at: string, by?: ReadBy): boolean => {
   const path = slashed(at);
-  if (prefix === '' && isMember(tree, path)) return true;
+  if (prefix === '' && isMember(tree, path) && by?.hasUnknown() !== false) return true;
   const folder = basename(path);
   const said = spawnSync('git', ['-C', tree, 'grep', '-I', '-z', '-F', '-e', folder, '--', ...NAMING_FILES], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   // 1 is "no line holds it"; anything else but 0 is no answer.
@@ -292,6 +293,8 @@ const names = (tree: string, prefix: string, at: string): boolean => {
     const cut = row.indexOf('\0');
     if (cut < 0) continue;
     const file = row.slice(0, cut);
+    // What a test names is read by no service, nor what another folder of the repository does (R235).
+    if (by === undefined ? isTestFile(file) : !by.has(file)) continue;
     if (file.endsWith('.json')) {
       if (mapped.has(file)) continue;
       mapped.add(file);
@@ -314,16 +317,17 @@ const names = (tree: string, prefix: string, at: string): boolean => {
 export type Walked = (path: string, refused?: boolean) => boolean;
 
 /** The first missing library the service's code could read, itself or through one that is there. */
-const firstRead = (tree: string, { placed, missing }: { placed: ReadonlyArray<{ dir: string; path: string }>; missing: readonly MissingLibrary[] }, walked: Walked): MissingLibrary | undefined => {
+const firstRead = (tree: string, { placed, missing }: { placed: ReadonlyArray<{ dir: string; path: string }>; missing: readonly MissingLibrary[] }, walked: Walked, by?: ReadBy): MissingLibrary | undefined => {
   const unnamed = missing.find((library) => walked(library.path, library.why === 'refused'));
   if (unnamed !== undefined) return unnamed;
   const trees = [{ dir: tree, path: '' }];
   const waiting = [...placed];
   for (const at of trees) {
-    const hole = missing.find((library) => names(at.dir, at.path, library.path));
+    const own = at.path === '' ? by : undefined;
+    const hole = missing.find((library) => names(at.dir, at.path, library.path, own));
     if (hole !== undefined) return hole;
     for (const library of [...waiting]) {
-      if (!walked(library.path) && !names(at.dir, at.path, library.path)) continue;
+      if (!walked(library.path) && !names(at.dir, at.path, library.path, own)) continue;
       waiting.splice(waiting.indexOf(library), 1);
       trees.push(library);
     }
@@ -373,6 +377,8 @@ export const libraryNotCheckedOut = (repo: string, apart: readonly string[], wal
 export interface LibrariesRead {
   /** The library the service reads and that is not there, when there is one. */
   hole?: MissingLibrary;
+  /** The same for one service of several in the tree (R235), by what it reads there. */
+  holeFor: (walked: Walked, by?: () => ReadBy) => MissingLibrary | undefined;
   /** Whether every library is there. A graph read with one missing, though nothing seems to name it, is not kept. */
   whole: boolean;
 }
@@ -400,8 +406,9 @@ export const withLibraries = async <T>(
         .filter(({ path }) => !known.has(path) && !apart.some((dir) => isWithinDir(join(repo, path), dir)))
         .map(({ path, sha }): MissingLibrary => ({ path, ...(sha === undefined ? {} : { sha }), why: 'not-checked-out', dir: repo })),
     );
-    const hole = placing.missing.length === 0 ? undefined : firstRead(tree.dir, placing, options.walked ?? (() => false));
-    return await fn({ ...(hole === undefined ? {} : { hole }), whole: placing.missing.every(({ sha }) => sha === undefined) });
+    const holeFor: LibrariesRead['holeFor'] = (walked, by) => (placing.missing.length === 0 ? undefined : firstRead(tree.dir, placing, walked, by?.()));
+    const hole = holeFor(options.walked ?? (() => false));
+    return await fn({ ...(hole === undefined ? {} : { hole }), holeFor, whole: placing.missing.every(({ sha }) => sha === undefined) });
   } finally {
     // The innermost first: each was made after the one it is in.
     for (const { repository, dir, forget } of placing.placed.reverse()) {

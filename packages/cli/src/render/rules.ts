@@ -4,6 +4,7 @@
  * view the flags asked for, at most `maxNodes` violations.
  */
 import type { RulesReport, RuleViolation } from '@flowatlas/linker';
+import { fileIn } from '../shell-path.js';
 
 export interface RulesDrawing {
   /** Most violations listed before saying how many more. */
@@ -21,7 +22,7 @@ export const placeSaid = (violation: Pick<RuleViolation, 'at'>, repoDirs: Readon
   if (violation.at === undefined) return undefined;
   const { service, file, line } = violation.at;
   const dir = repoDirs.get(service);
-  const path = dir === undefined || dir === '' ? `${service} ${file}` : `${dir}/${file}`;
+  const path = dir === undefined || dir === '' ? `${service} ${file}` : fileIn(dir, file);
   return line === undefined || line === 0 ? path : `${path}:${line}`;
 };
 
@@ -116,7 +117,7 @@ export const renderRulesGithub = (report: RulesReport, drawing: RulesDrawing): s
   const lines: string[] = [];
   for (const violation of report.violations) {
     const dir = violation.at === undefined ? undefined : drawing.repoDirs?.get(violation.at.service);
-    const file = violation.at === undefined ? undefined : dir === undefined || dir === '' ? violation.at.file : `${dir}/${violation.at.file}`;
+    const file = violation.at === undefined ? undefined : dir === undefined || dir === '' ? violation.at.file : fileIn(dir, violation.at.file);
     const where = file === undefined ? '' : `file=${escapeProperty(file)}${violation.at?.line === undefined || violation.at.line === 0 ? '' : `,line=${violation.at.line}`},`;
     const why = violation.note === undefined ? '' : ` ${violation.note}`;
     lines.push(`::${LEVEL[violation.severity] ?? 'warning'} ${where}title=${escapeProperty(`rule ${violation.rule}`)}::${escapeData(`${violation.message}.${why}`)}`);

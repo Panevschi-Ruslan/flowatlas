@@ -130,6 +130,7 @@ export const renderCantFollowText = (
       for (const sample of pkg.samples) {
         const place = where(sample.service ?? '', sample.file, sample.line, repoDirs);
         lines.push(`      ${place}${sample.symbol === undefined ? '' : `  ${oneLine(sample.symbol)}`}`);
+        if (sample.hint !== undefined) lines.push(`        ↳ ${sample.hint}`);
       }
     }
     if (cause.truncated !== undefined) lines.push(`    … ${plural(cause.truncated, 'more package')}`);

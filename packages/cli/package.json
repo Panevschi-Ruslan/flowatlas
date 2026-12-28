@@ -79,6 +79,7 @@
   "dependencies": {
     "@angular/compiler": "^19.2.0",
     "@inquirer/prompts": "^8.7.2",
+    "@lezer/python": "^1.1.22",
     "@modelcontextprotocol/sdk": "^1.22.0",
     "better-sqlite3": "^13.0.3",
     "chokidar": "^5.0.0",
@@ -96,6 +97,7 @@
     "@flowatlas/contracts": "workspace:*",
     "@flowatlas/core": "workspace:*",
     "@flowatlas/extractor-angular": "workspace:*",
+    "@flowatlas/extractor-python": "workspace:*",
     "@flowatlas/extractor-react": "workspace:*",
     "@flowatlas/extractor-nestjs": "workspace:*",
     "@flowatlas/graphql": "workspace:*",

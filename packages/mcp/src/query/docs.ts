@@ -54,7 +54,7 @@ const NEAR = 5;
 const CANDIDATES = 8;
 
 /** The parts of a block that decide what it is about and how it is walked. */
-export type DocAsk = Pick<DocBlock, 'kind' | 'id' | 'options'> & Partial<Pick<DocBlock, 'view' | 'fingerprint' | 'recorded'>>;
+export type DocAsk = Pick<DocBlock, 'kind' | 'id' | 'options'> & Partial<Pick<DocBlock, 'view' | 'fingerprint' | 'recorded' | 'cleaned'>>;
 
 export type DocTarget =
   | { found: 'node'; node: GraphNode }
@@ -231,7 +231,7 @@ const extraOf = (db: GraphDb, subject: Omit<DocSubject, 'fingerprint'>): unknown
   }
   if (subject.view === 'prompt' && subject.prompt !== undefined) {
     return {
-      gaps: subject.prompt.gaps.map((gap) => [gap.reason, gap.service ?? null, gap.id === undefined ? null : gap.id.replace(/:\d+:\d+$/, '')]),
+      gaps: subject.prompt.gaps.map((gap) => [gap.reason, gap.service ?? null, gap.id === undefined ? null : gap.id.replace(/:\d+:\d+(?:@\d+)?$/, '')]),
       fails: groupFailures(failuresOf(subject.node)).map((item) => [item.status ?? null, item.exception]),
     };
   }
@@ -390,6 +390,8 @@ export const checkDocBlock = (db: GraphDb, block: DocAsk): DocCheck => {
   if (block.recorded === undefined) return { state: 'changed', ...base, why: 'the fingerprint differs; the block records no steps to compare' };
   const diff = diffSequences(asSequence(block.recorded), asSequence(subject.steps));
   const changes = diff.steps.filter((step) => step.status !== 'same');
+  // Its fingerprint was made with the secret that is out of the graph since: the steps say what it said (R249).
+  if (changes.length === 0 && block.cleaned === true) return { state: 'ok', ...base };
   return changes.length === 0
     ? { state: 'changed', ...base, why: 'the steps between services are the same; the walk inside a service changed' }
     : { state: 'changed', ...base, changes };

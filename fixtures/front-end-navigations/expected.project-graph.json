@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:57:04.141Z",
+  "builtAt": "2026-12-28T05:51:24.157Z",
   "services": [
     {
       "name": "storefront",
@@ -2857,7 +2857,7 @@
       "level": "info",
       "sites": 3,
       "message": "src/pages/Home.tsx navigates to /archive, which no page this reading placed shows; 1 route of the application is written in a way not read, and it may be one of them",
-      "hint": "Write the route's path as a literal and its screen as a component of the repository, so the page is placed.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "Home navigates to /archive",
       "meta": {
         "causes": [

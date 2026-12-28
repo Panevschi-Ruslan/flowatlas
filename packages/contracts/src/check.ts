@@ -9,18 +9,23 @@
  */
 import {
   DATA_REACH,
+  formatTypeRef,
+  idWithoutCredentials,
   makeTypeId,
+  namesKey,
   parseTypeRef,
   type ProjectGraph,
   type TypeEntry,
   type TypeRefAst,
 } from '@flowatlas/core';
-import { boundaries, namesAShape, type Exchange } from './boundary.js';
+import { boundaries, namesAShape, TRANSPORT_BODIES, type Exchange } from './boundary.js';
 import { diffRefs } from './compare.js';
+import { endsOf, isUnderOtherName, type Ends } from './declarations.js';
 import { findingKey } from './key.js';
 import { asLookup } from './lookup.js';
 import { describeDiff } from './message.js';
 import { severityOf } from './severity.js';
+import { whyUnread } from './stated.js';
 import { uncheckedNote } from './unchecked.js';
 import {
   CONTRACTS_FORMAT_VERSION,
@@ -52,37 +57,8 @@ const parse = (ref: string): TypeRefAst => {
 };
 
 /** The single registry id a reference is, when it is exactly one. */
-const idOf = (ref: string): string | undefined => {
-  const ast = parse(ref);
-  return ast.kind === 'id' && ast.args === undefined ? ast.id : undefined;
-};
-
-/**
- * Types that describe how a body travels rather than what is in it.
- *
- * A request whose body was already turned into text, or handed to the transport
- * as a form or a stream, records that as its type. Comparing it against the
- * shape the handler declares would report every one of them as a mismatch,
- * when what actually happened is that the shape was lost a line earlier.
- *
- * On a channel it is the receiving end that can be the one that lost it, because
- * nothing between a publish and a handler parses anything: `receive(message:
- * string)` with a `JSON.parse` on the next line. Until a subscription had an
- * entry that half was invisible, because nothing had read the handler's parameter
- * at all (R126), and reading it and then calling it a mismatch would have traded
- * one wrong answer for a louder one.
- */
-const TRANSPORT_BODIES = new Set([
-  'string',
-  // The bytes an invocation's payload is handed as, by a helper nothing here sees into.
-  'Uint8Array',
-  'FormData',
-  'RequestInit',
-  'Blob',
-  'ArrayBuffer',
-  'URLSearchParams',
-  'ReadableStream',
-]);
+const idIn = (ast: TypeRefAst): string | undefined => (ast.kind === 'id' && ast.args === undefined ? ast.id : undefined);
+const idOf = (ref: string): string | undefined => idIn(parse(ref));
 
 const isTransportBody = (ref: string): boolean => {
   const ast = parse(ref);
@@ -129,11 +105,20 @@ const skewOf = (entry: TypeEntry | undefined): Skew[] => {
   return Array.isArray(versions) ? (versions as Skew[]) : [];
 };
 
+const entryUnder = (lookup: GraphLookup, ref: string): TypeEntry | undefined => {
+  let ast = parse(ref);
+  while (ast.kind === 'array') ast = ast.element;
+  if (ast.kind !== 'id') return undefined;
+  return lookup.type(formatTypeRef(ast)) ?? lookup.type(ast.id);
+};
+
 interface Verdict {
   status: ContractStatus;
   diffs: FieldDiff[];
   rulesApplied: string[];
   blocked?: { reason: UncheckedReason; subject: string; detail?: string };
+  /** What was compared, where it was. */
+  ends?: Ends;
 }
 
 /**
@@ -242,10 +227,16 @@ const judge = (lookup: GraphLookup, exchange: Exchange, options: CheckOptions): 
     }
   }
 
-  const sentId = idOf(sentRef);
-  const wantId = idOf(wantRef);
-  const sentEntry = sentId === undefined ? undefined : lookup.type(sentId);
-  const wantEntry = wantId === undefined ? undefined : lookup.type(wantId);
+  for (const party of [exchange.sender, exchange.receiver]) {
+    const why = whyUnread(entryUnder(lookup, party.typeId ?? ''));
+    if (why !== undefined) return { status: 'unchecked', ...nothing, blocked: { reason: 'type-unread', subject: party.symbol, detail: why } };
+  }
+
+  const ends = endsOf(lookup, { service: exchange.sender.service, ref: parse(sentRef) }, { service: exchange.receiver.service, ref: parse(wantRef) });
+  const sentId = idIn(ends.sent);
+  const wantId = idIn(ends.want);
+  const sentEntry = sentId === undefined ? undefined : ends.typeOf(sentId);
+  const wantEntry = wantId === undefined ? undefined : ends.typeOf(wantId);
 
   for (const [id, entry] of [
     [sentId, sentEntry],
@@ -270,7 +261,7 @@ const judge = (lookup: GraphLookup, exchange: Exchange, options: CheckOptions): 
 
   const whitelist = exchange.direction === 'request' && stripsUndecorated(lookup, exchange.edge.to);
   const compare = (status: ContractStatus): Verdict => {
-    const compared = diffRefs(parse(sentRef), parse(wantRef), (id) => lookup.type(id), {
+    const compared = diffRefs(ends.sent, ends.want, ends.typeOf, {
       depth: options.depth ?? DEFAULT_DEPTH,
       ...(options.disableRules === undefined ? {} : { disableRules: options.disableRules }),
       ...(whitelist ? { whitelist } : {}),
@@ -278,10 +269,12 @@ const judge = (lookup: GraphLookup, exchange: Exchange, options: CheckOptions): 
       ...(exchange.sendsNothing === true ? { emptyIsWritten: true } : {}),
       ...(exchange.writtenEmptyAt === undefined ? {} : { emptyWrittenAt: exchange.writtenEmptyAt }),
       ...(exchange.missingRules === undefined ? {} : { missingRules: exchange.missingRules }),
+      ...(exchange.converts === undefined ? {} : { converts: exchange.converts }),
+      ...(exchange.isWire === undefined ? {} : { isWire: exchange.isWire }),
     });
     // What the exchange left out of the comparison before it began, and why (P265).
     const rulesApplied = exchange.rulesApplied === undefined ? compared.rulesApplied : [...new Set([...compared.rulesApplied, ...exchange.rulesApplied])].sort();
-    return { status, diffs: compared.diffs, rulesApplied };
+    return { status, diffs: compared.diffs, rulesApplied, ends };
   };
 
   if (sentId !== undefined && sentId === wantId) {
@@ -353,7 +346,13 @@ const excusedBy = (
   options: CheckOptions,
 ): string | null => {
   if (options.honourIgnore === false) return null;
-  if ((options.ignoreEdges ?? []).includes(exchange.edgeKey)) return 'config:contracts.ignoreEdges';
+  const { ignoreEdges = [] } = options;
+  if (ignoreEdges.includes(exchange.edgeKey)) return 'config:contracts.ignoreEdges';
+  // One written with a secret in it is read without (R249), and a graph built before that has it still.
+  if (ignoreEdges.length > 0) {
+    const key = idWithoutCredentials(exchange.edgeKey);
+    if (ignoreEdges.some((kept) => namesKey(kept, key))) return 'config:contracts.ignoreEdges';
+  }
   for (const symbol of exchange.symbols) {
     if (markersOf(lookup, symbol, options.markersOf).includes(IGNORE_MARKER)) return symbol;
   }
@@ -395,9 +394,10 @@ const findingOf = (
   ignoredBy: string | null,
   unreached: string | null = null,
   impact?: StripImpact,
+  isRenamed = false,
 ): ContractFinding => ({
   severity:
-    (unreached !== null || claimedEnd(exchange)) && severityOf(diff.kind, diff.rule, impact, diff.optionalOn) === 'error'
+    (unreached !== null || isRenamed || claimedEnd(exchange)) && severityOf(diff.kind, diff.rule, impact, diff.optionalOn) === 'error'
       ? 'warning'
       : severityOf(diff.kind, diff.rule, impact, diff.optionalOn),
   kind: diff.kind,
@@ -425,6 +425,7 @@ const findingOf = (
       everyCall: exchange.direction !== 'request' || exchange.sender.writesEvery !== false,
     }) +
     (unreached === null ? '' : `; nothing in the project calls ${unreached}`) +
+    (isRenamed ? '; both ends have the class, an annotation on it renames this field, and whether a transform runs where it is written decides the name' : '') +
     (exchange.via ?? []).map((clause) => `; ${clause}`).join('') +
     declaredNote(exchange) +
     claimedNote(exchange),
@@ -722,6 +723,10 @@ export const checkContracts = (
 
     const ignoredBy = excusedBy(lookup, exchange, options);
     const unreached = unreachedCaller(lookup, exchange);
+    const isRenamed = ({ kind, path }: FieldDiff): boolean =>
+      (kind === 'missing_required' || kind === 'extra_field') &&
+      verdict.ends !== undefined &&
+      isUnderOtherName(lookup, verdict.ends, segmentsOf(path), kind === 'missing_required' ? 'sender' : 'receiver');
     const found = verdict.diffs
       .filter((diff) => isSent(exchange, diff) && worthSaying(exchange, diff))
       .map((diff) =>
@@ -735,6 +740,7 @@ export const checkContracts = (
           diff.rule === 'whitelist-strip' && exchange.direction === 'request'
             ? stripImpact(writesOf(exchange.edge.to), diff.path, (id) => lookup.type(id))
             : undefined,
+          isRenamed(diff),
         ),
       );
     edges.push({

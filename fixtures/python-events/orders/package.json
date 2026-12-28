@@ -1,0 +1,12 @@
+{
+  "name": "python-events-orders",
+  "version": "0.0.0",
+  "private": true,
+  "dependencies": {
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "amqplib": "^0.10.4",
+    "kafkajs": "^2.2.4",
+    "redis": "^4.7.0"
+  }
+}

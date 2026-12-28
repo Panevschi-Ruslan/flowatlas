@@ -32,6 +32,8 @@ import {
 import type { Command } from 'commander';
 import { openProjectDb } from '../analysis/open.js';
 import { cannotRun, CliError, EXIT } from '../exit.js';
+import { comparedProject } from '../git/folder-at-ref.js';
+import { saysNotCompared } from '../report/diff-markdown.js';
 import { forgetRepository } from '../git/superproject.js';
 import { temporaryDir } from '../made-by-run.js';
 import { processIo, type QueryIo } from '../query/answer.js';
@@ -262,9 +264,10 @@ export const runSpecDiff = async (baseRef: string, headRef: string | undefined, 
   const maxRows = whole(options.maxRows, 50, '--max-rows');
   const depth = whole(options.depth, DEFAULT_SPEC_DEPTH, '--depth');
   const sarifLevel = sarifLevelFlag(options.sarifLevel);
-  const loaded = loadConfig(options.config ?? process.cwd());
-  const services = wanted(loaded, options.service);
   const head = headRef ?? null;
+  // As `diff` takes the project: with the services this change takes out of the configuration (R235).
+  const loaded = comparedProject(loadConfig(options.config ?? process.cwd()), [baseRef, head]);
+  const services = wanted(loaded, options.service);
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   mkdirSync(outputDir, { recursive: true });
   const { dir: workDir, remove } = temporaryDir('flowatlas-spec-diff-', options.keepWorktrees === true);
@@ -316,7 +319,7 @@ export const runSpecDiff = async (baseRef: string, headRef: string | undefined, 
     for (const { reason, message } of built.head.warnings) if (reason === 'pulled-graph-used') io.err(`${message}\n`);
     const unread = new Set(
       [...built.head.warnings, ...built.base.warnings]
-        .filter((warning) => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found')
+        .filter(saysNotCompared)
         .map((warning) => warning.service ?? '')
         .filter((name) => name !== ''),
     );

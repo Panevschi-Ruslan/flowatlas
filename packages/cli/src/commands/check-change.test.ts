@@ -33,9 +33,12 @@ let unchanged: string[];
 
 beforeAll(async () => {
   cpSync(FIXTURE, project, { recursive: true, filter: (source) => !/[\\/](?:\.flowatlas|edits|expected\.[^\\/]+)$/.test(source) });
-  git('catalog-api', 'init', '-q', '-b', 'main');
-  git('catalog-api', 'add', '-A');
-  git('catalog-api', 'commit', '-q', '-m', 'base');
+  // Each a repository of its own: a folder of this checkout would be compared with what this checkout has at the ref (R235).
+  for (const repo of ['catalog-api', 'storefront', 'alerts-bot']) {
+    git(repo, 'init', '-q', '-b', 'main');
+    git(repo, 'add', '-A');
+    git(repo, 'commit', '-q', '-m', 'base');
+  }
   await buildProject({ config });
   unchanged = changedSinceBuild(loadConfig(config)).changed;
   // The archive route renamed and `sku` sent under another key, not committed and not built.
@@ -222,9 +225,11 @@ describe('a build older than the working tree', () => {
     const { report } = await checkWorkingTree(loadConfig(config), {});
     expect(report.nodes.removed).toEqual([]);
     expect(report.nodes.added.filter((id) => id.startsWith('entry:'))).toEqual(['entry:reports:http:GET:/stock/moved', 'entry:storefront:http:GET:/stock/moved']);
-    // A folder of a repository cannot be read at a ref, and that is said, not taken for no change.
+    // And at a ref of the repository the services are folders of (R235).
+    const { report: since } = await checkWorkingTree(loadConfig(config), { base: 'HEAD' });
+    expect([since.nodes.added, since.nodes.removed]).toEqual([report.nodes.added, []]);
     const answer = await answerOf(config, { base: 'HEAD' });
-    expect([answer.verdict, answer.read]).toEqual(['unknown', ['reports', 'storefront', 'warehouse']]);
+    expect([answer.verdict, answer.read]).toEqual(['safe', ['reports', 'storefront', 'warehouse']]);
   }, 240_000);
 
   it('keeps a service that is read from a document on both sides', async () => {

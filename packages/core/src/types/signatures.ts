@@ -59,7 +59,7 @@ export interface RecordedSignature {
  *
  * Every reader that draws functions calls this once, after its last edge into
  * them is drawn, with the declaration behind each node it drew: the names go
- * on the node once (`SIGNATURE_META`), and the bare references on every edge
+ * on the node once (`SIGNATURE_META`), and its references on every edge
  * of the `arriving` types into it - a call by default. A way in's `handles`
  * edge is a reader's to annotate: what a handler returns is what the request
  * is answered with only where the framework says so, and the contracts read
@@ -89,7 +89,7 @@ export const recordSignatures = (
     if (!arriving.includes(edge.type)) continue;
     const found = recorded.get(edge.to);
     if (found === undefined) continue;
-    builder.addEdge({ ...edge, params: found.params, returns: found.returns });
+    builder.addEdge({ ...edge, params: found.signature.params.map(({ type }) => type), returns: found.signature.returns });
   }
   return recorded;
 };

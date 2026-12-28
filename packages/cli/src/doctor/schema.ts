@@ -6,11 +6,12 @@
  * reads `doctor.json` breaks silently when a field moves. Bump the format
  * version when a field is removed or changes meaning.
  */
-import { ROW_KIND_NAMES, type RowKind } from '@flowatlas/core';
+import { ROW_KIND_NAMES, type GuardDoubts, type RowKind } from '@flowatlas/core';
 import { contractFindingSchema } from '@flowatlas/contracts';
 import type { ContractFinding } from '@flowatlas/contracts';
 import { ruleUncheckedSchema, ruleViolationSchema, type RuleNote, type RuleUnchecked, type RuleViolation } from '@flowatlas/linker';
 import { z } from 'zod';
+import { guardDoubtsSchema } from './guards.js';
 import { MARKER_CODES, type MarkerIssue } from './markers.js';
 import type { MissingRepoEntry } from './missing.js';
 
@@ -213,6 +214,11 @@ export interface DoctorReport {
      * and changes no join. Absent when nothing points at one.
      */
     missingRepos?: MissingRepoEntry[];
+    /**
+     * The checks in front of ways in that are only probable, and what stands
+     * there and was not read, by service (P437). Absent when there is neither.
+     */
+    guards?: GuardDoubts[];
   };
   markers: {
     status: SectionStatus;
@@ -413,10 +419,19 @@ export const doctorReportSchema = z.object({
               ),
             }),
           ),
-          candidates: z.array(z.object({ path: z.string(), name: z.string().optional(), matchedBy: z.array(z.string()) })),
+          candidates: z.array(
+            z.object({
+              path: z.string(),
+              name: z.string().optional(),
+              manifest: z.string().optional(),
+              unread: z.string().optional(),
+              matchedBy: z.array(z.string()),
+            }),
+          ),
         }),
       )
       .optional(),
+    guards: guardDoubtsSchema.optional(),
   }),
   markers: z.object({
     status,

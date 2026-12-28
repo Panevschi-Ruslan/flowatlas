@@ -137,7 +137,7 @@ export type { WatchHandle, WatchOptions } from './build/watch.js';
 export { runExtract, summarise } from './commands/extract.js';
 export { EXPORT_DIR, EXPORT_KINDS, EXPORT_WALK_NODES, registerExport, runExport } from './commands/export.js';
 export type { ExportCommandOptions, ExportFileState, ExportKind, ExportRun } from './commands/export.js';
-export { runInit, scanCandidates } from './commands/init.js';
+export { runInit, scanCandidates, scanDirectory } from './commands/init.js';
 export { linkRepos, linkSuggested, unlinkRepos } from './commands/link.js';
 export type { SuggestedOptions, SuggestedResult } from './commands/link.js';
 export type { LinkOptions, LinkResult, UnlinkResult } from './commands/link.js';

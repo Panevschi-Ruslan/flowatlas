@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T22:56:00.888Z",
+  "configHash": "a0a610c44634",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 15,
+      "edges": 13,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 596
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 13,
+      "edges": 12,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 786,
+      "packages": {
+        "name": "shop-web",
+        "runtime": [
+          "react"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 3,
+      "edges": 1,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 572
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 3,
+    "resolved": 3,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 4,
+    "called": 3,
+    "uncalled": [
+      "entry:catalog:http:DELETE:/items/:param"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 29,
+    "edges": 26,
+    "types": 0,
+    "missed": 1,
+    "sites": 1,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 1
+  }
+}

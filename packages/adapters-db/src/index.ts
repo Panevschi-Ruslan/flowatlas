@@ -31,7 +31,7 @@ export {
 export type { EntityNaming, Handover, StatementMethod, TableReading } from './descriptors/index.js';
 export { entityTableName, locateTable, locateTableAt, statedEntityTable } from './descriptors/table.js';
 export type { EntityDecorator, TableLocator } from './descriptors/table.js';
-export { sqlOperation, sqlTables } from './sql.js';
+export { sqlOperation, sqlQueries, sqlTables, type SqlQuery } from './sql.js';
 export { readConfig } from './leaves/config.js';
 export type { ConfigRead, ConfigSource } from './leaves/config.js';
 export { analyzeUrl } from './leaves/url.js';

@@ -9,7 +9,7 @@
  * written by the same functions `next` writes with (`hintsFor`, `callOf`), so
  * a prompt and an answer can never disagree about a tool's name or argument.
  */
-import type { GraphEdge, GraphNode } from '@flowatlas/core';
+import { withoutCredentials, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -70,8 +70,9 @@ const stepsOf = (calls: readonly string[]): string[] =>
   });
 
 const text = (description: string, lines: readonly string[]): GetPromptResult => ({
-  description,
-  messages: [{ role: 'user', content: { type: 'text', text: `${lines.join('\n')}\n` } }],
+  // What was asked is said back, and may be an address copied with its password (R249).
+  description: withoutCredentials(description),
+  messages: [{ role: 'user', content: { type: 'text', text: withoutCredentials(`${lines.join('\n')}\n`) } }],
 });
 
 const where = (node: GraphNode): string => {

@@ -303,6 +303,23 @@ describe('runInit', () => {
     expect(loaded.repoDir('api')).toBe(join(root, 'api'));
   });
 
+  it('names the packages of the workspace that services declare, and no service, no settings of a tool nor a package nobody uses (R235)', async () => {
+    const root = makeRoot();
+    makeRepo(root, '.', { name: 'shop', workspaces: ['apps/*', 'packages/*'] });
+    const sources: Record<string, string> = { contracts: 'index.ts', core: 'index.ts', unused: 'index.ts', 'eslint-config': 'index.ts', base: 'vitest.config.ts', presets: 'index.js' };
+    for (const [name, source] of Object.entries(sources)) {
+      writeFileSync(join(makeRepo(root, `packages/${name}`, { name: `@shop/${name}`, ...(name === 'contracts' ? { dependencies: { '@shop/core': 'workspace:*' } } : {}) }), source), 'export {};\n');
+    }
+    const nest = { '@nestjs/core': '10.0.0' };
+    const tools = Object.fromEntries(['eslint-config', 'base', 'presets'].map((name) => [`@shop/${name}`, 'workspace:*']));
+    makeRepo(root, 'apps/catalog', { name: '@shop/catalog', dependencies: { ...nest, '@shop/contracts': 'workspace:*' }, devDependencies: tools });
+    makeRepo(root, 'apps/orders', { name: '@shop/orders', dependencies: { ...nest, '@shop/catalog': 'workspace:*', '@shop/contracts': 'workspace:*' } });
+
+    const { config } = await runInit({ dir: root, out: join(root, CONFIG_FILENAME), yes: true, print: silent() });
+    expect(config.services.map(({ name }) => name)).toEqual(['catalog', 'orders']);
+    expect(config.sharedPackages).toEqual(['@shop/contracts', '@shop/core']);
+  });
+
   it('writes valid JSON ending in a newline', async () => {
     const { root, out } = makeWorkspace();
     makeRepo(root, 'api', { name: 'api' });
@@ -393,6 +410,27 @@ describe('runInit', () => {
     expect(printed).toContain('1 service(s)');
     expect(printed).toContain('api');
     expect(printed).toContain('../api');
+  });
+});
+
+describe('init --agents --review-skill (P431)', () => {
+  const REVIEW = join('.claude', 'skills', 'flowatlas-review-change', 'SKILL.md');
+  const GUIDE = join('.claude', 'skills', 'flowatlas', 'SKILL.md');
+
+  it('writes the review skill beside the guide when both are asked for, and not otherwise', async () => {
+    const { root, out } = makeWorkspace();
+    const api = makeRepo(root, 'api', { name: 'api', dependencies: { '@nestjs/core': '10.0.0' } });
+    const messages: string[] = [];
+    const init = (options: object) => runInit({ dir: root, out, yes: true, force: true, mcp: false, print: (m) => messages.push(m), ...options });
+    await init({ reviewSkill: true });
+    expect(existsSync(join(api, GUIDE))).toBe(false);
+    expect(existsSync(join(api, REVIEW))).toBe(false);
+    await init({ agents: true });
+    expect(existsSync(join(api, GUIDE))).toBe(true);
+    expect(existsSync(join(api, REVIEW))).toBe(false);
+    await init({ agents: true, reviewSkill: true });
+    expect(readFileSync(join(api, REVIEW), 'utf8')).toContain('disable-model-invocation: true');
+    expect(messages.some((message) => message.startsWith('  installed: ') && message.endsWith(REVIEW))).toBe(true);
   });
 });
 

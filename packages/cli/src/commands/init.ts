@@ -11,6 +11,7 @@ import {
   GITMODULES,
   hasStartingEntry,
   isWithinDir,
+  listRepoSources,
   refusedSubmodulesOf,
   type RefusedSubmodule,
   withServices,
@@ -46,9 +47,10 @@ import {
 import { READABLE_TYPES } from '../readers.js';
 import { readsAsLibrary, startedByFramework, submoduleReadsAsLibrary } from '../libraries.js';
 import { NAMED_AT_MOST, unreadSummary } from './init-summary.js';
+import { addPython, besideRepositoryLine, pythonProjectAt, pythonNotesSaid, pythonProjectsBelow, unreadPythonLines, type PythonNote, type PythonProject } from '../python-projects.js';
 import { installMcp } from './mcp.js';
 import { installHooks } from './hook.js';
-import { installAgents } from './agents.js';
+import { howToMend, installAgents } from './agents.js';
 import { oneLine, shellPath } from '../shell-path.js';
 import { MOVE_SUBMODULE } from '../git/build-at-ref.js';
 
@@ -792,6 +794,10 @@ export interface Scan {
   readonly superproject?: string;
   /** The submodules there whose files are not checked out, and the ones whose path is not read, one line each (R233). */
   readonly missing: readonly string[];
+  /** What is said of the Python services, after `notes` (P437). */
+  readonly pythonNotes: readonly PythonNote[];
+  /** Python projects nothing reads: named, and left out of the configuration (P437). */
+  readonly python: readonly PythonProject[];
 }
 
 /**
@@ -809,8 +815,7 @@ export interface Scan {
  * proposed instead. A superproject whose submodules are applications is asked
  * first, being both (R233, {@link superprojectAt}).
  */
-export const scanDirectory = (scanDir: string, configDir: string, here: Here = HERE): Scan => {
-  const root = resolve(scanDir);
+const scanPackages = (root: string, configDir: string, here: Here): Omit<Scan, 'python' | 'pythonNotes'> => {
   // Asked of the checkout the folder is in, so `--dir services` names the ones missing below it too.
   const top = checkoutTopOf(root) ?? root;
   const missing = missingLines(submodulesOf(top).filter(({ dir }) => isBelowDir(dir, root)), root, here);
@@ -818,7 +823,7 @@ export const scanDirectory = (scanDir: string, configDir: string, here: Here = H
   return { ...scanAt(root, configDir, here), missing: [...missing, ...refusedLines(refused, root)] };
 };
 
-const scanAt = (root: string, configDir: string, here: Here): Omit<Scan, 'missing'> => {
+const scanAt = (root: string, configDir: string, here: Here): Omit<Scan, 'missing' | 'python' | 'pythonNotes'> => {
   const said: string[] = [];
   const superproject = superprojectAt(root, resolve(configDir), said, here);
   if (superproject !== undefined) {
@@ -845,8 +850,22 @@ const scanAt = (root: string, configDir: string, here: Here): Omit<Scan, 'missin
     : { candidates: own, asRepository: true, notes: ownNotes };
 };
 
+/**
+ * {@link scanPackages}, and the Python services in the same place on top of it
+ * (P437). A directory that is a FastAPI service itself is looked at as one
+ * repository for these, and what was found without them stays as it is.
+ */
+export const scanDirectory = (scanDir: string, configDir: string, here: Here = HERE): Scan => {
+  const root = resolve(scanDir);
+  const self = resolve(configDir);
+  const found = scanPackages(root, configDir, here);
+  const isOne = isRepositoryRoot(root) || pythonProjectAt(root)?.isRead === true;
+  const folders = isOne ? undefined : foldersIn(root).map((folder) => join(root, folder));
+  return { ...found, ...addPython(found, { root, folders, self, unknown: UNKNOWN_TYPE, repoOf: (dir) => repoPathFor(self, dir) }) };
+};
+
 /** What `init` says when it found nothing, naming where it looked (R182). */
-const foundNothing = (scanDir: string, root: boolean, missing: readonly string[], notes: readonly string[]): FlowatlasError => {
+const foundNothing = (scanDir: string, root: boolean, { missing, notes, unreadPython }: { missing: readonly string[]; notes: readonly string[]; unreadPython: readonly string[] }): FlowatlasError => {
   // The libraries a superproject keeps are not what to try next, and are what it does hold (R233).
   const libraries = submodulesOf(scanDir).filter(({ checkedOut }) => checkedOut);
   const folders = foldersIn(scanDir);
@@ -865,13 +884,19 @@ const foundNothing = (scanDir: string, root: boolean, missing: readonly string[]
     const holding = children.filter((child) => existsSync(join(scanDir, folder, child, 'package.json')) && !libraries.some(({ dir }) => dir === join(scanDir, folder, child))).length;
     return holding === 0 ? [] : [`${folder} holds ${holding} folder(s) with a package.json: try --dir ${join(scanDir, folder)}`];
   });
+  const services = folders.flatMap((folder) => {
+    const holding = pythonProjectsBelow(join(scanDir, folder), new Set(), 1).filter(({ isRead }) => isRead).length;
+    return holding === 0 ? [] : [`${folder} holds ${holding} FastAPI service(s): try --dir ${join(scanDir, folder)}`];
+  });
   return new FlowatlasError(
     'init-found-nothing',
-    `No repository found to read: ${looked}, and none ${libraries.length > 0 ? 'outside its submodules ' : ''}holds a package.json, a deployment description or pages with their scripts. Nothing was written.`,
+    `No repository found to read: ${looked}, and none ${libraries.length > 0 ? 'outside its submodules ' : ''}holds a package.json, a Python manifest that declares FastAPI, a deployment description or pages with their scripts. ` +
+      `${unreadPython.length === 0 ? '' : 'What was found is Python that nothing here reads, named below. '}Nothing was written.`,
     [
       ...missing,
       ...(libraries.length > 0 ? new Set(notes) : []),
-      ...deeper.map((line) => `${line}.`),
+      ...[...deeper, ...services].map((line) => `${line}.`),
+      ...unreadPython,
       'Pass --dir the folder that holds the repositories, or the repository itself; name them with `flowatlas link <repo...>`; or pass --force to write the empty configuration anyway.',
     ].join('\n'),
   );
@@ -890,6 +915,8 @@ export interface InitOptions {
   hook?: boolean;
   /** With `hook`, in the committed settings. */
   shared?: boolean;
+  /** With `agents`, the review skill a person starts too (P431). */
+  reviewSkill?: boolean;
   /**
    * Directory to scan for repositories. Defaults to the parent of the output, or
    * the output's own folder when that is a repository or workspace root with no
@@ -920,10 +947,40 @@ export interface InitResult {
   candidates: Candidate[];
 }
 
+/** The names of what lints, tests and builds code, as a word of a package's name. */
+const TOOL = /(?:^|[/_-])(?:(?:es|style|ox|commit)lint|prettier|biome|tsconfig|(?:ts|typescript|lint|build)-config|config-(?:ts|typescript|lint|build)|jest|vitest|playwright|babel|vite|webpack|rollup|tsup|turbo)(?:[/_-]|$)/i;
+
+/** Whether a package is the settings of a tool, which no contract has a type from: by its name, or with no TypeScript but such settings in it. */
+const isOfTools = (name: string, dir: string): boolean =>
+  TOOL.test(name) || !listRepoSources(dir).some((file) => !file.startsWith('../') && /\.[cm]?tsx?$/.test(file) &&!/\.(?:config|setup)\.[cm]?tsx?$/.test(file));
+
+/**
+ * The packages of their workspace that services declare, or one of those does,
+ * and are no service themselves (R235). A type in one is one declaration both
+ * sides of a contract read, which is what `sharedPackages` says.
+ */
+const localPackagesOf = (services: readonly Candidate[]): string[] => {
+  const dirs = new Set(services.map(({ absPath }) => absPath));
+  const found = new Set<string>();
+  const asked = new Set(dirs);
+  for (const absPath of asked) {
+    const root = workspaceRootOf(absPath);
+    const declared = root === undefined ? undefined : readPackageJson(absPath);
+    if (root === undefined || declared === undefined) continue;
+    const names = allDependencies(declared);
+    for (const { name, dir } of workspacePackages(root)) {
+      if (!Object.hasOwn(names, name) || dirs.has(dir) || isOfTools(name, dir)) continue;
+      found.add(name);
+      asked.add(dir);
+    }
+  }
+  return [...found].sort();
+};
+
 const buildConfig = (candidates: readonly Candidate[]): FlowatlasConfig =>
   parseConfig({
     services: candidates.map(({ name, repo, type }) => ({ name, repo, type })),
-    sharedPackages: [],
+    sharedPackages: localPackagesOf(candidates),
     adapters: { auto: true, force: {} },
     output: DEFAULT_OUTPUT,
   });
@@ -988,10 +1045,19 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
 
   // Which folder it read with no --dir, before anything that may fail (R196).
   if (chosen !== undefined) print(chosen.line);
+  if (chosen?.dir === configDir) {
+    const parent = resolve(configDir, '..');
+    const beside = besideRepositoryLine(parent, foldersIn(parent).filter((folder) => join(parent, folder) !== configDir));
+    if (beside !== undefined) print(beside);
+  }
 
-  const { candidates, asRepository, notes, superproject, missing } = scanDirectory(scanDir, configDir, here);
+  const { candidates, asRepository, notes, superproject, missing, pythonNotes, python } = scanDirectory(scanDir, configDir, here);
   if (superproject !== undefined) print(superproject);
-  if (candidates.length === 0 && options.force !== true) throw foundNothing(scanDir, isRepositoryRoot(scanDir), missing, notes.filter((line) => !missing.includes(line)));
+  const unreadPython = (taken: Set<string>): string[] =>
+    unreadPythonLines(python, (dir) => repoPathFor(configDir, dir), { all: options.listUnknown === true, most: NAMED_AT_MOST, taken });
+  if (candidates.length === 0 && options.force !== true) {
+    throw foundNothing(scanDir, isRepositoryRoot(scanDir), { missing, notes: notes.filter((line) => !missing.includes(line)), unreadPython: unreadPython(new Set()) });
+  }
   if (options.yes !== true && candidates.length > 0 && process.stdin.isTTY !== true) {
     throw new FlowatlasError(
       'not-interactive',
@@ -1020,8 +1086,10 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
     }
     if (!named) print(`  and ${unread.length} that nothing here reads:`);
   }
+  // A name suggested here is one no service written above has (P437).
+  const taken = new Set(selected.map(({ name }) => name));
   // A folder's scan may name what is missing in a child as well: said once.
-  for (const line of new Set([...missing, ...notes])) print(line);
+  for (const line of new Set([...missing, ...notes, ...pythonNotesSaid(pythonNotes, taken), ...unreadPython(taken)])) print(line);
   for (const line of unreadSummary(unread, { readable: READABLE_TYPES, named })) print(line);
 
   // The repositories are known now, and the point of the tool is that a session
@@ -1048,8 +1116,12 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
           ...(options.instructions === true ? { instructions: true } : {}),
           ...(options.hook === true ? { hook: true } : {}),
           ...(options.shared === true ? { shared: true } : {}),
+          ...(options.reviewSkill === true ? { reviewSkill: true } : {}),
         });
-        for (const change of run.changes) print(`  ${change.state}: ${change.file}`);
+        for (const change of run.changes) {
+          const help = howToMend(change.state);
+          print(`  ${change.state}: ${change.file}${help === undefined ? '' : `; not changed: ${help}`}`);
+        }
       } catch (cause) {
         print(`Could not write them: ${cause instanceof Error ? cause.message : String(cause)}`);
       }
@@ -1091,6 +1163,7 @@ export const registerInit = (program: Command): void => {
     .option('--instructions', 'with --agents, also a marked block in AGENTS.md, CLAUDE.md and Copilot instructions')
     .option('--hook', 'with --agents, also the Claude Code hooks: what a search could not see, who uses a name an edit took out, and the graph’s answer for what a prompt names')
     .option('--shared', 'with --hook, in the committed .claude/settings.json')
+    .option('--review-skill', 'with --agents, also the flowatlas-review-change skill a person starts')
     .action(async (opts: InitOptions) => {
       await runInit(opts);
     });

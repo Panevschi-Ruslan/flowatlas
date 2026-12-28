@@ -43,7 +43,7 @@ export const graphOf = (tree: FlowNode): FlatGraph => {
     }
     for (const guard of flow.guards ?? []) {
       remember({ id: guard.id, type: guard.kind, label: guard.label });
-      join(flow.node.id, guard.id, 'guarded_by', 'static');
+      join(flow.node.id, guard.id, 'guarded_by', guard.confidence ?? 'static');
     }
     for (const child of flow.children) visit(child, flow.node.id);
   };

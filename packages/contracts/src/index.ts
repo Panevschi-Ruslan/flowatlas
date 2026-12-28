@@ -77,6 +77,7 @@ export {
   bufferString,
   classTransformer,
   dateString,
+  urlString,
   objectidString,
   protoPresence,
   setMapJson,

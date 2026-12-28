@@ -1,0 +1,158 @@
+{
+  "root": {
+    "node": {
+      "id": "entry:catalog:http:DELETE:/orders/:param",
+      "type": "entry",
+      "label": "DELETE /orders/:param",
+      "loc": "app/main.py:25",
+      "service": "catalog",
+      "kind": "http"
+    },
+    "children": [
+      {
+        "node": {
+          "id": "catalog#app/main.py:cancel_order",
+          "type": "function",
+          "label": "cancel_order",
+          "loc": "app/main.py:26",
+          "endLine": 27
+        },
+        "edge": {
+          "type": "handles",
+          "confidence": "static"
+        },
+        "children": [
+          {
+            "node": {
+              "id": "catalog#app/orders.py:OrderRepository.__init__",
+              "type": "method",
+              "label": "OrderRepository.__init__",
+              "loc": "app/orders.py:14",
+              "endLine": 15
+            },
+            "edge": {
+              "type": "calls",
+              "confidence": "static"
+            },
+            "children": [
+              {
+                "node": {
+                  "id": "catalog#app/db.py:get_session",
+                  "type": "function",
+                  "label": "get_session",
+                  "loc": "app/db.py:17",
+                  "endLine": 19
+                },
+                "edge": {
+                  "type": "calls",
+                  "confidence": "static"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "node": {
+              "id": "catalog#app/orders.py:OrderRepository.cancel",
+              "type": "method",
+              "label": "OrderRepository.cancel",
+              "loc": "app/orders.py:42",
+              "endLine": 46
+            },
+            "edge": {
+              "type": "calls",
+              "confidence": "static"
+            },
+            "children": [
+              {
+                "node": {
+                  "id": "db_query:catalog#app/orders.py:43:23",
+                  "type": "db_query",
+                  "label": "read orders",
+                  "loc": "app/orders.py:43"
+                },
+                "edge": {
+                  "type": "calls",
+                  "confidence": "static"
+                },
+                "children": [
+                  {
+                    "node": {
+                      "id": "table:catalog#orders",
+                      "type": "table",
+                      "label": "orders"
+                    },
+                    "edge": {
+                      "type": "queries",
+                      "confidence": "static"
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "node": {
+                  "id": "db_query:catalog#app/orders.py:44:15",
+                  "type": "db_query",
+                  "label": "delete order_items",
+                  "loc": "app/orders.py:44"
+                },
+                "edge": {
+                  "type": "calls",
+                  "confidence": "static"
+                },
+                "children": [
+                  {
+                    "node": {
+                      "id": "table:catalog#order_items",
+                      "type": "table",
+                      "label": "order_items"
+                    },
+                    "edge": {
+                      "type": "queries",
+                      "confidence": "static"
+                    },
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "node": {
+                  "id": "db_query:catalog#app/orders.py:45:15",
+                  "type": "db_query",
+                  "label": "delete orders",
+                  "loc": "app/orders.py:45"
+                },
+                "edge": {
+                  "type": "calls",
+                  "confidence": "static"
+                },
+                "children": [
+                  {
+                    "node": {
+                      "id": "table:catalog#orders",
+                      "ref": true,
+                      "seenAt": "db_query:catalog#app/orders.py:43:23"
+                    },
+                    "edge": {
+                      "type": "queries",
+                      "confidence": "static"
+                    },
+                    "children": []
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "unresolvedOnPath": 0,
+  "complete": true,
+  "next": [
+    "describe_for_prompt({id: \"entry:catalog:http:DELETE:/orders/:param\"})",
+    "impact({symbol: \"entry:catalog:http:DELETE:/orders/:param\"})",
+    "get_source({symbol: \"catalog#app/main.py:cancel_order\"})"
+  ]
+}

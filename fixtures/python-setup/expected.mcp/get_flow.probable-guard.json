@@ -1,0 +1,87 @@
+{
+  "root": {
+    "node": {
+      "id": "entry:catalog:http:DELETE:/items/:param",
+      "type": "entry",
+      "label": "DELETE /items/:param",
+      "loc": "app/main.py:20",
+      "service": "catalog",
+      "kind": "http"
+    },
+    "guards": [
+      {
+        "id": "catalog#app/access.py:maybe_token",
+        "label": "maybe_token",
+        "kind": "guard",
+        "order": 0,
+        "confidence": "heuristic"
+      }
+    ],
+    "children": [
+      {
+        "node": {
+          "id": "catalog#app/main.py:remove_item",
+          "type": "function",
+          "label": "remove_item",
+          "loc": "app/main.py:21",
+          "endLine": 22
+        },
+        "edge": {
+          "type": "handles",
+          "confidence": "static"
+        },
+        "children": [
+          {
+            "node": {
+              "id": "catalog#app/access.py:maybe_token",
+              "type": "function",
+              "label": "maybe_token",
+              "loc": "app/access.py:17",
+              "endLine": 22
+            },
+            "edge": {
+              "type": "calls",
+              "confidence": "static"
+            },
+            "children": [
+              {
+                "node": {
+                  "id": "config_key:catalog#OPEN_CATALOG",
+                  "type": "config_key",
+                  "label": "OPEN_CATALOG",
+                  "loc": "app/access.py:18"
+                },
+                "edge": {
+                  "type": "reads_config",
+                  "confidence": "static"
+                },
+                "children": []
+              }
+            ]
+          },
+          {
+            "node": {
+              "id": "catalog#app/exports.py:Shelf.remove",
+              "type": "method",
+              "label": "Shelf.remove",
+              "loc": "app/exports.py:73",
+              "endLine": 78
+            },
+            "edge": {
+              "type": "calls",
+              "confidence": "static"
+            },
+            "children": []
+          }
+        ]
+      }
+    ]
+  },
+  "unresolvedOnPath": 0,
+  "complete": true,
+  "next": [
+    "describe_for_prompt({id: \"entry:catalog:http:DELETE:/items/:param\"})",
+    "impact({symbol: \"entry:catalog:http:DELETE:/items/:param\"})",
+    "get_source({symbol: \"catalog#app/main.py:remove_item\"})"
+  ]
+}

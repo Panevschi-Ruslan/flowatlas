@@ -1,0 +1,14 @@
+{
+  "services": [
+    { "name": "orders", "repo": "./orders", "type": "nestjs" },
+    { "name": "reports", "repo": "./reports", "type": "nestjs" }
+  ],
+  "output": ".flowatlas",
+  "rules": [
+    {
+      "name": "only-orders-writes-orders",
+      "note": "reports may read the orders table, and never write it",
+      "only": { "from": { "service": "orders" }, "to": { "table": "orders" }, "op": "write" }
+    }
+  ]
+}

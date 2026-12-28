@@ -8,21 +8,23 @@ import { runEditHook } from '../agents/edit-hook.js';
 import { NAMES_FILE } from '../agents/names.js';
 import { runPromptHook } from '../agents/prompt-hook.js';
 import { runSearchHook } from '../agents/search-hook.js';
+import { sharedState, withGuideBlock, withoutGuideBlock } from '../agents/shared-block.js';
 import {
-  hasGuideBlock,
+  BLOCK_CLOSE,
+  BLOCK_OPEN,
   OWNED_TARGETS,
   ownedFile,
   ownedState,
+  REVIEW_TARGET,
   SHARED_TARGETS,
   sharedBlock,
   TARGET_PATH,
-  withGuideBlock,
-  withoutGuideBlock,
   type AgentGuide,
   type AgentTarget,
 } from '../agents/template.js';
 import { MCP_FILE, SERVER_KEY } from './mcp.js';
 import { cannotRun } from '../exit.js';
+import { isNotUtf8 } from '../not-utf8.js';
 import { ownBin } from '../own-path.js';
 
 /**
@@ -39,8 +41,9 @@ import { ownBin } from '../own-path.js';
  *
  * Files flowatlas owns - a skill, a Cursor rule - are written by default;
  * files a team owns - `AGENTS.md`, `CLAUDE.md`, Copilot's instructions - get a
- * marked block only with `--instructions` (D1). Everything written is taken
- * out by `remove` and nothing else: a file edited by hand is kept and named.
+ * marked block only with `--instructions` (D1). The review skill is flowatlas's
+ * own too, and written only with `--review-skill` (P431). Everything written is
+ * taken out by `remove` and nothing else: a file edited by hand is kept and named.
  */
 export interface AgentsOptions {
   config?: string;
@@ -59,7 +62,7 @@ export interface AgentsOptions {
   promptCards?: boolean;
   /** The hook in `.claude/settings.json`, committed, rather than `.claude/settings.local.json`. */
   shared?: boolean;
-  /** Replace an owned file edited by hand, or one that is not flowatlas's. */
+  /** Replace an owned file edited by hand, or one that is not flowatlas's, and a block edited by hand in a team's file (R238). */
   force?: boolean;
   /**
    * The guide and the hooks for an assistant that asks the graph in a
@@ -67,6 +70,11 @@ export interface AgentsOptions {
    * `--format json`, where the server's tools are named otherwise.
    */
   terminal?: boolean;
+  /**
+   * Also write the review skill a person starts, `flowatlas-review-change`
+   * (P431). Without it, one installed before is still brought up to date.
+   */
+  reviewSkill?: boolean;
 }
 
 export type AgentFileState =
@@ -77,6 +85,11 @@ export type AgentFileState =
   | 'missing'
   | 'edited by hand'
   | 'not flowatlas'
+  /** A team's file with more than one block, or whose markers are not one pair on lines of their own (R238): never written, `--force` or not. */
+  | 'two blocks'
+  | 'broken block'
+  /** A file that would not come back as it was once read as text (R238): never written, `--force` or not. */
+  | 'not UTF-8'
   | 'removed'
   | 'kept';
 
@@ -345,6 +358,18 @@ export const withSearchHook = (settings: Settings, command: string, editCommand?
 export const withoutSearchHook = (settings: Settings): Settings =>
   withEntries(settings, 'PostToolUse', (settings.hooks?.PostToolUse ?? []).filter((entry) => !isOurs(entry)));
 
+/**
+ * The files `install` writes whole in a repository: the guide's, and the
+ * review skill when asked or where one of ours is already (P431). A file of
+ * that name that is not ours is no business of a run that did not ask for
+ * the skill, `--force` or not.
+ */
+const ownedTargetsFor = (repo: Repo, options: AgentsOptions): readonly AgentTarget[] => {
+  const review = read(join(repo.dir, TARGET_PATH[REVIEW_TARGET]));
+  const wanted = options.reviewSkill === true || (review !== undefined && ownedState(review, REVIEW_TARGET) !== 'foreign');
+  return wanted ? [...OWNED_TARGETS, REVIEW_TARGET] : OWNED_TARGETS;
+};
+
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** Writes, or with `dryRun` says it would write, what each repository's assistants read. */
@@ -354,15 +379,19 @@ export const installAgents = (options: AgentsOptions = {}): AgentsRun => {
   const say = (repo: Repo, file: string, state: AgentFileState): void => void run.changes.push({ services: repo.services, file, state });
   for (const repo of reposOf(loaded, options.repo)) {
     const guide = guideFor(loaded, repo, options);
-    for (const target of OWNED_TARGETS) {
+    for (const target of ownedTargetsFor(repo, options)) {
       const path = join(repo.dir, TARGET_PATH[target]);
+      if (isNotUtf8(path)) {
+        say(repo, path, 'not UTF-8');
+        continue;
+      }
       const existing = read(path);
       const next = ownedFile(target, guide);
       if (existing === next) {
         say(repo, path, 'unchanged');
         continue;
       }
-      const state = existing === undefined ? undefined : ownedState(existing);
+      const state = existing === undefined ? undefined : ownedState(existing, target);
       if ((state === 'edited' || state === 'foreign') && options.force !== true) {
         say(repo, path, state === 'edited' ? 'edited by hand' : 'not flowatlas');
         continue;
@@ -373,22 +402,39 @@ export const installAgents = (options: AgentsOptions = {}): AgentsRun => {
     if (options.instructions === true) {
       for (const target of SHARED_TARGETS) {
         const path = join(repo.dir, TARGET_PATH[target]);
+        if (isNotUtf8(path)) {
+          say(repo, path, 'not UTF-8');
+          continue;
+        }
         const existing = read(path);
         // Only AGENTS.md is made where there is none: the others are a tool's own file, and written only where it is used.
         if (existing === undefined && target !== 'agents-md') continue;
-        const block = sharedBlock(guide, target);
+        const state = existing === undefined ? 'none' : sharedState(existing);
+        // Which of two blocks is whose, or where a broken one ends, is not guessed at: a person puts it right.
+        if (state === 'two blocks' || state === 'broken block') {
+          say(repo, path, state);
+          continue;
+        }
+        if (state === 'edited' && options.force !== true) {
+          say(repo, path, 'edited by hand');
+          continue;
+        }
         // Claude Code reads AGENTS.md only where there is no CLAUDE.md, so a CLAUDE.md gets the guide itself.
-        const next = withGuideBlock(existing, block);
+        const next = withGuideBlock(existing, sharedBlock(guide, target));
         if (next === existing) {
           say(repo, path, 'unchanged');
           continue;
         }
         write(path, next, options.dryRun);
-        say(repo, path, existing === undefined || !hasGuideBlock(existing) ? 'installed' : 'updated');
+        say(repo, path, state === 'none' ? 'installed' : 'updated');
       }
     }
     if (options.hook === true) {
       const path = settingsPath(repo.dir, options.shared);
+      if (isNotUtf8(path)) {
+        say(repo, path, 'not UTF-8');
+        continue;
+      }
       const existing = read(path);
       const settings = parseSettings(path, existing);
       const searching = withSearchHook(
@@ -417,12 +463,18 @@ export const agentsStatus = (options: AgentsOptions = {}): AgentsRun => {
   const run: AgentsRun = { changes: [] };
   for (const repo of reposOf(loaded, options.repo)) {
     const guide = guideFor(loaded, repo, options);
-    for (const target of [...OWNED_TARGETS, ...SHARED_TARGETS]) {
+    for (const target of [...OWNED_TARGETS, REVIEW_TARGET, ...SHARED_TARGETS]) {
       const path = join(repo.dir, TARGET_PATH[target]);
+      if (isNotUtf8(path)) {
+        run.changes.push({ services: repo.services, file: path, state: 'not UTF-8' });
+        continue;
+      }
       const existing = read(path);
+      // Absent, the review skill is a choice, not something missing (P431).
+      if (target === REVIEW_TARGET && existing === undefined) continue;
       let state: AgentFileState;
-      if (OWNED_TARGETS.includes(target)) {
-        const owned = existing === undefined ? undefined : ownedState(existing);
+      if (!SHARED_TARGETS.includes(target)) {
+        const owned = existing === undefined ? undefined : ownedState(existing, target);
         state =
           existing === undefined
             ? 'missing'
@@ -434,13 +486,19 @@ export const agentsStatus = (options: AgentsOptions = {}): AgentsRun => {
                   ? 'not flowatlas'
                   : 'out of date';
       } else {
-        if (existing === undefined || !hasGuideBlock(existing)) continue;
-        state = existing.includes(sharedBlock(guide, target)) ? 'installed' : 'out of date';
+        const shared = existing === undefined ? 'none' : sharedState(existing);
+        if (existing === undefined || shared === 'none') continue;
+        if (shared === 'ours') state = withGuideBlock(existing, sharedBlock(guide, target)) === existing ? 'installed' : 'out of date';
+        else state = shared === 'edited' ? 'edited by hand' : shared;
       }
       run.changes.push({ services: repo.services, file: path, state });
     }
     for (const shared of [false, true]) {
       const path = settingsPath(repo.dir, shared);
+      if (isNotUtf8(path)) {
+        run.changes.push({ services: repo.services, file: path, state: 'not UTF-8' });
+        continue;
+      }
       const existing = read(path);
       if (existing === undefined) continue;
       if (holdsOurs(parseSettings(path, existing))) run.changes.push({ services: repo.services, file: path, state: 'installed' });
@@ -449,16 +507,20 @@ export const agentsStatus = (options: AgentsOptions = {}): AgentsRun => {
   return run;
 };
 
-/** Takes out exactly what `install` wrote; a file edited by hand is kept and named. */
+/** Takes out exactly what `install` wrote; a file or a block edited by hand is kept and named. */
 export const removeAgents = (options: AgentsOptions = {}): AgentsRun => {
   const loaded = loadForAgents(options);
   const run: AgentsRun = { changes: [] };
   for (const repo of reposOf(loaded, options.repo)) {
-    for (const target of OWNED_TARGETS) {
+    for (const target of [...OWNED_TARGETS, REVIEW_TARGET]) {
       const path = join(repo.dir, TARGET_PATH[target]);
+      if (isNotUtf8(path)) {
+        run.changes.push({ services: repo.services, file: path, state: 'not UTF-8' });
+        continue;
+      }
       const existing = read(path);
-      if (existing === undefined || ownedState(existing) === 'foreign') continue;
-      if (ownedState(existing) === 'edited' && options.force !== true) {
+      if (existing === undefined || ownedState(existing, target) === 'foreign') continue;
+      if (ownedState(existing, target) === 'edited' && options.force !== true) {
         run.changes.push({ services: repo.services, file: path, state: 'kept' });
         continue;
       }
@@ -467,8 +529,17 @@ export const removeAgents = (options: AgentsOptions = {}): AgentsRun => {
     }
     for (const target of SHARED_TARGETS) {
       const path = join(repo.dir, TARGET_PATH[target]);
+      if (isNotUtf8(path)) {
+        run.changes.push({ services: repo.services, file: path, state: 'not UTF-8' });
+        continue;
+      }
       const existing = read(path);
-      if (existing === undefined || !hasGuideBlock(existing)) continue;
+      const state = existing === undefined ? 'none' : sharedState(existing);
+      if (existing === undefined || state === 'none') continue;
+      if (state !== 'ours' && (state !== 'edited' || options.force !== true)) {
+        run.changes.push({ services: repo.services, file: path, state: state === 'edited' ? 'kept' : state });
+        continue;
+      }
       if (options.dryRun !== true) {
         const left = withoutGuideBlock(existing);
         if (left === undefined) rmSync(path, { force: true });
@@ -478,6 +549,10 @@ export const removeAgents = (options: AgentsOptions = {}): AgentsRun => {
     }
     for (const shared of [false, true]) {
       const path = settingsPath(repo.dir, shared);
+      if (isNotUtf8(path)) {
+        run.changes.push({ services: repo.services, file: path, state: 'not UTF-8' });
+        continue;
+      }
       const existing = read(path);
       if (existing === undefined) continue;
       const settings = parseSettings(path, existing);
@@ -493,8 +568,22 @@ export const removeAgents = (options: AgentsOptions = {}): AgentsRun => {
   return run;
 };
 
+/** How to put right a file no run writes to, whatever its flags; undefined for every other state (R238). */
+export const howToMend = (state: AgentFileState): string | undefined => {
+  if (state === 'two blocks') return `delete all but one, each from ${BLOCK_OPEN} to ${BLOCK_CLOSE}, and run this again`;
+  if (state === 'broken block')
+    return `${BLOCK_OPEN} and ${BLOCK_CLOSE} must stand once each, in that order, on lines of their own, not quoted and not in a code block; put them so, or delete the whole block, markers included, and run this again`;
+  if (state === 'not UTF-8') return 'save it as UTF-8 and run this again';
+  return undefined;
+};
+
 const say = (run: AgentsRun, dryRun: boolean): void => {
-  for (const change of run.changes) process.stdout.write(`${dryRun ? 'would be ' : ''}${change.state}: ${change.file} (${change.services.join(', ')})\n`);
+  for (const change of run.changes) {
+    const help = howToMend(change.state);
+    // What is not written is said as it is: nothing "would be" broken.
+    const would = dryRun && help === undefined ? 'would be ' : '';
+    process.stdout.write(`${would}${change.state}: ${change.file} (${change.services.join(', ')})${help === undefined ? '' : `; not changed: ${help}`}\n`);
+  }
   if (run.changes.length === 0) process.stdout.write('nothing to do\n');
 };
 
@@ -511,13 +600,14 @@ export const registerAgents = (program: Command): void => {
     .option('--hook', 'also add the Claude Code hooks: what a search could not see, who uses a name an edit took out, and the graph’s answer for what a prompt names')
     .option('--no-prompt-cards', 'with --hook, leave out the prompt hook (and take out one written before)')
     .option('--shared', 'put the hook in .claude/settings.json, committed, not settings.local.json')
-    .option('--force', 'replace a guide edited by hand, or a file of that name that is not flowatlas’s')
+    .option('--review-skill', 'also write flowatlas-review-change, a Claude Code skill a person starts to review a change past its callers')
+    .option('--force', 'replace a guide or a block edited by hand, or a file of that name that is not flowatlas’s')
     .action((options: AgentsOptions) => say(installAgents(options), options.dryRun === true));
   common(agents.command('status').description('say what each repository’s assistants are told')).action((options: AgentsOptions) =>
     say(agentsStatus(options), false),
   );
   common(agents.command('remove').description('take out what install wrote, and nothing else'))
-    .option('--force', 'remove a guide edited by hand too')
+    .option('--force', 'remove a guide or a block edited by hand too')
     .action((options: AgentsOptions) => say(removeAgents(options), options.dryRun === true));
   // What a hook in committed settings runs (P227); personal settings run the built file directly.
   agents.addCommand(

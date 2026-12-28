@@ -1,4 +1,5 @@
 import { MESSAGE_TYPE_KIND, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
+import type { LostJoin } from '@flowatlas/linker';
 import { describe, expect, it } from 'vitest';
 import { compareCrossings, type Comparison, type SideGraph } from './check-gone.js';
 import type { Crossing } from './check-open.js';
@@ -109,6 +110,19 @@ describe('the crossings that run and are not in what ships', () => {
     const side = graphOf({ publishes: [place] });
     const compared = compareCrossings({ deployed: [alone({ from: idOf(place), to: 'channel:sold', type: 'emits' })], candidate: crossingsOf({ publishes: [place] }) }, { deployed: side, candidate: side }, []);
     expect(compared.gone).toEqual([]);
+  });
+
+  it.each(['', '@2'])('is the join that was lost, whose end is on another line now: %j after the place (R253)', (query) => {
+    const at = (line: number): string => `db_query:shop#${A}:${line}:4${query}`;
+    const target = 'table:alerts#sold';
+    const crossing: Crossing = { exchange: { edge: { from: at(5), to: target, type: 'queries' }, symbols: [`shop#${A}:Orders.place`, target] }, isExcused: false };
+    const lost: LostJoin = { kind: 'target-gone', caller: at(9), target, edge: 'queries', service: 'shop', targetService: 'alerts', now: 'no-edge', targetRemoved: false };
+    const compared = compareCrossings(
+      { deployed: [crossing], candidate: [] },
+      { deployed: { nodes: [node(at(5), A)], edges: [edge(at(5), 'queries', target)], unresolved: [] }, candidate: { nodes: [node(at(9), A)], edges: [], unresolved: [] } },
+      [lost],
+    );
+    expect(compared.gone.map((each) => each.isLost)).toEqual([true]);
   });
 });
 

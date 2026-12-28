@@ -1,0 +1,2468 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-28T02:39:31.119Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "reports",
+      "repo": "./reports",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "db_query:orders#src/app.module.ts:9:12",
+      "type": "db_query",
+      "label": "write orders",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 9,
+      "meta": {
+        "op": "write",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:10:12",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 10,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:14:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 14,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:18:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 18,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:18:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 18,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:24:13",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 24,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:24:13@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 24,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:29:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 29,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:29:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 29,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:33:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 33,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:33:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 33,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:37:12",
+      "type": "db_query",
+      "label": "delete archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 37,
+      "meta": {
+        "op": "delete",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:37:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 37,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:41:12",
+      "type": "db_query",
+      "label": "delete archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 41,
+      "meta": {
+        "op": "delete",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:41:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 41,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:45:12",
+      "type": "db_query",
+      "label": "delete archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 45,
+      "meta": {
+        "op": "delete",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse",
+        "batch": true
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:45:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 45,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:49:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 49,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:49:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 49,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:55:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 55,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:55:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 55,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:59:12",
+      "type": "db_query",
+      "label": "write archive_copy",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 59,
+      "meta": {
+        "op": "write",
+        "table": "archive_copy",
+        "tables": [
+          "archive_copy"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:59:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 59,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:63:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 63,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:63:12@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 63,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:69:12",
+      "type": "db_query",
+      "label": "write archive_copy",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 69,
+      "meta": {
+        "op": "write",
+        "table": "archive_copy",
+        "tables": [
+          "archive_copy"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:69:12@2",
+      "type": "db_query",
+      "label": "delete archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 69,
+      "meta": {
+        "op": "delete",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:76:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 76,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:76:12@2",
+      "type": "db_query",
+      "label": "read archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 76,
+      "meta": {
+        "op": "read",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:80:12",
+      "type": "db_query",
+      "label": "delete archive",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 80,
+      "meta": {
+        "op": "delete",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:80:12@2",
+      "type": "db_query",
+      "label": "write archive_copy",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 80,
+      "meta": {
+        "op": "write",
+        "table": "archive_copy",
+        "tables": [
+          "archive_copy"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/archive.service.ts:80:12@3",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 80,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "pg",
+        "method": "query",
+        "receiver": "this.pool",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:23:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 23,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "knex",
+        "method": "insert",
+        "receiver": "this.knex('archive')",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:23:40",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 23,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "knex",
+        "method": "select",
+        "receiver": "this.knex('orders')",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:27:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 27,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "kysely",
+        "method": "insertInto",
+        "receiver": "this.kysely",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:30:27",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 30,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "kysely",
+        "method": "selectFrom",
+        "receiver": "eb",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:35:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 35,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "drizzle-orm",
+        "method": "insert",
+        "receiver": "this.drizzle",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:35:48",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 35,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "drizzle-orm",
+        "method": "select",
+        "receiver": "this.drizzle",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:39:12",
+      "type": "db_query",
+      "label": "write archive",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 39,
+      "meta": {
+        "op": "write",
+        "table": "archive",
+        "tables": [
+          "archive"
+        ],
+        "package": "drizzle-orm",
+        "method": "update",
+        "receiver": "this.drizzle",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:reports#src/archive/builders.service.ts:44:12",
+      "type": "db_query",
+      "label": "write ?",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 44,
+      "meta": {
+        "op": "write",
+        "table": null,
+        "tables": [],
+        "package": "drizzle-orm",
+        "method": "update",
+        "receiver": "this.drizzle",
+        "source": "none"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 17,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:DELETE:/archive",
+      "type": "entry",
+      "label": "DELETE /archive",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 32,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/archive",
+        "rawPath": "/archive",
+        "controller": "ArchiveController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:GET:/archive",
+      "type": "entry",
+      "label": "GET /archive",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/archive",
+        "rawPath": "/archive",
+        "controller": "ArchiveController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:POST:/archive",
+      "type": "entry",
+      "label": "POST /archive",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 17,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/archive",
+        "rawPath": "/archive",
+        "controller": "ArchiveController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:POST:/archive/built",
+      "type": "entry",
+      "label": "POST /archive/built",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 37,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/archive/built",
+        "rawPath": "/archive/built",
+        "controller": "ArchiveController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:POST:/archive/each",
+      "type": "entry",
+      "label": "POST /archive/each",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/archive/each",
+        "rawPath": "/archive/each",
+        "controller": "ArchiveController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:reports:http:PUT:/archive",
+      "type": "entry",
+      "label": "PUT /archive",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 27,
+      "kind": "http",
+      "meta": {
+        "method": "PUT",
+        "path": "/archive",
+        "rawPath": "/archive",
+        "controller": "ArchiveController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 23,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [
+          "OrdersService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 13,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:OrdersController.create",
+      "type": "method",
+      "label": "OrdersController.create",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:OrdersService",
+      "type": "provider",
+      "label": "OrdersService",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 4,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:OrdersService.create",
+      "type": "method",
+      "label": "OrdersService.create",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "total",
+              "type": "number"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {
+            "pg": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:reports",
+      "type": "repo",
+      "label": "reports",
+      "repo": "reports",
+      "meta": {
+        "stats": {
+          "files": 5,
+          "filesRead": 5,
+          "filesUnreadable": 0,
+          "classes": 4,
+          "skippedExternalCalls": {
+            "pg": 16,
+            "knex": 2,
+            "kysely": 6,
+            "drizzle-orm": 10,
+            "kysely.execute": 1,
+            "kysely.expression": 1,
+            "kysely.columns": 1,
+            "kysely.select": 1,
+            "drizzle-orm.from": 3,
+            "drizzle-orm.set": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "reports#node_modules/kysely:Kysely",
+      "type": "provider",
+      "label": "Kysely",
+      "repo": "reports",
+      "file": "node_modules/kysely",
+      "kind": "external",
+      "meta": {
+        "package": "kysely",
+        "external": true
+      }
+    },
+    {
+      "id": "reports#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "reports",
+      "file": "src/app.module.ts",
+      "line": 6,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "ArchiveController"
+        ],
+        "providers": [
+          "ArchiveService",
+          "BuildersService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController",
+      "type": "provider",
+      "label": "ArchiveController",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 5,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController.built",
+      "type": "method",
+      "label": "ArchiveController.built",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 37,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController.clear",
+      "type": "method",
+      "label": "ArchiveController.clear",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController.fill",
+      "type": "method",
+      "label": "ArchiveController.fill",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController.fillEach",
+      "type": "method",
+      "label": "ArchiveController.fillEach",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController.refresh",
+      "type": "method",
+      "label": "ArchiveController.refresh",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.controller.ts:ArchiveController.waiting",
+      "type": "method",
+      "label": "ArchiveController.waiting",
+      "repo": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService",
+      "type": "provider",
+      "label": "ArchiveService",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 5,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.add",
+      "type": "method",
+      "label": "ArchiveService.add",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.again",
+      "type": "method",
+      "label": "ArchiveService.again",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 75,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.both",
+      "type": "method",
+      "label": "ArchiveService.both",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 79,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.clear",
+      "type": "method",
+      "label": "ArchiveService.clear",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 36,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.clearJoined",
+      "type": "method",
+      "label": "ArchiveService.clearJoined",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 40,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.clearListed",
+      "type": "method",
+      "label": "ArchiveService.clearListed",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 44,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.copy",
+      "type": "method",
+      "label": "ArchiveService.copy",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 58,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.fill",
+      "type": "method",
+      "label": "ArchiveService.fill",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.fillEach",
+      "type": "method",
+      "label": "ArchiveService.fillEach",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "ids",
+              "type": "string[]"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.fillRecent",
+      "type": "method",
+      "label": "ArchiveService.fillRecent",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 62,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.merge",
+      "type": "method",
+      "label": "ArchiveService.merge",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 48,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.move",
+      "type": "method",
+      "label": "ArchiveService.move",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 68,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.refresh",
+      "type": "method",
+      "label": "ArchiveService.refresh",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.refreshJoined",
+      "type": "method",
+      "label": "ArchiveService.refreshJoined",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.replace",
+      "type": "method",
+      "label": "ArchiveService.replace",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 54,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/archive.service.ts:ArchiveService.waiting",
+      "type": "method",
+      "label": "ArchiveService.waiting",
+      "repo": "reports",
+      "file": "src/archive/archive.service.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/builders.service.ts:BuildersService",
+      "type": "provider",
+      "label": "BuildersService",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 15,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "reports#src/archive/builders.service.ts:BuildersService.fillWithDrizzle",
+      "type": "method",
+      "label": "BuildersService.fillWithDrizzle",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 34,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/builders.service.ts:BuildersService.fillWithKnex",
+      "type": "method",
+      "label": "BuildersService.fillWithKnex",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/builders.service.ts:BuildersService.fillWithKysely",
+      "type": "method",
+      "label": "BuildersService.fillWithKysely",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/builders.service.ts:BuildersService.refreshAny",
+      "type": "method",
+      "label": "BuildersService.refreshAny",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 43,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "table",
+              "type": "type:drizzle-orm#PgTable<string>"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "reports#src/archive/builders.service.ts:BuildersService.refreshWithDrizzle",
+      "type": "method",
+      "label": "BuildersService.refreshWithDrizzle",
+      "repo": "reports",
+      "file": "src/archive/builders.service.ts",
+      "line": 38,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "table:orders#orders",
+      "type": "table",
+      "label": "orders",
+      "repo": "orders"
+    },
+    {
+      "id": "table:reports#archive",
+      "type": "table",
+      "label": "archive",
+      "repo": "reports"
+    },
+    {
+      "id": "table:reports#archive_copy",
+      "type": "table",
+      "label": "archive_copy",
+      "repo": "reports"
+    },
+    {
+      "id": "table:reports#orders",
+      "type": "table",
+      "label": "orders",
+      "repo": "reports"
+    }
+  ],
+  "edges": [
+    {
+      "from": "db_query:orders#src/app.module.ts:9:12",
+      "to": "table:orders#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 9
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:10:12",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 10
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:14:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 14
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:18:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 18
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:18:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 18
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:24:13",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 24
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:24:13@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 24
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:29:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 29
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:29:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 29
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:33:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 33
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:33:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 33
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:37:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 37
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:37:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 37
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:41:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 41
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:41:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 41
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:45:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 45
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:45:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 45
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:49:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 49
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:49:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 49
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:55:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 55
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:55:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 55
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:59:12",
+      "to": "table:reports#archive_copy",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 59
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:59:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 59
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:63:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 63
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:63:12@2",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 63
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:69:12",
+      "to": "table:reports#archive_copy",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 69
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:69:12@2",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 69
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:76:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 76
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:76:12@2",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 76
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:80:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 80
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:80:12@2",
+      "to": "table:reports#archive_copy",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 80
+    },
+    {
+      "from": "db_query:reports#src/archive/archive.service.ts:80:12@3",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 80
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:23:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:23:40",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:27:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:30:27",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 30
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:35:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:35:48",
+      "to": "table:reports#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "db_query:reports#src/archive/builders.service.ts:39:12",
+      "to": "table:reports#archive",
+      "type": "queries",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 39
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/app.module.ts:OrdersController.create",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/app.module.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:reports:http:DELETE:/archive",
+      "to": "reports#src/archive/archive.controller.ts:ArchiveController.clear",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 32
+    },
+    {
+      "from": "entry:reports:http:GET:/archive",
+      "to": "reports#src/archive/archive.controller.ts:ArchiveController.waiting",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "entry:reports:http:POST:/archive",
+      "to": "reports#src/archive/archive.controller.ts:ArchiveController.fill",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "entry:reports:http:POST:/archive/built",
+      "to": "reports#src/archive/archive.controller.ts:ArchiveController.built",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 37
+    },
+    {
+      "from": "entry:reports:http:POST:/archive/each",
+      "to": "reports#src/archive/archive.controller.ts:ArchiveController.fillEach",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/archive/archive.controller.ts",
+      "line": 22
+    },
+    {
+      "from": "entry:reports:http:PUT:/archive",
+      "to": "reports#src/archive/archive.controller.ts:ArchiveController.refresh",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 27
+    },
+    {
+      "from": "orders#src/app.module.ts:OrdersController",
+      "to": "orders#src/app.module.ts:OrdersService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 15
+    },
+    {
+      "from": "orders#src/app.module.ts:OrdersController.create",
+      "to": "orders#src/app.module.ts:OrdersService.create",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "unknown",
+      "file": "src/app.module.ts",
+      "line": 19
+    },
+    {
+      "from": "orders#src/app.module.ts:OrdersService.create",
+      "to": "db_query:orders#src/app.module.ts:9:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app.module.ts",
+      "line": 9
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController",
+      "to": "reports#src/archive/archive.service.ts:ArchiveService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/archive/archive.controller.ts",
+      "line": 8
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController",
+      "to": "reports#src/archive/builders.service.ts:BuildersService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/archive/archive.controller.ts",
+      "line": 9
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController.built",
+      "to": "reports#src/archive/builders.service.ts:BuildersService.fillWithKnex",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 39
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController.clear",
+      "to": "reports#src/archive/archive.service.ts:ArchiveService.clear",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 34
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController.fill",
+      "to": "reports#src/archive/archive.service.ts:ArchiveService.fill",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController.fillEach",
+      "to": "reports#src/archive/archive.service.ts:ArchiveService.fillEach",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string[]"
+      ],
+      "returns": "void",
+      "file": "src/archive/archive.controller.ts",
+      "line": 24
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController.refresh",
+      "to": "reports#src/archive/archive.service.ts:ArchiveService.refresh",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 29
+    },
+    {
+      "from": "reports#src/archive/archive.controller.ts:ArchiveController.waiting",
+      "to": "reports#src/archive/archive.service.ts:ArchiveService.waiting",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/archive/archive.controller.ts",
+      "line": 14
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.add",
+      "to": "db_query:reports#src/archive/archive.service.ts:14:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 14
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.again",
+      "to": "db_query:reports#src/archive/archive.service.ts:76:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 76
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.again",
+      "to": "db_query:reports#src/archive/archive.service.ts:76:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 76
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.both",
+      "to": "db_query:reports#src/archive/archive.service.ts:80:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 80
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.both",
+      "to": "db_query:reports#src/archive/archive.service.ts:80:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 80
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.both",
+      "to": "db_query:reports#src/archive/archive.service.ts:80:12@3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 80
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.clear",
+      "to": "db_query:reports#src/archive/archive.service.ts:37:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 37
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.clear",
+      "to": "db_query:reports#src/archive/archive.service.ts:37:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 37
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.clearJoined",
+      "to": "db_query:reports#src/archive/archive.service.ts:41:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 41
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.clearJoined",
+      "to": "db_query:reports#src/archive/archive.service.ts:41:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 41
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.clearListed",
+      "to": "db_query:reports#src/archive/archive.service.ts:45:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 45
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.clearListed",
+      "to": "db_query:reports#src/archive/archive.service.ts:45:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 45
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.copy",
+      "to": "db_query:reports#src/archive/archive.service.ts:59:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 59
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.copy",
+      "to": "db_query:reports#src/archive/archive.service.ts:59:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 59
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.fill",
+      "to": "db_query:reports#src/archive/archive.service.ts:18:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 18
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.fill",
+      "to": "db_query:reports#src/archive/archive.service.ts:18:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 18
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.fillEach",
+      "to": "db_query:reports#src/archive/archive.service.ts:24:13",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 24,
+      "meta": {
+        "inLoop": {
+          "kind": "for-of",
+          "line": 23
+        }
+      }
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.fillEach",
+      "to": "db_query:reports#src/archive/archive.service.ts:24:13@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 24
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.fillRecent",
+      "to": "db_query:reports#src/archive/archive.service.ts:63:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 63
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.fillRecent",
+      "to": "db_query:reports#src/archive/archive.service.ts:63:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 63
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.merge",
+      "to": "db_query:reports#src/archive/archive.service.ts:49:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 49
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.merge",
+      "to": "db_query:reports#src/archive/archive.service.ts:49:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 49
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.move",
+      "to": "db_query:reports#src/archive/archive.service.ts:69:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 69
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.move",
+      "to": "db_query:reports#src/archive/archive.service.ts:69:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 69
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.refresh",
+      "to": "db_query:reports#src/archive/archive.service.ts:29:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 29
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.refresh",
+      "to": "db_query:reports#src/archive/archive.service.ts:29:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 29
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.refreshJoined",
+      "to": "db_query:reports#src/archive/archive.service.ts:33:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 33
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.refreshJoined",
+      "to": "db_query:reports#src/archive/archive.service.ts:33:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 33
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.replace",
+      "to": "db_query:reports#src/archive/archive.service.ts:55:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 55
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.replace",
+      "to": "db_query:reports#src/archive/archive.service.ts:55:12@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 55
+    },
+    {
+      "from": "reports#src/archive/archive.service.ts:ArchiveService.waiting",
+      "to": "db_query:reports#src/archive/archive.service.ts:10:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/archive.service.ts",
+      "line": 10
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService",
+      "to": "reports#node_modules/kysely:Kysely",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 20
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.fillWithDrizzle",
+      "to": "db_query:reports#src/archive/builders.service.ts:35:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.fillWithDrizzle",
+      "to": "db_query:reports#src/archive/builders.service.ts:35:48",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 35
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.fillWithKnex",
+      "to": "db_query:reports#src/archive/builders.service.ts:23:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.fillWithKnex",
+      "to": "db_query:reports#src/archive/builders.service.ts:23:40",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 23
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.fillWithKysely",
+      "to": "db_query:reports#src/archive/builders.service.ts:27:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 27
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.fillWithKysely",
+      "to": "db_query:reports#src/archive/builders.service.ts:30:27",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 30
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.refreshAny",
+      "to": "db_query:reports#src/archive/builders.service.ts:44:12",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/archive/builders.service.ts",
+      "line": 44
+    },
+    {
+      "from": "reports#src/archive/builders.service.ts:BuildersService.refreshWithDrizzle",
+      "to": "db_query:reports#src/archive/builders.service.ts:39:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/archive/builders.service.ts",
+      "line": 39
+    }
+  ],
+  "types": {
+    "type:drizzle-orm#PgTable<string>": {
+      "name": "PgTable",
+      "kind": "external",
+      "declaredIn": "drizzle-orm",
+      "structuralHash": "51e2aaf2c9d09485",
+      "meta": {
+        "declKind": "external",
+        "package": "drizzle-orm"
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "service": "orders",
+      "file": "src/app.module.ts",
+      "line": 17,
+      "reason": "route-unguarded",
+      "message": "POST /orders has no guard in front of it and reaches orders.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /orders"
+    },
+    {
+      "service": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 12,
+      "reason": "route-unguarded",
+      "message": "GET /archive has no guard in front of it and reaches orders.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /archive"
+    },
+    {
+      "service": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 17,
+      "reason": "route-unguarded",
+      "message": "POST /archive has no guard in front of it and reaches archive.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /archive"
+    },
+    {
+      "service": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 22,
+      "reason": "route-unguarded",
+      "message": "POST /archive/each has no guard in front of it and reaches archive.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /archive/each"
+    },
+    {
+      "service": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 27,
+      "reason": "route-unguarded",
+      "message": "PUT /archive has no guard in front of it and reaches archive.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "PUT /archive"
+    },
+    {
+      "service": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 32,
+      "reason": "route-unguarded",
+      "message": "DELETE /archive has no guard in front of it and reaches archive.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "DELETE /archive"
+    },
+    {
+      "service": "reports",
+      "file": "src/archive/archive.controller.ts",
+      "line": 37,
+      "reason": "route-unguarded",
+      "message": "POST /archive/built has no guard in front of it and reaches archive.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /archive/built"
+    },
+    {
+      "file": "src/archive/archive.service.ts",
+      "line": 23,
+      "reason": "query-in-loop",
+      "level": "info",
+      "sites": 1,
+      "message": "A `for-of` loop runs 1 database query once per item: likely N+1.",
+      "hint": "Read every item in one call - a list of ids, a batch, a join - before the loop, and look each one up in memory.",
+      "symbol": "reports#src/archive/archive.service.ts:ArchiveService.fillEach",
+      "meta": {
+        "loop": {
+          "kind": "for-of",
+          "line": 23
+        },
+        "reaches": [
+          {
+            "id": "db_query:reports#src/archive/archive.service.ts:24:13",
+            "type": "db_query",
+            "words": "database query"
+          }
+        ],
+        "severity": "likely",
+        "waysIn": 1,
+        "entries": [
+          "entry:reports:http:POST:/archive/each"
+        ]
+      },
+      "service": "reports"
+    },
+    {
+      "file": "src/archive/builders.service.ts",
+      "line": 23,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "hint": "knex on BuildersService is a field assigned a function from elsewhere, so there is no one body to follow. Declare it as a method to make the edge visible.",
+      "symbol": "BuildersService.fillWithKnex -> this.knex",
+      "meta": {
+        "cause": "function-field"
+      },
+      "service": "reports"
+    },
+    {
+      "file": "src/archive/builders.service.ts",
+      "line": 44,
+      "reason": "dynamic-table-name",
+      "hint": "The table this.drizzle.update touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.",
+      "symbol": "this.drizzle.update",
+      "service": "reports"
+    }
+  ]
+}

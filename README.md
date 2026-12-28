@@ -17,7 +17,10 @@ Sequelize, Kysely, Knex, MongoDB and node-postgres; Redis, Kafka, RabbitMQ,
 NATS, MQTT, BullMQ and socket.io; AWS functions, APIs, queues and workflows as Terraform,
 the Serverless Framework, the CDK, SAM and CloudFormation deploy them, and the
 charts, kustomizations and helmfiles that route a request in a cluster; and
-OpenAPI and AsyncAPI documents for the services whose source you do not have.
+OpenAPI and AsyncAPI documents for the services whose source you do not have. A
+service written in Python with FastAPI is read too, with the tables it asks
+through SQLAlchemy, SQLModel or SQL as text, its channels on Kafka, RabbitMQ and
+Redis and its Celery tasks: parsed, never run, and with no Python installed.
 
 Each repository is read on its own, then the readings are joined: a request made
 in one service is matched to the route that answers it in another, a message
@@ -494,6 +497,12 @@ of a service's ways in were read as far as their addresses and no further. In
 each of those, every check would answer "nothing wrong" about code nobody read,
 and a baseline accepted over them would accept the blindness.
 
+A guard in an answer means that the code was recognised as a check in front of
+the route that turns away a caller without a credential. It is no proof that
+nobody gets past it. One that was not recognised for certain is marked
+`heuristic`, or `(probable)`, wherever a route's guards are listed, and
+`doctor` lists those with the reason where it is known.
+
 Four of `doctor`'s findings are about the gate in front of a route rather than
 the route itself: `route-unguarded`, a route with no guard or middleware in
 front of it that reaches stored data; `route-shadowed`, a route a worker
@@ -640,7 +649,10 @@ a ToolSearch call for them; `"mcp": { "alwaysLoad": false }` or
 `"mcp": { "upfront": [...] }` (or `--upfront`) loads fewer of them
 ([the core tools, loaded upfront](docs/mcp.md#the-core-tools-loaded-upfront)).
 An assistant with a shell and no graph server gets the commands instead with
-`flowatlas agents install --terminal`.
+`flowatlas agents install --terminal`. `--review-skill` adds
+`/flowatlas-review-change`, a Claude Code skill a person starts: it reads each
+place a change reaches and names the one fact the change is safe because of
+([review a change past its callers](docs/mcp.md#review-a-change-past-its-callers-p431)).
 
 `--install` writes `.mcp.json` into each repository, merging rather than
 overwriting so any servers already there survive. After that, `claude mcp list`
@@ -807,6 +819,7 @@ reference](docs/CLI.md#switches).
 | a block in `AGENTS.md`, `CLAUDE.md`, Copilot's instructions | `agents install --instructions` |
 | the Claude Code search, edit and prompt hooks; in the committed settings | `agents install --hook`; `--shared` |
 | the guide for an assistant with a shell and no graph server | `agents install --terminal` |
+| a skill a person starts to review a change past its callers | `agents install --review-skill` (or `init --agents --review-skill`) |
 | git hooks that rebuild after a checkout, a merge or a rebase | `hook install` (or `init --git-hooks`); `--on commit` adds commits |
 | rebuilding on every change; building in the background | `build --watch`; `build --background` |
 | a rebuild started by a stale answer; the team's graph pulled at start | `"mcp": { "rebuild": "on-change" }`; `"mcp": { "pull": "on-start" }` |
@@ -1215,7 +1228,10 @@ prove, and the path is given so you can run it.
   reads the workspace, not the leaf manifest (`fixtures/workspace-leaf`), and a
   framework a service has only through a member is named on `build`'s
   `at arm's length` line (`fixtures/next-sibling-nest-types`). `init` proposes
-  one service per application in a workspace. A workspace that keeps one
+  one service per application in a workspace. A FastAPI service is found by its
+  `pyproject.toml`, `requirements.txt`, `Pipfile` or `setup.cfg`, and a Python
+  project nothing here reads is named with the way to join it by its OpenAPI
+  document (`fixtures/python-setup`). A workspace that keeps one
   manifest for everything - applications under `apps/` and libraries under
   `libs/` with none of their own, as a Nest CLI, Nx or Angular workspace does -
   is linked one application at a time (`flowatlas link apps/orders`), built with

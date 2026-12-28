@@ -150,7 +150,7 @@ const addPort = (into: Gathered, port: number, file: string, from?: 'example' | 
   for (const host of localHostsOf(port)) into.hosts.push({ host, file, ...how });
 };
 
-const read = (path: string): string | undefined => {
+export const read = (path: string): string | undefined => {
   try {
     return readFileSync(path, 'utf8');
   } catch {
@@ -469,7 +469,7 @@ const variablesOfFiles = (paths: readonly string[], within: readonly string[]): 
  * of a names-only file read as written, since it names files, not a setting
  * of the application.
  */
-const dotEnvVariables = (dir: string, within: readonly string[]): Record<string, string> => {
+export const dotEnvVariables = (dir: string, within: readonly string[]): Record<string, string> => {
   const text = read(join(dir, '.env'));
   const named = text === undefined ? undefined : readEnvFile(text).find((each) => each.name === 'COMPOSE_ENV_FILES')?.raw;
   if (named === undefined || named.includes('$')) return variablesIn(join(dir, '.env')) ?? {};
@@ -871,10 +871,17 @@ const composeImage = (container: ComposeService, file: ComposeFile, images: read
   return { ports, label: build.path === undefined ? `${file.label} (dockerfile_inline)` : labelled(build.path) };
 };
 
-const filesAt = (dir: string): string[] => {
+/**
+ * Links a comparison made in its own tree to files of the checkout (R235),
+ * which are read as the files they lead to. A link somebody else made is not
+ * followed: it may lead out of what the run was asked to read.
+ */
+export const linkedByUs = new Set<string>();
+
+export const filesAt = (dir: string): string[] => {
   try {
     return readdirSync(dir, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
+      .filter((entry) => entry.isFile() || linkedByUs.has(join(dir, entry.name)))
       .map((entry) => entry.name)
       .sort();
   } catch {
@@ -889,7 +896,7 @@ const isWithin = (dir: string, path: string): boolean => {
 };
 
 /** A path as the disk spells it; one that is not there, under the real spelling of the nearest directory that is (P343). */
-const realOf = (path: string): string => {
+export const realOf = (path: string): string => {
   try {
     return realpathSync(path);
   } catch {
@@ -1241,12 +1248,16 @@ const serviceOfContainer = (
   file: ComposeFile,
   byDir: ReadonlyMap<string, string>,
   names: ReadonlyMap<string, string>,
+  services: SettingsInput['services'],
 ): string | undefined => {
+  const named = names.get(container.name.toLowerCase());
   if (container.context !== undefined) {
-    const built = byDir.get(realOf(isAbsolute(container.context) ? container.context : join(file.dir, container.context)));
-    if (built !== undefined) return built;
+    const dir = realOf(isAbsolute(container.context) ? container.context : join(file.dir, container.context));
+    const built = byDir.get(dir);
+    // Of two services in one directory (P437), the one the container is named after.
+    if (built !== undefined) return named !== undefined && services.some((service) => service.name === named && realOf(service.dir) === dir) ? named : built;
   }
-  return names.get(container.name.toLowerCase());
+  return named;
 };
 
 /** Reads every service's files, and hands out what each compose file says to the service it is about. */
@@ -1438,7 +1449,7 @@ export const readProjectSettings = (input: SettingsInput): Record<string, RepoSe
 
   for (const file of composeFiles) {
     for (const container of file.services) {
-      const service = serviceOfContainer(container, file, byDir, names);
+      const service = serviceOfContainer(container, file, byDir, names, input.services);
       if (service === undefined) continue;
       const into = byService.get(service) as Gathered;
       for (const host of [container.name, ...container.aliases]) into.hosts.push({ host: host.toLowerCase(), file: file.label });

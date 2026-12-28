@@ -1,0 +1,20 @@
+{
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs"
+    },
+    {
+      "name": "receipts",
+      "repo": "./receipts",
+      "type": "fastapi"
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "fastapi"
+    }
+  ],
+  "output": ".flowatlas"
+}

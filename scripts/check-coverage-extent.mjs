@@ -37,7 +37,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { extentOf } from './coverage/extent.mjs';
+import { isCounted } from './coverage/counting-rule.mjs';
+import { extentOf, isPythonService } from './coverage/extent.mjs';
 import { repositoriesOf } from './coverage/targets.mjs';
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -49,7 +50,7 @@ if (!existsSync(join(ROOT, 'packages', 'core', 'dist'))) {
   process.exit(2);
 }
 
-const { AdapterRegistry, conventionsFor, serviceSourceDirs } = await import('@flowatlas/core');
+const { AdapterRegistry, conventionsFor, listLanguageSources, serviceSourceDirs } = await import('@flowatlas/core');
 
 /**
  * The tool's answer, asked the way its readers ask it (P251): the entry
@@ -147,6 +148,50 @@ for (const { tree, dir } of [...candidates(), ...clones]) {
   console.error(`    ${relative(ROOT, dir)}`);
   console.error(`      the harness says: ${mine.join(', ')}`);
   console.error(`      the tool says:    ${theirs.join(', ')}`);
+}
+
+/**
+ * The same of a Python service (P437), which is two questions: whose reader
+ * opens a directory, told from its manifests by each, and which of its files
+ * are source, by the harness's rule and by the listing the reader is handed.
+ */
+const PYTHON_FILES = ['pyproject.toml', 'Pipfile', 'setup.cfg', 'setup.py'];
+
+const pythonCandidates = () => {
+  const found = [];
+  const visit = (dir) => {
+    const entries = readdirSync(dir, { withFileTypes: true });
+    if (entries.some(({ name }) => PYTHON_FILES.includes(name) || /^requirements.*\.txt$/.test(name))) found.push(dir);
+    for (const entry of entries) {
+      if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules') visit(join(dir, entry.name));
+    }
+  };
+  visit(FIXTURES);
+  return found;
+};
+
+const filesBelow = (dir, at = '') =>
+  readdirSync(join(dir, at), { withFileTypes: true }).flatMap((entry) => {
+    const path = at === '' ? entry.name : `${at}/${entry.name}`;
+    return entry.isDirectory() ? filesBelow(dir, path) : [path];
+  });
+
+const { scanDirectory } = await import(pathToFileURL(join(ROOT, 'packages', 'cli', 'dist', 'index.js')).href);
+/** The type `init` gives a directory, found beside it as a person's repositories are. */
+const typeByInit = (dir) => scanDirectory(dirname(dir), ROOT).candidates.find(({ absPath }) => absPath === dir)?.type;
+const { PYTHON_SOURCE_ROOTS } = await import(pathToFileURL(join(ROOT, 'packages', 'extractor-python', 'dist', 'sources.js')).href);
+
+for (const dir of pythonCandidates()) {
+  checked += 1;
+  const theirs = typeByInit(dir) === 'fastapi';
+  const mine = isPythonService(dir);
+  const counted = filesBelow(dir).filter((path) => path.endsWith('.py') && isCounted(path, ['.'], [])).sort();
+  const listed = listLanguageSources(dir, undefined, PYTHON_SOURCE_ROOTS).files;
+  if (mine === theirs && counted.join('\n') === listed.join('\n')) continue;
+  disagreements += 1;
+  console.error(`    ${relative(ROOT, dir)}, as a Python service`);
+  console.error(`      the harness says: ${mine ? 'yes' : 'no'}, ${counted.join(', ')}`);
+  console.error(`      the tool says:    ${theirs ? 'yes' : 'no'}, ${listed.join(', ')}`);
 }
 
 if (disagreements > 0) {

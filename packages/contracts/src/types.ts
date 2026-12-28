@@ -233,6 +233,7 @@ export const UNCHECKED_REASONS = [
   'body-already-serialised',
   'type-missing',
   'type-kind-unsupported',
+  'type-unread',
   'ambiguous-handler',
   'channel-without-producer',
   'channel-without-consumer',

@@ -156,8 +156,8 @@ export const CONTRACT = new RegExp(
   'i',
 );
 
-/** `Class.method` as a question about one method writes it; not a file (`Main.ts`) or a runtime (`Node.js`). */
-const CLASS_MEMBER = /^[A-Z][\w$]*\.(?!(?:js|ts|jsx|tsx|mjs|cjs|json)$)[a-z_$][\w$]*$/;
+/** `Class.method` as a question about one method writes it; not a file (`Main.ts`, `Main.py`) or a runtime (`Node.js`). */
+const CLASS_MEMBER = /^[A-Z][\w$]*\.(?!(?:js|ts|jsx|tsx|mjs|cjs|json|py)$)[a-z_$][\w$]*$/;
 
 /** A word naming a service as one in prose: `the orders service`, `the shop repo`. */
 const SERVICE_NOUN = /^['’]?s?\s+(?:service|repo|repository)\b/i;

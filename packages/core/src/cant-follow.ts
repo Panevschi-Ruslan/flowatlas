@@ -274,6 +274,8 @@ export interface CantFollowSample {
   file: string;
   line: number;
   symbol?: string;
+  /** What to do about this place, where the rows of its cause do not all say the same. */
+  hint?: string;
 }
 
 /** One package under one cause. `package` is null when the cause points into none. */
@@ -291,7 +293,7 @@ export interface CantFollowCause {
   sites: number;
   /** The reasons the rows carry, so a reader can find them in the ordinary list. */
   reasons: string[];
-  /** What to do about it. */
+  /** What to do about it; `HINTS_DIFFER`, or `HINTS_DIFFER_UNLISTED`, where that is each place's own. */
   hint: string;
   services: string[];
   packages: CantFollowPackage[];
@@ -406,12 +408,22 @@ export const hintForCause = (cause: string, pkg?: string): string | undefined =>
 export const causeLabel = (cause: string, pkg?: string | null): string =>
   pkg === undefined || pkg === null ? cause : `${cause}:${pkg}`;
 
+/**
+ * What a group says to do when its rows say different things: a row's sentence
+ * may name what only that row is about, so none of them stands for the others
+ * and each place listed carries its own.
+ */
+export const HINTS_DIFFER = 'What to do differs from place to place; each place listed says its own where there is one.';
+/** The same where no place is listed: none was asked for, or its rows kept none. */
+export const HINTS_DIFFER_UNLISTED = 'What to do differs from place to place, and no place is listed here.';
+
 interface Acc {
   cause: string;
   sites: number;
   reasons: Set<string>;
   services: Set<string>;
-  hint?: string;
+  /** Every sentence its rows carry; undefined where a row carries none. */
+  hints: Set<string | undefined>;
   packages: Map<string, { package: string | null; sites: number; samples: CantFollowSample[] }>;
   seen: BlindSpot[];
   /** The gap ids of its rows, for the questions that ran into them. */
@@ -458,6 +470,7 @@ export const groupCantFollow = (rows: readonly CantFollowRow[], options: CantFol
         sites: 0,
         reasons: new Set<string>(),
         services: new Set<string>(),
+        hints: new Set<string | undefined>(),
         packages: new Map(),
         seen: [],
         gaps: new Set<string>(),
@@ -469,7 +482,8 @@ export const groupCantFollow = (rows: readonly CantFollowRow[], options: CantFol
       acc.sites += part.sites;
       acc.reasons.add(row.reason);
       if (row.service !== undefined && row.service !== null && row.service !== '') acc.services.add(row.service);
-      if (acc.hint === undefined && row.hint !== undefined && row.hint !== null && row.hint !== '') acc.hint = row.hint;
+      const hint = text(row.hint);
+      acc.hints.add(hint);
       // A blind spot is a place in traffic, not in a file: its group stands
       // where a package would, and no place is listed for it.
       const spot = seenOf(row);
@@ -488,6 +502,7 @@ export const groupCantFollow = (rows: readonly CantFollowRow[], options: CantFol
           file: sample.file,
           line: sample.line,
           ...(sample.symbol === undefined ? {} : { symbol: sample.symbol }),
+          ...(hint === undefined ? {} : { hint }),
         });
       }
       if (part.package !== undefined) {
@@ -509,14 +524,20 @@ export const groupCantFollow = (rows: readonly CantFollowRow[], options: CantFol
       (a, b) => b.sites - a.sites || cmp(a.package ?? '', b.package ?? ''),
     );
     const only = byPkg.length === 1 ? byPkg[0]?.package : null;
+    const catalogued = hintForCause(acc.cause, only ?? undefined);
+    const differ = catalogued === undefined && acc.hints.size > 1;
+    const [hint] = acc.hints;
+    const shown = byPkg.slice(0, top);
+    const differs = shown.some((pkg) => pkg.samples.length > 0) ? HINTS_DIFFER : HINTS_DIFFER_UNLISTED;
     return {
       cause: acc.cause,
       label: causeLabel(acc.cause, only),
       sites: acc.sites,
       reasons: [...acc.reasons].sort(cmp),
-      hint: hintForCause(acc.cause, only ?? undefined) ?? acc.hint ?? acc.cause,
+      hint: catalogued ?? (differ ? differs : hint) ?? acc.cause,
       services: [...acc.services].sort(cmp),
-      packages: byPkg.slice(0, top),
+      // Said once for the cause where it is true of every place.
+      packages: shown.map((pkg) => (differ ? pkg : { ...pkg, samples: pkg.samples.map(({ hint: _said, ...sample }) => sample) })),
       ...(byPkg.length > top ? { truncated: byPkg.length - top } : {}),
       ...(options.asked === undefined ? {} : { asked: askedOf(acc) }),
       ...(acc.seen.length === 0

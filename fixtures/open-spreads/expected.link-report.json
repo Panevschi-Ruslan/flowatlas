@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T21:43:23.269Z",
+  "configHash": "874c60f68344",
+  "services": [
+    {
+      "name": "desk",
+      "repo": "./desk",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 214,
+      "edges": 120,
+      "types": 13,
+      "unresolved": 1,
+      "durationMs": 1382,
+      "packages": {
+        "name": "open-spreads-desk",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "mail",
+      "repo": "./mail",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 35,
+      "edges": 24,
+      "types": 1,
+      "unresolved": 0,
+      "durationMs": 1281,
+      "packages": {
+        "name": "open-spreads-mail",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shelf",
+      "repo": "./shelf",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 17,
+      "edges": 8,
+      "types": 4,
+      "unresolved": 0,
+      "durationMs": 732
+    },
+    {
+      "name": "web",
+      "repo": "./web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 202,
+      "edges": 100,
+      "types": 55,
+      "unresolved": 2,
+      "durationMs": 1333,
+      "packages": {
+        "name": "open-spreads-web",
+        "runtime": [
+          "axios",
+          "react"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 100,
+    "resolved": 100,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 8,
+    "linked": 8,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 103,
+    "called": 100,
+    "uncalled": [
+      "entry:desk:http:POST:/publish",
+      "entry:desk:http:POST:/publish-filled",
+      "entry:desk:http:POST:/publish-generic"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 73,
+    "sharedPackage": 0
+  },
+  "unresolved": [],
+  "totals": {
+    "nodes": 460,
+    "edges": 352,
+    "types": 73,
+    "missed": 3,
+    "sites": 42,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 3
+  }
+}

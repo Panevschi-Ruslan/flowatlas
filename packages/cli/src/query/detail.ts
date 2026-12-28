@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { codeWithoutCredentials, typeIdPattern, type DetailLevel, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
-import { endOfDeclaration, expandType, flatten, type FlowNode, type SourceRoots } from '@flowatlas/mcp';
+import { declarationStart, endOfDeclaration, expandType, flatten, type FlowNode, type SourceRoots } from '@flowatlas/mcp';
 import type { SourceBlock } from '../render/types.js';
 
 /** How deep a type's nesting is followed, per the plan's cap. */
@@ -94,8 +94,8 @@ export const collectSource = (
       files.set(path, file);
     }
 
-    const start = Math.max((node.line ?? 1) - 1, 0);
-    const end = endOfDeclaration(file.lines, start);
+    const start = declarationStart(file.lines, node);
+    const end = endOfDeclaration(file.lines, start, undefined, node.file);
     blocks[flow.node.id] = {
       file: node.file,
       line: start + 1,

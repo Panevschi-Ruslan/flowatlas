@@ -96,7 +96,7 @@ export const runPull = async (source: string | undefined, options: PullOptions, 
   io.err(`pulled the team's graph, built ${bundle.manifest.builtAt} by flowatlas ${bundle.manifest.flowatlasVersion}: ${commits.join(', ')}\n`);
   if (heldPassword) {
     io.err(
-      `flowatlas ${bundle.manifest.flowatlasVersion} kept the user names and passwords written in addresses in the code, and the defaults of settings named as secrets: they are taken out of the copy here, and what was found is still in ${fetched.from}. Build and publish it again with ${VERSION}, delete the old file, and change the passwords and tokens in use.\n`,
+      `flowatlas ${bundle.manifest.flowatlasVersion} kept the user names and passwords written in addresses in the code, the tokens and keys in their queries and in quoted headers, or the defaults of settings named as secrets: they are taken out of the copy here, and what was found is still in ${fetched.from}. Build and publish it again with ${VERSION}, delete the old file, and change the passwords and tokens in use.\n`,
     );
   }
   return { state: 'installed', from: fetched.from, manifest: bundle.manifest };

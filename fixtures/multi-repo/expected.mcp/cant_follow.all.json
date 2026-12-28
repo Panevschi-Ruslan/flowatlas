@@ -12,7 +12,7 @@
       "reasons": [
         "api-path-dynamic"
       ],
-      "hint": "Write the address from literals and constants, or annotate the function with /** @flowatlas-calls METHOD /path */ naming the route it reaches.",
+      "hint": "What to do differs from place to place; each place listed says its own where there is one.",
       "services": [
         "web"
       ],
@@ -23,15 +23,18 @@
           "samples": [
             {
               "loc": "src/app/orders-api.service.ts:48",
-              "id": "ui_api_call:web#src/app/orders-api.service.ts:48:12"
+              "id": "ui_api_call:web#src/app/orders-api.service.ts:48:12",
+              "hint": "Write the address from literals and constants, or annotate the function with /** @flowatlas-calls METHOD /path */ naming the route it reaches."
             },
             {
               "loc": "src/app/orders-api.service.ts:124",
-              "symbol": "this.http.get<unknown>(this.opaque())"
+              "symbol": "this.http.get<unknown>(this.opaque())",
+              "hint": "An annotation already says where this goes, so the row is a record of what could not be read. Nothing to do here."
             },
             {
               "loc": "src/app/orders-api.service.ts:139",
-              "symbol": "this.http.post<unknown>(this.opaque(), {})"
+              "symbol": "this.http.post<unknown>(this.opaque(), {})",
+              "hint": "The address is built at run time. Annotate the method with /** @flowatlas-calls METHOD /path */."
             }
           ]
         }
@@ -44,7 +47,7 @@
       "reasons": [
         "target-route-not-found"
       ],
-      "hint": "Route renamed? Check orders's controllers, or annotate the call with @CallsService.",
+      "hint": "What to do differs from place to place; each place listed says its own where there is one.",
       "services": [
         "gateway",
         "web"
@@ -57,17 +60,20 @@
             {
               "loc": "src/clients/orders.client.ts:44",
               "id": "http_out:gateway#src/clients/orders.client.ts:44:12",
-              "service": "gateway"
+              "service": "gateway",
+              "hint": "Route renamed? Check orders's controllers, or annotate the call with @CallsService."
             },
             {
               "loc": "src/app/orders-api.service.ts:26",
               "id": "ui_api_call:web#src/app/orders-api.service.ts:26:12",
-              "service": "web"
+              "service": "web",
+              "hint": "Route renamed? Check gateway's controllers, or annotate the method with /** @flowatlas-calls GET /orders/:param/receipt */."
             },
             {
               "loc": "src/app/orders-api.service.ts:106",
               "id": "ui_api_call:web#src/app/orders-api.service.ts:106:12",
-              "service": "web"
+              "service": "web",
+              "hint": "The segment is written as a closed set of values and one of them has no route. A renamed or missing handler looks exactly like this; check the ones named."
             }
           ]
         }
@@ -80,7 +86,7 @@
       "reasons": [
         "dynamic-http-url"
       ],
-      "hint": "An annotation already says where this goes, so the row is a record of what could not be read. Nothing to do here.",
+      "hint": "What to do differs from place to place; each place listed says its own where there is one.",
       "services": [
         "gateway"
       ],
@@ -91,11 +97,13 @@
           "samples": [
             {
               "loc": "src/clients/billing.client.ts:33",
-              "symbol": "this.http.post<InvoiceDto>(this.registry.invoicesUrl(), {\n      orderId: order.i"
+              "symbol": "this.http.post<InvoiceDto>(this.registry.invoicesUrl(), {\n      orderId: order.i",
+              "hint": "An annotation already says where this goes, so the row is a record of what could not be read. Nothing to do here."
             },
             {
               "loc": "src/clients/orders.client.ts:59",
-              "id": "http_out:gateway#src/clients/orders.client.ts:59:12"
+              "id": "http_out:gateway#src/clients/orders.client.ts:59:12",
+              "hint": "Write the address from literals and constants, or annotate the function with /** @flowatlas-calls METHOD /path */ naming the route it reaches."
             }
           ]
         }

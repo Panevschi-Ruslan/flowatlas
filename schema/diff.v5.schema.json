@@ -1478,6 +1478,8 @@
               "flows-truncated",
               "own-ref-used",
               "service-absent",
+              "service-moved",
+              "package-not-read",
               "pulled-graph-used"
             ]
           },

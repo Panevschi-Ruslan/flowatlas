@@ -829,14 +829,15 @@ export const ACCESS_WHERE_SAY = Object.freeze({
 
 /**
  * What stands in front of a way in, as the pack's `access` has it:
- * `{ g: [[name, where, via, skippedBy?]], o?: [[decorator, public, where, skips]] }`,
+ * `{ g: [[name, where, via, skippedBy?, probable?]], o?: [[decorator, public, where, skips]], u?: [said] }`,
  * or null when the reader said nothing.
  */
 export const accessOf = (model, entry) => (model.data.access && model.data.access[entry]) || null;
 
 /** One check as a line: `JwtAuthGuard · the whole application (APP_GUARD in AuthModule)`. */
 export const accessSay = (check) =>
-  check[0] + ' · ' + (ACCESS_WHERE_SAY[check[1]] || check[1]) + ' (' + check[2] + ')' + (check[3] ? ', switched off by @' + check[3] : '');
+  check[0] + ' · ' + (ACCESS_WHERE_SAY[check[1]] || check[1]) + ' (' + check[2] + ')' + (check[3] ? ', switched off by @' + check[3] : '') +
+  (check[4] ? ', only probable: ' + check[4] : '');
 
 /** One opt-out as a line: `@Public on this route, open on purpose; JwtAuthGuard reads it`. */
 export const optOutSay = (item) =>
@@ -1294,10 +1295,15 @@ const promptAccessOf = (model, i) => {
   const access = accessOf(model, i);
   if (access === null) return undefined;
   return {
-    guards: access.g.map(([name, where, via, skippedBy]) => ({ name, where, via, ...(skippedBy === undefined ? {} : { skippedBy }) })),
+    guards: access.g.map(([name, where, via, skippedBy, probable]) =>
+      ({ name, where, via, ...(skippedBy ? { skippedBy } : {}), ...(probable ? { probable } : {}) })),
+    ...(access.u ? { unread: access.u } : {}),
     ...(access.o ? { optOuts: access.o.map(([decorator, open, where, skips]) => ({ decorator, where, public: open === 1, skips })) } : {}),
   };
 };
+
+/** The rows on a node, and after them those that are about several ways in, this one among them (P436). */
+const stepRowsAbout = (model, i) => [...(model.rowsOn.get(i) || []), ...(model.rowsShared.get(i) || [])];
 
 /** A node as the subject of a prompt: its walk, its gaps, and what its kind adds. */
 const promptNodeSubject = (model, i, walk, seen) => {
@@ -1307,7 +1313,7 @@ const promptNodeSubject = (model, i, walk, seen) => {
   const gaps = [];
   for (const id of [stepIdOf(model, i), ...new Set(steps.map((step) => step.id))]) {
     const at = stepAtOf(model, id);
-    for (const r of (at < 0 ? [] : model.rowsOn.get(at)) || []) gaps.push(promptGapOf(model, r, id));
+    for (const r of at < 0 ? [] : stepRowsAbout(model, at)) gaps.push(promptGapOf(model, r, id));
   }
   for (const step of steps) {
     if (step.type === 'missing') gaps.push({ reason: 'node-missing', message: `the graph points at ${step.id} and holds no such node`, id: step.id });
@@ -1433,7 +1439,7 @@ const promptClassSubject = (model, i, walk, seen) => {
     reachedFrom: subject.reachedFrom ?? [], steps: subject.steps, stepsCut: subject.stepsCut,
     ...(subject.stepsCutBy === undefined ? {} : { stepsCutBy: subject.stepsCutBy }),
   }));
-  const own = (model.rowsOn.get(i) || []).map((r) => promptGapOf(model, r, id));
+  const own = stepRowsAbout(model, i).map((r) => promptGapOf(model, r, id));
   const { depth: _depth, ...head } = promptPlaceOf(model, i, 0);
   return {
     ...head, scope: 'class', steps: [], stepsCut: 0,

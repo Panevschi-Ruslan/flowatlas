@@ -130,6 +130,24 @@
                 "additionalProperties": {
                   "type": "boolean"
                 }
+              },
+              "extensions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "skipDirectories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "testFiles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
           },

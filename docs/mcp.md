@@ -95,6 +95,7 @@ flowatlas agents install                   # the guide, in the files each assist
 flowatlas agents install --instructions    # and a marked block in AGENTS.md, CLAUDE.md, Copilot's file
 flowatlas agents install --hook            # and the Claude Code search, edit and prompt hooks
 flowatlas agents install --hook --no-prompt-cards   # the search and edit hooks only
+flowatlas agents install --review-skill    # and /flowatlas-review-change, a review a person starts
 flowatlas agents status
 flowatlas agents remove                    # takes out what install wrote, and nothing else
 ```
@@ -237,16 +238,25 @@ names a project explicitly.
 |---|---|---|
 | `.claude/skills/flowatlas/SKILL.md` | Claude Code, loaded when its description fits the question | by default |
 | `.cursor/rules/flowatlas.mdc` | Cursor, as a rule it applies when its description fits | by default |
+| `.claude/skills/flowatlas-review-change/SKILL.md` | Claude Code, only when a person types `/flowatlas-review-change` ([below](#review-a-change-past-its-callers-p431)) | `--review-skill` |
 | `AGENTS.md` | Codex, Cursor, Copilot's agent and others; Claude Code where there is no `CLAUDE.md` | `--instructions`, made where there is none |
 | `CLAUDE.md` | Claude Code | `--instructions`, only where there is one |
 | `.github/copilot-instructions.md` | Copilot | `--instructions`, only where there is one |
 
-The first two are flowatlas's own files and are rewritten whole. One edited by
+The first three are flowatlas's own files and are rewritten whole. One edited by
 hand is kept and named (`edited by hand`), and a file of that name that is not
-flowatlas's is left alone (`not flowatlas`); `--force` replaces either. In a
-team's own file the guide is a marked block (`<!-- flowatlas:agents -->`), and
-nothing outside it is touched. `init` prints the command; `init --agents`, with
-`--instructions`, `--hook` and `--shared`, does it.
+flowatlas's is left alone (`not flowatlas`); `--force` replaces either, except
+that a file at the review skill's path that is not flowatlas's is replaced only
+with `--review-skill --force`. An edit anywhere in the file counts, its
+frontmatter too. In a team's own file the guide is a marked block (`<!-- flowatlas:agents -->`)
+with a hash of its text, and nothing outside it is touched, line endings
+included. An edit inside it is kept and named the same way, and `--force`
+replaces it; a file with two blocks, or with a marker that has no pair, is
+quoted, or stands in other text or in a code block, is named (`two blocks`,
+`broken block`) and never written, nor is any file that is `not UTF-8` (R238). flowatlas 0.8.1 and
+earlier know no hash: they still write over an edited block, and add a second
+one to a file with CRLF line endings. `init` prints the command; `init --agents`, with
+`--instructions`, `--hook`, `--shared` and `--review-skill`, does it.
 
 **The search hook.** With `--hook`, Claude Code runs a hook after a `Grep`, or a
 `grep`, `rg`, `ag` or `git grep` in the shell. When the pattern names a route,
@@ -1619,7 +1629,7 @@ route matched too. A helper's choices count: `423` finds the routes whose
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `get_flow` | one entry, or any symbol, followed through every repository it reaches, in call order, with the guard chain; with `to`, only the shortest ways to that node. At detail 2 each fact is said once (P382): an edge leaves out the `params` and `returns` the step's signature says, every step leaves out the reader's own meta (`adapter`, `controller`, `rawPath`, `source`, `package`, `receiver`, `entityType`), and a step with its own `fails` and `guards` leaves out the meta's `fails` and `access` | `entry` (required: a route said aloud, an id, `Class.method` or a short name, as `who_calls` takes it; `route` and `symbol` are read as it), `to`, `depth` (8, one more per workflow step), `maxChars` |
+| `get_flow` | one entry, or any symbol, followed through every repository it reaches, in call order, with the guard chain, a guard that is only probable carrying `confidence: "heuristic"` (P437); with `to`, only the shortest ways to that node. At detail 2 each fact is said once (P382): an edge leaves out the `params` and `returns` the step's signature says, every step leaves out the reader's own meta (`adapter`, `controller`, `rawPath`, `source`, `package`, `receiver`, `entityType`), and a step with its own `fails` and `guards` leaves out the meta's `fails` and `access` | `entry` (required: a route said aloud, an id, `Class.method` or a short name, as `who_calls` takes it; `route` and `symbol` are read as it), `to`, `depth` (8, one more per workflow step), `maxChars` |
 | `who_calls` | everything that reaches a symbol, backwards across repositories, up to every way in: the nearest callers as a tree, then each way in once under `waysIn` | `symbol` or `symbols` (required), `depth` (how many hops the tree draws, 16 at most; unset, two, one on a class or several symbols; the ways in past it are listed whatever it is), `service` (picks the symbol), `callersIn` (keeps the ways in of one service) |
 | `impact` | every way in whose code calls a symbol, in any service: its own, those past each route on the calling side with `via`, and `maybe` rows where a chain stops at an unread call; the ways in only beyond a channel a consumer on the way takes messages from counted in `throughChannels`, one row per consumer | `symbol` or `symbols` (required; several are one change), `channel` (list one of `throughChannels`: a channel, or a consumer for all of its), `service` (picks the symbol), `callersIn` (keeps the ways in of one service), `offset` |
 
@@ -2337,7 +2347,7 @@ section in a fenced JSON block.
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `cant_follow` | every step the reading could not follow, grouped by cause and then by the package it points into, with a few places each and the id of the method each is written in | `service`, `cause`, `package`, `top`, `samples`, `offset` |
+| `cant_follow` | every step the reading could not follow, grouped by cause and then by the package it points into, with a few places each and the id of the method each is written in; what to do is the cause's `hint`, and where that says it differs, the `hint` of each place listed that has one | `service`, `cause`, `package`, `top`, `samples`, `offset` |
 | `test_pattern` | a draft extraction pattern checked before it is suggested: each rule refused with the part named, or its own tests run, and what it draws from the code with the holes it filled | `yaml` (required), `code`, `service` |
 
 With an observed file beside the graph (P110), what traffic reached and no
@@ -2550,6 +2560,45 @@ Either one turns them off; the command line cannot turn back on what the
 configuration turned off. The server then declares no resources capability
 and lists no resource or template; the tools and prompts are unchanged. On
 by default; the agent bench measures it with `--mcp-resources off`.
+
+### Review a change past its callers (P431)
+
+`check_change`, `what_changed` and `impact` end at a list: the places a change
+reaches. A verdict of `safe` means that none of its rules fired, and a change
+of behaviour with the same shape (another default, order or rounding, an error
+now swallowed) fires none. `flowatlas agents install --review-skill` writes a
+Claude Code skill for the step after the list:
+
+```
+/flowatlas-review-change            # the working tree
+/flowatlas-review-change main       # against a git ref
+/flowatlas-review-change OrdersService.cancel
+```
+
+Use it before a pull request, or on an edit whose verdict is `safe` and whose
+effect is not obvious. It asks the graph what the change reaches, reads the
+code at each place, looks for what the graph does not hold (constants,
+configuration keys, flags, a library's source at its pinned version), and
+gives each place one word, with file, line and reason:
+
+| Word | Means |
+|---|---|
+| `breaks` | it fails, or does the wrong thing, after the change |
+| `check` | it may; the report says what would settle it |
+| `cleared` | the code there was read, and the line named shows why it holds |
+
+The counts add up to the places the graph named. A gap, or a place in a
+repository not checked out here, is never `cleared`; it is listed as not read.
+The report also names the one fact the change is safe because of, and how far
+that was taken: `proved` (code was run, with its output), `read` (the lines
+that show it) or `unproven`, which is a valid result.
+
+Only a person starts it (`disable-model-invocation: true` in its
+frontmatter): Claude Code keeps its description out of the model's context, so
+a session that does not start it pays nothing for it. It changes no source
+file: a proof goes in a temporary directory and is offered as a test. With
+`--terminal` its text names commands only. It is off by default because it has
+no measured results yet.
 
 ### Source
 

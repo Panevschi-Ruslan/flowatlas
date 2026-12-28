@@ -153,6 +153,43 @@ configuration, and nothing declares `ORDERS_UPSTREAM_URL`.
 repositories named rather than discovered, for when they are not all in one
 place. Adding one later is one more `link`.
 
+### A project with a Python service in it
+
+A FastAPI service is found as the others are, by its manifest
+(`pyproject.toml`, `requirements.txt`, `Pipfile` or `setup.cfg`). Over a copy
+of `fixtures/python-setup` with its configuration deleted, a React shop beside
+three Python directories:
+
+```sh
+flowatlas init --dir . --yes
+flowatlas build
+flowatlas doctor
+flowatlas flow 'DELETE /items/:item_id' --detail 3
+```
+
+`init` writes `catalog` and `stock` as `fastapi` and `shop-web` as `react`. The
+fourth, `reports`, is written with Flask, which nothing here reads. It is named
+and not added:
+
+```
+Not read: reports  ./reports  (flask, by its requirements.txt).
+```
+
+To join what it serves, give it a service with its OpenAPI document, as the
+line goes on to say: `"document": { "kind": "openapi", "path": "…" }`.
+
+`build` parses the Python and runs none of it. Nothing has to be installed for
+those two services, neither Python nor what they depend on; the shop is still
+better read after its `npm install`. The shop's three requests join the
+functions that answer them, and `flow --detail 3` shows each function whole,
+decorators included.
+
+`maybe_token`, in front of the `DELETE`, is marked `~heuristic`. A guard means
+that the code was recognised as a check in front of the route that turns away a
+caller without a credential, and is no proof that nobody gets past it. This one
+was not recognised as such for certain: read it. `doctor` lists every guard like
+it under `guards:`.
+
 ## 3. Read and join them: `build`
 
 `build` reads every repository in its own process and joins the readings: a

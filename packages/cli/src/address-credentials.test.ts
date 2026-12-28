@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative, resolve, sep } from 'node:path';
-import { writtenWithoutCredentials, type GraphEdge, type GraphNode, type ProjectGraph } from '@flowatlas/core';
+import { looksSecret, writtenWithoutCredentials, type GraphEdge, type GraphNode, type ProjectGraph } from '@flowatlas/core';
 import { openGraphDb } from '@flowatlas/linker';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -176,6 +176,13 @@ describe('a user name and a password in the address of a request (R247)', () => 
         await ask('get_source', { symbol: 'RequestsService.odd', whole: true }),
         await ask('get_source', { symbol: 'RequestsService', whole: true }),
         await ask('get_source', { symbol: 'StoresService', whole: true }),
+        await ask('get_source', { symbol: 'KeysService', whole: true }),
+        await ask('get_flow', { entry: 'GET /proxy/keys/:id', detail: 2 }),
+        // What was asked is said back: found, not found, and as a sentence (R249).
+        await ask('search', { query: 'http://user-asked:secret-asked@orders.example.test/items?token=secret-asked' }),
+        await ask('search', { queries: ['http://user-asked:secret-asked@nowhere.example.test/none?sig=secret-asked', 'who calls http://orders.example.test/items?api_key=secret-asked'] }),
+        await ask('find_symbol', { query: 'http://user-asked:secret-asked@orders.example.test/items' }),
+        await ask('who_calls', { symbol: 'http://user-asked:secret-asked@orders.example.test/items' }),
         await ask('who_calls', { symbol: 'RequestsService.plain' }),
         await ask('get_flow', { entry: 'GET /proxy/requests/:id' }),
         await ask('get_type', { type: 'Target' }),
@@ -196,12 +203,41 @@ describe('a user name and a password in the address of a request (R247)', () => 
     await buildProject({ config, builtAt: FIXED });
     writeFileSync(graphPath, readFileSync(graphPath, 'utf8').replaceAll('http://orders.example.test', 'http://user-old:secret-old@orders.example.test'));
     writeFileSync(cachePath, JSON.stringify({ ...(JSON.parse(readFileSync(cachePath, 'utf8')) as object), flowatlasVersion: '0.8.1' }));
-    expect(Object.keys(holding())).toEqual([join('.flowatlas', 'services', 'gateway', 'graph.json')]);
+    // What this build does not write again: a report, and the graph of a commit compared before (R249).
+    const commit = join(output, 'cache', '0123abcd');
+    mkdirSync(commit, { recursive: true });
+    const said = 'http://user-old:secret-old@orders.example.test';
+    const asWritten = (value: object): string => `${JSON.stringify(value, null, 2)}\n`;
+    writeFileSync(join(output, 'doctor.json'), asWritten({ doctorFormatVersion: 2, said }));
+    writeFileSync(join(commit, 'meta.json'), asWritten({ service: 'gateway', sha: '0123abcd', schemaVersion: 8, flowatlasVersion: '0.8.1' }));
+    writeFileSync(join(commit, 'graph.json'), asWritten({ schemaVersion: 8, nodes: [], edges: [], said }));
+    expect(Object.keys(holding()).sort()).toEqual([join('.flowatlas', 'cache', '0123abcd', 'graph.json'), join('.flowatlas', 'doctor.json'), join('.flowatlas', 'services', 'gateway', 'graph.json')]);
 
     const result = await buildProject({ config, builtAt: FIXED });
     expect(result.cacheProblem).toBe('extractor');
     expect(Object.values(result.plan).map((plan) => plan.mode)).toEqual(SERVICES.map(() => 'full'));
     expect(holding()).toEqual({});
+  }, 120_000);
+
+  it('leave a service joined whose address is made with a host named after a token, words and a number (R249)', async () => {
+    const dir = join(scratch, 'hosts');
+    const files = {
+      'shop/src/items.service.ts': "import { Injectable } from '@nestjs/common';\n@Injectable()\nexport class ItemsService {\n  given() { return fetch(`${process.env.GIVEN_URL}/items`); }\n  usual() { return fetch(`${process.env.USUAL_URL}/items`); }\n}\n",
+      'shop/docker-compose.yml': 'services:\n  shop:\n    build: .\n    environment:\n      GIVEN_URL: http://${TOKEN_SERVICE_HOST}:3000\n      USUAL_URL: http://${TOKEN_OTHER_HOST:-tokenservice01}:3000\n',
+      'shop/.env': 'TOKEN_SERVICE_HOST=tokenservice01\n',
+      'orders/src/items.controller.ts': "import { Controller, Get } from '@nestjs/common';\n@Controller()\nexport class ItemsController {\n  @Get('items')\n  items() { return []; }\n}\n",
+      ...Object.fromEntries(['shop', 'orders'].flatMap((name) => [
+        [`${name}/package.json`, JSON.stringify({ name, dependencies: { '@nestjs/common': '^11.0.0' } })],
+        [`${name}/tsconfig.json`, JSON.stringify({ compilerOptions: { experimentalDecorators: true }, include: ['src'] })],
+      ])),
+      'flowatlas.config.json': JSON.stringify({ services: [{ name: 'shop', repo: './shop', type: 'nestjs' }, { name: 'orders', repo: './orders', type: 'nestjs', hosts: ['tokenservice01'] }] }),
+    };
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(join(dir, name, '..'), { recursive: true });
+      writeFileSync(join(dir, name), text);
+    }
+    await buildProject({ config: join(dir, 'flowatlas.config.json'), builtAt: FIXED });
+    expect(graphOf(dir).edges.filter((edge) => edge.type === 'http_calls').map((edge) => edge.to)).toEqual(['entry:orders:http:GET:/items', 'entry:orders:http:GET:/items']);
   }, 120_000);
 
   it('are in no manifest kept for the readers, which keeps the way into a package', () => {
@@ -211,6 +247,18 @@ describe('a user name and a password in the address of a request (R247)', () => 
     expect(text).not.toMatch(/hooks\.example\.test|code\.example\.test/);
   });
 
+  it('leave the names of a query and the values that are no secret, and what the request joins (R249)', () => {
+    const graph = graphOf(project);
+    const urls = graph.nodes.filter((node) => node.type === 'http_out' && node.file === 'src/keys.service.ts').map((node) => String(node.meta?.['url']));
+    expect(urls).toContain('http://orders.example.test/literal?token=…&page=1');
+    expect(urls).toContain('http://orders.example.test/items/${…}?api_key=…&sort=price');
+    const asked = graph.nodes.find((node) => node.meta?.['url'] === 'http://orders.example.test/literal?token=…&page=1');
+    expect(graph.edges.some((edge) => edge.from === asked?.id && edge.type === 'http_calls' && edge.to === 'entry:orders:http:GET:/literal')).toBe(true);
+    const quoted = graph.unresolved.map((row) => row.symbol);
+    expect(quoted).toContain("fetch(this.pick('http://orders.example.test/literal?key=…&page=4', id))");
+    expect(quoted).toContain("fetch(this.pick('/literal', id), { headers: { Authorization: 'Bearer …' } })");
+  });
+
   it('leave the settings whose name says they are a secret without what stands in for them', () => {
     const settings = new Map(graphOf(project).nodes.filter((node) => node.type === 'config_key').map((node) => [node.label, node.meta]));
     for (const name of ['STORE_PASSWORD', 'STORE_PASS', 'STORE_TOKEN']) {
@@ -218,8 +266,80 @@ describe('a user name and a password in the address of a request (R247)', () => 
       expect(settings.get(name)).not.toHaveProperty('defaultValue');
     }
     expect(settings.get('PASS_THROUGH')).toMatchObject({ defaultValue: 'open' });
+    // How a broker is signed in to is one, and by which mechanism is not (R249).
+    expect(settings.get('BROKER_SASL')).not.toHaveProperty('defaultValue');
+    expect(settings.get('BROKER_SASL_MECHANISM')).toMatchObject({ defaultValue: 'plain' });
+    expect(settings.get('SAS_URL')).toMatchObject({ defaultValue: 'http://orders.example.test' });
     expect(filesIn(join(project, '.flowatlas')).filter((path) => readFileSync(path, 'latin1').includes('standin-'))).toEqual([]);
   });
+
+  it('are not said again out of a baseline, a configuration and a page an earlier version wrote, which hold what they held (R249)', async () => {
+    const baseline = join(project, 'flowatlas.baseline.json');
+    const page = join(project, 'PAGE.md');
+    const kept = readFileSync(config, 'utf8');
+    const channel = 'redis://cache.example.test/orders';
+    // As 0.8.0 wrote them: the address with its password, and the header with its key.
+    const old = (text: string): string => text.replaceAll('//cache.example.test', '//user-old:secret-old@cache.example.test').replaceAll('Bearer …', 'Bearer secret-old').replaceAll("'x-api-key': '…'", "'x-api-key': 'secret-old'");
+    try {
+      const edge = graphOf(project).edges.find((each) => each.to === `channel:${channel}` && each.type === 'emits');
+      expect(edge).toBeDefined();
+      writeFileSync(config, JSON.stringify({
+        ...(JSON.parse(kept) as object),
+        rules: [
+          { name: 'no-channels', severity: 'error', forbid: { from: { service: '*' }, to: { type: 'channel' }, via: ['emits'] } },
+          { name: 'no-orders-channel', severity: 'error', forbid: { from: { service: '*' }, to: { channel }, via: ['emits'] } },
+        ],
+        contracts: { ignoreEdges: [`${edge?.from}|emits|channel:${channel}`] },
+      }));
+      writeFileSync(page, `# Page\n\n<!-- flowatlas:channel id="channel:${channel}" -->\n<!-- /flowatlas:channel -->\n`);
+      await buildProject({ config, builtAt: FIXED });
+      printed('docs', '--write');
+      printed('doctor', '--accept');
+      for (const path of [config, page, baseline]) {
+        const text = readFileSync(path, 'utf8');
+        writeFileSync(path, old(text));
+        expect([path, secretsIn(readFileSync(path, 'utf8')).includes('secret-old')]).toEqual([path, true]);
+      }
+
+      const strict = spawnSync(process.execPath, [CLI, 'doctor', '--strict', '--format', 'json', '--config', config], { cwd: project, encoding: 'utf8', maxBuffer: 1 << 28 });
+      expect(strict.status).toBe(0);
+      const said = JSON.parse(strict.stdout) as { baseline: { newKeys: string[]; goneKeys: string[] }; rules: { new: number; errors: number } };
+      expect(said.baseline).toMatchObject({ newKeys: [], goneKeys: [] });
+      expect(said.rules.errors).toBeGreaterThan(1);
+      expect(said.rules.new).toBe(0);
+      const answers = [strict.stdout, printed('doctor', '--strict'), printed('doctor', '--strict', '--format', 'github'), printed('rules'), printed('contracts', '--format', 'json'), printed('docs', '--check')];
+      expect(answers.flatMap(secretsIn)).toEqual([]);
+      expect(answers.at(-1)).toContain('1 ok');
+
+      // Nor of the graph it left, before anything is built again: the update alone fails no build.
+      const output = join(project, '.flowatlas');
+      for (const name of ['project-graph.json', 'link-report.json']) writeFileSync(join(output, name), old(readFileSync(join(output, name), 'utf8')));
+      const Database = createRequire(import.meta.url)('better-sqlite3') as new (path: string) => { exec(sql: string): void; close(): void };
+      const db = new Database(join(output, 'graph.db'));
+      const aged = (column: string): string => `${column} = replace(${column}, '//cache.example.test', '//user-old:secret-old@cache.example.test')`;
+      db.exec(`UPDATE nodes SET ${aged('id')}, ${aged('label')}, ${aged('meta')}; UPDATE edges SET ${aged('from_id')}, ${aged('to_id')}`);
+      db.close();
+      expect(Object.keys(holding())).toContain(join('.flowatlas', 'graph.db'));
+      const unbuilt = [['--format', 'json'], ['--format', 'github'], ['--format', 'sarif'], []].map((flags) => spawnSync(process.execPath, [CLI, 'doctor', '--strict', ...flags, '--config', config], { cwd: project, encoding: 'utf8', maxBuffer: 1 << 28 }));
+      expect(unbuilt.map((run) => [run.status, secretsIn(run.stdout)])).toEqual(unbuilt.map(() => [0, []]));
+      expect(secretsIn(printed('rules') + printed('contracts', '--format', 'json'))).toEqual([]);
+
+      // With the code gone that it accepted, a key is named as gone, without the secret.
+      const service = join(project, 'gateway', 'src', 'keys.service.ts');
+      const code = readFileSync(service, 'utf8');
+      writeFileSync(service, 'export class KeysService {}\n');
+      await buildProject({ config, builtAt: FIXED });
+      const gone = printed('doctor', '--strict', '--format', 'json');
+      writeFileSync(service, code);
+      expect((JSON.parse(gone) as typeof said).baseline.goneKeys.length).toBeGreaterThan(0);
+      expect(secretsIn(gone)).toEqual([]);
+      expect(holding()).toEqual({});
+    } finally {
+      writeFileSync(config, kept);
+      for (const path of [page, baseline]) rmSync(path, { force: true });
+      await buildProject({ config, builtAt: FIXED });
+    }
+  }, 240_000);
 
   it('are in no file of a bundle, nor in what is installed of one an earlier version packed', async () => {
     const output = join(project, '.flowatlas');
@@ -231,7 +351,7 @@ describe('a user name and a password in the address of a request (R247)', () => 
     expect(inBundle(path)).toEqual([]);
 
     // The same graph as 0.8.1 wrote it: in the files, and in the database made of them.
-    const old = (text: string): string => text.replaceAll('http://orders.example.test', 'http://user-old:secret-old@orders.example.test');
+    const old = (text: string): string => text.replaceAll('http://orders.example.test', 'http://user-old:secret-old@orders.example.test').replaceAll('?token=…', '?token=secret-old');
     for (const name of ['project-graph.json', join('services', 'gateway', 'graph.json')]) writeFileSync(join(output, name), old(readFileSync(join(output, name), 'utf8')));
     const Database = createRequire(import.meta.url)('better-sqlite3') as new (path: string) => { exec(sql: string): void; close(): void };
     const db = new Database(join(output, 'graph.db'));
@@ -269,5 +389,42 @@ describe('a user name and a password in the address of a request (R247)', () => 
     quiet.said = '';
     await runPull(path, { config, force: true }, quiet);
     expect(quiet.said).toMatch(/^pulled the team's graph[^\n]*\n$/);
+
+    // One whose only secret is a token in a query is cleaned, and said, as well (R249).
+    const asked = openBundle(readFileSync(path)).files.filter((file) => file.name !== 'SHA256SUMS').map((file) =>
+      file.name === 'project-graph.json' ? { ...file, data: Buffer.from(file.data.toString('utf8').replaceAll('?token=…', '?token=secret-old')) } : file);
+    const askedSums = asked.map((file) => `${createHash('sha256').update(file.data).digest('hex')}  ${file.name}`).join('\n');
+    const askedBundle = join(scratch, 'asked.tgz');
+    writeFileSync(askedBundle, writeTarGz([...asked, { name: 'SHA256SUMS', data: Buffer.from(`${askedSums}\n`) }]));
+    expect(inBundle(askedBundle)).toEqual(['project-graph.json']);
+    quiet.said = '';
+    await runPull(askedBundle, { config, force: true }, quiet);
+    expect(quiet.said).toMatch(/the tokens and keys in their queries .* still in .*asked\.tgz/);
+    expect(filesIn(pulled).filter((file) => secretsIn(readFileSync(file, 'latin1')).length > 0)).toEqual([]);
+
+    // One whose only secret is what stands in for a setting, named beside it and in no text that could say so.
+    const settings: string[] = [];
+    const settled = openBundle(readFileSync(path)).files.filter((file) => file.name !== 'SHA256SUMS').map((file) => {
+      if (file.name !== 'project-graph.json') return file;
+      const graph = JSON.parse(file.data.toString('utf8')) as ProjectGraph;
+      for (const node of graph.nodes) {
+        if (node.type !== 'config_key' || node.meta?.['fallback'] !== true || node.meta['defaultValue'] !== undefined || !looksSecret(String(node.meta['key']))) continue;
+        node.meta['defaultValue'] = 'secret-old';
+        settings.push(node.id);
+      }
+      return { ...file, data: Buffer.from(JSON.stringify(graph)) };
+    });
+    expect(settings.length).toBeGreaterThan(0);
+    const settledSums = settled.map((file) => `${createHash('sha256').update(file.data).digest('hex')}  ${file.name}`).join('\n');
+    const settledBundle = join(scratch, 'settled.tgz');
+    writeFileSync(settledBundle, writeTarGz([...settled, { name: 'SHA256SUMS', data: Buffer.from(`${settledSums}\n`) }]));
+    expect(inBundle(settledBundle)).toEqual(['project-graph.json']);
+    quiet.said = '';
+    await runPull(settledBundle, { config, force: true }, quiet);
+    expect(quiet.said).toMatch(/the defaults of settings named as secrets.* still in .*settled\.tgz/);
+    expect(filesIn(pulled).filter((file) => secretsIn(readFileSync(file, 'latin1')).length > 0)).toEqual([]);
+    const settledDb = openGraphDb(join(pulled, 'graph.db'));
+    expect(settings.map((id) => settledDb.node(id)?.meta)).toEqual(settings.map(() => expect.objectContaining({ fallback: true })));
+    settledDb.close();
   }, 120_000);
 });

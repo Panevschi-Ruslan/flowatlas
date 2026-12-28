@@ -61,9 +61,9 @@ export const writeFreshness = (
     services[name] = {
       dir,
       ...checkout,
-      // With the files an import reached in a submodule below it (R233), which an answer may cite as well.
+      // With the files an import reached in a submodule below it (R233) or outside it (R235), which an answer may cite as well.
       files: Object.fromEntries(
-        [...Object.entries(repo.packages ?? {}).filter(([file]) => inSubmodule(resolve(dir, file))), ...Object.entries(repo.files)].map(([file, stamp]) => [
+        [...Object.entries(repo.packages ?? {}).filter(([file]) => (file.startsWith('../') && !file.includes('/node_modules/')) || inSubmodule(resolve(dir, file))), ...Object.entries(repo.files)].map(([file, stamp]) => [
           file,
           [stamp.size, stamp.mtimeMs, stamp.hash],
         ]),

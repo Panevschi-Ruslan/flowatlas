@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GraphBuilder } from './builder.js';
-import { causeMeta, causeOfRow, groupCantFollow, placeIdOf, type CantFollowRow } from './cant-follow.js';
+import { causeMeta, causeOfRow, groupCantFollow, HINTS_DIFFER, HINTS_DIFFER_UNLISTED, placeIdOf, type CantFollowRow } from './cant-follow.js';
 import { wasMissed } from './model/graph.js';
 
 const call = (file: string, line: number, cause: string, pkg?: string) => ({
@@ -116,6 +116,56 @@ describe('the breakdown', () => {
   it('narrows to a service and a cause', () => {
     expect(groupCantFollow(rows, { service: 'pay' }).total).toEqual({ rows: 2, sites: 2 });
     expect(groupCantFollow(rows, { cause: 'callback-param' }).total).toEqual({ rows: 1, sites: 1 });
+  });
+
+  describe('what to do, where the rows of a cause say it themselves', () => {
+    const table = (line: number, hint?: string): CantFollowRow => ({ file: 'src/models.py', line, reason: 'dynamic-table-name', service: 'shop', ...(hint === undefined ? {} : { hint }) });
+    const said = (...rows: CantFollowRow[]) => {
+      const [cause] = groupCantFollow(rows).causes;
+      return { hint: cause?.hint, places: cause?.packages.flatMap(({ samples }) => samples.map(({ hint }) => hint)) };
+    };
+
+    it('is said once where they agree', () => {
+      expect(said(table(1, 'Name the table of Order.'))).toEqual({ hint: 'Name the table of Order.', places: [undefined] });
+      expect(said(table(1, 'Name it.'), table(2, 'Name it.'))).toEqual({ hint: 'Name it.', places: [undefined, undefined] });
+      expect(said(table(1), table(2))).toEqual({ hint: 'dynamic-table-name', places: [undefined, undefined] });
+    });
+
+    it('is said at each place where they do not, and none of them for the group', () => {
+      expect(said(table(1, 'Name the table of Order.'), table(2, 'Name the table of Item.'), table(3))).toEqual({
+        hint: HINTS_DIFFER,
+        places: ['Name the table of Order.', 'Name the table of Item.', undefined],
+      });
+      // Nor is it said for one that says nothing.
+      expect(said(table(1, 'Name the table of Order.'), table(2))).toEqual({ hint: HINTS_DIFFER, places: ['Name the table of Order.', undefined] });
+      // One past the places that are listed counts too.
+      expect(said(table(1, 'A.'), table(2, 'A.'), table(3, 'A.'), table(4, 'B.'))).toEqual({ hint: HINTS_DIFFER, places: ['A.', 'A.', 'A.'] });
+    });
+
+    it('promises no place a sentence of its own where none is listed', () => {
+      const rows = [table(1, 'A.'), table(2, 'B.')];
+      const hintsOf = (all: CantFollowRow[], samples = 3) => groupCantFollow(all, { samples }).causes.map(({ hint }) => hint);
+      expect(hintsOf(rows, 1)).toEqual([HINTS_DIFFER]);
+      expect(hintsOf(rows, 0)).toEqual([HINTS_DIFFER_UNLISTED]);
+      // Nor where the rows stand for many and kept none of them.
+      const folded = { meta: { causes: [{ cause: 'dynamic-table-name', sites: 4, samples: [] }] } };
+      expect(hintsOf(rows.map((row) => ({ ...row, ...folded })))).toEqual([HINTS_DIFFER_UNLISTED]);
+      // One sentence for all of them is said all the same.
+      expect(hintsOf([table(1, 'A.'), table(2, 'A.')], 0)).toEqual(['A.']);
+    });
+
+    it('is the sentence of the catalogue where the cause has one', () => {
+      const missing = (line: number, hint: string): CantFollowRow => ({ ...table(line, hint), reason: 'type-unresolved', meta: { cause: 'module-not-installed', package: '@shop/mailer' } });
+      const found = said(missing(1, 'A.'), missing(2, 'B.'));
+      expect(found.hint).toContain('@shop/mailer');
+      expect(found.places).toEqual([undefined, undefined]);
+    });
+
+    it('is read within the service, the cause and the page asked for', () => {
+      const rows = [table(1, 'A.'), { ...table(2, 'B.'), service: 'pay' }, { ...table(3, 'C.'), reason: 'sql-parse-failed' }];
+      expect(groupCantFollow(rows, { service: 'pay' }).causes[0]?.hint).toBe('B.');
+      expect(groupCantFollow(rows).causes.map(({ cause, hint }) => [cause, hint])).toEqual([['dynamic-table-name', HINTS_DIFFER], ['sql-parse-failed', 'C.']]);
+    });
   });
 
   it('reads a reason that is one cause under another name as that cause', () => {

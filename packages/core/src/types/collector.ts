@@ -1,18 +1,29 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import type { Node as TsNode, Symbol as TsSymbol, Type } from 'ts-morph';
+import type { Node as TsNode, SourceFile, Symbol as TsSymbol, Type } from 'ts-morph';
 import { Node, ts } from 'ts-morph';
 import { causeMeta } from '../cant-follow.js';
 import { causeOfUnresolvedType, type FollowCause } from '../follow-cause.js';
 import type { GraphBuilder } from '../builder.js';
-import { makeTypeId, normalizeFilePath } from '../ids.js';
+import { isWithinDir, makeTypeId, normalizeFilePath } from '../ids.js';
 import type { Unresolved } from '../model/graph.js';
 import type { Signature, TypeEntry, TypeField, TypeKind, TypeRegistry } from '../model/types.js';
+import { DECLARED_META, shapesOf, textHash, wordsOf, type Declared } from './declared.js';
+import { DECLARED_FILES_META, declaredFiles } from './declared-files.js';
 import { mergeFieldMeta, type FieldDeclaration, type FieldMetaReader } from './field-meta.js';
+import { declaredUnsettled, isOpenShape, isParameterOf, isUnsettled, replaceableFields, rewrittenFields, settledAs, tellingConstraint } from './open-shape.js';
 import { DEFAULT_HASH_DEPTH, structuralHash } from './structural-hash.js';
 import { formatFieldKey, formatTypeRef, parseTypeRef, type TypeRef } from './type-ref.js';
 import { startLineOf } from '../line-numbers.js';
 import { mayClimbTo, upwardCeilingOf } from '../upward-walk.js';
+import { installCeilingOf } from '../workspace.js';
+
+/** What is written of a constraint, whose objects may have more fields than it names (R239). */
+const openedRef = (ref: TypeRef): TypeRef => {
+  if (!/type:|\{/.test(ref)) return ref;
+  const { kind } = parseTypeRef(ref);
+  return kind === 'id' || kind === 'object' ? `${ref}&object` : 'unknown';
+};
 
 export interface TypeCollectorOptions {
   builder: GraphBuilder;
@@ -198,8 +209,24 @@ export class TypeCollector {
   readonly #pending = new Map<string, Pending>();
   readonly #started = new Set<string>();
   readonly #packages = new Map<string, { dir: string; name: string } | null>();
+  /** The top of the repository {@link #repoDir} is in, as it is spelled and as it is, once it was asked. */
+  #ceilings: readonly string[] | undefined;
   /** Which file each id was claimed by, so a repeated name gets its own id. */
   readonly #idOwner = new Map<string, string>();
+  /** What each entry several services read was declared by (R235), and whether a field is optional with no annotation asked. */
+  readonly #declared = new Map<string, { text: string | undefined; source: SourceFile; at?: string }>();
+  readonly #optionalAsDeclared = new Map<TypeField, boolean>();
+  /** The entries being read, the innermost last, and those with something in them that could not be read. */
+  readonly #reading: string[] = [];
+  readonly #cut = new Set<string>();
+  /** Type parameters whose constraint is being written, which may name them again. */
+  readonly #constraining = new Set<unknown>();
+  /** The declaration whose template is being written, innermost last; nothing where an entry is no template. */
+  readonly #templates: Array<TsNode | undefined> = [];
+  /** Whether a type parameter is written by its name alone, as a signature that is read by people has it. */
+  #isNaming = false;
+  /** Whether a type parameter was written since a signature was begun. */
+  #hasParameter = false;
   #finalized = false;
 
   constructor(options: TypeCollectorOptions) {
@@ -209,7 +236,10 @@ export class TypeCollector {
     this.#shared = new Set(options.sharedPackages ?? []);
     this.#maxDepth = options.maxDepth ?? DEFAULT_HASH_DEPTH;
     this.#readers = options.fieldMetaReaders ?? [];
-    this.#report = options.report ?? (() => undefined);
+    this.#report = (row) => {
+      // A signature read again for its names has said before what it did not know.
+      if (!this.#isNaming) options.report?.(row);
+    };
   }
 
   get size(): number {
@@ -235,6 +265,9 @@ export class TypeCollector {
    *
    * A destructured parameter has no one name, so it is called by the pattern
    * as written, which is what a reader would look for in the source.
+   *
+   * The bare references say of a type parameter that it is one (`unknown&T`),
+   * for whoever compares them; the signature has its name alone, as in the source.
    */
   collectSignature(fn: {
     getParameters(): Array<{
@@ -246,8 +279,13 @@ export class TypeCollector {
     getReturnType(): Type;
   } & TsNode): { params: TypeRef[]; returns: TypeRef; signature: Signature } {
     const parameters = fn.getParameters();
-    const params = parameters.map((parameter) => this.collectType(parameter.getType(), fn));
-    const returns = this.collectType(this.unwrapAsync(fn.getReturnType()), fn);
+    const collect = (): { params: TypeRef[]; returns: TypeRef } => ({
+      params: parameters.map((parameter) => this.collectType(parameter.getType(), fn)),
+      returns: this.collectType(this.unwrapAsync(fn.getReturnType()), fn),
+    });
+    this.#hasParameter = false;
+    const { params, returns } = collect();
+    const named = this.#hasParameter ? this.#byName(collect) : { params, returns };
     const signature: Signature = {
       params: parameters.map((parameter, index) => {
         // A rest parameter counts as optional to the checker; saying both
@@ -255,29 +293,56 @@ export class TypeCollector {
         const rest = parameter.isRestParameter?.() === true;
         return {
           name: parameter.getName(),
-          type: params[index] as TypeRef,
+          type: named.params[index] as TypeRef,
           ...(!rest && parameter.isOptional?.() === true ? { optional: true as const } : {}),
           ...(rest ? { rest: true as const } : {}),
         };
       }),
-      returns,
+      returns: named.returns,
     };
     return { params, returns, signature };
   }
 
+  /** What is collected with each type parameter by its name alone. Everything it names was registered before. */
+  #byName<Collected>(collect: () => Collected): Collected {
+    this.#isNaming = true;
+    try {
+      return collect();
+    } finally {
+      this.#isNaming = false;
+    }
+  }
+
   collectType(type: Type, site: TsNode, depth = 0): TypeRef {
     try {
-      return this.#collect(type, site, depth);
+      return this.#collect((depth === 0 && type.compilerType === site.getType().compilerType ? declaredUnsettled(site) : undefined) ?? type, site, depth);
     } catch {
       // A type the checker cannot describe is recorded as unknown rather than
       // allowed to abort a whole extraction.
+      this.#cutHere();
       return 'unknown';
+    }
+  }
+
+  #cutHere(): void {
+    const id = this.#reading.at(-1);
+    if (id !== undefined) this.#cut.add(id);
+  }
+
+  /** Reads what is in an entry, so that what cannot be read is known to be missing from it. */
+  #within<T>(id: string, read: () => T): T {
+    this.#reading.push(id);
+    try {
+      return read();
+    } finally {
+      this.#reading.pop();
     }
   }
 
   #collect(type: Type, site: TsNode, depth: number): TypeRef {
     if ((type.compilerType as { intrinsicName?: string }).intrinsicName === 'error') {
       const written = writtenAt(type, site);
+      this.#cutHere();
       this.#report({
         file: this.#fileOf(site),
         line: startLineOf(site),
@@ -301,19 +366,17 @@ export class TypeCollector {
     if (type.isUnknown()) return 'unknown';
     if (type.isAny()) return 'any';
 
-    if (type.isTypeParameter()) {
-      this.#report({
-        file: this.#fileOf(site),
-        line: startLineOf(site),
-        reason: 'type-generic-uninstantiated',
-        hint: 'The type argument is not known here, so the reference names the parameter.',
-        symbol: writtenAt(type, site),
-        level: 'info',
-      });
-      return writtenAt(type, site);
+    if (type.isTypeParameter()) return this.#parameter(type, site, depth);
+    // `T["name"]`, `keyof T`, `T extends string ? A : B`: what it is depends on
+    // what `T` will be, and only the first is of a type that is known (R239).
+    if (isUnsettled(type)) {
+      if ((type.getFlags() & ts.TypeFlags.StringLike) !== 0) return 'string';
+      const settled = settledAs(type);
+      return settled === undefined ? 'unknown' : openedRef(this.#collect(settled, site, depth));
     }
 
-    if (type.isStringLiteral()) return `'${String(type.getLiteralValue())}'`;
+    // As the reader of these texts takes it: a quote in it does not end it.
+    if (type.isStringLiteral()) return formatTypeRef({ kind: 'literal', value: String(type.getLiteralValue()) });
     if (type.isNumberLiteral()) return String(type.getLiteralValue());
     if (type.isBooleanLiteral()) return type.getText() === 'true' ? 'true' : 'false';
 
@@ -344,10 +407,13 @@ export class TypeCollector {
     }
 
     if (type.isIntersection()) {
-      return type
-        .getIntersectionTypes()
-        .map((member) => this.collectType(member, site, depth))
-        .join('&');
+      return (
+        this.#rewritten(type, site, depth) ??
+        type
+          .getIntersectionTypes()
+          .map((member) => this.collectType(member, site, depth))
+          .join('&')
+      );
     }
 
     const symbol = type.getSymbol() ?? aliasSymbol;
@@ -364,6 +430,61 @@ export class TypeCollector {
     if (named !== undefined) return named;
 
     return this.#inlineObject(type, site, depth);
+  }
+
+  /**
+   * A type parameter (R239). In the template of a type it is its name, and the
+   * entry says which names are parameters. Anywhere else nothing would tell it
+   * from a type of the platform with one name alone, so it is written as what is
+   * known of it: `type:web#Named&object`, `number&unknown`, or `unknown&T`.
+   */
+  #parameter(type: Type, site: TsNode, depth: number): TypeRef {
+    const name = this.#argument(type, site, depth);
+    if (this.#isNaming || isParameterOf(type, this.#templates.at(-1))) return name;
+    this.#hasParameter = true;
+    const constraint = this.#constraining.has(type.compilerType) ? undefined : tellingConstraint(type);
+    if (constraint === undefined) return `unknown&${name}`;
+    this.#constraining.add(type.compilerType);
+    try {
+      const ref = this.collectType(constraint, site, depth);
+      if (ref.startsWith('type:') || ref.startsWith('{')) return `${ref}&object`;
+      return ref === 'string' || ref === 'number' || ref === 'boolean' ? `${ref}&unknown` : `unknown&${name}`;
+    } finally {
+      this.#constraining.delete(type.compilerType);
+    }
+  }
+
+  /** What stands in the brackets of a generic: a type parameter is its name there. */
+  #argument(type: Type, site: TsNode, depth: number): TypeRef {
+    if (!type.isTypeParameter()) return this.collectType(type, site, depth);
+    this.#report({
+      file: this.#fileOf(site),
+      line: startLineOf(site),
+      reason: 'type-generic-uninstantiated',
+      hint: 'The type argument is not known here, so the reference names the parameter.',
+      symbol: writtenAt(type, site),
+      level: 'info',
+    });
+    return writtenAt(type, site);
+  }
+
+  /**
+   * An intersection in which a later part wrote over an earlier one, as the one
+   * object it is, which is how the same object is written with a spread (R239).
+   */
+  #rewritten(type: Type, site: TsNode, depth: number): TypeRef | undefined {
+    if (depth >= this.#maxDepth) return undefined;
+    const written = rewrittenFields(type, site);
+    if (written === undefined) return undefined;
+    const fields = [...written].map(([name, { from, isReplaceable }]) => {
+      const refs = from.map((symbol) => {
+        const declaration = symbol.getDeclarations()[0] ?? site;
+        return withoutUndefined(this.collectType(symbol.getTypeAtLocation(declaration), declaration, depth + 1));
+      });
+      const isOptional = from.every((symbol) => symbol.hasFlags(ts.SymbolFlags.Optional));
+      return `${formatFieldKey(name)}${isOptional ? '?' : ''}:${isReplaceable ? 'unknown' : [...new Set(refs)].sort().join('|')}`;
+    });
+    return `{${fields.join(';')}}${isOpenShape(type) ? '&object' : ''}`;
   }
 
   #fileOf(node: TsNode): string {
@@ -420,10 +541,25 @@ export class TypeCollector {
         : { scope: packageOf(filePath) as string, external: true, declaredIn: packageOf(filePath) as string };
     }
     if (this.#repoDir !== undefined && resolve(owner.dir) === resolve(this.#repoDir)) return local;
+    // One manifest at the root for every application and library (R235): what it holds is the applications' own code,
+    // in no package of its own, and `sharedPackages` still makes one type of what each application reads of it.
+    const hasNoPackage = this.#repoDir !== undefined && isWithinDir(this.#repoDir, owner.dir) && this.#isInRepository(filePath);
+    if (hasNoPackage && isWithinDir(filePath, this.#repoDir as string)) return local;
     if (this.#shared.has(owner.name)) {
       return { scope: owner.name, external: false, declaredIn: owner.name };
     }
-    return { scope: owner.name, external: true, declaredIn: owner.name };
+    return hasNoPackage ? local : { scope: owner.name, external: true, declaredIn: owner.name };
+  }
+
+  /** Whether a file is source of the repository this one is in, and nothing installed (R235). */
+  #isInRepository(filePath: string): boolean {
+    if (this.#repoDir === undefined || filePath.includes('/node_modules/')) return false;
+    if (this.#ceilings === undefined) {
+      const top = installCeilingOf(this.#repoDir);
+      // A package reached through an install's link is named by its real path, the rest as the directory was given.
+      this.#ceilings = [top, ...(existsSync(top) ? [realpathSync.native(top)] : [])];
+    }
+    return this.#ceilings.some((top) => isWithinDir(filePath, top));
   }
 
   #declarationOf(symbol: TsSymbol): TsNode | undefined {
@@ -445,6 +581,21 @@ export class TypeCollector {
     if (type.isUnion()) return 'union';
     if (Node.isTypeAliasDeclaration(declaration) && !type.isObject()) return 'union';
     return 'object';
+  }
+
+  /**
+   * Keeps what a type was declared by where another service may have read it
+   * too: one of a shared package, and one of the repository outside this
+   * service, which each has under an id of its own (R235).
+   */
+  #keepDeclared(id: string, declaration: TsNode, scope: string): void {
+    if (this.#declared.has(id)) return;
+    const source = declaration.getSourceFile();
+    const path = source.getFilePath();
+    const isOwn = scope === this.#repo;
+    if (isOwn && (this.#repoDir === undefined || isWithinDir(path, this.#repoDir) || !this.#isInRepository(path))) return;
+    const top = isOwn ? this.#ceilings?.find((each) => isWithinDir(path, each)) : undefined;
+    this.#declared.set(id, { source, text: source.isDeclarationFile() ? undefined : wordsOf(declaration), ...(top === undefined ? {} : { at: normalizeFilePath(path, top) }) });
   }
 
   #registerNamed(type: Type, symbol: TsSymbol, site: TsNode, depth: number): TypeRef | undefined {
@@ -475,8 +626,9 @@ export class TypeCollector {
     if (owner === undefined) this.#idOwner.set(baseId, declarationFile);
     else if (owner !== declarationFile) baseId = `${baseId}@${declarationFile}`;
 
-    const typeArguments = type.getTypeArguments();
-    const args = typeArguments.map((argument) => this.collectType(argument, site, depth));
+    // `type Answer<T> = T | null` has its arguments on the name it goes by.
+    const typeArguments = type.getAliasSymbol() === symbol ? type.getAliasTypeArguments() : type.getTypeArguments();
+    const args = typeArguments.map((argument) => this.#argument(argument, site, depth));
 
     // A generic used with nothing but type parameters substitutes nothing, so
     // there is no instantiation to register: an entry for `Paginated<T>` would
@@ -486,6 +638,7 @@ export class TypeCollector {
     // says that the argument was not known here (R148). Anything substituted
     // at all - `Pair<string, T>` - is still an instantiation of its own.
     if (!external && args.length > 0 && typeArguments.every((argument) => argument.isTypeParameter())) {
+      this.#keepDeclared(baseId, declaration, scope);
       return this.#registerTemplate(baseId, symbol, declaration, declaredIn, site, depth);
     }
 
@@ -505,13 +658,16 @@ export class TypeCollector {
       return id;
     }
 
+    this.#keepDeclared(id, declaration, scope);
+
     // The template of a generic is worth registering too: a reader asking what
     // the type is called wants the declaration, not only one instantiation.
     if (args.length > 0) {
+      this.#keepDeclared(baseId, declaration, scope);
       this.#registerTemplate(baseId, symbol, declaration, declaredIn, site, depth);
     }
 
-    const entry = this.#buildEntry(type, declaration, name, declaredIn, site, depth, args);
+    const entry = this.#within(id, () => this.#entryIn(undefined, () => this.#buildEntry(type, declaration, name, declaredIn, site, depth, args)));
     this.#add(id, entry);
     return id;
   }
@@ -533,7 +689,7 @@ export class TypeCollector {
     if (this.#started.has(id)) return id;
     this.#started.add(id);
     const declared = symbol.getDeclaredType();
-    const entry = this.#buildEntry(declared, declaration, name, declaredIn, site, depth, []);
+    const entry = this.#within(id, () => this.#entryIn(declaration, () => this.#buildEntry(declared, declaration, name, declaredIn, site, depth, [])));
     const typeParams = Node.isClassDeclaration(declaration) ||
       Node.isInterfaceDeclaration(declaration) ||
       Node.isTypeAliasDeclaration(declaration)
@@ -544,6 +700,16 @@ export class TypeCollector {
       ...(typeParams.length > 0 ? { kind: 'generic' as const, typeParams } : {}),
     });
     return id;
+  }
+
+  /** An entry built as the template of a declaration, or as none, whichever is being built around it. */
+  #entryIn(template: TsNode | undefined, build: () => TypeEntry): TypeEntry {
+    this.#templates.push(template);
+    try {
+      return build();
+    } finally {
+      this.#templates.pop();
+    }
   }
 
   #buildEntry(
@@ -587,14 +753,10 @@ export class TypeCollector {
     const extendsRefs = this.#extendsOf(declaration, site, depth);
     if (extendsRefs.length > 0) meta['extends'] = extendsRefs;
 
-    return {
-      name,
-      kind: 'object',
-      declaredIn,
-      structuralHash: '',
-      fields: this.#fieldsOf(type, site, depth),
-      meta,
-    };
+    const fields = this.#fieldsOf(type, site, depth);
+    // `[key: string]: unknown`: there may be more fields than it names (R239).
+    if (type.getStringIndexType() !== undefined || (fields.length > 0 && isOpenShape(type))) meta['open'] = true;
+    return { name, kind: 'object', declaredIn, structuralHash: '', fields, meta };
   }
 
   #extendsOf(declaration: TsNode, site: TsNode, depth: number): TypeRef[] {
@@ -672,12 +834,14 @@ export class TypeCollector {
         ...(optionalBy === undefined ? {} : { optionalBy }),
       };
 
-      fields.push({
+      const field: TypeField = {
         name: property.getName(),
         type: optional ? withoutUndefined(ref) : ref,
         optional,
         ...(Object.keys(meta).length > 0 ? { meta } : {}),
-      });
+      };
+      fields.push(field);
+      if (fromReaders.optional === true) this.#optionalAsDeclared.set(field, questionToken || mapped || undefinedUnion);
     }
     return fields;
   }
@@ -692,17 +856,21 @@ export class TypeCollector {
         symbol: writtenAt(type, site),
         level: 'info',
       });
+      this.#cutHere();
       return 'object';
     }
     const fields = this.#fieldsOf(type, site, depth);
     if (fields.length === 0) return 'object';
+    const replaced = replaceableFields(type);
     // Through the writer's own key rule rather than by writing the name out,
     // because this is the other half of the same writer: a shape assembled here
     // is parsed by everything downstream, and a key spelled two ways in one
     // release is a reference one of them cannot read (R85).
-    return `{${fields
-      .map((field) => `${formatFieldKey(field.name)}${field.optional ? '?' : ''}:${field.type}`)
+    const shape = `{${fields
+      .map((field) => `${formatFieldKey(field.name)}${field.optional ? '?' : ''}:${replaced.has(field.name) ? 'unknown' : field.type}`)
       .join(';')}}`;
+    // `{ ...payload, name }` has the fields of `payload` too, whatever they are (R239).
+    return isOpenShape(type) ? `${shape}&object` : shape;
   }
 
   #add(id: string, entry: TypeEntry): void {
@@ -722,10 +890,51 @@ export class TypeCollector {
     const registry: TypeRegistry = {};
     for (const { id, entry } of this.#pending.values()) registry[id] = entry;
 
+    // The same with no annotation taken into account, where something of it is written down.
+    const asDeclared: TypeRegistry =
+      this.#declared.size === 0 || this.#optionalAsDeclared.size === 0
+        ? registry
+        : Object.fromEntries(
+            Object.entries(registry).map(([id, entry]) => [
+              id,
+              entry.fields === undefined ? entry : { ...entry, fields: entry.fields.map((field) => ({ ...field, optional: this.#optionalAsDeclared.get(field) ?? field.optional })) },
+            ]),
+          );
+    const shapeOf = shapesOf(this.#repo, asDeclared, (id) => this.#cut.has(id));
+    const files =
+      this.#declared.size === 0 || this.#repoDir === undefined
+        ? undefined
+        : declaredFiles({
+            repoDir: this.#repoDir,
+            top: installCeilingOf(this.#repoDir),
+            packageOf: (path) => this.#packageOf(path),
+            isListed: (name) => this.#shared.has(name),
+            isLib: isLibFile,
+          });
+    if (files !== undefined) this.#builder.addMeta(DECLARED_FILES_META, files.statesOf([...this.#declared.values()].map(({ source }) => source)));
+    const inFile = ({ source }: { source: SourceFile }): Pick<Declared, 'file'> => {
+      const file = files?.placeOf(source);
+      return file === undefined ? {} : { file };
+    };
+    const declaredBy = (id: string): Declared | undefined => {
+      const kept = this.#declared.get(id);
+      if (kept === undefined) return undefined;
+      return {
+        ...shapeOf(id),
+        ...(kept.text === undefined ? {} : { text: textHash(id, this.#repo, registry, (each) => this.#declared.get(each)?.text) }),
+        ...(kept.text === undefined || this.#readers.length === 0 ? {} : { annotated: true as const }),
+        ...(kept.at === undefined ? {} : { at: kept.at }),
+        ...inFile(kept),
+      };
+    };
+
     for (const { id, entry } of this.#pending.values()) {
+      const hash = structuralHash(entry, registry, { maxDepth: this.#maxDepth });
+      const declared = declaredBy(id);
       const hashed: TypeEntry = {
         ...entry,
-        structuralHash: structuralHash(entry, registry, { maxDepth: this.#maxDepth }),
+        structuralHash: hash,
+        ...(declared === undefined ? {} : { meta: { ...entry.meta, [DECLARED_META]: declared } }),
       };
       try {
         this.#builder.addType(id, hashed);

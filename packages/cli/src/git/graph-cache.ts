@@ -12,6 +12,7 @@
  * repository, which is what keeps two revisions of one repository from writing
  * over each other (R14).
  */
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SCHEMA_VERSION, parseRepoGraph, writtenWithoutCredentials, type RepoGraph } from '@flowatlas/core';
@@ -70,8 +71,12 @@ export interface CacheRow {
   usable: boolean;
 }
 
-const GRAPH = 'graph.json';
-const META = 'meta.json';
+/** Where the graphs are in the output directory, a folder for each commit, and the two files of one. */
+export const CACHE_DIR = 'cache';
+export const CACHED_GRAPH = 'graph.json';
+export const CACHED_META = 'meta.json';
+const GRAPH = CACHED_GRAPH;
+const META = CACHED_META;
 
 const bytesOf = (path: string): number => {
   try {
@@ -94,11 +99,12 @@ export class GraphCache {
   readonly root: string;
 
   constructor(outputDir: string) {
-    this.root = join(outputDir, 'cache');
+    this.root = join(outputDir, CACHE_DIR);
   }
 
-  directoryFor(sha: string): string {
-    return join(this.root, sha);
+  /** One directory for a commit, and one more for each service that is a folder of it (R235): a commit of a monorepo is several graphs. */
+  directoryFor(sha: string, service: string, folder = ''): string {
+    return join(this.root, folder === '' ? sha : `${sha}-${createHash('sha256').update(`${service}\0${folder}`).digest('hex').slice(0, 12)}`);
   }
 
   /**
@@ -108,8 +114,8 @@ export class GraphCache {
    * rather than an error: shas do not collide in practice, and if they ever did
    * the honest answer is to read the repository again.
    */
-  get(sha: string, service: string, repo: string, decided: SubmodulesDecided = {}): CacheEntry | null {
-    const dir = this.directoryFor(sha);
+  get(sha: string, service: string, repo: string, decided: SubmodulesDecided = {}, folder = ''): CacheEntry | null {
+    const dir = this.directoryFor(sha, service, folder);
     try {
       const meta = JSON.parse(readFileSync(join(dir, META), 'utf8')) as CacheMeta;
       if (meta.schemaVersion !== SCHEMA_VERSION) return null;
@@ -123,8 +129,8 @@ export class GraphCache {
     }
   }
 
-  put(entry: { sha: string; service: string; repo: string; ref: string | null; graph: RepoGraph; nodeModules: CacheMeta['nodeModules'] } & SubmodulesDecided): CacheMeta {
-    const dir = this.directoryFor(entry.sha);
+  put(entry: { sha: string; service: string; repo: string; ref: string | null; graph: RepoGraph; nodeModules: CacheMeta['nodeModules']; folder?: string } & SubmodulesDecided): CacheMeta {
+    const dir = this.directoryFor(entry.sha, entry.service, entry.folder);
     mkdirSync(dir, { recursive: true });
     const meta: CacheMeta = {
       service: entry.service,
@@ -146,13 +152,17 @@ export class GraphCache {
 
   /** Every entry, newest first, whether or not this run would accept it. */
   list(): CacheRow[] {
+    return this.#entries().map(({ row }) => row);
+  }
+
+  #entries(): Array<{ row: CacheRow; dir: string }> {
     if (!existsSync(this.root)) return [];
-    const rows: CacheRow[] = [];
+    const rows: Array<{ row: CacheRow; dir: string }> = [];
     for (const name of readdirSync(this.root)) {
       const dir = join(this.root, name);
       try {
         const meta = JSON.parse(readFileSync(join(dir, META), 'utf8')) as CacheMeta;
-        rows.push({
+        const row = {
           sha: meta.sha,
           service: meta.service,
           repo: meta.repo,
@@ -160,11 +170,12 @@ export class GraphCache {
           extractedAt: meta.extractedAt,
           bytes: bytesOf(join(dir, GRAPH)),
           usable: meta.schemaVersion === SCHEMA_VERSION && meta.flowatlasVersion === BUILD_STAMP,
-        });
+        };
+        rows.push({ row, dir });
       } catch {
         // A half-written directory is not a cache entry. It is listed as one
         // nothing can read, so `prune` can still take it away.
-        rows.push({
+        const row = {
           sha: name,
           service: '?',
           repo: '?',
@@ -172,18 +183,18 @@ export class GraphCache {
           extractedAt: '',
           bytes: bytesOf(join(dir, GRAPH)),
           usable: false,
-        });
+        };
+        rows.push({ row, dir });
       }
     }
-    return rows.sort((a, b) => (a.extractedAt < b.extractedAt ? 1 : a.extractedAt > b.extractedAt ? -1 : 0));
+    return rows.sort(({ row: a }, { row: b }) => (a.extractedAt < b.extractedAt ? 1 : a.extractedAt > b.extractedAt ? -1 : 0));
   }
 
   /** Keeps the newest `keep` entries and removes the rest. Returns what went. */
   prune(keep: number): CacheRow[] {
-    const rows = this.list();
-    const dropped = rows.slice(Math.max(keep, 0));
-    for (const row of dropped) rmSync(join(this.root, row.sha), { recursive: true, force: true });
-    return dropped;
+    const dropped = this.#entries().slice(Math.max(keep, 0));
+    for (const { dir } of dropped) rmSync(dir, { recursive: true, force: true });
+    return dropped.map(({ row }) => row);
   }
 
   clear(): number {

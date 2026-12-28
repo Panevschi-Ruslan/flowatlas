@@ -172,6 +172,13 @@ const makeWorld = () => {
   return { world, hub, work, beside, makeRepo, makeShop, makeProject, checkOut, checkOutChange, prepare, act };
 };
 
+/** The three services as folders of one repository, with the configuration. */
+const makeMono = (makeRepo) =>
+  makeRepo('mono', (dir) => {
+    for (const name of SERVICES) copyService(name, join(dir, 'services', name));
+    write(join(dir, 'flowatlas.config.json'), configOf((name) => `./services/${name}`));
+  });
+
 /** Everything of a repository that is not the action's to change. */
 const stateOf = (dir) => {
   const files = readdirSync(dir, { recursive: true, withFileTypes: true })
@@ -315,21 +322,49 @@ describe('what each repository is compared with (R234)', { concurrency: 3 }, () 
     assert.deepEqual(stateOf(beside('orders')), was);
   });
 
-  it('names the services that are folders of the calling repository, which diff cannot read at a commit', async () => {
-    const { world, makeRepo, checkOutChange, act } = makeWorld();
-    const base = makeRepo('mono', (dir) => {
-      for (const name of SERVICES) copyService(name, join(dir, name));
-      write(join(dir, 'flowatlas.config.json'), configOf((name) => `./${name}`));
-    });
-    checkOutChange('mono', (dir) => harmless(join(dir, 'orders')));
-    const run = await act({ repo: 'mono', sha: base });
-    assertUnread(run);
-    assert.match(run.log, /^::warning::gateway, orders, billing: not the root of a repository.*fail-on: ''/m);
-    // With fail-on empty diff is given nothing to fail on; a flowatlas that says what it was asked is enough to tell.
+  it('gives a real verdict for services that are folders of the calling repository, with nothing but a token (R235)', async () => {
+    for (const [change, verdict, exit] of [[harmless, 'safe', 0], [breaking, 'unsafe', 1]]) {
+      const { makeRepo, checkOutChange, act, work } = makeWorld();
+      const base = makeMono(makeRepo);
+      checkOutChange('mono', (dir) => change(join(dir, 'services', 'billing')));
+      const run = await act({ repo: 'mono', sha: base });
+      assert.deepEqual([run.outputs.verdict, run.exit], [verdict, exit], run.log);
+      assert.doesNotMatch(run.log, /^::warning::/m);
+      assert.doesNotMatch(run.comment, /ref-not-found|not-a-git-repo/);
+      const { base: read } = JSON.parse(readFileSync(join(work, '.flowatlas', 'diff.json'), 'utf8'));
+      assert.deepEqual(SERVICES.map((name) => read.services[name].sha), [base, base, base]);
+    }
+  });
+
+  it('has one base for the folders of a repository, and none where its base cannot be had', async () => {
+    const { makeRepo, makeShop, checkOut, checkOutChange, prepare, work, beside } = makeWorld();
+    const base = makeMono(makeRepo);
+    checkOutChange('mono', (dir) => harmless(join(dir, 'services', 'orders')));
+    assert.equal((await prepare({ repo: 'mono', sha: base })).comparedIn(work), base);
+    const run = await prepare({ repo: 'mono', sha: GONE });
+    assert.equal(run.comparedIn(work), null);
+    assert.equal(run.log.match(/^::warning::gateway, orders, billing: not compared/gm).length, 1, run.log);
+
+    // Beside a repository of its own, which the action clones.
+    makeShop('none');
+    rmSync(work, { recursive: true });
+    checkOut('mono', 'change', work);
+    writeFileSync(join(work, 'flowatlas.config.json'), configOf((name) => (name === 'billing' ? '../billing' : `./services/${name}`)));
+    const mixed = await prepare({ repo: 'mono', sha: base, repositories: 'billing=acme/billing' });
+    assert.equal(mixed.comparedIn(work), base, mixed.log);
+    assert.equal(mixed.comparedIn(beside('billing')), git(beside('billing'), 'rev-parse', 'HEAD'));
+  });
+
+  it('names a service that is in no repository, and gives diff nothing to fail on where the workflow asks for that', async () => {
+    const { world, makeShop, checkOutChange, act, beside } = makeWorld();
+    const { gateway } = makeShop('gateway');
+    checkOutChange('gateway', harmless);
+    copyService('orders', beside('orders'));
     const path = join(world, 'bin');
     write(join(path, 'flowatlas'), '#!/bin/sh\necho "asked: $*"\nexit 2\n');
     chmodSync(join(path, 'flowatlas'), 0o755);
-    const asked = await act({ repo: 'mono', sha: base, 'fail-on': '', path });
+    const asked = await act({ repo: 'gateway', sha: gateway, repositories: 'billing=acme/billing', 'fail-on': '', path });
+    assert.match(asked.log, /^::warning::orders: in no git repository.*fail-on: ''/m);
     assert.match(asked.log, /^asked: diff refs\/flowatlas\/base/m);
     assert.doesNotMatch(asked.log, /^asked: .*--fail-on/m);
   });
@@ -554,6 +589,103 @@ describe('the change is what is compared (R234)', { concurrency: 3 }, () => {
   });
 });
 
+describe('a pull request in a superproject whose services are submodules (R235)', { concurrency: 3 }, () => {
+  /** The shop as submodules of `super`, which holds the configuration, and orders with a submodule of its own. */
+  const superproject = () => {
+    const made = makeWorld();
+    const { hub, makeRepo, makeShop, work } = made;
+    makeRepo('money', (dir) => write(join(dir, 'round.ts'), 'export const round = (value: number): number => value;\n'));
+    const shop = makeShop('none');
+    const add = (dir, name, path) => git(dir, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'add', pathToFileURL(hub(name)).href, path);
+    add(hub('orders'), 'money', 'libs/money');
+    shop.orders = commitAll(hub('orders'), 'orders with money');
+    makeRepo('super', (dir) => write(join(dir, 'flowatlas.config.json'), configOf((name) => `./${name}`)));
+    for (const name of SERVICES) add(hub('super'), name, name);
+    const base = commitAll(hub('super'), 'the submodules');
+    /** A new commit of a service, recorded by a pull request of the superproject. */
+    const bump = (changes) => {
+      git(hub('super'), 'checkout', '-q', '-b', 'change');
+      for (const [name, change] of Object.entries(changes)) {
+        change(hub(name));
+        const sha = commitAll(hub(name), `${name} changed`);
+        git(hub('super'), 'update-index', '--cacheinfo', `160000,${sha},${name}`);
+      }
+      git(hub('super'), 'commit', '-q', '-m', 'the change');
+      const head = git(hub('super'), 'rev-parse', 'HEAD');
+      git(hub('super'), 'checkout', '-q', '-f', 'main');
+      return head;
+    };
+    /** What actions/checkout leaves with `submodules: recursive`: one commit of each. */
+    const checkOutAll = () => {
+      made.checkOut('super', 'change', work);
+      git(work, '-c', 'protocol.file.allow=always', 'submodule', '--quiet', 'update', '--init', '--recursive', '--depth=1');
+    };
+    return { ...made, shop, base, bump, checkOutAll, add };
+  };
+
+  it('is compared at the commits the superproject records on each side, the base fetched where it is not there', async () => {
+    for (const [change, verdict, exit] of [[harmless, 'safe', 0], [breaking, 'unsafe', 1]]) {
+      const { shop, base, bump, checkOutAll, act, work } = superproject();
+      const head = bump({ billing: change });
+      checkOutAll();
+      const was = SERVICES.map((name) => git(join(work, name), 'rev-parse', 'HEAD'));
+      const run = await act({ repo: 'super', sha: base, head });
+      assert.deepEqual([run.outputs.verdict, run.exit], [verdict, exit], `${run.log}\n${run.comment}`);
+      assert.doesNotMatch(run.log, /^::warning::/m);
+      const { base: read } = JSON.parse(readFileSync(join(work, '.flowatlas', 'diff.json'), 'utf8'));
+      assert.deepEqual(SERVICES.map((name) => read.services[name].sha), SERVICES.map((name) => shop[name]));
+      assert.deepEqual(SERVICES.map((name) => git(join(work, name), 'rev-parse', 'HEAD')), was);
+      for (const name of SERVICES) assert.equal(git(join(work, name), 'for-each-ref', 'refs/flowatlas/base'), '');
+    }
+  });
+
+  it('brings the recorded commit of a submodule inside a submodule too', async () => {
+    const { hub, base, bump, checkOutAll, prepare, work } = superproject();
+    const money = git(hub('money'), 'rev-parse', 'HEAD');
+    const head = bump({
+      orders: (dir) => {
+        write(join(hub('money'), 'round.ts'), 'export const round = (value: number): number => Math.round(value);\n');
+        git(dir, 'update-index', '--cacheinfo', `160000,${commitAll(hub('money'), 'rounded')},libs/money`);
+        git(dir, 'commit', '-q', '-m', 'money moved');
+        git(dir, 'submodule', '--quiet', 'update', '--init', '--force', '--remote');
+      },
+    });
+    checkOutAll();
+    const nested = join(work, 'orders', 'libs', 'money');
+    assert.throws(() => git(nested, 'cat-file', '-e', money));
+    const run = await prepare({ repo: 'super', sha: base, head });
+    assert.equal(run.comparedIn(work), base, run.log);
+    git(nested, 'cat-file', '-e', money);
+  });
+
+  it('is not compared where a submodule is not at the commit the change records, as in a clone of the action', async () => {
+    const { base, bump, checkOut, checkOutAll, act, prepare, work, hub } = superproject();
+    const head = bump({ billing: breaking });
+    checkOut('super', 'change', work);
+    // Its main has moved past what the change records.
+    commitAll(hub('billing'), 'main moved on');
+    const run = await act({ repo: 'super', sha: base, head, repositories: REPOSITORIES('none') });
+    assertUnread(run);
+    assert.match(run.log, /^::warning::gateway, orders, billing: not compared.*billing is at .* is recorded\).*submodules: recursive/m);
+    rmSync(work, { recursive: true });
+    checkOutAll();
+    assert.equal((await prepare({ repo: 'super', sha: base, head })).comparedIn(work), base);
+  });
+
+  it('is what the submodule says where the pull request is the submodule\'s own', async () => {
+    const { shop, base, bump, checkOutAll, prepare, work, hub } = superproject();
+    bump({ billing: harmless });
+    checkOutAll();
+    const head = git(hub('billing'), 'rev-parse', 'HEAD');
+    // An earlier run, for the superproject.
+    git(work, 'update-ref', 'refs/flowatlas/base/old', 'HEAD');
+    const run = await prepare({ repo: 'billing', sha: shop.billing, head });
+    assert.equal(run.comparedIn(join(work, 'billing')), shop.billing, run.log);
+    assert.equal(run.comparedIn(work), null);
+    assert.notEqual(base, null);
+  });
+});
+
 describe('a directory that was there before the action (R234)', { concurrency: 3 }, () => {
   /** A runner that kept its workspace: an earlier run cloned orders and billing, and orders has moved on since. */
   const keptRunner = async () => {
@@ -663,8 +795,10 @@ describe('a directory that was there before the action (R234)', { concurrency: 3
     const was = stateOf(beside('mono'));
     const run = await prepare({ repo: 'gateway', sha: base, repositories: REPOSITORIES('gateway') });
     assert.deepEqual(stateOf(beside('mono')), was);
-    assert.equal(run.comparedIn(beside('mono')), null);
-    assert.match(run.log, /^::warning::orders: not the root of a repository/m);
+    // The folder is read in it, compared with itself as any clone of an earlier run is.
+    assert.equal(run.comparedIn(beside('mono')), was.head);
+    assert.match(run.log, OLD);
+    assert.equal(existsSync(join(beside('mono'), 'orders', '.git')), false);
   });
 
   it('fetches a missing base into a full checkout of the calling repository without cutting it short or moving a ref', async () => {

@@ -324,8 +324,16 @@ checkout does not have it. A repository the action clones is the same on both
 sides, and its base is the commit cloned. Another one the workflow checks out
 itself is compared with `base` too and has to have it: nothing is fetched into
 it. A service that could not be read at its base is named in the log with what
-to do, the verdict is `unknown`, and `fail-on` fails the check. A service that is
-a folder inside a repository is always one of those: give `fail-on: ''` there.
+to do, the verdict is `unknown`, and `fail-on` fails the check. Services that are
+folders of one repository are compared with its base, all of them, and need no
+`repositories`.
+
+When the pull request is in a superproject and the services are its submodules,
+each is compared with the commit the superproject's base records for it. Give
+`actions/checkout` `submodules: recursive`, with a token that reads them, and leave
+them out of `repositories`: a submodule at any other commit than the pull request
+records is not the change, so nothing is compared then. The recorded commits of
+the base are fetched where the checkout does not have them.
 
 **It compares only a change it can see.** For a pull request, the checkout of
 its repository has to be at the pull request: its last commit, its merge commit,
@@ -616,6 +624,9 @@ too, with their history: `diff main` reads each at the commit the superproject's
 - uses: actions/checkout@v7
   with: { submodules: true, fetch-depth: 0 }   # `recursive` when submodules hold submodules
 ```
+
+Services that are folders of the repository checked out need nothing more than
+its history: `diff main` reads all of them at `main`.
 
 A recorded commit that is not there is named with the `git fetch` that brings
 it, and `--fail-on-contract-break` fails rather than pass over that service.

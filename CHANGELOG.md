@@ -6,8 +6,271 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+### Added
+
+- **`flowatlas agents install --review-skill`: a skill that reviews a change
+  past its callers (P431).** Writes `/flowatlas-review-change` for Claude Code
+  (`.claude/skills/flowatlas-review-change/SKILL.md`), which only a person
+  starts, on the working tree, a git ref or a symbol. It asks the graph what
+  the change reaches, reads the code at each place and says `breaks`, `check`
+  or `cleared` with file, line and reason, looks where the graph does not, and
+  names the one fact the change is safe because of: `proved`, `read` or
+  `unproven`. Off by default, and nothing `install` writes changes without the
+  flag; one installed before is kept up to date by any later `install`.
+  `agents status` lists it only where it is, `agents remove` takes it out,
+  `--terminal` names commands only, and `init --agents --review-skill` does
+  the same.
+- **Services that are folders of one repository are compared (R235).** `diff`,
+  `diff --spec`, `spec diff`, `visualise --diff`, `check-change --base` and the
+  action read each at the commit asked for, in its folder, with the workspace's
+  manifest, tsconfig, local packages and deployment files of that commit, from one
+  worktree for all of them. Before, the verdict of a monorepo was always
+  `unknown`. A folder that is new is a new service, one taken out with its
+  configuration entry is a removed one whose callers are broken, and a moved or
+  renamed one is compared with where it was (`service-moved`). What cannot be read
+  is still `unknown`, with the command that helps. So is a service that imports
+  something outside its folder that changed and is not read (`package-not-read`): the
+  types of a local package `sharedPackages` does not list, with the line to add; code
+  no manifest declares; an installed copy of a folder; a package that does not resolve; or a shared package
+  the lockfile moves to another version. A comment, a test, a page or a linter's
+  settings are no such change. `doctor` lists the code that is not
+  read before it changes (`outside-code-unread`). `--env` still takes services that are
+  repositories only.
+- **The action compares a pull request in a superproject (R235)** whose services
+  are submodules at the commits the superproject records on each side, and fetches
+  the base's into a shallow submodule. It answered `unknown`. A submodule checked
+  out at another commit than the pull request records is still not compared.
+- **Services kept as git submodules (R233).** `init` reads `.gitmodules` and
+  proposes each submodule that is an application, at any depth, from the
+  superproject's root or from inside any submodule. The root is proposed only
+  when something of its own starts an application, and a submodule with no
+  checkout is named with the command that brings it, written for the directory
+  `init` was run in. A service no longer reads the code of submodules below it
+  that are applications - configured services, or ones that certainly start by
+  themselves - but for the files its imports reach; one that is not configured is
+  said in a `submodule-read-apart` row, and what deploys it is still read. Any
+  other submodule is part of the service, as before: a library, a Nuxt layer.
+  `freshness.json` records what was decided, as `select.apart` and
+  `select.starts` of a service (optional; the format version is unchanged).
+- **`submodules` in a service's entry (R233)** says which submodules are part of
+  it: `{ "libs/pricing": "part", "tools/admin": "apart" }`. Optional, and it goes
+  before what flowatlas finds. 0.8.1 and earlier reject a configuration that has
+  it, so update everywhere the file is read first.
+- **A submodule that is not checked out is said (R233).** It was an empty folder,
+  and what it holds read as code the service does not have. `build` and `doctor`
+  name it in a `submodule-not-checked-out` row with the command that brings it
+  and the setting that leaves it out,
+  an answer of the graph server has it in `unread` (`absent`), and `freshness.json`
+  in `absent` of the service. A comparison without it is `unknown`, and
+  `check-change` says which side lacks it and how to bring it.
+- **A ref of a superproject reads each submodule where it was (R233).** `diff`,
+  `spec diff`, `visualise --diff` and `check-change --base` read a service that
+  is a submodule at the commit the superproject's ref records, when the project
+  reaches outside that submodule; a project wholly inside one keeps the
+  submodule's own refs, and so do `--env` and pins. A recorded commit not on
+  disk is named with the command that fetches it, and the gates refuse. A
+  library a service keeps as a submodule is read at the commit the ref records
+  too; one that is not checked out, or whose commit the service reads and is not
+  on disk, makes that service not comparable, said the same way. Whether a
+  submodule is an application is decided once for both sides. A service whose submodule is not checked out is
+  not compared either, and `check-change` answers `unknown` for it. `hook install` writes the superproject's hooks too, under the same condition.
+  `diff.json` may hold two new warning reasons, `own-ref-used` and
+  `service-absent`, which an earlier flowatlas does not read.
+- **`scripts/action-mirror.mjs` writes the action as a repository of its own
+  (P433)**, which is what a Marketplace listing needs: `action.yml` at the root,
+  a README, the licence, and the version it was released with. That copy
+  installs its own version when it is used at a commit or a branch;
+  `Panevschi-Ruslan/flowatlas/action@v...` picks its version as before.
+- **A service written in Python with FastAPI is read, and requests join its
+  routes (P435).** Give a service the type `fastapi` in
+  `flowatlas.config.json` and the routes decorating a function of the module
+  its application is made in become ways in:
+  `@app.get("/items/{item_id}")`, every other verb, and `api_route` with its
+  methods. A request from another service is joined to the function that
+  answers it. The code is parsed and never run, and Python need not be
+  installed. A path decided when the program runs is a row that says
+  so, as is a route on anything not known to be something else, and one on an
+  application that may be mounted or is wrapped where that is not followed. A file with a statement that cannot be
+  parsed keeps every other statement, and its row says how many were lost.
+  `venv`, `env`, `__pycache__`, `site-packages` and files named as tests are
+  left out. A change to `pyproject.toml`, `requirements*.txt`, `uv.lock` or
+  `poetry.lock` reads the service again.
+- **A FastAPI service is followed across its modules (P436).** A route on an
+  `APIRouter` has the address it answers on, with the prefix of the router, of
+  each `include_router` on the way and of each `mount`, once for each place it is
+  served. Routers are found through imports, a function that makes the
+  application, a loop over a list written out, a function handed the
+  application, and a class built on `FastAPI` or `APIRouter`. A prefix that is
+  decided when the program runs is a row and no address; one read from a
+  settings class is the value written there, marked `heuristic`, with a row that
+  `explain` lists for each way in under it, and that says what an example
+  environment file gives it instead.
+  From a route the graph goes on through `Depends` and `Security` and the
+  functions and methods it calls, by imports, annotations and what a thing was
+  made of. A dependency is a guard, marked `static`, where it is recognised as a
+  check that turns away a caller without a credential: a scheme of
+  `fastapi.security` that refuses, a refusal that always happens, or a test of a
+  token, a key or what was looked up by one, on every path. It is no proof that
+  nobody passes. Any other that may answer 401 or 403 is marked `heuristic`: one
+  that lets a public path by, one a setting may switch off, one that asks for a
+  role of a user it cannot be sure of, one `app.dependency_overrides` may
+  replace. One that answers another status is none, and neither is a refusal
+  after a `yield`. `middlewareRead: true` is said only where every call in front
+  of the route was followed to its end or is of a function known to refuse
+  nobody, properties and operators of the service's own classes included; and of
+  no route without a guard where a handler of the service may make a 401 or 403
+  of an exception, or a model's validator raises one. A decorator below that of
+  the route counts too, Starlette's `requires` among them.
+  Middleware is in front of every route. Calls into other
+  packages are counted.
+- **Five new rows (P436).** `router-not-included`: a router with routes that
+  nothing includes, a finding. `router-include-unread`: a router included in a
+  way that was not followed. `route-kind-unread`: a socket route, which is not
+  drawn. `route-dependency-chosen`: a dependency that is one function or another
+  by a condition. `route-middleware-conditional`: middleware that is installed
+  only where a condition holds, one row each, naming the ways in behind it.
+- **A FastAPI route is compared with its clients field by field (P438).** Pydantic
+  models, `RootModel`, dataclasses, `TypedDict`, enums and SQLModel classes are
+  in the type registry, by their names in JSON, and a route says what it takes
+  and answers with as FastAPI decides it. A model whose request and answer
+  differ - a default, an alias of one side, `exclude`, `computed_field` - has two
+  entries, `type:catalog#Item` for what is received and `type:catalog#Item.sent`
+  for what is sent. Both versions of Pydantic are read, by the lockfile, the
+  manifest or the code; where nothing says which, an `Optional` with no default
+  is not compared for being required. What is decided as the program runs - a
+  validator that runs before, an alias that is computed, a response made by
+  hand - is not compared and says so.
+- **`flowatlas contracts` knows an end that checks its input (P438).** A field
+  taken by another name is no finding; text for a number that the server would
+  convert is a warning, `converted`; a field a server refuses is an error,
+  `undeclared-refused`; names that differ only by case are one finding,
+  `names-differ-by-case`, or `names-differ-by-case-refused` where the request
+  fails by them. A new reason under `unchecked`, `type-unread`, carries
+  why. Findings between two TypeScript services do not change.
+- **One new row, `model-alias-unread` (P438):** the name of a field in JSON is
+  made as the program runs, so it is not compared.
+- **The requests of a FastAPI service are followed (P439).** `httpx` and its
+  continuation `httpx2`, `requests` and `aiohttp`: on the module, on a client in
+  a `with`, a variable, `self`, the application's state or a dependency. An address is put together from text,
+  f-strings, `+`, `%`, `.format`, `urljoin` and settings, and joined to a
+  client's base as each library joins it. A request joins the route it lands on
+  in either language, or names an outside service, or is a row. A request that
+  a function makes for its callers is read at each call of that function, one
+  step up, as a best guess. A body in `json=` and the model that checks the
+  answer are compared as those of a TypeScript client are. A value counts as
+  known only while nothing the reader sees may change it: a body that is
+  written to, handed on or given another name is an open shape or no claim, an
+  address set from outside or in another class is followed or a row, and a
+  model is the type of the answer only where it is the one model made of it, with
+  no test before it or in the branch of `200`, `201`, `ok` or `is_success`, and
+  the answer is used for nothing else.
+- **The settings a FastAPI service reads (P439)**, as `reads_config`:
+  `os.environ`, `os.getenv`, `BaseSettings` of Pydantic 1 and 2 with prefixes,
+  aliases and nested models, Starlette's `Config`, decouple's `config`. A name
+  that is computed is a row, `dynamic-config-key`.
+- **Where a Python service listens (P439):** `uvicorn.run` in the code, and
+  `uvicorn`, `gunicorn`, `hypercorn` and `fastapi run` in a Dockerfile, a compose
+  file or a `Procfile`, so `http://localhost:8000` joins the service that is
+  there. `gunicorn` with no bind listens on `PORT` where that is set. `doctor` no longer advises a TypeScript decorator for a Python request.
+- **The tables a FastAPI service reads and writes (P441).** Classes of SQLAlchemy
+  1.4 and 2 and of SQLModel, and `Table("…")`, by the name written for them. A
+  query is drawn where it runs, with an edge to each table: `select`, `insert`,
+  `update` and `delete` with their joins and inner statements,
+  `session.query(…)`, `get`, `add`, `merge` and `delete` by the class of what
+  they are handed, and SQL as text, in `text(…)` or handed to `asyncpg`,
+  `psycopg`, `sqlite3` or `databases`, read as that of a TypeScript service is
+  (R251, R253, below). A statement is followed through variables
+  and one step into a function of the service. One that is built and not seen
+  run is drawn where it is built, as a best guess. A `get` or an `add` counts
+  only on what is known for a session, a connection or an engine. A table is
+  marked `static` where only that one is possible, and `heuristic` where it is
+  joined on some ways through the code alone, or its class is chosen by a
+  condition; a class or a text that was not read is a row, `dynamic-table-name`
+  or `sql-parse-failed`. A class whose table name a function works out is one
+  row, with the number of queries that name it. A field set on a
+  loaded row and written by `commit()` is a row for information.
+- **What a FastAPI service publishes and consumes joins the channels of the
+  others (P440).** Kafka by `aiokafka`, `kafka-python` and `confluent-kafka`,
+  RabbitMQ by `aio-pika` and `pika`, Redis by `redis`, and FastStream on each:
+  topics, exchanges with their bindings, and patterns, joined to services of
+  either language. A channel leads to the function that is handed the message or
+  loops over the consumer. A name counts as known only where one value is
+  possible: the default of a setting is a best guess, and a name put together as
+  the program runs is a row, `channel-dynamic`. A message that is written from a
+  Pydantic model and read as one is compared by `contracts`.
+- **The tasks of Celery (P440)** are ways in, by the name written or the one
+  Celery makes, and `delay`, `apply_async`, `send_task`, signatures and chains
+  lead to them, from another service too. A schedule is a `cron` entry that leads to its task.
+  There is no channel for a queue, so two applications on one queue are joined
+  only by the names of their tasks. Two functions under one name in a service are
+  one way in that leads to each as a best guess, with a row; `delay` on one of
+  them leads to that one.
+- **What a name of a Python module is, line by line (P440).** A decorator, a
+  default and any other line of the module read the value the name has there, in
+  addresses of requests too, and a function reads the one the module ends with,
+  or is a row where the module calls it before that. `str()` and an f-string of a
+  member of `class Topic(str, Enum)` are a row as well, since what they give
+  depends on the version of Python; `.value`, the member itself and a `StrEnum`
+  are read. An import is one value among the others: a name that is imported in
+  one branch or another, in a `try`, by an `import *`, or given a value of the
+  module as well, is what the line and the branch say, and a row where it may be
+  one of several. `app/celery.py` and `app/redis.py` do not stand for the library
+  in the modules beside them; where it depends on how Python is started, a note
+  says so.
+- **One new row, `broker-library-unread` (P440):** a service asks for `dramatiq`,
+  `arq`, `rq` or `taskiq`, which are not read.
+- **`init` and `link` find a FastAPI service, and its source is shown whole
+  (P437).** `fastapi` in `pyproject.toml`, `requirements*.txt`, `Pipfile` or
+  `setup.cfg` gives a directory the type `fastapi`; a `package.json` beside it
+  still decides where it gives a type. Such services come on top: what `init`
+  wrote for a project before, it writes now, in the same place, but for a
+  directory of type `unknown` that declares FastAPI, which is now `fastapi`.
+  Where a root and a folder in it both declare FastAPI, `init` says which it
+  took and why. A Python project with another framework is named, with how to join it by its OpenAPI document, and `doctor` names a missing
+  Python repository as it names one of npm. `get_source`, `flow --detail 3` and
+  the prompts end a Python function by its indentation, with its decorators and
+  its description. `NOTE:`, `WHY:` and the
+  like are read in `#` comments and in the first paragraph of a description. No
+  report tells the owner of such a service to install npm packages.
+- **An answer says which guards are only probable (P437).** `get_flow` gives
+  `confidence: "heuristic"` on such a guard, the tree `~heuristic`, and `check_contract` the
+  same on a field it reads; the pages, `findings`, `spec` and `diff --spec` say so
+  in words, and `doctor` lists them under `guards:`, in `doctor.json` under
+  `unresolved.guards`. `explain` and the prompts read a route's checks from what
+  the reader writes on the route (`meta.access`), and mark them where it is
+  written; the Python reader does not write it yet. A guard means that the
+  code was recognised as a check in front of the route that turns away a caller
+  without a credential, and is no proof that nobody gets past it. Answers about
+  guards that are certain did not change.
+- **One new dependency, `@lezer/python`** (MIT, no native code, about 0.7 MB
+  installed with the three packages it needs). It is loaded only when a
+  service of this type is read.
+
 ### Changed
 
+- **With one `package.json` at the root for several applications, types are read
+  (R235).** In that layout (a Nest monorepo) a type an application or a library of the
+  root declares had a name and no fields, so contracts on it were not checked. It is
+  read now, by each application for itself, under the id `type:<service>#<name>` in
+  place of `type:<root package>#<name>`, and a library's file counts for `build`,
+  `watch` and `check-change`: a change to one was answered `cached` and `safe`.
+  Expect contract findings that were hidden. `doctor --strict`, and `diff --pulled
+  --fail-on-contract-break` against a graph an older version built, can fail there by
+  the update alone: fix what `doctor` lists or accept it (`flowatlas accept`), then run
+  `doctor --accept` for the baseline, and have the team's graph built again. A project whose packages have
+  manifests of their own reads as before.
+- **`init` lists local packages in `sharedPackages` (R235)**: those of the workspace
+  that services declare and those behind them, but not the settings of a linter or a
+  bundler. An existing configuration is left as it is, and `doctor` names the
+  packages it lacks (`shared-package-unlisted`, info). A listed package is compared,
+  so mismatches that were there all along can appear when you add one.
+- **A local package in `sharedPackages` is read from its source (R235)**, also where a
+  `dist` is there, in a build and in a comparison; from its `dist` only when the
+  repository has no source of it. Before, whichever its manifest named and was on disk
+  was read, so an old `dist` hid a change and a `.d.ts` lost the decorators. **If you
+  list one today**, expect its fields as the source has them now: with `@IsOptional`,
+  `@Exclude` and `@Expose` counted, new fields an old `dist` lacked, and the contract
+  findings that follow or go. A package a registry installed is read as installed.
 - **`safe` rests on every service as it is now (R236).** `check-change --base` and
   `check_change` took a service that did not differ from the ref from the last
   build, however old: a call it gained since was lost with nothing said. It is now
@@ -84,52 +347,32 @@ only one of them moved.
   off. Inputs, outputs, the comment and the flowatlas a tag installs are as
   they were.
 
-### Added
-
-- **Services kept as git submodules (R233).** `init` reads `.gitmodules` and
-  proposes each submodule that is an application, at any depth, from the
-  superproject's root or from inside any submodule. The root is proposed only
-  when something of its own starts an application, and a submodule with no
-  checkout is named with the command that brings it, written for the directory
-  `init` was run in. A service no longer reads the code of submodules below it
-  that are applications - configured services, or ones that certainly start by
-  themselves - but for the files its imports reach; one that is not configured is
-  said in a `submodule-read-apart` row, and what deploys it is still read. Any
-  other submodule is part of the service, as before: a library, a Nuxt layer.
-  `freshness.json` records what was decided, as `select.apart` and
-  `select.starts` of a service (optional; the format version is unchanged).
-- **`submodules` in a service's entry (R233)** says which submodules are part of
-  it: `{ "libs/pricing": "part", "tools/admin": "apart" }`. Optional, and it goes
-  before what flowatlas finds. 0.8.1 and earlier reject a configuration that has
-  it, so update everywhere the file is read first.
-- **A submodule that is not checked out is said (R233).** It was an empty folder,
-  and what it holds read as code the service does not have. `build` and `doctor`
-  name it in a `submodule-not-checked-out` row with the command that brings it
-  and the setting that leaves it out,
-  an answer of the graph server has it in `unread` (`absent`), and `freshness.json`
-  in `absent` of the service. A comparison without it is `unknown`, and
-  `check-change` says which side lacks it and how to bring it.
-- **A ref of a superproject reads each submodule where it was (R233).** `diff`,
-  `spec diff`, `visualise --diff` and `check-change --base` read a service that
-  is a submodule at the commit the superproject's ref records, when the project
-  reaches outside that submodule; a project wholly inside one keeps the
-  submodule's own refs, and so do `--env` and pins. A recorded commit not on
-  disk is named with the command that fetches it, and the gates refuse. A
-  library a service keeps as a submodule is read at the commit the ref records
-  too; one that is not checked out, or whose commit the service reads and is not
-  on disk, makes that service not comparable, said the same way. Whether a
-  submodule is an application is decided once for both sides. A service whose submodule is not checked out is
-  not compared either, and `check-change` answers `unknown` for it. `hook install` writes the superproject's hooks too, under the same condition.
-  `diff.json` may hold two new warning reasons, `own-ref-used` and
-  `service-absent`, which an earlier flowatlas does not read.
-- **`scripts/action-mirror.mjs` writes the action as a repository of its own
-  (P433)**, which is what a Marketplace listing needs: `action.yml` at the root,
-  a README, the licence, and the version it was released with. That copy
-  installs its own version when it is used at a commit or a branch;
-  `Panevschi-Ruslan/flowatlas/action@v...` picks its version as before.
-
 ### Fixed
 
+- **A class both ends take from one package no longer differs from itself (R235).**
+  Only the server's reader reads decorators, so an `@IsOptional()` field in a shared
+  class was "not the same copy" (`type_mismatch`), and a client that leaves it out
+  lacked a required field. It is one type now, with what the server's decorators say.
+  Services of one repository that read one file, in one state of it and of what it
+  imports, have one type, also where their compiler options differ or one cannot
+  resolve a type in it. Two copies - two repositories, two installs, or services built
+  from two states - are one only when nothing but the reading of decorators, or a
+  comment, tells them apart: where a type the class leads to differs, also one of
+  another package, where it cannot be resolved, or where the compiler options make other
+  fields of it, they are compared as before. A type of a package `sharedPackages` does
+  not list counts by its package and name. Where `@Expose({ name })` renames a field of such a
+  class and the other end has it under its other name, that is a warning, saying that a
+  transform decides; neither name, or another type, is an error.
+- **A string type with a quote in it no longer stops a build (R235).** `type Quote =
+  "'" | '"'` ended the service with `extract-failed: … unexpected trailing text`.
+- **A channel published to at two places of one method is not reported as left (R235).**
+  `diff --spec` and `spec diff` said `channel-removed`, as breaking, of a graph compared
+  with itself, and when one of several publishes to a channel came or went.
+- **A comparison reads a service whose installed packages have types (R235).**
+  `diff`, `spec diff`, `visualise --diff` and `check-change --base` could end with
+  `could not read <service>` and `ENOENT: … is above the repository` once an import
+  led to a package in `node_modules`: the tree a commit is read in links to that
+  install, and the link was followed to a place the reading was not allowed.
 - **Security: a user name and password written in the address of a request were
   kept in the graph (R247).** For `http://user:password@host/path` in code - a
   literal, a constant, the base address of a client, the default of a setting -
@@ -148,11 +391,14 @@ only one of them moved.
   it), the address is left out and the request is said to be unread. Code shown
   by `get_source` and `flow --detail 3`, and the source `pull` names, are shown
   without them as well.
-  **Updating does not clean what is already written.** Delete the output
-  directory (`.flowatlas`), which also holds `stand-ins.json`, the cached graphs
-  of commits and the files written beside the graph, and build again. Delete the
-  files you had written elsewhere with `--out` or `--output` too: reports, pages,
-  exports, a published graph. Publish a published graph again: `pull` takes the
+  **Updating does not clean what is already written; a build does.** Build over the
+  output directory (`.flowatlas`) as it is, without `--service`: that writes the
+  graph and `stand-ins.json` anew and cleans the reports and the cached graphs of
+  commits. Do not delete the directory for it: `accepted.json`, the gaps you
+  accepted with their notes, is in it. What a build does not write is yours to
+  write again or delete: `spec/`, `export/` and `flowatlas-graph.tgz` in it, the
+  page of `visualise`, and what you had written elsewhere with `--out` or
+  `--output`. Publish a published graph again: `pull` takes the
   passwords out of one an earlier version packed as it installs it, and says so,
   but the published file keeps them. Change a password or a token that was in a
   file you shared or committed.
@@ -160,16 +406,87 @@ only one of them moved.
   unescaped slash (`http://u:SEC/ret@orders/x`), which reads as a port; one with
   such a slash before a host of one word with no port or path, under a scheme
   that is not the web's nor a known store's or broker's (`own://u:sec/ret@host`;
-  `postgres://`, `redis://`, `amqp://` and the like are left out); a token in a query (`?token=…`); and in code that is
-  shown, a password that is in no address and an address put together otherwise
-  than with `+` or a template (`.concat`, `.join`, `url.password = …`).
+  `postgres://`, `redis://`, `amqp://` and the like are left out); and in code
+  that is shown, an address put together otherwise than with `+` or a template
+  (`.concat`, `.join`, `url.password = …`).
+- **Security: a token in the query of an address, and a key in quoted code, were
+  kept in the graph (R249).** `http://host/items?token=secret&page=1` was written
+  whole into the graph and shown; it is `?token=…&page=1` now, in every place the
+  entry above names. The names stay, and so do the values of `page`, `sort` and any
+  other name that is not a secret's, and a value that is code (`?token=${token}`);
+  what a request joins and what a contract is held against does not change. In
+  quoted code and in code that is shown the same goes for a header
+  (`'x-api-key': '…'`, `Authorization: 'Bearer …'`), a field written among
+  `headers`, `params`, `query` or `auth` (`auth: { username, password: '…' }`),
+  `curl -u user:…` and `curl -d 'token=…'`, and what stands in for a setting
+  (`config.get('DB_PASS', '…')`, `process.env.DB_PASS ?? '…'`,
+  `const { DB_PASS = '…' } = process.env`, `DB_PASS: z.string().default('…')`,
+  `DB_PASS: str({ default: '…' })`, `env.get('DB_PASS').default('…')`), and
+  `request.auth('user', '…')`. The secret in the path of a webhook's address
+  (`https://hooks.example.com/services/…`) is left out too. The graph server no
+  longer says a password back that it was asked with. A call of your own named
+  `auth` is read as a request's is: `service.auth('orders', 'read')` is shown as
+  `service.auth('orders', '…')`. One list of words decides for settings, queries
+  and headers; it learned `sig`, `sas`, `accesskey`, `secretkey`,
+  `privatekey`, `clientsecret`, `accesstoken`,
+  `authtoken`, `sessionid`, `session_id`, `appid`, `session`, `hmac` and `bearer` at
+  the end of a name, and `sasl` without its mechanism, protocol and `enabled`. `key`
+  is one of its words, so `?key=orders` is `?key=…`. A name that says something of
+  a secret is none, and its value is kept now: one that ends in `path`, `prefix`,
+  `host`, `url`, `ttl`, `expires`, `max_age`, `type`, `algorithm` and the like
+  (`ACCESS_TOKEN_MAX_AGE`, `CERT_PATH`, `JWT_ALGORITHM`; the address and the path of
+  a webhook stay secrets), and `next_token`, `page_token`, `sort_key`,
+  `partition_key`, `primary_key`, `start_key`, `last_key`, `cache_key`,
+  `idempotency-key` and `webhook-id`. Where the value under such a name reads like a
+  secret all the same, twelve letters and digits or more in a row with both in it
+  (`TOKEN_PATH ?? 'a1b2c3d4e5f6'`), it is left out; a short one, one of letters
+  alone, one with a slash, a dot or a colon in it, or one that dashes cut into
+  shorter pieces is not, nor under a host, a name or a prefix words with a short
+  number after them (`TOKEN_SERVICE_HOST ?? 'tokenservice01'`).
+  Also of the entry above: a password with an escaped quote in it, or beside a `}`
+  in a text of a template's value, was kept; and `http://%s:%s/a@b`,
+  `http://{{host}}:{{port}}/a@b`, `https://a.test,b:c@d`, `oci://img:1.2@sha256:…`
+  and `bus://eu:orders@v2` were changed though nothing in them is a secret.
+  **As above, what is already written is not cleaned by updating. Until you build
+  again, commands go on showing what an old `graph.db` holds: build over the
+  directory as it is, and do not delete it, since `accepted.json` is in it.** That
+  build writes the graph anew and cleans the reports flowatlas left there
+  (`doctor.json`, `diff.json` and the like), the cached graphs of commits
+  and, after `build --service`, the graphs of the services
+  it was not asked for; it touches no other file in it, follows no link, keeps in
+  `leftovers.json` what it looked at, and names a file it could not clean. What is
+  in `pulled/` is cleaned by a new `flowatlas pull`, not by a build. A piece of a
+  password at which 0.8.1 or earlier had cut an address in two reads like any path
+  and stays in those reports and cached graphs. If an address of yours has a
+  password with a slash in it, copy `accepted.json` elsewhere, delete the
+  directory, put the file back in it and build. For the same reason **a bundle
+  published by 0.8.0 can hold a piece of a password also after `pull`: publish it
+  again**, and pull that one.
+  **`flowatlas.baseline.json` lies outside the output directory and is committed,
+  and its keys quote code:** one accepted by an earlier version may hold a password
+  or a token. It is read without them, so nothing is new or gone because of the
+  update, and no command shows them. After updating, build, run
+  `flowatlas doctor --accept` and commit the file. The old one stays in git's
+  history, so change every secret that was in it. The same goes for a page
+  `flowatlas docs` writes into (run `docs --write`), and for an address with a
+  password in `rules`, `contracts.ignoreEdges` or `accepted.json`: each goes on
+  naming what it named, and the file is yours to correct. `docs --check` may ask for
+  one `docs --write` where a walk inside a service passed such an address.
+  Still kept: a secret whose name says nothing (`?code=…`, `?auth=…`), one in a
+  field of any other object (`{ password: '…' }`), in a list of pairs
+  (`[['x-api-key', '…']]`), in a constant named after it, and one in the path of an
+  address that is no webhook's, or of a webhook's whose host is a setting.
 - **Security: the default of a setting named as a secret was kept in the graph
   (R247).** `config.get('DB_PASSWORD', 'dev-password')` wrote `dev-password` as the
   setting's `defaultValue`. That there is a default is still said (`fallback`), and
   not what it is, for every name that reads as a secret, `DB_PASS` and `ADMIN_PW` now
   among them; deployment files follow the same names. The name decides, so the
-  default of `CACHE_KEY` is no longer shown either. `publish` and `pull` take such
+  default of `ORDER_KEY` is no longer shown either. `publish` and `pull` take such
   a default out of a graph an earlier version made too, and `pull` says so.
+- **A row that stands for several places no longer says what to do about the first
+  alone (R255).** Rows that are no miss are folded to one per reason, and it kept the
+  first one's hint: `create on Orders is a field …`, for places about other classes.
+  Where the hints differ it says so now. Counts and places are as they were.
 - **A SQL statement written as text no longer names words that are no table, and
   names more of the tables it has (R251).** An upsert (`ON CONFLICT … DO UPDATE
   SET`) had a table `set`, so every service that upserts seemed to share one;
@@ -184,9 +501,39 @@ only one of them moved.
   nothing but such functions is counted, as `SELECT 1` is, and no longer drawn.
   A query that opens with `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` is named by the
   table it changes, and no longer by one it only reads: `INSERT INTO a SELECT …
-  FROM b` was `write b`. One that opens with `WITH` is still named by what it reads.
+  FROM b` was `write b`.
   What a function body in dollar quotes does is not read. A statement in which a
   backslash before a quote can be read two ways gives only the tables both have.
+- **A table that a write only reads is no longer said to be written (R253).**
+  `INSERT INTO archive … SELECT … FROM orders` counted as a write of `orders` too,
+  so `doctor` and the overview named a store two services write, `spec --inventory`
+  and the exports listed the table as written, and a rule with `op: write` was
+  broken by a service that only reads. Such a statement is two queries now: `write
+  archive` with the id it had, and `read orders` with `@2` after that id. So are
+  `UPDATE … FROM` or `JOIN`, `DELETE … USING` or `JOIN`, a query inside a write, and
+  several statements in one text; a table that is written and read is in both.
+  `MERGE`, `REPLACE INTO`, `CREATE TABLE … AS SELECT` and a write after or inside
+  `WITH` were a read, an unknown operation or nothing at all, and are writes now.
+  Drizzle's `insert(a).select(…)` is a write of `a`, and
+  `update(table).from(orders)` no longer one of `orders`. **Once, against a graph an
+  earlier version made, `diff` lists an added `@2` query for each such statement, and
+  its read table moves there from the first; no id you accepted changes. A finding or
+  a broken rule about a table that was only read is gone.** A `SELECT … INTO` still
+  counts as a read.
+  **`doctor --strict` with an accepted baseline can go from exit 0 to 1 by this update
+  alone, your code unchanged.** Some statements are drawn as a query for the first
+  time: `INSERT IGNORE`, `INSERT OR …`, `REPLACE INTO`, `DELETE o FROM … JOIN`, a write
+  after `WITH`, `MERGE` and `CREATE TABLE … AS SELECT` in Knex's `raw(…)` and
+  TypeORM's `query(…)`, and `INSERT IGNORE`, `REPLACE INTO` and `MERGE` in `pg`. The
+  rows that can come with them are `route-unguarded`, for a route that is now seen to
+  write; a broken rule with `op: write`; `sql-parse-failed`, for such a text in `raw(…)`
+  whose table is a variable; and `dynamic-table-name`, for Drizzle's
+  `update(table).set(…).from(orders)` where `table` is a parameter. Each is true of the
+  code as it was: look at them, then take them as the new baseline with
+  `flowatlas doctor --accept`. `findings --fail-on medium` can go to 1 as well, for such
+  a statement in a loop (`query-in-loop`), and `rules --fail-on error` for a rule with
+  `op: write`. A text in Kysely's or Drizzle's `sql` or in Sequelize's `query(…)` is
+  read as before.
 - **A service taken from the team's graph is on both sides of a comparison (R236).**
   After `build --on-pulled`, `check-change` and `check_change` left it out of the
   working tree's side, so everything in it read as removed and a harmless edit as
@@ -243,6 +590,78 @@ only one of them moved.
   comment says that they may be old.
 - An MCP client that checks answers against their schema no longer refuses one
   given after an edit: every tool's output schema names `stale` and `unread` (R237).
+- **`agents install` keeps an edit to the frontmatter of a file it wrote.** The
+  file's mark hashed only what is below it, so a line added to or taken out of
+  the frontmatter of the skill or the Cursor rule was written over without
+  `--force`. The mark now covers the whole file. A file an earlier release
+  wrote is still brought up to date where nobody touched it, and kept where its
+  frontmatter is none that release wrote.
+- **An edit inside flowatlas's block in `AGENTS.md`, `CLAUDE.md` or Copilot's
+  instructions is kept, and a CRLF file gets no second block (R238).**
+  `agents install --instructions` and `agents remove` took out a line a person
+  added there without a word. The block now carries a hash of its text; an
+  edited one is `edited by hand` in `status`, kept by both, and replaced or
+  removed with `--force`. A block an earlier release wrote is brought up to
+  date where nobody touched it. A file with two blocks, or with a marker that
+  has no pair, is quoted or stands in other text or in a code block, is
+  reported with how to put it right and left as it is; the rest of the file,
+  its line endings too, is never changed.
+- **`agents install` and `agents remove` no longer damage a file that is not
+  UTF-8 (R238).** An `AGENTS.md` in Latin-1 or UTF-16 was read as UTF-8 and
+  written back broken. Such a file, a settings file and flowatlas's own too, is
+  reported as `not UTF-8` and never written, `--force` or not.
+- **`mcp --install`, `link`, `unlink` and `docs --write` no longer damage a
+  file that is not UTF-8 (R238):** they name the `.mcp.json`, configuration or
+  document and leave it as it is.
+- **A body spread from something whose fields are not known is no longer read as
+  complete (R239).** `{ ...payload, name }` with `payload: object`, or `unknown`,
+  a record, a type parameter or a union with one of these, was read as a body
+  with the one field `name`, and `flowatlas contracts` said that every other
+  field the server requires is missing. Such a body, answer or event is open now:
+  what is not written beside the spread is no finding, with `open-shape` in
+  `rulesApplied`, and a field written with a wrong type still is one. The same
+  for `Object.assign`. A field written before the spread, which may replace it,
+  is not compared by its type.
+- **A body that is only a type parameter is no longer called a mismatch (R239).**
+  `<T>(payload: T) => fetch(url, { body: JSON.stringify(payload) })` was reported
+  as sending `T`. The fields the constraint of `T` names are compared, or the
+  kind of value it is (`T extends number`), and nothing else is claimed; the
+  same in answers, events, fields and lists. References in the graph write such
+  a parameter `unknown&T`; signatures still say `T`.
+- **A generic is compared with its argument in it (R239).** `Box<number>` was
+  compared as `Box<T>`, so a right `Box<string>` was reported as sending `T`
+  where a text is required, and `Page<Bad>` read as `Page<Good>` was not
+  reported at all. A choice with an argument (`type Answer<T> = T | null`) is
+  registered once for each argument, and no longer once for all. A generic whose
+  parameter is left open, `<T>(payload: Box<T>)`, is still reported as sending
+  `T`, as before (R244).
+- **A `URL` is text once it is JSON (R239),** as a `Date` is: `url-string`.
+- **`flowatlas contracts` says in its text what it compared only in part
+  (R239):** one line for each crossing whose shape may have more fields than
+  were read, or has a field that is only a type parameter, ten at
+  most and the rest counted.
+- `flowatlas diff` against a graph built by 0.8.1 lists the false findings that
+  are gone by this as fixed, on code that did not change; build the base again
+  with this version to compare the two.
+- Two services configured with one directory: `link` keeps both, where it wrote
+  back only one; `build` reads each as itself, where both got the reading of the
+  first; and a container built there goes to the one it is named after.
+  `flowatlas extract --service <name>` says which of them to read, and is
+  refused for a directory that is not that service's; `unlink` of one leaves the
+  graph server registered for the other (P437).
+- `link` gives a third repository of one name a number, where it stopped with
+  "Duplicate service name" (P437).
+- **What to do about one place is no longer said of every place with that cause
+  (P441).** `cant_follow`, `doctor --unresolved`, the page and `report` gave a
+  cause the advice of its first row, which may name a class or a receiver only
+  that row is about. Where the rows say different things, each place listed now
+  carries its own if its row has one (`hint` on a place, a new optional field),
+  and the cause says that they differ. `report` lists no places: it gives the
+  general advice for the reason where every row is of a TypeScript or JavaScript
+  file, since that advice names forms of those, and otherwise says that
+  `flowatlas doctor --unresolved` lists places with their own. A cause with a
+  sentence of its own, such as `module-not-installed`, keeps it for all its
+  places, and where the rows agree nothing changed.
 
 ## [0.8.1][] - 2026-12-13
 

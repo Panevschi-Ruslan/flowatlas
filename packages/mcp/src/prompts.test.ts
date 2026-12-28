@@ -142,6 +142,12 @@ describe('the prompts (P96)', () => {
     expect(text).toContain('type_usage');
   });
 
+  it('say what was asked back without the password in it (R249)', async () => {
+    const text = await prompt('before-rename', { symbol: 'http://user:hush@orders.example.test/none?token=hush' });
+    expect(text).toContain('`http://orders.example.test/none?token=…`');
+    expect(text).not.toContain('hush');
+  });
+
   it('before-rename on words that answer to several lists them and asks which', async () => {
     const text = await prompt('before-rename', { symbol: 'POST /orders' });
     expect(text).toMatch(/answers to more than one thing/);

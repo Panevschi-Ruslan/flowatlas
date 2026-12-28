@@ -1,0 +1,71 @@
+{
+  "target": {
+    "id": "entry:orders:http:GET:/orders/:param/lines",
+    "type": "entry",
+    "label": "GET /orders/:param/lines",
+    "loc": "src/orders.routes.ts:7",
+    "service": "orders",
+    "kind": "http",
+    "reach": "alive"
+  },
+  "callers": [
+    {
+      "node": {
+        "id": "http_out:catalog#app/orders_client.py:38:26",
+        "type": "http_out",
+        "label": "GET /orders/:param/lines",
+        "loc": "app/orders_client.py:38",
+        "service": "catalog",
+        "reach": "dead",
+        "from": "GET /orders/:param/lines",
+        "throughDead": true
+      },
+      "edge": {
+        "type": "http_calls",
+        "confidence": "heuristic",
+        "returns": "type:catalog#Line[]",
+        "baseUrlFrom": "compose.yaml (catalog)",
+        "baseUrl": "http://orders:3000"
+      },
+      "children": [
+        {
+          "node": {
+            "id": "catalog#app/orders_client.py:lines_of",
+            "type": "function",
+            "label": "lines_of",
+            "loc": "app/orders_client.py:35",
+            "endLine": 39,
+            "reach": "dead",
+            "from": "GET /orders/:param/lines",
+            "throughDead": true
+          },
+          "edge": {
+            "type": "calls",
+            "confidence": "static"
+          },
+          "children": []
+        }
+      ]
+    }
+  ],
+  "waysIn": [
+    {
+      "id": "entry:catalog:http:GET:/orders/:param/lines",
+      "type": "entry",
+      "label": "GET /orders/:param/lines",
+      "loc": "app/main.py:14",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "dead",
+      "hops": 4,
+      "by": "catalog#app/orders_client.py:lines_of"
+    }
+  ],
+  "complete": true,
+  "next": [
+    "get_flow({entry: \"entry:catalog:http:GET:/orders/:param/lines\"})",
+    "describe_for_prompt({id: \"entry:catalog:http:GET:/orders/:param/lines\"})",
+    "impact({symbol: \"entry:catalog:http:GET:/orders/:param/lines\"})",
+    "get_flow({entry: \"entry:orders:http:GET:/orders/:param/lines\"})"
+  ]
+}

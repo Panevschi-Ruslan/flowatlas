@@ -230,7 +230,8 @@ export class ModalComponent {
     // `sites` is where the four went.
     const [folded] = rows(graph, 'handler-not-a-method');
     expect(folded?.sites).toBe(4);
-    expect(folded?.hint).toContain('hide is bound by the template itself');
+    // Each names what it bound, and no one of them is said for the four (R255).
+    expect(folded?.hint).toBe('What to do differs from place to place, and no place is listed here.');
   });
 
   it('still reports a binding that names a method the component does not declare', () => {

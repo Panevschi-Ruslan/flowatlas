@@ -44,6 +44,11 @@ export interface DiffSide {
  * Two are about a git submodule (R233): `own-ref-used` says the superproject has
  * no such ref and the submodule's own was read, `service-absent` that the
  * superproject has no such submodule at the ref, so one side alone has the service.
+ * For a service that is a folder of a repository (R235) `service-absent` says the
+ * folder is new or was removed, and `service-moved` that it was read where it then was.
+ * `package-not-read` says that something a service imports from outside its folder changed
+ * and is not read - types of a package `sharedPackages` does not list, code no manifest declares, a build older than its source, a copy, a
+ * package that does not resolve or moved to another version - so it was not compared (R235).
  * `pulled-graph-used` says a service is not checked out here and the team's
  * pulled graph stands for it, the same on both sides, with its age (R236).
  */
@@ -58,6 +63,8 @@ export const DIFF_WARNINGS = [
   'flows-truncated',
   'own-ref-used',
   'service-absent',
+  'service-moved',
+  'package-not-read',
   'pulled-graph-used',
 ] as const;
 

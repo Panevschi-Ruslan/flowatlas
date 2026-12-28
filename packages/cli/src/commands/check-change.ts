@@ -26,6 +26,8 @@ import { Option, type Command } from 'commander';
 import { cannotRun } from '../exit.js';
 import { endRun, temporaryDir } from '../made-by-run.js';
 import { buildAtRef, textAtRef, walkedLibraries, type BuildAtRefResult } from '../git/build-at-ref.js';
+import { changedSince, comparedProject, enclosingOf, type ComparedProject } from '../git/folder-at-ref.js';
+import { packagesNotRead, packagesNotReadSince } from '../git/local-packages.js';
 import { libraryNotCheckedOut } from '../git/libraries-at-ref.js';
 import { commitAtRef, extentOf, forgetRepository } from '../git/superproject.js';
 import { real } from '../git/worktree.js';
@@ -170,6 +172,16 @@ const changedSinceRef = (loaded: LoadedConfig, base: string, since: SinceBuild):
   const extent = extentOf(loaded);
   const changed: string[] = [];
   const unchecked: string[] = [];
+  const places = loaded.config.services.flatMap((service) => (isDeclared(service) ? [] : (enclosingOf(loaded.repoDir(service)) ?? [])));
+  const outside = new Map<string, boolean>();
+  /** Whether something of a monorepo changed that is in no service's folder (R235): a local package, the workspace's manifest, a compose file. */
+  const isSharedMoved = (top: string, sha: string): boolean => {
+    const folders = places.flatMap((place) => (place.top === top ? [place.folder] : []));
+    if (folders.every((folder) => folder === '')) return false;
+    const known = outside.get(top) ?? changedSince(loaded, top, sha).some((file) => !/\.mdx?$/i.test(file) && !folders.some((folder) => folder !== '' && file.startsWith(`${folder}/`)));
+    outside.set(top, known);
+    return known;
+  };
   for (const service of loaded.config.services) {
     if (isDeclared(service)) {
       const file = documentFileOf(service, loaded.rootDir);
@@ -199,7 +211,8 @@ const changedSinceRef = (loaded: LoadedConfig, base: string, since: SinceBuild):
     }
     // A package it reads beside its own directory is not in that diff, so such a service is read on both sides (R236).
     const isWider = since.files.get(service.name)?.some((file) => file.startsWith('../')) === true;
-    if (isWider || diff.trim() !== '' || newFiles(dir).length > 0) changed.push(service.name);
+    const top = enclosingOf(dir)?.top;
+    if (isWider || (top !== undefined && at.kind !== 'no-such-ref' && isSharedMoved(top, at.sha)) ||diff.trim() !== '' || newFiles(dir).length > 0) changed.push(service.name);
   }
   return { changed, unchecked };
 };
@@ -264,6 +277,11 @@ export const checkWorkingTree = async (loaded: LoadedConfig, input: Omit<ChangeC
     }
     const isIn = (names: readonly string[], isTaken = true) => <T>(rows: Record<string, T>): Record<string, T> =>
       Object.fromEntries(Object.entries(rows).filter(([name]) => names.includes(name) === isTaken));
+    // Taken out of the configuration since the base (R235): on that side alone, so a call into one is seen to be lost.
+    const compared: ComparedProject = input.base === undefined ? loaded : comparedProject(loaded, [input.base]);
+    const dropped = [...(compared.dropped?.keys() ?? [])];
+    if (named === undefined) found.changed.push(...dropped);
+    else found.unchecked.push(...dropped.map((name) => `${name} was taken out of the configuration since ${input.base}, and only ${named.join(', ')} was asked about: what that breaks is not in this answer. Ask again without naming services`));
     // Nothing to compare: no service changed, and what a link reads beside them is as the build had it.
     const isSame = found.changed.length === 0 && (input.base !== undefined || !since.inputsMoved);
     // A service that is not one of the changed ones is the same on both sides, and that is as it is now, never as an
@@ -288,9 +306,9 @@ export const checkWorkingTree = async (loaded: LoadedConfig, input: Omit<ChangeC
     const shared = { workDir, cacheDir: loaded.outputDir };
     const head = isSame
       ? built
-      : await buildAtRef(loaded, null, {
+      : await buildAtRef(compared, null, {
           ...shared,
-          ...(input.base === undefined ? { standIn: built, starts: built.starts ?? {} } : {}),
+          ...(input.base === undefined ? { standIn: built, starts: built.starts ?? {}, builds: Object.fromEntries([...since.reached].map(([name, { outside }]) => [name, outside.built ?? []])) } : { against: input.base }),
           side: 'head',
           services: [...read, ...documents],
           inherit: others(built.repoGraphs),
@@ -304,17 +322,20 @@ export const checkWorkingTree = async (loaded: LoadedConfig, input: Omit<ChangeC
         ? built
         : input.base === undefined
           ? await buildAtRef(loaded, null, { ...shared, side: 'base', services: [], inherit: { ...built.repoGraphs, ...inherit.inherit }, inheritSources: { ...built.sources, ...inherit.inheritSources } })
-          : await buildAtRef(loaded, input.base, {
+          : await buildAtRef(compared, input.base, {
               ...shared,
               side: 'base',
               services: [...found.changed, ...documents].filter((name) => !head.uncompared.includes(name)),
               standIn: head,
               ...inherit,
             });
+    // Against the built graph this is asked where no service is read again too: what it takes types from in a build is no
+    // file of its reading.
+    const packages = input.base === undefined ? packagesNotReadSince(loaded, since) : isSame ? [] : packagesNotRead(compared, base, head);
     // Against the built graph a build under another configuration is another reading, whatever the files say.
     const notNow = input.base === undefined && since.problem !== undefined ? (OTHER_BUILD[since.problem] ?? []) : [];
     const report = compareBuilt({
-      loaded,
+      loaded: compared,
       base,
       head,
       baseRef: input.base ?? BUILT_SIDE,
@@ -323,7 +344,7 @@ export const checkWorkingTree = async (loaded: LoadedConfig, input: Omit<ChangeC
       sequenceDetail: sequenceDetailOf(undefined),
       generatedAt: new Date().toISOString(),
       started,
-      warnings: pulled,
+      warnings: [...pulled, ...packages],
     });
     // The working tree is asked first, and a service it could not give is not asked of the base.
     const notRead = { head: head.uncompared, base: base.uncompared };

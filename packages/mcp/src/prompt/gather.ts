@@ -2,6 +2,8 @@ import {
   NOTES_META,
   accessOf,
   comparisonSays,
+  doubtsOf,
+  unreadSaid,
   failuresOf,
   joinIdOf,
   rowKindOf,
@@ -66,12 +68,17 @@ const accessFor = (node: GraphNode): PromptAccess | undefined => {
   const access = node.type === 'entry' ? accessOf(node) : undefined;
   if (access === undefined) return undefined;
   return {
-    guards: access.guards.map((guard) => ({
-      name: guard.name,
-      where: guard.where,
-      via: guard.via,
-      ...(guard.skippedBy === undefined ? {} : { skippedBy: guard.skippedBy }),
-    })),
+    guards: access.guards.map((guard) => {
+      const doubts = doubtsOf(guard);
+      return {
+        name: guard.name,
+        where: guard.where,
+        via: guard.via,
+        ...(guard.skippedBy === undefined ? {} : { skippedBy: guard.skippedBy }),
+        ...(doubts === undefined ? {} : { probable: doubts.join('; ') }),
+      };
+    }),
+    ...(access.unread === undefined ? {} : { unread: access.unread.map(unreadSaid) }),
     ...(access.optOuts === undefined
       ? {}
       : {
@@ -315,7 +322,7 @@ export const gatherPromptSubject = (
 
   // The rows as every surface counts them: demoted where an annotation answered them (P80).
   const rows = [node.id, ...new Set(steps.map((item) => item.id))].flatMap((id) =>
-    db.unresolvedFor(id).map((row) => ({ ...row, node: id })),
+    db.rowsAbout(id).map((row) => ({ ...row, node: id })),
   );
   const gaps: PromptGap[] = withAnsweredDemoted(rows, db).map((row) => gapOf(row, row.node));
   for (const item of steps) if (item.type === 'missing') gaps.push(missingGap(item));
@@ -486,7 +493,7 @@ export const gatherClassSubject = (
     ...(subject.stepsCutBy === undefined ? {} : { stepsCutBy: subject.stepsCutBy }),
   }));
   const own = withAnsweredDemoted(
-    db.unresolvedFor(holder.id).map((row) => ({ ...row, node: holder.id })),
+    db.rowsAbout(holder.id).map((row) => ({ ...row, node: holder.id })),
     db,
   ).map((row) => gapOf(row, row.node));
   return {

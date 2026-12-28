@@ -114,6 +114,12 @@ const repoCacheSchema = z.strictObject({
    * could not say; the plan reads the second as a reason to read again.
    */
   standIns: standInsSchema.optional(),
+  /**
+   * What its imports lead to in the repository, outside its own code, that the
+   * graph says nothing of (R235, `outsideOf` in core): no row of the graph,
+   * which `doctor` and a comparison ask for here. Absent where there is none.
+   */
+  outside: z.partialRecord(z.enum(['unread', 'named', 'behind', 'built', 'copied', 'missing']), z.array(z.string())).optional(),
   globalFiles: z.array(z.string()),
   files: z.record(z.string(), fileStampSchema),
   graphPath: z.string(),

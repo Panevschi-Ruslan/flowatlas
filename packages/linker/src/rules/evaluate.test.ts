@@ -1,8 +1,16 @@
 import type { Confidence, GraphEdge, GraphNode, RuleConfig } from '@flowatlas/core';
 import { ruleSchema } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
-import { evaluateRules, ruleFailures, ruleKeyOf } from './evaluate.js';
+import { evaluateRules, ruleFailures, ruleKeyOf, stableNodeKey } from './evaluate.js';
 import type { RuleGraph } from './types.js';
+
+describe('the key of a node (P114 D5)', () => {
+  it('holds no line, for the second query of a statement neither (R253)', () => {
+    expect(stableNodeKey('db_query:shop#src/a.ts:12:5', 'write archive')).toBe('db_query:shop#src/a.ts~write archive');
+    expect(stableNodeKey('db_query:shop#src/a.ts:12:5@2', 'read orders')).toBe('db_query:shop#src/a.ts~read orders');
+    expect(stableNodeKey('table:shop#orders', 'orders')).toBe('table:shop#orders');
+  });
+});
 
 const node = (id: string, type: string, repo: string, label: string, extra: Partial<GraphNode> = {}): GraphNode => ({
   id,
@@ -118,6 +126,24 @@ describe('evaluateRules (P114)', () => {
     expect(found?.at).toEqual({ service: 'web', file: 'src/GET-orders-param-direct.ts', line: 10 });
     expect(found?.key).toBe(ruleKeyOf('web-not-orders', 'ui:web#direct', 'entry:orders:http:GET:/orders/:param'));
     expect(report.rules[0]).toMatchObject({ status: 'broken', violations: 1, matched: { from: 2, to: 5 } });
+  });
+
+  // The pattern was read without the secret it was written with (R249).
+  it.each([
+    ['of today', 'redis://bus.example.test/orders', 'redis://bus.example.test/orders', 1],
+    ['of a graph built before', 'redis://shop:hush@bus.example.test/orders', 'redis://bus.example.test/orders', 1],
+    ['named after what uses it', '… of orders#src/a.ts:Orders.send', '…', 1],
+    ['of another name', 'orders of today', 'orders', 0],
+  ])('selects a channel by an address that had a secret in it: %s', (_what, name, channel, found) => {
+    const graph = shop();
+    const id = `channel:${name}`;
+    const renamed: RuleGraph = {
+      ...graph,
+      nodes: graph.nodes.map((item) => (item.id === 'channel:order.created' ? { ...item, id, label: name } : item)),
+      edges: graph.edges.map((item) => ({ ...item, from: item.from === 'channel:order.created' ? id : item.from, to: item.to === 'channel:order.created' ? id : item.to })),
+    };
+    const report = evaluateRules(renamed, [rule({ name: 'no-bus', forbid: { from: { service: 'orders' }, to: { channel }, via: ['emits'] } })]);
+    expect(report.violations.map((item) => item.to)).toEqual(found === 1 ? [id] : []);
   });
 
   it('keys a violation without a line, so a moved call is the same violation (D5)', () => {

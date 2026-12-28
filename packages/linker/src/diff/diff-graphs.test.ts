@@ -515,6 +515,15 @@ describe('diff.json formats (P96, P116, P114, P118)', () => {
     expect(graphDiffSchemaV4.parse(formatFour).diffFormatVersion).toBe(4);
   });
 
+  it('is read without the secrets an earlier version saved in it (R249)', () => {
+    const channel = 'channel:redis://shop:hush@bus.example.test/orders?token=hush';
+    const violation = { rule: 'no-bus', shape: 'forbid', severity: 'error', key: `rule|no-bus|shop#a|${channel}`, from: 'shop#a', to: channel, fromService: 'shop', toService: null, via: 'emits', path: [], confidence: 'static', heuristic: false, message: `shop publishes to ${channel}` };
+    const rules = { ...noRules, new: [violation] };
+    const held = [formatFour, { ...formatFour, diffFormatVersion: 5, spec: null }].map((doc) => JSON.stringify(parseGraphDiff({ ...doc, rules }))).join('\n');
+    expect(held.match(/"to":"channel:redis:\/\/bus\.example\.test\/orders\?token=…"/g)).toHaveLength(2);
+    expect(held).not.toContain('hush');
+  });
+
   it('still reads format 4, with the API changes not computed and said to be missing (P118)', () => {
     const read = parseGraphDiff(formatFour);
     expect(read.diffFormatVersion).toBe(4);
@@ -621,6 +630,15 @@ describe('diff.json formats (P96, P116, P114, P118)', () => {
     };
     expect(parseGraphDiff({ ...formatThree, flows: [flow] }).flows).toEqual([flow]);
     expect(() => parseGraphDiff({ ...formatThree, flows: [{ ...flow, steps: [{ ...flow.steps[0], status: 'moved' }] }] })).toThrow();
+  });
+
+  it('still reads a document of this format written before services could be folders (R235)', () => {
+    // The reasons a warning had then, each as it was written.
+    const reasons = ['ref-not-found', 'not-a-git-repo', 'node-modules-missing', 'node-modules-linked', 'base-extract-failed', 'dirty-working-tree', 'impact-truncated', 'flows-truncated', 'own-ref-used', 'service-absent', 'pulled-graph-used'];
+    const warnings = reasons.map((reason) => ({ reason, service: 'orders', message: 'orders: said', hint: '' }));
+    const doc = { ...formatThree, diffFormatVersion: 5, rules: noRules, spec: null, warnings };
+    expect(parseGraphDiff(doc).warnings).toEqual(warnings);
+    expect(sectionsMissing(parseGraphDiff(doc))).toEqual([]);
   });
 
   it('refuses a format from a newer flowatlas by name, and a document with no format', () => {

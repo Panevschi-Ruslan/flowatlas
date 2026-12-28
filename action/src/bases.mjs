@@ -5,18 +5,23 @@
  * commit is only in the repository the pull request is in. So the action writes
  * one local ref of its own in each repository, pointing at that repository's
  * own base, and gives `diff` the ref. It is any flowatlas version's `diff`, and
- * nothing is pushed.
+ * nothing is pushed. Services that are folders of one repository share its ref,
+ * and submodules have the one of their superproject when the change is there:
+ * what each of them was is what that commit records (R235).
  *
  * A repository that was there before the action is somebody's: nothing in it is
  * changed but the refs under `refs/flowatlas/`. Its files, HEAD, branches,
  * remote-tracking refs and depth stay as they are.
  */
 import { execFileSync } from 'node:child_process';
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { BASE_REFS, plainName } from './lib.mjs';
 
 /** Set in a clone the action made, at the commit it cloned, for a runner that keeps it until the next run. */
 const CLONED = 'refs/flowatlas/cloned';
+/** Holds, in a submodule, the commit the superproject's base records for it, where that had to be fetched (R235). */
+const RECORDED = 'refs/flowatlas/recorded';
 
 /** What git answers in a directory, or null when it refuses; it never asks for a password. */
 const ask = (dir, args, env = {}) => {
@@ -42,12 +47,68 @@ export const isCommit = (value) => plainName(value) && isRefName(value.replace(/
 /** The root of the repository a directory is in, or null. */
 export const rootOf = (dir) => ask(dir, ['rev-parse', '--show-toplevel']);
 
-const same = (a, b) => realpathSync.native(a) === realpathSync.native(b);
+/** A path with its links followed; one not on disk by its nearest directory that is. */
+export const placed = (path) => (existsSync(path) || dirname(path) === path ? realpathSync.native(path) : join(placed(dirname(path)), basename(path)));
+
+const same = (a, b) => placed(a) === placed(b);
 
 /** Whether a directory is the root of a repository: a folder inside one is not a repository. */
-export const isRepository = (dir) => {
+const isRepository = (dir) => {
   const root = rootOf(dir);
   return root !== null && same(root, dir);
+};
+
+const isWithin = (path, dir) => {
+  const rel = relative(dir, path);
+  return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+};
+
+/**
+ * The superprojects a repository is a submodule in, the nearest first, as
+ * `diff` climbs them (R233): no further than the project reaches, which is
+ * `extent`, the directories of its configuration and of its services.
+ */
+export const superprojectsOf = (root, extent) => {
+  const found = [];
+  for (let at = root; extent.some((path) => !isWithin(path, placed(at))); ) {
+    const above = ask(at, ['rev-parse', '--show-superproject-working-tree']);
+    if (above === null || above === '') break;
+    found.push((at = above));
+  }
+  return found;
+};
+
+/** The paths of a repository's submodules by name, as `.gitmodules` gives them on disk or at a commit. */
+const pathsByName = (dir, commit) => {
+  const listed = ask(dir, ['config', ...(commit === undefined ? ['--file', join(dir, '.gitmodules')] : ['--blob', `${commit}:.gitmodules`]), '--null', '--get-regexp', '^submodule\\..*\\.path$']) ?? '';
+  return new Map(listed.split('\0').filter((row) => row.includes('\n')).map((row) => [row.slice(0, row.indexOf('\n')), row.slice(row.indexOf('\n') + 1)]));
+};
+
+/** The submodules a commit records that are checked out here: where each is today, and the commit recorded. A moved one keeps its name. */
+const recordedAt = (dir, commit) => {
+  const then = [...pathsByName(dir, commit)];
+  const now = pathsByName(dir);
+  return (ask(dir, ['ls-tree', '-r', '-z', '--full-tree', commit]) ?? '').split('\0').flatMap((row) => {
+    const [, sha, path] = /^160000 commit ([0-9a-f]+)\t([^]*)$/.exec(row) ?? [];
+    if (sha === undefined) return [];
+    const name = then.find(([, at]) => at === path)?.[0];
+    const there = join(dir, now.get(name) ?? path);
+    return existsSync(there) && isRepository(there) ? [{ dir: there, sha }] : [];
+  });
+};
+
+/** The submodules that are checked out at another commit than their superproject records: none of them is what the change has. */
+export const strayedIn = (dir) => recordedAt(dir, 'HEAD').flatMap((each) => (commitIn(each.dir, 'HEAD') === each.sha ? strayedIn(each.dir) : [each]));
+
+/**
+ * Brings what a commit of a superproject records into its submodules, nested
+ * ones too, where it is not: a checkout fetches one commit of each. One that
+ * cannot be fetched is left to `diff`, which names it and never calls it safe.
+ */
+export const fetchRecorded = (dir, commit) => {
+  for (const { dir: there, sha } of recordedAt(dir, commit)) {
+    if ((commitIn(there, sha) ?? fetchInto(there, sha, RECORDED)) !== null) fetchRecorded(there, sha);
+  }
 };
 
 export const commitIn = (dir, name) => ask(dir, ['rev-parse', '--verify', '--quiet', '--end-of-options', `${name}^{commit}`]);

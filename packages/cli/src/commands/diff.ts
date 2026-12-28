@@ -25,7 +25,7 @@
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { checkContracts, type CheckOptions } from '@flowatlas/contracts';
-import { hashConfig, loadConfig, ruleSetOf, SCHEMA_VERSION, type LoadedConfig } from '@flowatlas/core';
+import { hashConfig, isWithinDir, loadConfig, ruleSetOf, SCHEMA_VERSION, type LoadedConfig } from '@flowatlas/core';
 import {
   blastRadius,
   diffGraphs,
@@ -41,17 +41,20 @@ import {
 } from '@flowatlas/linker';
 import { DEFAULT_WALK_NODES } from '@flowatlas/mcp';
 import type { Command } from 'commander';
+import { DIFF_FILE } from '../build/output-files.js';
 import { cannotRun, CliError, EXIT } from '../exit.js';
 import { forgetRepository } from '../git/superproject.js';
 import { temporaryDir } from '../made-by-run.js';
 import { buildAtRef, type BuildAtRefOptions, type BuildAtRefResult } from '../git/build-at-ref.js';
+import { comparedProject, enclosingOf, type ComparedProject } from '../git/folder-at-ref.js';
+import { packagesNotRead } from '../git/local-packages.js';
 import { environmentNameOf, pinSourcesOf, readEnvironment, type EnvironmentSaid, type PinFlags } from '../git/environment.js';
 import { isDirty } from '../git/worktree.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { environmentLead } from '../report/check-render.js';
 import { checkReasonsOf } from '../report/check-verdict.js';
 import { classifyContracts, contractBreaks } from '../report/contract-delta.js';
-import { DIFF_MARKDOWN_DEFAULTS, DIFF_SECTIONS, renderDiffMarkdown, summariseDiff } from '../report/diff-markdown.js';
+import { DIFF_MARKDOWN_DEFAULTS, DIFF_SECTIONS, renderDiffMarkdown, saysNotCompared, summariseDiff } from '../report/diff-markdown.js';
 import { pulledSide } from '../team/pulled-side.js';
 import { pulledStandIns } from '../team/stand-in.js';
 import { COMMENT_FILE, commentFacts, commentMarker, renderDiffComment } from '../report/diff-comment.js';
@@ -83,8 +86,7 @@ import { registerCache } from './cache.js';
 export const FORMATS = ['markdown', 'json', 'sarif', 'comment'] as const;
 export type DiffFormat = (typeof FORMATS)[number];
 
-/** The file every run leaves behind, whatever it printed. */
-export const DIFF_FILE = 'diff.json';
+export { DIFF_FILE };
 
 /** `--pin`, `--pins` and `FLOWATLAS_PIN_*` count only with `--env`, as in `check`. */
 export interface DiffOptions extends PinFlags {
@@ -234,8 +236,12 @@ const wantedServices = (loaded: LoadedConfig, names: readonly string[] | undefin
 const dirtyWarnings = async (loaded: LoadedConfig, headRef: string | null): Promise<DiffWarning[]> => {
   if (headRef === null) return [];
   const found: DiffWarning[] = [];
-  for (const service of loaded.config.services) {
-    if (!(await isDirty(loaded.repoDir(service)))) continue;
+  const places = loaded.config.services.map((service) => enclosingOf(loaded.repoDir(service)));
+  for (const [at, service] of loaded.config.services.entries()) {
+    // Another service of the same repository answers for its own folder (R235).
+    const own = places[at];
+    const others = places.flatMap((each) => (each === undefined || own === undefined || each.top !== own.top || each.folder === '' || isWithinDir(`/${own.folder}`, `/${each.folder}`) ? [] : [each.folder]));
+    if (!(await isDirty(loaded.repoDir(service), others))) continue;
     found.push({
       reason: 'dirty-working-tree',
       service: service.name,
@@ -282,7 +288,7 @@ export const withGraphs = <T>(built: { head: BuildAtRefResult; base: BuildAtRefR
 
 /** What `compareBuilt` reads: the two sides as built, and the bounds of the walking. */
 export interface CompareInput {
-  loaded: LoadedConfig;
+  loaded: ComparedProject;
   base: BuildAtRefResult;
   head: BuildAtRefResult;
   /** How each side is named in the document: the ref, an environment, or null for the working tree. */
@@ -363,8 +369,9 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
     diffFormatVersion: DIFF_FORMAT_VERSION,
     schemaVersion: SCHEMA_VERSION,
     generatedAt: input.generatedAt,
-    config: hashConfig(loaded.config),
-    inputs: linkInputsOf(loaded),
+    // The project as it is today: what is asked later whether the document is still about it.
+    config: hashConfig((loaded.today ?? loaded).config),
+    inputs: linkInputsOf(loaded.today ?? loaded),
     base: sideOf(input.baseRef, builtBase),
     head: sideOf(input.headRef, builtHead),
     nodes: diff.nodes,
@@ -409,7 +416,7 @@ export const sharedBuild = (
  * checked out here is the team's pulled graph on both, where there is one (R236).
  */
 export const buildSides = async (
-  loaded: LoadedConfig,
+  loaded: ComparedProject,
   baseRef: string,
   headRef: string | null,
   services: readonly string[],
@@ -421,6 +428,7 @@ export const buildSides = async (
     ...shared,
     side: 'head',
     services: loaded.config.services.map((service) => service.name).filter(isRead),
+    against: baseRef,
     inherit: pulled.repoGraphs,
     inheritSources: pulled.sources,
   });
@@ -434,6 +442,7 @@ export const buildSides = async (
     inheritSources: head.sources,
     standIn: head,
   });
+  base.warnings.push(...packagesNotRead(loaded, base, head));
   return { head, base };
 };
 
@@ -574,8 +583,10 @@ export const runDiff = async (
 
   forgetRepository();
   const loaded = loadConfig(options.config ?? process.cwd());
-  const services = wantedServices(loaded, options.service);
   const head = headRef ?? null;
+  // With the services this change takes out of the configuration (R235), which are on the base side alone.
+  const compared = against.kind === 'ref' ? comparedProject(loaded, [against.ref, head]) : loaded;
+  const services = wantedServices(compared, options.service);
 
   const outputDir = options.out === undefined ? loaded.outputDir : resolve(options.out);
   mkdirSync(outputDir, { recursive: true });
@@ -588,7 +599,7 @@ export const runDiff = async (
       against.kind === 'pulled'
         ? { ...(await pulledSides(loaded, head, shared)), said: undefined }
         : against.kind === 'ref'
-        ? { ...(await buildSides(loaded, against.ref, head, services, shared)), said: undefined }
+        ? { ...(await buildSides(compared, against.ref, head, services, shared)), said: undefined }
         : await environmentSides(loaded, against.environment, head, (options.service ?? []).length > 0 ? services : undefined, options, shared);
     const { head: builtHead, base: builtBase, said } = sides;
     // With --env, a service that stays as deployed is read at its pin whatever its tree holds.
@@ -596,7 +607,7 @@ export const runDiff = async (
     const dirty = (await dirtyWarnings(loaded, head)).filter((warning) => moving === null || moving.has(warning.service ?? ''));
 
     const report = compareBuilt({
-      loaded,
+      loaded: compared,
       base: builtBase,
       head: builtHead,
       baseRef: against.kind === 'ref' ? against.ref : against.kind === 'pulled' ? 'pulled' : against.environment,
@@ -699,7 +710,7 @@ export const runDiff = async (
      */
     const unread = new Set(
       report.warnings
-        .filter((warning) => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found')
+        .filter(saysNotCompared)
         .map((warning) => warning.service ?? '')
         .filter((name) => name !== ''),
     );

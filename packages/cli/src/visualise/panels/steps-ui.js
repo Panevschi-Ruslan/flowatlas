@@ -181,8 +181,12 @@ export function createStepsUi(page) {
     const guarded = guards[row.node];
     if (!guarded || guarded.length === 0) return '';
     return `<li class="s-first" style="--depth:${row.depth + 1}"><b>runs first</b> ` +
-      guarded.map((e) => esc(nodes[e[1]][LB].replace(/\(.*/, ''))).join(', ') + '</li>';
+      guarded.map((e) => esc(nodes[e[1]][LB].replace(/\(.*/, '')) + (isProbable(e) ? ' (probable)' : '')).join(', ') + '</li>';
   };
+
+  /* Whether a check is only probable (P437). One that another service runs in
+     front of the step is declared there, and is sure of all but which requests. */
+  const isProbable = (e) => confidences[e[3]] === 'heuristic' && nodes[e[0]][RP] === nodes[e[1]][RP];
 
   /* ── the waterfall (P99) ──────────────────────────────────────────── */
 

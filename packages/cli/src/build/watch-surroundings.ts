@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import {
   compileGlob,
@@ -271,10 +271,18 @@ const sourceTargets = (input: SurroundingsInput, before: readonly WatchTarget[])
       byDir.set(dir, names);
     }
   }
-  return [...byDir]
-    .filter(([dir]) => isDirectory(dir))
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([dir, names]) => ({ kind: 'sources' as const, dir, dirs: never, files: (path: string) => names.has(path), count: names.size }));
+  const sorted = [...byDir].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  // A package read from its source whose build is not there yet (R235): the folder of it is what will appear. One that
+  // is a service itself has a watch of its own already, and its build is read by the next `build`.
+  const coming = new Map<string, Set<string>>();
+  for (const [dir] of sorted) {
+    if (isDirectory(dir) || !isDirectory(dirname(dir)) || input.seenByRepository(join(dirname(dir), 'x'))) continue;
+    coming.set(dirname(dir), (coming.get(dirname(dir)) ?? new Set()).add(basename(dir)));
+  }
+  return [
+    ...sorted.filter(([dir]) => isDirectory(dir)).map(([dir, names]) => ({ kind: 'sources' as const, dir, dirs: never, files: (path: string) => names.has(path), count: [...names].filter((name) => existsSync(join(dir, name))).length })),
+    ...[...coming].map(([dir, names]) => ({ kind: 'sources' as const, dir, dirs: (path: string) => names.has(path), files: never, count: 0 })),
+  ];
 };
 
 /**

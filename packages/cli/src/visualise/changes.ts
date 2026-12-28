@@ -50,7 +50,7 @@ const routeOf = (id: string): ChangeRoute | null => {
  * for anything not shaped that way.
  */
 export const placeOfId = (id: string): string => {
-  const found = /^[a-z_]+:([^#]+)#(.+?)(?::(\d+))?(?::\d+)?$/.exec(id);
+  const found = /^[a-z_]+:([^#]+)#(.+?)(?::(\d+))?(?::\d+)?(?:@\d+)?$/.exec(id);
   if (found === null) return id;
   return `${found[1]}: ${found[2]}${found[3] === undefined ? '' : `:${found[3]}`}`;
 };

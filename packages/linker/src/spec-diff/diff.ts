@@ -10,7 +10,7 @@
  * callers joined to it on the base side, and its level follows from them
  * (D2): a breaking change with no caller and no public mark is a warning.
  */
-import type { Confidence } from '@flowatlas/core';
+import { guardNamed, type Confidence } from '@flowatlas/core';
 import { weakest } from '../analysis/graph.js';
 import type { TypeFieldChange } from '../diff/types.js';
 import { cmp, type SpecCaller, type SpecOperation, type WrittenSpec } from '../document/written.js';
@@ -121,6 +121,8 @@ interface RouteParts {
   parameters: Map<string, { required: boolean; schema: JsonSchema | undefined }>;
   responses: Record<string, Record<string, unknown>>;
   guards: string[];
+  /** The ones of `guards` that are only probable (P437): said so, and compared by name like any other. */
+  probable: ReadonlySet<string>;
 }
 
 const routeParts = (operation: Record<string, unknown>): RouteParts => {
@@ -131,11 +133,13 @@ const routeParts = (operation: Record<string, unknown>): RouteParts => {
     const name = place === 'path' ? `path.${parameters.size}` : `${place}.${String(parameter['name'])}`;
     parameters.set(name, { required: parameter['required'] === true, schema: parameter['schema'] as JsonSchema | undefined });
   }
+  const guards = (operation['x-flowatlas-guards'] as Array<{ name?: unknown; confidence?: unknown }> | undefined) ?? [];
   return {
     body: jsonOf(operation['requestBody']),
     parameters,
     responses: (operation['responses'] as Record<string, Record<string, unknown>> | undefined) ?? {},
-    guards: ((operation['x-flowatlas-guards'] as Array<{ name?: unknown }> | undefined) ?? []).map((guard) => String(guard.name)),
+    guards: guards.map((guard) => String(guard.name)),
+    probable: new Set(guards.filter((guard) => guard.confidence === 'heuristic').map((guard) => String(guard.name))),
   };
 };
 
@@ -276,7 +280,8 @@ const compareRoutes = (context: Context, base: WrittenSpec, head: WrittenSpec, d
 
   const added = h.guards.filter((guard) => !b.guards.includes(guard));
   if (added.length > 0) {
-    found.push(make(context, 'security-added', 'guards', { base: b.guards.join(', ') || null, head: h.guards.join(', ') }, `${added.join(', ')} now stand${added.length === 1 ? 's' : ''} in front of it`));
+    const named = (parts: RouteParts, names: readonly string[]): string => names.map((name) => guardNamed(name, parts.probable.has(name))).join(', ');
+    found.push(make(context, 'security-added', 'guards', { base: named(b, b.guards) || null, head: named(h, h.guards) }, `${named(h, added)} now stand${added.length === 1 ? 's' : ''} in front of it`));
   }
   return found;
 };
@@ -396,17 +401,25 @@ const REMOVED_SAID: Readonly<Record<string, string>> = {
 /** Match head operations to base ones: by key, then a channel end by action and channel. */
 const pairOperations = (base: WrittenSpec, head: WrittenSpec | undefined): { pairs: Array<[SpecOperation, SpecOperation]>; removed: SpecOperation[]; added: SpecOperation[] } => {
   const identity = (operation: SpecOperation): string => (operation.kind === 'http' ? `http|${operation.route ?? operation.key}` : operation.key);
-  const open = new Map((head?.operations ?? []).map((operation) => [identity(operation), operation]));
+  // A service that publishes to one channel at two places has two operations of one key: each is held against its own
+  // place, and one there is no place for any more against the first, since the channel is still published to.
+  const known = new Map<string, SpecOperation[]>();
+  for (const operation of head?.operations ?? []) known.set(identity(operation), [...(known.get(identity(operation)) ?? []), operation]);
+  const open = new Map([...known].map(([key, operations]) => [key, operations.at(-1) as SpecOperation]));
+  const paired = new Map<string, number>();
   const pairs: Array<[SpecOperation, SpecOperation]> = [];
   const unmatched: SpecOperation[] = [];
   for (const operation of base.operations) {
-    const found = open.get(identity(operation));
+    const key = identity(operation);
+    const found = known.get(key);
     if (found === undefined) {
       unmatched.push(operation);
       continue;
     }
-    open.delete(identity(operation));
-    pairs.push([operation, found]);
+    const at = paired.get(key) ?? 0;
+    paired.set(key, at + 1);
+    open.delete(key);
+    pairs.push([operation, (found[at] ?? found[0]) as SpecOperation]);
   }
   const removed: SpecOperation[] = [];
   for (const operation of unmatched) {
@@ -415,9 +428,13 @@ const pairOperations = (base: WrittenSpec, head: WrittenSpec | undefined): { pai
         ? other.kind === 'http' && paramsAdded(operation.route ?? '', other.route ?? '')
         : other.kind === operation.kind && other.channel === operation.channel,
     );
-    if (same.length === 1) {
-      open.delete(identity(same[0] as SpecOperation));
-      pairs.push([operation, same[0] as SpecOperation]);
+    // The key of a channel end says where it is only beside another of the channel, so one that came or went renames the
+    // rest: the channel is still published to while any end of it is there.
+    const ends = operation.kind === 'http' ? [] : (head?.operations ?? []).filter((other) => other.kind === operation.kind && other.channel === operation.channel);
+    const found = same.length === 1 ? same[0] : (ends.find((other) => other.node === operation.node) ?? same[0] ?? ends[0]);
+    if (found !== undefined && (same.length === 1 || operation.kind !== 'http')) {
+      open.delete(identity(found));
+      pairs.push([operation, found]);
       continue;
     }
     removed.push(operation);

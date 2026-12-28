@@ -39,14 +39,15 @@ bound or a choice of output, under its command.
 |---|---|---|
 | `init --no-mcp`, `link --no-mcp` | on (registering) | leave the graph server out of each repository's `.mcp.json` |
 | `init --git-hooks` | off | also install the git hooks that rebuild after a checkout or a merge |
-| `init --agents` (with `--instructions`, `--hook`, `--shared`) | off | also write each assistant's guide, as `agents install` with the same flags |
+| `init --agents` (with `--instructions`, `--hook`, `--shared`, `--review-skill`) | off | also write each assistant's guide, as `agents install` with the same flags |
 | `agents install` | off until run | the guide: `.claude/skills/flowatlas/SKILL.md` and `.cursor/rules/flowatlas.mdc` in every repository |
 | `agents install --instructions` | off | also the marked block in `AGENTS.md` (made where there is none), `CLAUDE.md` and `.github/copilot-instructions.md` (where they are) |
 | `agents install --hook` | off | also the Claude Code search hook, edit hook and prompt hook, in `.claude/settings.local.json` |
 | `agents install --hook --no-prompt-cards` | prompt cards on with `--hook` | leave the prompt hook out, and take out one written before |
 | `agents install --shared` | off | the hooks in the committed `.claude/settings.json` instead of `settings.local.json` |
 | `agents install --terminal` | off | the guide and hooks for an assistant with a shell and no graph server: each question's command with `--format json` |
-| `agents install --force` | off | replace a guide edited by hand, or a file of that name that is not flowatlas's |
+| `agents install --review-skill` | off | also the review skill a person starts, `/flowatlas-review-change`: `.claude/skills/flowatlas-review-change/SKILL.md` |
+| `agents install --force` | off | replace a guide or a block edited by hand, or a file of that name that is not flowatlas's (at the review skill's path, only with `--review-skill` too) |
 | `hook install` | off until run | rebuild in the background after `checkout`, `merge` and `rewrite`; `--on commit` adds `post-commit` |
 | `mcp --all-tools`, `"mcp": { "tools": "all" }` | off | list every tool, not only those the project can answer; `mcp.include` and `mcp.exclude` name tools to add or drop |
 | `mcp --no-always-load`, `"mcp": { "alwaysLoad": false }` | on (the nine core tools load upfront in Claude Code) | defer every tool, the core ones too |
@@ -118,7 +119,8 @@ The environment variables the tool reads are listed under
 ### `flowatlas link <repo...>`
 
 Puts repositories into one project. Each argument is a path to a repository
-root, the directory holding its `package.json`. Creates `flowatlas.config.json` if
+root, the directory holding its `package.json`, or the manifest of a Python
+project (below). Creates `flowatlas.config.json` if
 there is none, and adds to it if there is.
 
 Each repository's name and kind come from its manifest. Two repositories sharing
@@ -148,6 +150,17 @@ and the libraries it imports (below, under "What a service is").
 **A git submodule is linked as any repository (R233).** `flowatlas link
 services/orders`, from the superproject's root, names and types it by its own
 manifest. `init` proposes a superproject's submodules all at once (below).
+
+**A Python service (P437).** A directory with a `pyproject.toml`, a
+`requirements*.txt` (or `requirements/*.txt`, and what each takes in with `-r`),
+a `Pipfile` or a `setup.cfg` that has `fastapi` among its dependencies is linked
+as `fastapi`, under the name its manifest gives or its directory's. `setup.py`
+is code and is not read. With a `package.json` beside it the type comes from
+that, as it always did, and a line says that a FastAPI service is there too and
+how to write it in `services` under a second name; `link` adds one service for
+a directory. A Python project without FastAPI is refused, with its framework
+and the way to join it: `"document": { "kind": "openapi", "path": … }` on a
+service of its own (`fixtures/python-setup`).
 
 | Flag | Default | Does |
 |---|---|---|
@@ -199,6 +212,11 @@ That is the quickstart run inside a monorepo, `cd shop && flowatlas init --dir
 nothing that is read (a checkout with no manifest at its top), the folders
 directly under it are looked into instead. A plain folder holding repositories
 is looked into as before.
+
+The packages of the workspace those applications declare, and that are no service
+themselves, are written into `sharedPackages`, and so are the ones behind them; the
+settings of a linter, a test runner or a bundler are not (R235). Their types are
+compared, so contract mismatches they hid can appear.
 
 **With no `--dir` (R196).** `init` looks at the folders under the parent of the
 configuration's folder, which is what a configuration kept inside one of
@@ -404,6 +422,7 @@ inside it and a described library are passed by, so nothing is proposed twice
 | `--instructions` | off | with `--agents`, also the marked block in `AGENTS.md`, `CLAUDE.md` and the Copilot instructions |
 | `--hook` | off | with `--agents`, also the Claude Code hooks (search, edit and prompt) |
 | `--shared` | off | with `--hook`, in the committed `.claude/settings.json` |
+| `--review-skill` | off | with `--agents`, also the `/flowatlas-review-change` skill a person starts |
 
 Each `repo` is written relative to the configuration, so the project still loads
 from another checkout — unless getting there climbs all the way to the root of
@@ -448,7 +467,23 @@ written as `unknown`. A repository of functions - one declaring
 `@types/aws-lambda`, `aws-lambda` or `@middy/core`, or holding nothing a
 framework gives away beside the deployment that declares its functions - is
 `lambda` (see [Functions and routes declared in
-Terraform](#functions-and-routes-declared-in-terraform)). A directory with no
+Terraform](#functions-and-routes-declared-in-terraform)). A directory whose
+Python manifest has `fastapi` among its dependencies is `fastapi` (P437, see
+`link` for the files read): one beside the others, one below the root of a
+repository of npm packages (`apps/api`, three levels down at most), and one that
+is the directory itself. Where one manifest covers several directories that each
+hold a file an application is started from, only the directory of the manifest
+is offered, and a line names the others. Such a service is added to what is found
+without it and changes nothing of that: a root with `fastapi` in its
+`requirements.txt` over a React `client/` gives both. Where the root and a
+folder in it both declare FastAPI, the root is taken if a `main.py`, `app.py` or
+`asgi.py` outside the folder starts an application, otherwise the folder, and a
+line says which and how to add the other. A FastAPI service beside the
+repository does not change where `init` looks; a line names it. No code is
+searched for `FastAPI(` to find a service. A Python project without it is not put in the configuration: up to five are named
+with their framework (`flask`, `django`, `starlette` or `python`) and how to
+join them by a document, more are counted, and `--list-unknown` names every
+one. A directory with no
 manifest at all that holds a page (`.html`) at its top and the scripts it loads
 (`.js`, `.mjs`), and no TypeScript, JSX or component file, is `browser`: plain
 browser code, read as **Plain browser code** below says (P284). A repository
@@ -2130,6 +2165,7 @@ the repositories it reads:
   names.json           the names the search hook can say something about
   card-names.json      the names a prompt card can answer for
   edits.json           each file's names another repository uses, for the edit hook
+  leftovers.json       which reports and cached graphs a build looked through for secrets an earlier version kept
   services/<name>/
     graph.json         one service's own graph, reused when it has not changed
     pulled.json        the team's graph of a service not checked out here, as `build --on-pulled` linked it
@@ -2530,7 +2566,16 @@ imports the checker could not resolve: gateway (12) — check their tsconfig pat
   `express()` makes, the latter as sure as a typed one (`fixtures/db-not-installed`,
   `fixtures/express-not-installed`) — so the sentence promises only what an
   install recovers: what a package declares, never what a package generates.
-  It is never printed for a repository that has had an install.
+  It is never printed for a repository that has had an install, nor for a
+  service of type `fastapi`, whose reader looks at nothing installed.
+- **`guards:`** lists, for each service, the guards that are only probable, with
+  the ways in each is in front of and the reason with its file and line, and
+  what stands in front of a way in and was not read (P437). A guard means that
+  the code was recognised as a check in front of the route that turns away a
+  caller without a credential; it is no proof that nobody gets past it. Where
+  the reader gave no reason the line says that the check was not recognised for
+  certain. Five of each are named; `doctor.json` holds all under
+  `unresolved.guards`, and holds no such key where every guard is certain.
 
 **The last line: missed, notes, findings.** Every unresolved row is one of three
 kinds, decided by its reason (`ROW_KINDS` in `@flowatlas/core`): a **gap** (the
@@ -2722,14 +2767,21 @@ the hooks and what each says are in the
 | `--no-prompt-cards` | with `--hook`, leave the prompt hook out, and take out one written before |
 | `--shared` | the hooks in `.claude/settings.json`, committed, instead |
 | `--terminal` | the guide and hooks for an assistant that asks the graph in a terminal, with no graph server: each question's command with `--format json`, no tool names and no ToolSearch (P392); `status --terminal` compares with it |
-| `--force` | replace a guide edited by hand, or a file of that name that is not flowatlas's |
+| `--review-skill` | also `.claude/skills/flowatlas-review-change/SKILL.md`, a Claude Code skill a person starts to [review a change past its callers](mcp.md#review-a-change-past-its-callers-p431) (P431); once there, a later `install` keeps it up to date without the flag |
+| `--force` | replace a guide or a block edited by hand, or a file of that name that is not flowatlas's; at the review skill's path, one that is not flowatlas's only with `--review-skill` too |
 | `--repo <name>` | only this service's repository |
 | `--dry-run` | say what would change and write nothing |
 
 `status` says, for each file, `installed`, `out of date` (the services changed
-since it was written), `missing`, `edited by hand` or `not flowatlas`. `remove`
-takes out what `install` wrote and nothing else, and keeps a guide edited by
-hand unless `--force`.
+since it was written), `missing`, `edited by hand` or `not flowatlas`; for a
+team's own file also `two blocks`, or `broken block` where a marker has no pair,
+is quoted, or stands in other text or in a code block; and for any file `not
+UTF-8`. `install` and `remove` leave such a file alone, `--force` or not, and
+say how to put it right (R238). The
+review skill is listed only where it is: absent is a choice, not `missing`
+(P431). `remove`
+takes out what `install` wrote and nothing else, and keeps a guide or a block
+edited by hand unless `--force`.
 
 The guide follows how the graph server loads its tools there (P380): where the
 core tools load upfront (the default) it tells no ToolSearch call for them, only
@@ -2771,7 +2823,7 @@ repository. The whole guide is [One graph for the team](team.md).
 | Command | Does |
 |---|---|
 | `flowatlas publish [--output <file>]` | writes the graph just built, each service's own graph, and what is read beside them, with a manifest and checksums, as `<output>/flowatlas-graph.tgz`; never source |
-| `flowatlas pull [source]` | fetches `source` or the configuration's `remote.url` (`gh:owner/repo/artifact`, `https://…`, a file), checks it, and installs it in `<output>/pulled/`; `--force` pulls even when nothing changed. A user name and password in an address and the default of a setting named as a secret, which 0.8.1 and earlier kept, are taken out as it is installed, and said to be in the source still |
+| `flowatlas pull [source]` | fetches `source` or the configuration's `remote.url` (`gh:owner/repo/artifact`, `https://…`, a file), checks it, and installs it in `<output>/pulled/`; `--force` pulls even when nothing changed. A user name and password in an address, a value in its query or in a quoted header that is named as a secret, and the default of a setting so named, which 0.8.1 and earlier kept, are taken out as it is installed, and said to be in the source still |
 | `flowatlas build --on-pulled` | reads the repositories checked out here, and takes every other one from the pulled graph |
 | `flowatlas diff --pulled [head-ref]` | compares this checkout with the pulled graph, which is read rather than built |
 
@@ -2828,6 +2880,7 @@ writes a `graph.json`; run on its own, `extract` writes to `--out`, which is
 |---|---|---|
 | `--out <dir>` | `.flowatlas` | where `graph.json` goes |
 | `--config <file>` | none | a configuration, to take the service name and adapter settings from |
+| `--service <name>` | the one whose `repo` is this directory | which service of the configuration to read, where two share one directory (P437); refused where the directory is not that service's |
 | `--tsconfig <file>` | found in the repository | which TypeScript configuration to parse with |
 | `--bootstrap <file>` | `src/main.ts` | the application entry file, when it is somewhere else |
 | `--no-types` | off | skip type collection, leaving the registry empty |
@@ -3190,13 +3243,65 @@ read as "nothing broken" rather than "nothing looked at". The reasons:
 `no-type-on-sender` and `no-type-on-receiver` (one end declares no type),
 `body-already-serialised` (text where a shape should be), `type-missing` (a
 type named that is not in the registry), `type-kind-unsupported` (a type from a
-package that was not read), `ambiguous-handler` (two handlers declare the
+package that was not read), `type-unread` (the reader of that end says what it
+could not read: a form, a response made by hand, names that are worked out as
+the program runs), `ambiguous-handler` (two handlers declare the
 route), `channel-without-producer` and `channel-without-consumer`,
 `procedure-input-undeclared`, `procedure-input-unread`,
 `procedure-input-not-at-call`, `procedure-input-by-name` and
 `procedure-output-inferred` (see *What is not compared, and says so* under
 [Top level](#top-level)), and the delivered-message reasons in the table
 further down.
+
+**An end that checks what it is handed (P438).** A server that validates each
+request - Pydantic behind FastAPI is the one read today - often takes more than
+the type it declares, and says so beside its shape:
+
+- *Another name.* A field may be taken by any of several names
+  (`populate_by_name`, `AliasChoices`). One of them is enough, and
+  `rulesApplied` has `accepted-name:<field>`.
+- *A value it converts.* Text sent for a number is a `type_mismatch` at
+  `warning`, with the rule `converted`: it works while the server converts, and
+  stops when strict mode is turned on. A field that is strict makes it an error.
+- *A field it refuses.* Where undeclared fields are refused (`extra="forbid"`),
+  one that is sent is an error, `undeclared-refused`, and one that may be sent a
+  warning, `undeclared-may-be-refused`.
+- *Names in another case.* Where two or more names differ only as `unit_price`
+  and `unitPrice` do, that is one finding for the whole body or answer, with the
+  rule `names-differ-by-case`, and not two a field. It is an error where the
+  receiver requires one of them (`missing_required`), since the request fails or
+  the field is not there, and a warning where it requires none. Where undeclared
+  fields are refused and one of the names is always sent, it is an error whatever
+  is required, with the rule `names-differ-by-case-refused`.
+
+A finding on a field whose name in the source is not the one in JSON gives both.
+What was not read is not guessed: `presence-unread:<field>` in `rulesApplied`
+says that nothing told whether the field may be left out, and `open-shape:<path>`
+that there may be more fields than were read.
+
+**A shape that is open (R239).** `{ ...payload, name }` with `payload: object`,
+or `any`, `unknown`, a record, an index signature, a type parameter, or a union
+or a rest element of one of these, has the fields of `payload` too, whatever
+they are. It is written `{name:string}&object`. A field the other side requires
+and that is not there is then no finding, with `open-shape:<path>` in
+`rulesApplied`; a field written with another type still is one. What is written
+before such a spread may be replaced by it, so its type is not compared.
+`Object.assign` is read the same.
+
+A generic is compared with its argument in it: `Box<number>` sends a number for
+the `name: T` of `Box<T>`. Of a type parameter nothing was put in for only its
+constraint is known: the fields it names (`type:web#Named&object`), or the kind
+of value it is (`number&unknown`). Where it says neither, the parameter is
+written `unknown&T` and claims nothing: `type-parameter-skip:<path>` in
+`rulesApplied`, or `no-type-on-sender` for a body that is nothing else. That
+holds for a parameter by itself, in a field or in a list. One left open inside a
+generic, `<T>(payload: Box<T>)`, is still reported as sending `T` (R244). Any
+other name is a type and is compared as one: an `Error` or a `File` is no text,
+and a `URL`, which writes itself out as text, is (`url-string`).
+
+The text report lists the crossings with `open-shape`, `presence-unread` or
+`type-parameter-skip` under `compared in part`, one line each, ten at most, and
+counts the rest.
 
 **Traffic as a third side (P113).** Beside an observed file `observe --shapes`
 wrote, the report gains a `traffic` section: for each route traffic carried
@@ -5119,10 +5224,10 @@ any reader writes a reason `doctor` does not know. By what they are about:
 
 | About | Reasons |
 |---|---|
-| A graph or a service that could not be read | `service-read-nothing`, `file-not-parsed`, `duplicate-node-id`, `test-directory-skipped` (info), `submodule-read-apart` (info), `submodule-not-checked-out` (a part of the service is in a git submodule whose files are not here), `tsconfig-not-read-above-root`, `tsconfig-extends-installed-above`, `tsconfig-read-above-root` (info), `edge-end-missing` (a reader drew an edge to a node it never wrote: a defect of flowatlas, the edge left out), `checkout-moved` (a repository is on another commit than the graph was built from), `files-unread` (a service holds source files added since the build, which the graph never read), `checkout-behind` (a checkout is behind its upstream branch as of the last fetch), `edit-index-unwritten` (the edit hook's `edits.json` could not be written) |
+| A graph or a service that could not be read | `service-read-nothing`, `file-not-parsed`, `duplicate-node-id`, `test-directory-skipped` (info), `submodule-read-apart` (info), `outside-code-unread` (info, asked when `doctor` runs: code of the repository a service imports that no manifest makes part of it, so its routes and calls are not read), `shared-package-unlisted` (info, asked when `doctor` runs: a local package whose types a service takes and `sharedPackages` does not list, so their fields are not read), `submodule-not-checked-out` (a part of the service is in a git submodule whose files are not here), `tsconfig-not-read-above-root`, `tsconfig-extends-installed-above`, `tsconfig-read-above-root` (info), `edge-end-missing` (a reader drew an edge to a node it never wrote: a defect of flowatlas, the edge left out), `checkout-moved` (a repository is on another commit than the graph was built from), `files-unread` (a service holds source files added since the build, which the graph never read), `checkout-behind` (a checkout is behind its upstream branch as of the last fetch), `edit-index-unwritten` (the edit hook's `edits.json` could not be written) |
 | A package that is not installed, read in its place | `package-from-repo` (nothing), `package-version-differs` (info), `package-source-ambiguous`, `shape-file-unread`, `shape-file-unmatched` (nothing) |
 | The project's own extraction patterns | `pattern-file-unread`, `pattern-not-expressible` (a rule refused, the part named), `pattern-ambiguous` (two rules on one call, neither read), `pattern-shadowed` (info: a written description reads the call), `pattern-unmatched` (info: a rule nothing matches) |
-| Types | `type-unresolved`, `type-generic-uninstantiated`, `type-depth-exceeded`, `di-type-unresolved`, `decorator-arg-dynamic`, `type-missing`, `type-kind-unsupported` |
+| Types | `type-unresolved`, `model-alias-unread`, `type-generic-uninstantiated`, `type-depth-exceeded`, `di-type-unresolved`, `decorator-arg-dynamic`, `type-missing`, `type-kind-unsupported`, `type-unread` |
 | Injection and calls | `di-token-unknown`, `di-token-ambiguous`, `inject-token-unresolved`, `call-dynamic-receiver`, `call-module-ref`, `call-through-token`, `global-wrapper-dynamic` |
 | NestJS applications | `bootstrap-not-found`, `application-root-unread`, `shared-ways-in-unplaced`, `module-controllers-unread`, `module-providers-unread`, `module-import-dynamic`, `module-import-not-installed`, `middleware-route-dynamic`, `fails-filter-unread`, `fails-interceptor-unread` |
 | Routes and their addresses | `route-path-dynamic`, `route-mount-unread`, `route-registry-unread`, `route-file-not-served`, `route-claimed-twice`, `route-module-not-found`, `route-verb-unread`, `route-handler-unread`, `route-handler-anonymous`, `server-action-unread`, `middleware-matcher-unread`, `mcp-name-dynamic` (P270), `route-shadowed-by-earlier` (finding: a route a parameter route registered before it in the same router always answers first), `route-order-unread` (info: two routes of a router trying routes in order whose order was not read, P385), `ambiguous-handler` (two controllers declare one method and path), `fs-route-handler-not-read` (a file route whose default export is not a handler written in place), `framework-feature-off` (code for a feature the framework builds only behind a flag the configuration leaves off) |
@@ -5141,7 +5246,7 @@ any reader writes a reason `doctor` does not know. By what they are about:
 | Components, layouts and route middleware by name (P255) | `component-unresolved` (info), `layout-unresolved`, `route-middleware-unresolved` |
 | Screens and templates | `route-config-unread`, `route-entries-unread` (info: entries of a list a route is written over that are not read, P320), `route-loader-unread`, `route-link-dynamic`, `route-screen-unread`, `route-target-unresolved`, `handler-not-found`, `handler-not-a-method`, `template-not-found`, `template-not-parsed`, `navigation-unresolved`, `navigation-external` (info), `navigation-locale-prefixed` (info, P291), `template-handler-not-found` (a binding naming a function the component neither declares nor imports) |
 | The data layer | `unknown-db-package`, `db-receiver-name-only`, `db-layer-unread`, `db-handover-unstated`, `db-package-unread`, `db-call-at-module-level`, `dynamic-table-name`, `sql-parse-failed`, `unknown-db-operation`, `dynamic-cache-key`, `query-in-loop` (a query, request or publish run once per item of a loop), `store-shared` (two services write one store) |
-| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a class nothing names, a method of an object no walk names; R191, R198, R207), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `receiver-handed-back` (info, a note: calls read on values a client handed back, by the package the source names, with it not installed; one per package and service; R206), `receiver-type-stated` (info, a note: calls read on receivers whose declaration names a class of a package not installed, where that reading is new - a browser's socket, a library's listener; one per package and service; R210), `receiver-class-not-stated` (a call only a description needing the exact class reads, on a value a client handed back with the package not installed; R206), `payload-type-unknown`, `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
+| Channels | `channel-dynamic`, `channel-const-unresolved`, `channel-from-config`, `channel-from-environment`, `consumer-handler-unresolved`, `subscription-unread` (a subscription a broker description matches, written where no body is read: a class nothing names, a method of an object no walk names; R191, R198, R207), `bus-instance-unread` (an emitter a class makes and hands out, or sets to something else too, read as the service's bus; R203), `description-redundant` (info: a `broker.custom` entry matching calls a reader built in reads already, read once by that reader; R203), `receiver-handed-back` (info, a note: calls read on values a client handed back, by the package the source names, with it not installed; one per package and service; R206), `receiver-type-stated` (info, a note: calls read on receivers whose declaration names a class of a package not installed, where that reading is new - a browser's socket, a library's listener; one per package and service; R210), `receiver-class-not-stated` (a call only a description needing the exact class reads, on a value a client handed back with the package not installed; R206), `payload-type-unknown`, `broker-library-unread` (info: a Python service asks for a library that sends tasks and is not read; one per service, P440), `stream-relay-unread` (info: a route streaming server-sent events relays no channel that was read, P359), `stream-handler-unread` (info: the screen function a stream's frames arrive at was not found, P359), `message-type-unread` (info, P358: the type of a message at a send, or a consumer's choice on it, not read), `message-type-differs` (info, P369: a handler's parameter typed for one type of message, called under a choice of another; the caller's choice is drawn), `channel-without-consumer`, `channel-without-producer` (see `dead --kind channels`) |
 | Types of message on a channel | `message-type-unselected` (P358): a type published on a channel whose consumers choose by type, none choosing it |
 | Starting a workflow or a function by its deployed name | `start-from-environment`, `start-name-unread`, `starter-undescribed` |
 | Settings | `dynamic-config-key` |
@@ -5405,8 +5510,16 @@ graph `build --on-pulled` took from the team's, as that build linked it, with
 `--base` too. A change here that breaks it is reported at its file and line, and
 `not checked` (`left` in JSON) says that the team's graph stands for it, when that
 was built and at which commit, since what the service calls today may differ.
-Where the build had no graph of it, or a change deleted its directory, the
-answer is `unknown`, never `safe`. A directory with no file of the service in it -
+Where the build had no graph of it, or its repository is gone from the disk, the
+answer is `unknown`, never `safe`. A service that was a folder of a larger
+repository and was deleted there is a removed one, and what calls it is broken (R235).
+With `--base`, a file changed outside every service's folder, such as a local
+package or a compose file, has every service of that repository read again. Without it,
+a file outside the folder that an import led to counts among the files of the service,
+as it does for `build` and `watch`; one the service does not read, a type of a package
+`sharedPackages` does not list among them, makes the answer `unknown` when it changed
+since the build. A local package `sharedPackages` lists is read from its source, built or
+not. A directory with no file of the service in it -
 empty, or only its `node_modules` - is not a checkout.
 
 **A build older than the working tree (R236)** decides nothing. With `--base` or
@@ -5470,7 +5583,7 @@ are new. Markdown by default, because its destination is a pull request comment.
 | `--spec` | off | list what changed in both sides' OpenAPI and AsyncAPI documents, by kind, as **API changes**; compared and counted without it ([`spec diff`](#flowatlas-spec-diff-base-ref-head-ref)) |
 | `--concurrency <n>` | cores | repositories read at once |
 | `--no-cache` | off | read every commit again rather than believing the cache |
-| `--keep-worktrees` | off | leave the detached checkouts on disk, for debugging |
+| `--keep-worktrees` | off | leave the detached checkouts on disk, for debugging: every tracked file at the ref, with links to the environment files git ignores |
 | `--out <dir>` | configured output | where `diff.json` goes |
 | `--head-db <file>` | none | keep the head side's graph at this file, for `docs --check --db <file>` or a query to read the branch as `diff` read it, without a second build; a pull request's run has no `graph.db` of its own |
 
@@ -5483,11 +5596,72 @@ Run from a git hook, every service is still asked of its own repository: what gi
 hands the hook to name one (`GIT_DIR`, `GIT_INDEX_FILE`) is not used. What is read
 is the working tree, not what is staged.
 
-Each service is read at the ref **in its own repository**. A service that is a
-subdirectory of a repository rather than the root of one cannot be read at a
-ref: the run says so in Warnings, the verdict names it, and
-`--fail-on-contract-break` refuses rather than passing a comparison that did not
-cover it.
+Each service is read at the ref **in its own repository**. A service that could
+not be is said in Warnings, the verdict names it, and `--fail-on-contract-break`
+refuses rather than passing a comparison that did not cover it.
+
+**Services that are folders of one repository (R235).** Each is read at the ref
+of the repository around it, in the same folder, from one worktree for all of
+them. What a service reads above its folder is of that commit too: the
+workspace's manifest, a shared tsconfig, the local packages, compose and other
+deployment files. So a change in a local package is a change in each service that
+reads it: its types when `sharedPackages` lists it, and its code when the service's
+manifest declares it (**What a service is**, under `build`). A file in no package
+of its own, as with one `package.json` at the root for every application, is the
+service's own code, and its types are read.
+
+What a service imports and is not read is the same on both sides, whatever changed
+in it. When it did change, the service is named (`package-not-read`, with what
+would have it read), the verdict is `unknown` and the gates refuse:
+
+- the types of a local package `sharedPackages` does not list: the graph has their
+  names alone. The hint is the line to add. Once listed, the package is compared, so
+  mismatches that were there all along can appear. `init` lists such packages in a new
+  configuration, and `doctor` names the ones an existing one lacks
+  (`shared-package-unlisted`);
+- code with routes, handlers or calls in it that is no part of the service: a file
+  reached by a path out of the folder, or a package its manifest does not declare. A
+  file imported for its types alone is not one. `doctor` lists such code before it
+  changes (`outside-code-unread`);
+- a folder an install copied rather than linked (`file:`), and a package of the
+  repository that does not resolve;
+- an installed package in `sharedPackages` that a lockfile or a manifest moves to
+  another version, for a service that is a folder.
+
+A local package `sharedPackages` lists is read from its source, in a build and on
+both sides of a comparison, so a `dist` that comes, goes or is old makes no
+difference. Only one with no source in the repository is read from its `dist`. One
+nothing lists is read by its name alone, from either, and a change in its source or
+its `dist` is `unknown`.
+
+A comment, other formatting, a test, a Markdown page, the settings of a linter or a
+formatter, and a manifest's scripts, version and development dependencies are no
+such change. A file generated into a folder git ignores is in no commit, so what
+it was at the ref is not known and is not said.
+
+Installed packages are the working tree's on both sides
+(`node-modules-linked`), and so are the environment files git ignores, which no
+commit has. Those are read where they are, through a link in the worktree: none is
+copied, so neither a killed run nor `--keep-worktrees` leaves their values
+anywhere. The configuration is today's on both sides.
+
+- A folder the ref does not have is a service that is new since then, and one
+  taken out since, with its entry in the configuration, is a removed one: it
+  reads as added or removed (`service-absent`), and a call into a removed one as
+  broken. The entry is found in the configuration the repository has at the ref;
+  one kept in another repository does not say it.
+- A service that was moved or renamed is compared with where it was
+  (`service-moved`, with the old folder): the configuration at the ref says where,
+  or else the folder that is gone and held its files.
+- A folder with no `git` history to ask is compared with nothing and the gates
+  refuse, with the command to run in the hint: one git ignores
+  (`not-a-git-repo`), one a sparse checkout leaves out (`not-a-git-repo`), one
+  that was a submodule or a link out of the repository at the ref
+  (`ref-not-found`), and any folder when the ref is not fetched
+  (`ref-not-found`), as in a shallow clone.
+
+A `<base-ref>` names a commit in each repository, so folders of one repository can
+be beside services with repositories of their own.
 
 **Services that are not checked out here (R236).** With the team's graph pulled,
 its graph stands for such a service on both sides, and a warning
@@ -5708,7 +5882,7 @@ The `x-flowatlas-*` extensions:
 | `x-flowatlas-confidence` | operation | the weakest of what it was read from (`static`, `declared`, `heuristic`…); a body or answer only a cast states is `heuristic` |
 | `x-flowatlas-callers` | route, `receive` | the requests joined to it, or the publishers of what it receives, counted by service |
 | `x-flowatlas-consumers` | `send` | the consumers of what it publishes, by service |
-| `x-flowatlas-guards` | route | each check in front: `name`, `layer`, `where` (`global`, `module`, `controller`, `route`), `via`, `skippedBy` (P76) |
+| `x-flowatlas-guards` | route | each check in front: `name`, `layer`, `where` (`global`, `module`, `controller`, `route`), `via`, `skippedBy` (P76), and `confidence: heuristic` on one that is only probable (P437) |
 | `x-flowatlas-public`, `x-flowatlas-public-by` | route | open on purpose, and what says so: `@flowatlas-public <why>`, a decorator `doctor.publicDecorators` names, or `doctor.publicRoutes` |
 | `x-flowatlas-unread` | schema, response, message | why it is `{}`: `any-typed`, `transformed`, `too-deep`, `type-not-found`, `external-type`, `type-unread`, `generic-unread`, `not-json`, `nothing-sent`, `ref-unparsed`, `answer-unread`, `status-unread`, `payload-unread` |
 | `x-flowatlas-assumed` | response | every site of that status is the framework's default, written nowhere (P87) |
@@ -6161,7 +6335,9 @@ A comment directly above a declaration whose first word is a tag - `WHY:`,
 `NOTE:`, `DECISION:`, `HACK:`, `SEE:` (`docs.commentTags` sets others) - is kept
 on that node's `meta.notes`, three at most, each up to 300 characters, over the
 decorators between them; `@see page.md` in a doc comment is `SEE: page.md`, and
-links the page. `flowatlas explain` and `describe_for_prompt` write them under
+links the page. In a Python file the comment starts with `#`, and where none
+stands above, the first paragraph of the description is read the same way
+(P437). `flowatlas explain` and `describe_for_prompt` write them under
 **Why**. `build` refreshes `docs.json` when the configuration has `docs`, so the
 tools name mentioned pages without a separate run.
 
@@ -6390,7 +6566,7 @@ Every key of `flowatlas.config.json`. Only `services` has no default.
 |---|---|---|---|
 | `name` | string | required | what this service is called everywhere else |
 | `repo` | string | required unless `document` is given | path to the repository, relative to this file or absolute. A service has a `repo` or a `document`, never both |
-| `type` | string | required for a repository | which reader opens it: `nestjs`, `medusa`, `nextjs`, `sveltekit`, `nuxt`, `remix`, `react-router`, `strapi`, `gatsby`, `express`, `fastify` or `koa` for anything with a server in it, `grpc` for a gRPC server written on `@grpc/grpc-js`, `worker` for a process on a broker's client alone (P415), `lambda` for functions whose ways in are declared in Terraform, `angular`, `react`, `vue` or `svelte` for a repository that is only a browser, `browser` for plain pages and scripts with no framework (P284). Anything else is skipped and `build` says which type to set |
+| `type` | string | required for a repository | which reader opens it: `nestjs`, `medusa`, `nextjs`, `sveltekit`, `nuxt`, `remix`, `react-router`, `strapi`, `gatsby`, `express`, `fastify` or `koa` for anything with a server in it, `grpc` for a gRPC server written on `@grpc/grpc-js`, `worker` for a process on a broker's client alone (P415), `lambda` for functions whose ways in are declared in Terraform, `angular`, `react`, `vue` or `svelte` for a repository that is only a browser, `browser` for plain pages and scripts with no framework (P284), `fastapi` for a Python service written with FastAPI (P435). Anything else is skipped and `build` says which type to set |
 | `baseUrlEnv` | string[] | `[]` | settings keys other services use to address this one |
 | `apiBaseEnv` | string[] | found in the environment files | for a browser: which of its settings keys hold an address, when they are not found |
 | `hosts` | string[] | `[]` | hosts this service is reached at, as `host` or `host:port` (`["orders.example.com"]`), for a base address read from a repository's files to be matched against beside the service's name |
@@ -6424,6 +6600,22 @@ and it is read like any other.
 **`baseUrlEnv` is what turns a request into an edge.** When a request's address
 is rooted at one of these keys, it resolves to that service's route. A key two
 services both claim resolves to neither, and says so.
+
+**A Python service's setting is named as its environment has it (P439).** A
+field `orders_url` of a settings class with `env_prefix="shop_"` is
+`SHOP_ORDERS_URL` here and in `baseUrlEnv`, and one with an alias is that alias:
+in upper case, since Pydantic takes a name in any case, unless the class says
+`case_sensitive=True`. A path is joined to a client's base as the library does
+it: `httpx` puts it behind the base's own path, `aiohttp` and `urljoin` put a
+path that begins with `/` in its place. Where they do so over a setting,
+the request is a `dynamic-http-url` row: the setting may hold a path that is
+dropped, and nobody can see that from the code. A path without the `/` takes the
+place of what comes after the last `/` of the setting; it is taken to end in one,
+and the edge is `heuristic`. It is so too where a setting with a path for its
+default (`API_PREFIX`, `/api/v1`) stands in front of a path on a client with a
+base, and for `httpx2` over a base with a path of its own, which is joined as `httpx` does
+it and of which its documentation says nothing
+(`fixtures/python-requests`).
 
 **A function URL needs no `baseUrlEnv`.** A request rooted at a setting no
 service claims - `fetch(process.env.CARD_LOOKUP_URL + '/cards')`, or the same as
@@ -6466,15 +6658,51 @@ quotes or `flow --detail 3` shows. A name alone goes from a web address, where i
 is a token as often as a name, and stays in any other (`s3://bucket@region/key`).
 Where it cannot be told where the password ends, a slash in it unescaped, the
 address is left out and the request is said to be unread; a password in capitals
-or digits before that slash reads as a port and is not recognised, nor one before a host of one word under a
-scheme that is neither the web's nor a known store's or broker's. The default of a
-setting whose name says it is a secret is said to be there, and not what it is.
-Code that is shown is otherwise as written: a password in no address, or in one
-put together with `.concat` or `.join`, is in it (R247).
+or digits before that slash reads as a port and is not recognised, nor one
+before a host of one word under a scheme that is neither the web's nor a known
+store's or broker's.
 
-None of this changes a file already written. After updating from 0.8.1 or
-earlier delete the output directory, `stand-ins.json` in it included, and what
-was written elsewhere with `--out` or `--output`, and build again.
+The default of a setting whose name says it is a secret is said to be there, and
+not what it is (R247). A name that says something of a secret is none:
+`TOKEN_PATH`, `API_KEY_NAME`, `TOKEN_SERVICE_HOST`. Its default is kept, unless it
+reads like the secret itself: twelve letters and digits or more in a row, with
+both in it, and no slash, dot, colon or space in the value
+(`TOKEN_PATH ?? 'a1b2c3d4e5f6'`). For a host, a name or a prefix, words with a
+number of up to four digits after them (`tokenservice01`) are kept (R249).
+
+Of a query the names stay, and a value whose name says it is a secret is `…`:
+`?token=secret&page=1` is kept as `?token=…&page=1`. The names are the ones that
+make a setting a secret: `token`, `key`, `secret`, `password`, `signature`, `sig`,
+`sas` and their like as a word of the name, so `api_key` and `X-Amz-Signature` but
+not `keyword`, and not a name that says something of a secret: one that ends in
+`path`, `host`, `url`, `prefix`, `ttl` or `max_age` (`ACCESS_TOKEN_MAX_AGE`),
+`next_token`, `sort_key`, `idempotency-key`. A value that is code stays
+(`?token=${token}`). In code a message quotes or an answer shows, so do the names
+and not the values of a header (`'x-api-key': '…'`, `Authorization: 'Bearer …'`),
+of a field among `headers`, `params`, `query` or `auth`, of `curl -u user:…`, and
+of what stands in for a setting (`process.env.DB_PASS ?? '…'`,
+`DB_PASS: z.string().default('…')`). Such code is otherwise as written: a password in
+a field of another object, or in an address put together with `.concat` or
+`.join`, is in it (R249).
+
+None of this changes a file already written, and until you build again commands
+show what an old `graph.db` holds. After updating from 0.8.1 or earlier build
+over the output directory as it is, without `--service`. That writes the graph
+and `stand-ins.json` anew and cleans the reports flowatlas left there and the
+cached graphs of commits; `leftovers.json` says which files it looked at. A build
+of one service cleans the graphs of the others too. Do not delete the directory
+for it: `accepted.json`, the gaps you accepted with their notes, is in it. Write
+again or delete what a build does not write: `spec/`, `export/` and
+`flowatlas-graph.tgz` in the directory, the page of `visualise`, and what was
+written elsewhere with `--out` or `--output`. What is in `pulled/` is cleaned by a
+new `flowatlas pull`, and a graph published by 0.8.1 or earlier is to be
+published again. One thing stays in an old report or cached graph: a piece of a
+password with a slash in it, at which 0.8.1 or earlier cut the address in two. If
+you have such an address, copy `accepted.json` elsewhere, delete the directory,
+put the file back in it and build. The keys of
+`flowatlas.baseline.json` quote code too: they are read without the secrets in
+them, and `flowatlas doctor --accept` writes the file without them. The one
+committed before stays in git's history, so change a secret that was in it.
 
 The host is then matched against the configured services: a service's name, its
 `hosts`, the names a compose file gives the container built from it, and
@@ -6779,7 +7007,7 @@ worked example of a document that declares routes.
 
 | Key | Type | Default | Means |
 |---|---|---|---|
-| `sharedPackages` | string[] | `[]` | packages whose types are one declaration rather than two copies |
+| `sharedPackages` | string[] | `[]` | packages whose types are one declaration rather than two copies. A package's types are read with their fields only when it is named here, an installed one or a local one of the workspace, and it is compared from then on, so mismatches that were there all along can appear. A local one is read from its source, and from its `dist` only when it has none. A class both ends take from one state of a package is one type, also when only the server's reader reads its decorators: what `@IsOptional`, `@Exclude` and `@Expose` say counts for the server, and a client is compared by what it writes. Services of one repository that read one file in one state have one type, whatever their compiler options. In two repositories, two installs or two states it is two copies where any type it leads to differs or cannot be resolved; a type of a package not named here counts by its package and name. A field `@Expose({ name })` renames in such a class is a warning where the other end has it under its other name, since a transform decides which; with neither name, or with another type, it is an error. A type in no package of its own - one `package.json` at the root for several applications - is read either way, by each service for itself (R235) |
 | `builtInShapes` | boolean | `true` | where a repository has not installed `rxjs`, `@nestjs/common`, `@nestjs/core`, `@nestjs/microservices` or `@nestjs/passport` (read by the server reader), or `rxjs`, `@angular/core` or `@angular/common/http` (read by the Angular reader), read a few hand-written declarations of their public surface in their place, so `ClientsModule.register` tokens, `ClientProxy` calls, passport's `AuthGuard`, Angular's decorators and `HttpClient`, and `Observable<T>` returns resolve; an installed package always wins. `false` turns them off |
 | `shapes` | string[] | none | shape files of the project's own: paths or globs of `.d.ts` files, relative to this configuration, each holding `declare module '<package>' { ... }` blocks. Read in memory, never run and never written, for a package that is neither installed nor the source of a repository read here; a block wins over a reader's built-in shape of the same package. `flowatlas shapes --suggest --out <dir>` writes starters |
 | `patterns` | string[] | none | pattern files of the project's own: paths or globs of `.yml` / `.yaml` files, relative to this configuration, each a list of rules that say in code what a call of an in-house wrapper is (see [Your own extraction patterns](#your-own-extraction-patterns)). Compiled into the descriptions under `adapters` and read as those are; `flowatlas patterns test` runs each rule's tests |
@@ -7319,6 +7547,13 @@ The type-argument path reads `@Entity(...)` the same way, so a
 `Repository<Rating>` over `@Entity('ratings')` is on `ratings`, not `Rating`:
 one table, one name, whichever call reaches it. A sub-query, a builder with no
 entity, and SQL built at run time stay `dynamic-table-name`.
+
+**A statement that writes one table and reads another (R253).** `INSERT INTO
+archive … SELECT … FROM orders`, written as text, is two queries at one place:
+`write archive`, and `read orders` with `@2` after the id. A table a write only
+reads is therefore not a table the service writes, for a rule with `op: write`,
+a store two services write, or the inventory; one it writes and reads is in both
+(`fixtures/multi-repo-tables-read-by-writes`).
 
 A call that reads as data only by the receiver's name -
 `this.searchRepository.lookup(term)` - and that the graph already draws as a
@@ -8288,6 +8523,64 @@ every channel's name:
   exchanges - carries `meta.exchange: null`, as a publish does (R195).
 
 `fixtures/rabbit-services` shows each case.
+
+### Channels and tasks of a Python service
+
+A channel is one node whatever the language of the service that writes its name
+(P440): `producer.send("orders.placed", …)` of `aiokafka` and
+`producer.send({ topic: 'orders.placed' })` of `kafkajs` publish to the same
+`orders.placed`. The transports have the names they have for a TypeScript
+service, and `meta.client` is the Python library.
+
+| Library | Read as | Publishes | Consumes | Subscribes by a pattern |
+|---|---|---|---|---|
+| `aiokafka` | `nestjs-kafka` | `send`, `send_and_wait`, `send_batch` | the topics of `AIOKafkaConsumer(…)` and `subscribe`, with a loop over the consumer, `getone`, `getmany` | `subscribe(pattern=…)`, a regular expression from the start of a name |
+| `kafka-python` | `nestjs-kafka` | `send` | `KafkaConsumer(…)` and `subscribe`, with a loop, `poll` | the same |
+| `confluent-kafka` | `nestjs-kafka` | `produce` | `subscribe([…])`, with `poll`, `consume` | a name that begins with `^` |
+| `aio-pika` | `nestjs-rabbitmq` | `publish` on an exchange | a queue by `consume`, `iterator`, a loop, `get`, with its `bind`s | the keys of the bindings, by the type of the exchange |
+| `pika` | `nestjs-rabbitmq` | `basic_publish` | `basic_consume`, `consume`, `basic_get`, with `queue_bind` | the same |
+| `redis`, `redis.asyncio` | `redis-pubsub` | `publish` | `subscribe`, with a handler by keyword, `listen`, `get_message`, `run_in_thread` | `psubscribe`, a glob |
+| FastStream | that of its broker | `broker.publish`, `@broker.publisher`, `publisher.publish` | `@broker.subscriber` | that of its broker |
+
+- The function a channel leads to is the one that is handed the message, or the
+  one the loop is in. Where neither is found the channel has a consumer without
+  a function, and a `consumer-handler-unresolved` row.
+- These methods count only on what an annotation, or what made it, says is the
+  library's. `publish` on anything else is nothing.
+- A name is known where one value is possible. One of several, or one put
+  together as the program runs, is a `channel-dynamic` row. The default of a
+  setting is joined as a best guess, `heuristic`, with a
+  `channel-from-environment` note; a setting without a default waits for its
+  value as that of a TypeScript service does.
+- A second `subscribe` of a Kafka consumer takes the place of the first, and of
+  the topics it was made with; those of Redis add up. Where it is not known which
+  one holds as the consumer is read, all are best guesses with a
+  `channel-dynamic` row. The same goes for what an `unsubscribe` may have taken
+  back before the consumer is read. A binding that `queue_unbind` or `unbind` takes away is
+  a best guess too, with a `queue-binding-unread` note.
+- A message has a type where it is written `model.model_dump_json().encode()`,
+  `json.dumps(model.model_dump())` or by a `value_serializer` that is one of
+  these, and a received one where the function makes
+  `Model.model_validate_json(message.value)` of it or FastStream hands it a
+  model. The payload is `value`, `value()`, `body` or `["data"]`, as the library
+  has it; a model made of the key or of a header says nothing of the message. Then `contracts` compares the two. Any other publish is a
+  `payload-type-unknown` row.
+
+**A task of Celery is a way in, and no channel (P440).** `@app.task` and
+`@shared_task` make `entry:stock:task:stock.recount`, by the `name` that is
+written or the one Celery makes of the module and the function. `delay`,
+`apply_async`, `send_task`, a signature and those in a `chain`, `group` or
+`chord` lead to it, from another service too where the name is written in it. A
+schedule - `beat_schedule`, `add_periodic_task` - is a `cron` entry that leads
+to its task. The queue is in `meta.queue` where it is written and joins nothing:
+two applications on the default queue are joined only by the names of their
+tasks. Two functions of a service under one name are one way in, which leads to
+each of them as a best guess with a `channel-dynamic` row; `delay` on one of
+them leads to that function, past the way in. `dramatiq`, `arq`, `rq` and
+`taskiq` are not read, and one `broker-library-unread` note for a service says so.
+
+`fixtures/python-events` has a service in TypeScript and two in Python that use
+`aiokafka`, `aio-pika`, `redis`, FastStream and Celery with each other.
 
 ### Where the channel name is written
 

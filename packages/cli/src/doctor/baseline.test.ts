@@ -1,6 +1,9 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Unresolved } from '@flowatlas/core';
-import { describe, expect, it } from 'vitest';
-import { compareBaseline, snapshotOf, unresolvedKey, type Baseline } from './baseline.js';
+import { afterAll, describe, expect, it } from 'vitest';
+import { compareBaseline, freshRuleKeys, readBaseline, snapshotOf, unresolvedKey, type Baseline } from './baseline.js';
 import { BASELINE_FORMAT_VERSION } from './schema.js';
 
 const row = (over: Partial<Unresolved> = {}): Unresolved => ({
@@ -86,6 +89,74 @@ describe('what a baseline counts', () => {
     const snapshot = snapshotOf(rows, { ignoreReasons: ['known-noise'] });
     expect(snapshot.total).toBe(1);
     expect(snapshot.keys.map((entry) => entry.key)).toEqual([unresolvedKey(row())]);
+  });
+});
+
+/** A row as 0.8.0 wrote it, with the secret in the code it quotes, and as it is written now. */
+const SAID: ReadonlyArray<readonly [what: string, before: string, now: string]> = [
+  ['a header', "fetch(url, { headers: { 'x-api-key': 'hush' } })", "fetch(url, { headers: { 'x-api-key': '…' } })"],
+  ['an address', "fetch('http://shop:hush@orders.example.test' + path)", "fetch('http://orders.example.test' + path)"],
+  ['a `|` in the code', "fetch(url || 'http://shop:hush@orders.example.test' + path)", "fetch(url || 'http://orders.example.test' + path)"],
+  // Quoted to a length: with the secret out, more of what follows it is in.
+  ['code cut after the secret', "fetch(url, { headers: { 'x-api-key': 'hush-and-hush-again-and-again' }, body", "fetch(url, { headers: { 'x-api-key': '…' }, body: JSON.stringify(order), signal: "],
+  ['an address cut in its password', "fetch(this.base + '/orders', 'http://shop:hush-and-hush", "fetch(this.base + '/orders', 'http://orders.example.test/items', { method: 'POST' })"],
+  ['code cut in the secret',"fetch(url, { method: 'POST', headers: { 'x-api-key': 'hush-and-hush-aga", "fetch(url, { method: 'POST', headers: { 'x-api-key': '…' }, body: JSON.stringify"],
+];
+
+describe('a baseline an earlier version wrote (R249)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'flowatlas-baseline-'));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const read = (baseline: Baseline) => {
+    const path = join(dir, 'flowatlas.baseline.json');
+    writeFileSync(path, JSON.stringify(baseline));
+    return readBaseline(path);
+  };
+
+  it.each(SAID)('holds the row it held, and no secret: %s', (_what, before, now) => {
+    const delta = compareBaseline(snapshotOf([row({ symbol: now })]), read(baselineOf([row({ symbol: before })])));
+    expect(delta).toMatchObject({ status: 'ok', newKeys: [], goneKeys: [] });
+  });
+
+  it.each(SAID)('names one that is gone without the secret, and one that is new: %s', (_what, before) => {
+    const delta = compareBaseline(snapshotOf([row({ file: 'src/other.ts' })]), read(baselineOf([row({ symbol: before })])));
+    expect(delta.goneKeys).toHaveLength(1);
+    expect(delta.newKeys).toEqual([unresolvedKey(row({ file: 'src/other.ts' }))]);
+    expect(JSON.stringify(delta)).not.toContain('hush');
+  });
+
+  it('counts two rows that differed in the secret alone as the one they are now', () => {
+    const rows = ['hush-a', 'hush-b'].map((secret) => row({ symbol: `fetch(path || '/items?token=${secret}')` }));
+    const held = read(baselineOf(rows));
+    const delta = compareBaseline(snapshotOf(rows.map((each) => ({ ...each, symbol: "fetch(path || '/items?token=…')" }))), held);
+    expect(delta).toMatchObject({ status: 'ok', newKeys: [], goneKeys: [], total: { baseline: 2, current: 2 } });
+    expect('baseline' in held && held.baseline.unresolved.keys).toEqual([{ key: unresolvedKey(row({ symbol: "fetch(path || '/items?token=…')" })), count: 2 }]);
+  });
+
+  it('takes one row for one: a second that starts the same is new', () => {
+    const [, before, now] = SAID[3] as readonly [string, string, string];
+    const delta = compareBaseline(snapshotOf([row({ symbol: now }), row({ symbol: `${now.slice(0, 60)} other` })]), read(baselineOf([row({ symbol: before })])));
+    expect(delta.newKeys).toHaveLength(1);
+  });
+
+  it('leaves the keys of one with no secret as they are', () => {
+    const baseline = { ...baselineOf([row({ symbol: 'fetch(url)' })]), rules: { 'rule|a|b|c': 1 as const } };
+    const held = read(baseline);
+    expect('baseline' in held && held.baseline).toEqual(baseline);
+  });
+
+  it('accepts the violations it accepted, one for one, and no other', () => {
+    const accepted = {
+      'rule|bus|shop#a|channel:redis://shop:hush@bus.example.test/orders': 1,
+      'rule|bus|shop#a|channel:redis://shop:hu/sh@bus.example.test/orders': 1,
+      'rule|bus|shop#a|unchanged': 1,
+    } as const;
+    const held = read({ ...baselineOf([]), rules: accepted });
+    const now = ['rule|bus|shop#a|channel:redis://bus.example.test/orders', 'rule|bus|shop#a|channel:… of shop#a', 'rule|bus|shop#a|unchanged'];
+    expect([...freshRuleKeys(now, held)]).toEqual([]);
+    expect([...freshRuleKeys([...now, 'rule|bus|shop#a|channel:… of shop#b', 'rule|bus|shop#b|channel:… of shop#a'], held)]).toHaveLength(2);
+    // A graph not built again since has the key as it was written.
+    expect([...freshRuleKeys(Object.keys(accepted), held)]).toEqual([]);
+    expect([...freshRuleKeys(now, undefined)]).toEqual(now);
   });
 });
 

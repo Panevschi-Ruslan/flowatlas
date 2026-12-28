@@ -183,6 +183,29 @@ describe('diffSpecs (P118)', () => {
     expect(diffSpecs(specs(), head).changes).toEqual([]);
   });
 
+  it('takes a channel for left only when nothing of the service publishes to it any more', () => {
+    const ends = (...found: Array<[by: string, node: string]>): WrittenSpec[] => [
+      {
+        kind: 'asyncapi',
+        service: 'shop',
+        name: 'shop',
+        document: { operations: Object.fromEntries(found.map((_, at) => [`${at}`, {}])) },
+        operations: found.map(([by, node], at) => ({ key: found.length === 1 ? 'send sold' : `send sold (${by})`, kind: 'send', node, pointer: ['operations', `${at}`], channel: 'channel:sold', callers: [], confidence: 'static' })),
+        omitted: {},
+        unread: {},
+      },
+    ];
+    const one: [string, string] = ['Sales.sell', 'producer:1'];
+    const two: [string, string] = ['Sales.sell', 'producer:2'];
+    const other: [string, string] = ['Sales.resell', 'producer:3'];
+    const kinds = (base: WrittenSpec[], head: WrittenSpec[]): string[] => diffSpecs(base, head).changes.map(({ kind }) => kind);
+    // Twice in one method, which gives both one key; then a place that came, and one that went.
+    expect(kinds(ends(one, two), ends(one, two))).toEqual([]);
+    expect(kinds(ends(one), ends(one, other))).toEqual(['endpoint-added']);
+    expect(kinds(ends(one, other), ends(one))).toEqual([]);
+    expect(kinds(ends(one, two), [{ ...(ends() as [WrittenSpec])[0] }])).toEqual(['channel-removed', 'channel-removed']);
+  });
+
   it('looks for a field in what a channel is sent once, whichever publish is asked about', () => {
     let looked = 0;
     const payload = (field: string) => ({
@@ -217,6 +240,16 @@ describe('diffSpecs (P118)', () => {
     });
     // Any of the three sends it, and the second and the third ask nothing again.
     expect(cost).toEqual([['send one', 'yes,no', true], ['send two', 'yes,no', false], ['send three', 'yes,no', false]]);
+  });
+
+  it('marks a guard that is only probable, and compares it by its name (P437)', () => {
+    const doubted = (documents: Map<string, WrittenSpec>): void => {
+      openapi(documents)['paths']['/orders']['post']['x-flowatlas-guards'].at(-1)['confidence'] = 'heuristic';
+    };
+    const [added] = diffSpecs(specs(), edited(doubted, { secondGuard: true })).changes;
+    expect(added).toMatchObject({ kind: 'security-added', base: 'AuthGuard', head: 'AuthGuard, RolesGuard (probable)' });
+    expect(added?.message).toContain('RolesGuard (probable) now stands in front of it');
+    expect(diffSpecs(specs({ secondGuard: true }), edited(doubted, { secondGuard: true })).changes).toEqual([]);
   });
 
   it('weighs a change by the callers an override gives', () => {

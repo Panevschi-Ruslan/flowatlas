@@ -2,8 +2,10 @@ import type { RepoGraph, Unresolved } from './model/graph.js';
 import type { GraphEdge } from './model/edges.js';
 import type { GraphNode } from './model/nodes.js';
 import type { TypeRegistry } from './model/types.js';
+import { cleanedByPart } from './held-keys.js';
 import { normalizePath, PARAM_PLACEHOLDER } from './ids.js';
-import { looksSecret } from './setting-files.js';
+import { mayNameSecret, withoutSecretQueries, withoutSecretValues } from './secret-values.js';
+import { isSecretUnder, looksSecret } from './setting-files.js';
 
 /**
  * The user name and password an address may be written with, taken out (R247).
@@ -82,8 +84,12 @@ interface Stretch {
   readonly at: number;
 }
 
-/** What ends an address: the quote that opens it, a space in a sentence, or the end of a text that is one address. */
-type Ending = "'" | '"' | '`' | 'space' | 'alone';
+/**
+ * What ends an address: the quote that opens it, any quote where that one was
+ * itself written in a quoted text (`"{\"url\":\"http://…\"}"`), a space in a
+ * sentence, or the end of a text that is one address.
+ */
+type Ending = "'" | '"' | '`' | 'escaped' | 'space' | 'alone';
 
 /** A `${…}` with an address in it: where it opens, and where what it holds ends. The whole text is one that opens at -1. */
 interface Hole {
@@ -117,8 +123,19 @@ class Reading {
     const { text } = this;
     const open: number[] = [];
     this.steps.taken += text.length;
+    /** Up to where each kind of quote is known to be closed by none on its line, so that no line is searched twice for one. */
+    const unclosed: Record<string, number> = {};
     for (let index = 0; index < text.length; index += 1) {
-      const char = text[index];
+      const char = text[index] as string;
+      // What a hole holds is code: a `}` in a text of it, `${pass ?? 'a}b'}`, closes nothing.
+      if (open.length > 0 && (char === "'" || char === '"') && index >= (unclosed[char] ?? 0)) {
+        let close = index + 1;
+        while (close < text.length && text[close] !== char && text[close] !== '\n') close += text[close] === '\\' ? 2 : 1;
+        this.steps.taken += close - index;
+        if (text[close] === char && !text.slice(index, close).includes('${')) index = close;
+        else unclosed[char] = close + 1;
+        continue;
+      }
       if (char === '$' && text[index + 1] === '{') {
         this.opens.push(index);
         open.push(index);
@@ -155,7 +172,9 @@ class Reading {
     if (ending === 'alone') return false;
     // A line that ends inside a text, as code spells it.
     if (char === '\\' && /[nrt]/.test(this.text[at + 1] ?? '')) return true;
-    return ending === 'space' ? /[\s<>]/.test(char) || QUOTES.has(char) : char === ending;
+    if (ending === 'escaped') return QUOTES.has(char) || (char === '\\' && QUOTES.has(this.text[at + 1] ?? ''));
+    // A quote written inside the quoted text, `'http://user:sec\'ret@orders'`, does not end it.
+    return ending === 'space' ? /[\s<>]/.test(char) || QUOTES.has(char) : char === ending && this.text[at - 1] !== '\\';
   }
 
   private isNext(char: string, at: number): boolean {
@@ -293,7 +312,7 @@ class Reading {
 
 /** A port no one would take for a password: digits, a value, a word in capitals, or one that says it is a port. */
 const isPort = (port: string): boolean => (/^\d+$/.test(port) ? Number(port) < 65536 : PORT_WORD.test(port) || PORT_NAME.test(port));
-const PORT_WORD = /^(?:[\d\u0001]+|\{[^{}]*\}|<[^<>]*>|\$?[A-Z][A-Z0-9_]*)$/;
+const PORT_WORD = /^(?:[\d\u0001]+|\{[^{}]*\}|\{\{[^{}]*\}\}|%[sdiv]|<[^<>]*>|\$?[A-Z][A-Z0-9_]*)$/;
 const PORT_NAME = /^(?:https?|wss?|(?:[\w-]+[_-])?port|[a-z]+Port)$/;
 
 /**
@@ -320,6 +339,11 @@ const areHosts = (read: string, isOpen: boolean): boolean =>
 /** A token of a kind no host is written like, with nothing after it: small letters, capitals and digits. */
 const isTokenLike = (read: string): boolean => /^[\w-]{12,}$/.test(read) && /[a-z]/.test(read) && /[A-Z]/.test(read) && /\d/.test(read);
 
+/** A digest, or a version: `sha256:9f…`, `v2`, `1.2`. */
+const AT_A_VERSION = /^(?:sha\d{1,3}:[0-9a-f]+|v\d+(?:\.\d+)*|\d+(?:\.\d+){0,2})$/i;
+/** Hosts with a dot and no user name, and a comma after them. */
+const HOSTS_BEFORE = /^(?:[\w-]+(?:\.[\w-]+)+(?::\d+)?,)+[\w-]*:[^,]*$/;
+
 /** One address found in a text: what is written in its place, and where the reading goes on. */
 interface Cut {
   readonly text: string;
@@ -344,7 +368,7 @@ const cutAt = (reading: Reading, start: number, from: number, scheme: string | u
 
   // The whole text is the address, or a quote in quoted code opens it: then a
   // space does not end it. In a sentence a space or a quote does.
-  let ending: Ending = quote ?? (start === 0 && (scheme !== undefined || !/\s/.test(text)) ? 'alone' : 'space');
+  let ending: Ending = (quote !== undefined && text[start - 2] === '\\' ? 'escaped' : quote) ?? (start === 0 && (scheme !== undefined || !/\s/.test(text)) ? 'alone' : 'space');
   let authority = reading.authority(from, ending, hole.end);
   const space = authority.read.search(/\s/);
   if (space !== -1) {
@@ -373,6 +397,11 @@ const cutAt = (reading: Reading, start: number, from: number, scheme: string | u
     const at = read.lastIndexOf('@');
     const user = read.slice(0, at);
     if (isWeb ? user === '' : !user.includes(':')) return keep();
+    const host = read.slice(at + 1);
+    // `oci://img:1.2@sha256:abc`, `bus://eu:orders@v2`: a name at a version of it, which no host is written like.
+    if (!isWeb && !isServer && AT_A_VERSION.test(host)) return keep();
+    // `https://a.test,b:c@d`: the address is a host, and what a comma parts from it is another thing's name.
+    if (isWeb && HOSTS_BEFORE.test(user) && /^\w+$/.test(host) && !/^localhost$/i.test(host) && !/^[/?#]/.test(text.slice(end, end + 1))) return keep();
     // A store's address with an `@` again after its host: which of the two
     // ends the password, only the driver that reads it decides.
     if (!isWeb && !isBare) {
@@ -460,9 +489,16 @@ export const cutCredentials = (text: string, steps: Steps = { taken: 0 }): { tex
 /**
  * A text with the user name and password taken out of every address in it: a
  * message, code a row quotes, an address alone. An address whose password
- * cannot be told from its host is left out whole, `…` in its place.
+ * cannot be told from its host is left out whole, `…` in its place. The value
+ * of what is named as a secret, in a query or a header or as what stands in
+ * for a setting, is left out too, and its name stays (R249).
  */
-export const withoutCredentials = (text: string): string => cutCredentials(text).text;
+export const withoutCredentials = (text: string): string => withoutSecretValues(cutCredentials(withoutUnhosted(text)).text);
+
+/** `The path after user:secret@ is a value`: a user name and a password whose host an earlier version did not read, with no scheme beside them (R249). */
+const UNHOSTED = /(?<![\w.%~+:@/-])[\w.%~+-]{1,80}:[^\s:@/'"`(){}<>,;$]{1,200}@(?= )/g;
+const mayBeUnhosted = (text: string): boolean => text.includes('@ ');
+const withoutUnhosted = (text: string): string => (mayBeUnhosted(text) ? text.replace(UNHOSTED, LEFT_OUT) : text);
 
 /**
  * Lines of a source file as an answer shows them, as many as there were. Read
@@ -478,10 +514,17 @@ const PAST_THE_QUOTE = 2000;
 export const quotedCode = (code: string, length: number): string => withoutCredentials(code.slice(0, length + PAST_THE_QUOTE)).slice(0, length);
 
 /**
- * An address without its user name and password, or nothing where it cannot
- * be told where the password ends: part of a password is not an address.
+ * An address without its user name and password, and without the values of
+ * its query that are named as a secret; or nothing where it cannot be told
+ * where the password ends: part of a password is not an address.
  */
 export const addressWithoutCredentials = (address: string): string | undefined => {
+  const { text, leftOut } = cutCredentials(address);
+  return leftOut ? undefined : withoutSecretQueries(text);
+};
+
+/** An address without its user name and password alone: whether its host was cut right is told by those. */
+const addressWithoutUser = (address: string): string | undefined => {
   const { text, leftOut } = cutCredentials(address);
   return leftOut ? undefined : text;
 };
@@ -499,15 +542,18 @@ const hostAfterUser = (host: string): string => {
   return at !== -1 && host.slice(0, at).includes(':') ? host.slice(at + 1) : host;
 };
 
-const cleanText = (text: string): string =>
+const cleanPart = (text: string): string =>
   text.startsWith(EXTERNAL_API) ? `${EXTERNAL_API}${hostAfterUser(text.slice(EXTERNAL_API.length))}` : withoutCredentials(text);
 
-/** Whether a value holds a text that may have an address in it: nearly none do, and those are not copied. */
-const mayHoldAddress = (value: unknown): boolean => {
-  if (typeof value === 'string') return value.includes('//') || value.startsWith(EXTERNAL_API);
+/** Any text of a report: a sentence, code, an id, or a key made of those, whose parts are cleaned one by one. */
+const cleanText = (text: string): string => cleanedByPart(text, cleanPart) ?? cleanPart(text);
+
+/** Whether a value holds a text that may have an address or a secret in it: few do, and those are not copied. */
+const mayHoldSecret = (value: unknown): boolean => {
+  if (typeof value === 'string') return value.includes('//') || value.startsWith(EXTERNAL_API) || mayBeUnhosted(value) || mayNameSecret(value);
   if (value === null || typeof value !== 'object') return false;
-  if (Array.isArray(value)) return value.some(mayHoldAddress);
-  for (const key in value) if (key.includes('//') || key.startsWith(EXTERNAL_API) || mayHoldAddress((value as Record<string, unknown>)[key])) return true;
+  if (Array.isArray(value)) return value.some(mayHoldSecret);
+  for (const key in value) if (mayHoldSecret(key) || mayHoldSecret((value as Record<string, unknown>)[key])) return true;
   return false;
 };
 
@@ -533,7 +579,7 @@ const cleanValue = <Value>(value: Value, clean: Clean): Value => {
  * A value read from a graph with every text in it cleaned, keys too; the
  * value itself where there was nothing to take out.
  */
-export const valueWithoutCredentials = <Value>(value: Value, clean: Clean = cleanText): Value => (mayHoldAddress(value) ? cleanValue(value, clean) : value);
+export const valueWithoutCredentials = <Value>(value: Value, clean: Clean = cleanText): Value => (mayHoldSecret(value) ? cleanValue(value, clean) : value);
 
 /** What the addresses of a graph's requests say of the hosts cut from them. */
 class Hosts {
@@ -546,7 +592,7 @@ class Hosts {
     for (const node of nodes) {
       const { url, host } = node.meta ?? {};
       if (typeof url !== 'string' || typeof host !== 'string') continue;
-      const address = addressWithoutCredentials(url);
+      const address = addressWithoutUser(url);
       if (address === url) this.whole.add(host);
       else this.now.set(host, address === undefined ? null : (hostAndPathOf(address)?.host ?? null));
     }
@@ -563,6 +609,16 @@ class Hosts {
   }
 }
 
+/**
+ * An id that stands apart from its graph, in a file a person keeps, or a key
+ * made of ids, cleaned as the graph's own is. No request says there what a
+ * third party's host was cut from, so one that is no host is left out.
+ */
+export const idWithoutCredentials = (id: string): string => cleanedByPart(id, cleanId) ?? cleanId(id);
+
+const cleanId = (id: string): string =>
+  id.startsWith(EXTERNAL_API) ? `${EXTERNAL_API}${new Hosts([]).clean(id.slice(EXTERNAL_API.length))}` : withoutCredentials(id);
+
 const hostAndPathOf = (address: string): { readonly host: string; readonly path: string } | undefined => {
   const [, host, path = ''] = /^(?:[a-z][a-z0-9+.-]*:)?\/\/([^/?#]*)([^?#]*)/i.exec(address) ?? [];
   return host === undefined ? undefined : { host: host.toLowerCase(), path };
@@ -575,7 +631,9 @@ const hostAndPathOf = (address: string): { readonly host: string; readonly path:
  * kept it is cleaned as well.
  */
 const withoutSecretDefault = (node: GraphNode): GraphNode => {
-  if (node.type !== 'config_key' || node.meta?.['defaultValue'] === undefined || !looksSecret(String(node.meta['key'] ?? node.label))) return node;
+  if (node.type !== 'config_key' || node.meta?.['defaultValue'] === undefined) return node;
+  const name = String(node.meta['key'] ?? node.label);
+  if (!looksSecret(name) && !isSecretUnder(name, String(node.meta['defaultValue']))) return node;
   const { defaultValue: _default, ...meta } = node.meta;
   return { ...node, meta: { ...meta, fallback: true } };
 };
@@ -589,13 +647,13 @@ const withoutSecretDefault = (node: GraphNode): GraphNode => {
 const cleanNode = (node: GraphNode, hosts: Hosts, clean: Clean): GraphNode => {
   let cleaned = valueWithoutCredentials(node, clean);
   const url = node.meta?.['url'];
-  const address = typeof url === 'string' ? addressWithoutCredentials(url) : undefined;
+  const address = typeof url === 'string' ? addressWithoutUser(url) : undefined;
   if (typeof url === 'string' && address !== url) {
     const { host, path = '' } = (address === undefined ? undefined : hostAndPathOf(address)) ?? {};
     const wasPath = node.meta?.['path'];
     const isCutWrong = typeof wasPath === 'string' && wasPath.includes('@') && !path.includes('@');
     const nowPath = address === undefined ? null : isCutWrong ? normalizePath(path) : wasPath;
-    const meta = { ...cleaned.meta, url: address ?? null, path: nowPath, ...(cleaned.meta?.['host'] === undefined ? {} : { host: host ?? null }) };
+    const meta = { ...cleaned.meta, url: address === undefined ? null : withoutSecretQueries(address), path: nowPath, ...(cleaned.meta?.['host'] === undefined ? {} : { host: host ?? null }) };
     const label = typeof wasPath === 'string' && nowPath !== wasPath ? node.label.replace(wasPath, () => (typeof nowPath === 'string' ? nowPath : '?')) : cleaned.label;
     return { ...cleaned, label: withoutCredentials(label), meta };
   }
@@ -634,9 +692,10 @@ const idsAfter = (graph: Graph, hosts: Hosts): ReadonlyMap<string, string> => {
   const ids = new Map<string, string>();
   const unnamed: Array<{ readonly node: GraphNode; readonly left: string }> = [];
   for (const node of graph.nodes) {
-    if (!mayHoldAddress(node.id)) continue;
+    if (!mayHoldSecret(node.id)) continue;
     const host = node.id.startsWith(EXTERNAL_API) ? hosts.clean(node.id.slice(EXTERNAL_API.length)) : undefined;
-    const { text, leftOut } = host === undefined ? cutCredentials(node.id) : { text: `${EXTERNAL_API}${host}`, leftOut: host === LEFT_OUT };
+    const cut = host === undefined ? cutCredentials(node.id) : undefined;
+    const { text, leftOut } = cut === undefined ? { text: `${EXTERNAL_API}${host}`, leftOut: host === LEFT_OUT } : { text: withoutSecretValues(cut.text), leftOut: cut.leftOut };
     if (leftOut) unnamed.push({ node, left: text });
     else if (text !== node.id) ids.set(node.id, text);
   }
@@ -661,7 +720,8 @@ const idsAfter = (graph: Graph, hosts: Hosts): ReadonlyMap<string, string> => {
 
 /**
  * A graph no text of which holds the user name or the password of an address,
- * nor the default of a setting named as a secret.
+ * nor the value of anything named as a secret: the default of a setting, a
+ * field of a query, a header in quoted code.
  *
  * The one place all of a graph passes through: the builder's and the
  * linker's last step. An id may hold an address (a channel's name, a third
@@ -675,7 +735,8 @@ export const graphWithoutCredentials = <Whole extends Graph>(graph: Whole): Whol
   const clean: Clean = (text) => ids.get(text) ?? (text.startsWith(EXTERNAL_API) ? `${EXTERNAL_API}${hosts.clean(text.slice(EXTERNAL_API.length))}` : withoutCredentials(text));
   const nodes = graph.nodes.map((node) => cleanNode(withoutSecretDefault(node), hosts, clean));
   const edges = graph.edges.map((edge) => valueWithoutCredentials(edge, clean));
-  const types: TypeRegistry = valueWithoutCredentials(graph.types, clean);
+  // What a type is made of is no value: `authorization: string` is held against another's.
+  const types: TypeRegistry = valueWithoutCredentials(graph.types, (text) => ids.get(text) ?? withoutSecretQueries(cutCredentials(text).text));
   const unresolved: Unresolved[] = valueWithoutCredentials(graph.unresolved, clean);
   const isSame =
     types === graph.types &&

@@ -21,6 +21,8 @@ export const DEFAULT_HASH_DEPTH = 3;
 export interface StructuralHashOptions {
   /** How far to expand referenced types before writing a placeholder. */
   maxDepth?: number;
+  /** What to write for a reference in place of what it leads to: one entry's own part, for whoever goes on from there. */
+  nameOf?: (ref: string) => string;
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -70,6 +72,7 @@ export const normalizeStructure = (
           .join(';')}}`;
       case 'id': {
         const key = formatTypeRef(ast);
+        if (options.nameOf !== undefined) return options.nameOf(key);
         if (seen.has(key)) return '#cycle';
         if (depth >= maxDepth) return '#ref';
         const referenced = registry[key] ?? registry[ast.id];

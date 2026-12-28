@@ -4,6 +4,7 @@ import { allDependencies, devOnlyDependencies, ownEntriesOf, importableByName, r
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
 import './framework-starts.js';
+import { PYTHON_SERVICE_TYPE, pythonLooksLike, pythonProjectAt } from './python-projects.js';
 import { halfOf, LAST_RESORT_TYPES, READERS, rowsInHalf, type ReaderRow } from './readers.js';
 
 /**
@@ -287,6 +288,13 @@ export const guessDirectoryType = (
   return declaresDeployment(dir) ? DEPLOYED_TYPE : UNKNOWN_TYPE;
 };
 
+/** {@link guessDirectoryType} of one directory alone, and its Python manifest after all of that (P437), so nothing it says changes. */
+export const typeOfDirectory = (dir: string, pkg: PackageJson | undefined): string => {
+  const type = guessDirectoryType(dir, pkg, undefined);
+  if (type !== UNKNOWN_TYPE || guessUnreadIn(dir, pkg) !== undefined) return type;
+  return pythonProjectAt(dir)?.isRead === true ? PYTHON_SERVICE_TYPE : UNKNOWN_TYPE;
+};
+
 /** The type of a directory of plain browser code (P284), as the reader's row names it. */
 export const PLAIN_BROWSER_TYPE = 'browser';
 
@@ -353,6 +361,7 @@ interface Seen {
  * claim the repository's own files make, and a new one is a row here.
  */
 const DESCRIPTIONS: ReadonlyArray<(seen: Seen) => string | undefined> = Object.freeze([
+  ({ dir, type }) => (type === PYTHON_SERVICE_TYPE ? pythonLooksLike(dir) : undefined),
   ({ dir }) => {
     const tool = unreadDeploymentOf(dir);
     return tool === undefined ? undefined : `its functions are declared for ${tool}, which nothing here reads yet`;
@@ -362,7 +371,7 @@ const DESCRIPTIONS: ReadonlyArray<(seen: Seen) => string | undefined> = Object.f
     return framework === undefined ? undefined : `it is built on ${framework}, which nothing here reads yet`;
   },
   ({ dir, pkg, type }) => {
-    const guessed = guessDirectoryType(dir, pkg, undefined);
+    const guessed = typeOfDirectory(dir, pkg);
     return guessed === UNKNOWN_TYPE || guessed === type
       ? undefined
       : `it looks like ${guessed} rather than ${type}; set its type to "${guessed}"`;

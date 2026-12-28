@@ -110,7 +110,7 @@ describe('the tree of a service read at a commit', () => {
   it('holds each library at the commit it records, a nested one too, and leaves nothing behind', async () => {
     const before = state();
     await placedAt('v1', (dir, read) => {
-      expect(read).toEqual({ whole: true });
+      expect([read.hole, read.whole]).toEqual([undefined, true]);
       expect(readFileSync(join(dir, 'src/shared/prices.ts'), 'utf8')).toBe(prices());
       expect(existsSync(join(dir, 'src/shared/money/round.ts'))).toBe(true);
       for (const path of ['src/shared', 'src/shared/money', 'vendor/theme']) expect(existsSync(join(dir, path, '.git'))).toBe(true);
@@ -142,7 +142,7 @@ describe('the tree of a service read at a commit', () => {
   it('leaves out a submodule that is a service of its own', async () => {
     await placedAt('v1', (dir, read) => {
       expect(readdirSync(join(dir, 'vendor/theme'))).toEqual([]);
-      expect(read).toEqual({ whole: true });
+      expect([read.hole, read.whole]).toEqual([undefined, true]);
     }, [theme]);
   });
 
@@ -150,7 +150,7 @@ describe('the tree of a service read at a commit', () => {
     await placedAt('no-shared', (_, { hole }) => expect(hole).toMatchObject({ path: 'src/shared', sha: NOWHERE, why: 'commit-missing', dir: shared }));
     await placedAt('no-money', (_, { hole }) => expect(hole).toMatchObject({ path: 'src/shared/money', sha: NOWHERE, dir: money }));
     // It is not there, so the graph is not whole; nothing reads it, so the service is.
-    await placedAt('no-theme', (_, read) => expect(read).toEqual({ whole: false }));
+    await placedAt('no-theme', (_, read) => expect([read.hole, read.whole]).toEqual([undefined, false]));
   });
 
   it('tells a library from a package or a word of the same name', async () => {
@@ -254,7 +254,7 @@ describe('a comparison of a service with libraries', () => {
     try {
       await placedAt('v1', (dir, read) => {
         expect(existsSync(join(dir, 'vendor/theme/theme.ts'))).toBe(true);
-        expect(read).toEqual({ whole: true });
+        expect([read.hole, read.whole]).toEqual([undefined, true]);
       });
       expect(readdirSync(join(shop, '.git/modules/vendor/theme')).includes('worktrees')).toBe(false);
     } finally {

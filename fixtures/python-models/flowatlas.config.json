@@ -1,0 +1,21 @@
+{
+  "services": [
+    { "name": "catalog", "repo": "./catalog", "type": "fastapi" },
+    { "name": "stock", "repo": "./stock", "type": "fastapi" },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "apiBaseEnv": ["VITE_CATALOG_URL", "VITE_STOCK_URL"],
+      "apiTarget": { "VITE_CATALOG_URL": "catalog", "VITE_STOCK_URL": "stock" }
+    },
+    {
+      "name": "shop-api",
+      "repo": "./shop-api",
+      "type": "express",
+      "apiBaseEnv": ["CATALOG_URL", "STOCK_URL"],
+      "apiTarget": { "CATALOG_URL": "catalog", "STOCK_URL": "stock" }
+    }
+  ],
+  "output": ".flowatlas"
+}

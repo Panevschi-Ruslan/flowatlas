@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { isUniversalMethod } from './adapters/db.js';
+import { idWithoutCredentials, valueWithoutCredentials } from './address-credentials.js';
 import { ConfigInvalidError, ConfigNotFoundError } from './errors.js';
 import { expandGlob } from './glob.js';
 import { isWithinDir } from './ids.js';
@@ -1953,6 +1954,19 @@ const isDirectory = (path: string): boolean => {
 };
 
 /**
+ * A configuration whose rules and excused edges name what the graph holds: a
+ * channel is named by its address where that is its name, and one written with
+ * the password in it, as an earlier version showed it, names the same channel
+ * without it (R249). Addresses that are read for what they are, a service's
+ * hosts, are left to whoever reads them.
+ */
+const withoutCredentialsInNames = (config: FlowatlasConfig): FlowatlasConfig => ({
+  ...config,
+  rules: valueWithoutCredentials(config.rules),
+  contracts: { ...config.contracts, ignoreEdges: config.contracts.ignoreEdges.map(idWithoutCredentials) },
+});
+
+/**
  * Finds, reads and validates the configuration.
  *
  * `from` may be the configuration file itself or any directory below it.
@@ -1981,7 +1995,7 @@ export const loadConfig = (
     );
   }
 
-  const config = parseConfig(raw, configPath);
+  const config = withoutCredentialsInNames(parseConfig(raw, configPath));
   const rootDir = dirname(configPath);
   const repoDirOf = (service: ServiceConfig | string): string => {
     const found =

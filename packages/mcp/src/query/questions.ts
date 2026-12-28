@@ -1,6 +1,6 @@
 import { appendFileSync, readFileSync, renameSync, statSync, unlinkSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
-import { gapIdOf, whenFree, writtenWithoutCredentials, type FlowatlasConfig } from '@flowatlas/core';
+import { gapIdOf, valueWithoutCredentials, whenFree, writtenWithoutCredentials, type FlowatlasConfig } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 
 /**
@@ -189,7 +189,7 @@ export const readQuestions = (dbPath: string): { entries: QuestionEntry[]; unrea
     for (const line of text.split('\n')) {
       if (line.trim() === '') continue;
       try {
-        entries.push(JSON.parse(line) as QuestionEntry);
+        entries.push(valueWithoutCredentials(JSON.parse(line) as QuestionEntry));
       } catch {
         unreadable += 1;
       }

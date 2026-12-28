@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:33:02.928Z",
+  "builtAt": "2026-12-28T05:47:43.181Z",
   "services": [
     {
       "name": "storefront",
@@ -693,7 +693,7 @@
       "reason": "call-dynamic-receiver",
       "level": "info",
       "sites": 11,
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "ReminderJob.start -> registry.on",
       "meta": {
         "causes": [

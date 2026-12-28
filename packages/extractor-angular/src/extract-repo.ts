@@ -132,6 +132,7 @@ export const openProject = (options: ExtractRepoOptions): Project => {
       ? {}
       : { readTestDirectories: service.readTestDirectories }),
     ...(standIns === undefined ? {} : { standIns }),
+    sharedPackages: options.config?.sharedPackages ?? [],
   });
 };
 

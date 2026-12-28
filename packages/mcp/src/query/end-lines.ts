@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GraphNode } from '@flowatlas/core';
 import { endOfDeclaration } from '../tools/source.js';
+import { declaresHere, isIndented } from './indented.js';
 
 /**
  * Where the code a row names ends (P393, after the research's P-16), so a
@@ -67,10 +68,12 @@ export const endLineReader = (source: EndLineSource): EndLineOf => {
     const lines = linesOf(node.repo, node.file);
     if (lines === null || node.line > lines.length) return undefined;
     const start = node.line - 1;
-    const end = endOfDeclaration(lines, start, MOST_LINES);
+    const indented = isIndented(node.file);
+    if (indented && !declaresHere(lines, start)) return undefined;
+    const end = endOfDeclaration(lines, start, MOST_LINES, node.file);
     if (end <= start || end >= lines.length || end >= start + MOST_LINES) return undefined;
     // A declaration with no body (a one-line arrow) has no brace to end at.
-    if (!lines.slice(start, end + 1).some((line) => line.includes('{'))) return undefined;
+    if (!indented && !lines.slice(start, end + 1).some((line) => line.includes('{'))) return undefined;
     return end + 1;
   };
 };

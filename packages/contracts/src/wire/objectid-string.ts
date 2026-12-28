@@ -23,8 +23,6 @@ const rewrite = (ast: TypeRefAst): TypeRefAst => {
         kind: 'object',
         fields: ast.fields.map((field) => ({ ...field, type: rewrite(field.type) })),
       };
-    case 'id':
-      return ast.args === undefined ? ast : { kind: 'id', id: ast.id, args: ast.args.map(rewrite) };
     default:
       return ast;
   }

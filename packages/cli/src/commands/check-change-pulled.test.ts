@@ -256,12 +256,13 @@ describe('a service in the repository of the others, deleted', { timeout: 300_00
       (await runDiff('HEAD', undefined, { config }, quiet)).report,
       (await runDiff(undefined, undefined, { config, pulled: true }, quiet)).report,
     ];
-    expect(found.map((report) => verdictOf(report).verdict)).toEqual(['unknown', 'unknown', 'unknown', 'unknown']);
+    // Git has the folder and the disk does not: a removed service, whose callers are broken, whatever it is compared with (R235).
+    expect(found.map((report) => verdictOf(report).verdict)).toEqual(['unsafe', 'unsafe', 'unsafe', 'unsafe']);
     // Its folder left behind, empty: still a change, and nothing of the team's stands for it.
     mkdirSync(join(root, 'catalog-api'));
     const left = [await checkWorkingTree(loadConfig(config), {}), await checkWorkingTree(loadConfig(config), { base: 'HEAD' })].map(({ report }) => report);
     left.push((await runDiff('HEAD', undefined, { config }, quiet)).report);
-    expect(left.map((report) => verdictOf(report).verdict), JSON.stringify(left.map((report) => verdictOf(report).because))).toEqual(['unsafe', 'unknown', 'unknown']);
+    expect(left.map((report) => verdictOf(report).verdict), JSON.stringify(left.map((report) => verdictOf(report).because))).toEqual(['unsafe', 'unsafe', 'unsafe']);
     expect(left.flatMap((report) => report.warnings).filter(({ reason }) => reason === 'pulled-graph-used')).toEqual([]);
   });
 });

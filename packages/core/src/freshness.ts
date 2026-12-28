@@ -69,6 +69,10 @@ const selectionSchema = z.object({
   apart: z.array(z.string()).optional(),
   /** Whether each submodule below it was found to start by itself, by path (R233): what a comparison with this build decides by. */
   starts: z.record(z.string(), z.boolean()).optional(),
+  /** What a reader of another language lists by (P435). */
+  extensions: z.array(z.string()).optional(),
+  skipDirectories: z.array(z.string()).optional(),
+  testFiles: z.array(z.string()).optional(),
 });
 
 const serviceSchema = checkoutSchema.extend({
@@ -414,11 +418,12 @@ export interface Unread {
 }
 
 /** What may be a source file by its name alone; the build's own listing decides. */
-const mayBeSource = (name: string, companions: readonly string[]): boolean =>
-  [...SOURCE_EXTENSIONS, ...SCRIPT_EXTENSIONS, ...companions].some((extension) => name.endsWith(extension));
+const mayBeSource = (name: string, { extensions, companions }: FileSelection): boolean =>
+  [...(extensions ?? [...SOURCE_EXTENSIONS, ...SCRIPT_EXTENSIONS]), ...(companions ?? [])].some((extension) => name.endsWith(extension));
 
 /** A walk is never sent into these: an install and the hidden directories are no service's own code. */
-const neverListed = (name: string): boolean => name === 'node_modules' || name.startsWith('.');
+const neverListed = (name: string, { skipDirectories }: FileSelection): boolean =>
+  name === 'node_modules' || name.startsWith('.') || skipDirectories?.includes(name) === true;
 
 /** The build's listing for one service, kept while the same directories have the same new files. */
 const listed = new Map<string, { key: string; files: ReadonlySet<string> }>();
@@ -478,7 +483,6 @@ const addedByService = (freshness: Freshness, list: ListSources): UnreadService[
     if (moved.length === 0) continue;
     // A directory made since the survey has a time past every one it recorded (one clock: the file system's).
     const newest = Math.max(...Object.values(recorded));
-    const companions = select.companions ?? [];
     const candidates: string[] = [];
     const queue = moved.map(([rel]) => rel).sort(byName);
     let visited = 0;
@@ -501,11 +505,11 @@ const addedByService = (freshness: Freshness, list: ListSources): UnreadService[
         if (entry.isDirectory()) {
           // A directory the build recorded is asked by its own time. One it did not holds nothing it read, and is
           // looked in only when its time is past every time the survey saw: new, or given an entry since.
-          if (recorded[path] !== undefined || neverListed(entry.name)) continue;
+          if (recorded[path] !== undefined || neverListed(entry.name, select)) continue;
           if ((mtimeOf(resolve(known.dir, path)) ?? 0) > newest) queue.push(path);
           continue;
         }
-        if (known.files[path] === undefined && mayBeSource(entry.name, companions)) candidates.push(path);
+        if (known.files[path] === undefined && mayBeSource(entry.name, select)) candidates.push(path);
       }
     }
     if (candidates.length === 0) continue;

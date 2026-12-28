@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isValuePosition, sqlIsBatch, sqlIsConditional, sqlOperation, sqlTables } from './sql.js';
+import { isValuePosition, sqlIsBatch, sqlIsConditional, sqlOperation, sqlQueries, sqlTables } from './sql.js';
 
 describe('reading tables out of a query', () => {
   it('finds the table a select reads from', () => {
@@ -274,7 +274,8 @@ describe('a word that may introduce a table, or be one (R251)', () => {
  * file is read for them, so one added to a list there is asked about here.
  */
 describe('a word of the lists as a name of one\'s own (R251)', () => {
-  const source = readFileSync(new URL('./sql.ts', import.meta.url), 'utf8');
+  // The reader is the core's (P441), for the readers of every language; here is only its name.
+  const source = readFileSync(new URL('../../core/src/sql.ts', import.meta.url), 'utf8');
   const words = [...new Set([...source.matchAll(/'([a-z_]{2,})'/g)].map((match) => match[1] ?? ''))];
   /** Reserved in PostgreSQL, MySQL and SQL Server alike, so a statement has to quote them. */
   const reserved = new Set(['select', 'where', 'with', 'from', 'join', 'on', 'as', 'and', 'or', 'using']);
@@ -438,7 +439,7 @@ describe('the table a statement changes comes first (R251)', () => {
     // What reads keeps its order, and so does what opens with no verb `sqlOperation` knows.
     ['SELECT x FROM b JOIN c ON b.i = c.i', 'b,c'],
     ['WITH gone AS (UPDATE a SET x = 1 RETURNING x) SELECT x FROM gone, b', 'b,a'],
-    ['WITH r AS (SELECT x FROM b) INSERT INTO a TABLE r', 'b,a'],
+    ['WITH r AS (SELECT x FROM b) INSERT INTO a TABLE r', 'a,b'],
     ['/* nightly */ INSERT INTO a SELECT x FROM b', 'b,a'],
   ]);
 
@@ -508,8 +509,130 @@ describe('a text that cannot be read (R251)', () => {
     ['functions and spaces', `SELECT ${'extract('.repeat(times)}${' '.repeat(times)}x`],
   ])('is passed over once: %s', (_what, sql) => {
     const start = performance.now();
-    expect(() => [sqlTables(sql), sqlOperation(sql), sqlIsBatch(sql), sqlIsConditional(sql)]).not.toThrow();
+    expect(() => [sqlTables(sql), sqlQueries(sql), sqlOperation(sql), sqlIsBatch(sql), sqlIsConditional(sql)]).not.toThrow();
     expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
+  it.each([
+    ['statements', 'INSERT INTO a SELECT x FROM b; '.repeat(20_000)],
+    ['deletes by alias', 'DELETE o FROM a o JOIN b ON true; '.repeat(20_000)],
+    ['joined updates', 'UPDATE a o JOIN b p ON true SET p.x = 1; '.repeat(20_000)],
+    ['tables of one update', `UPDATE a${', a'.repeat(100_000)} SET x = 1`],
+    ['names of one delete', `DELETE a${', a'.repeat(100_000)} FROM a`],
+    ['changes in WITH', `WITH ${Array.from({ length: 5_000 }, (_, at) => `c${at} AS (DELETE FROM a${at} RETURNING x)`).join(', ')} INSERT INTO z SELECT x FROM c1`],
+    ['columns of joined tables', `UPDATE a0${Array.from({ length: 50_000 }, (_, at) => `, a${at + 1}`).join('')} SET a0.x = 1${Array.from({ length: 50_000 }, (_, at) => `, a${at + 1}.x = 1`).join('')}`],
+    ['changes through WITH', `WITH ${Array.from({ length: 50_000 }, (_, at) => `c${at} AS (SELECT x FROM a${at})`).join(', ')} ${Array.from({ length: 50_000 }, (_, at) => `DELETE FROM c${at};`).join(' ')}`],
+    ['merges','MERGE INTO a USING b ON true WHEN MATCHED THEN DELETE; '.repeat(20_000)],
+    ['merges with hints that never close', 'BEGIN MERGE a WITH ('.repeat(40_000)],
+    ['merges that are none', 'BEGIN MERGE a USING '.repeat(40_000)],
+  ])('takes a time that grows with its length: %s', (_what, sql) => {
+    const start = performance.now();
+    sqlQueries(sql);
+    sqlOperation(sql);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+});
+
+describe('what a statement does to each of its tables (R253)', () => {
+  const said = (sql: string): string => sqlQueries(sql).map(({ op, tables }) => `${op} ${tables.join(',')}`).join(' | ');
+
+  it.each([
+    // One that does one thing is one query, as it was.
+    ['SELECT x FROM a JOIN b ON true', 'read a,b'],
+    ['INSERT INTO a (x) VALUES (1)', 'write a'],
+    ['UPDATE a SET x = 1', 'write a'],
+    ['DELETE FROM a WHERE x = 1', 'delete a'],
+    ['TRUNCATE a, b', 'delete a,b'],
+    ['CREATE TABLE a (x int)', 'null '],
+    // An insert from a query.
+    ['INSERT INTO a (x) SELECT x FROM b', 'write a | read b'],
+    ['INSERT INTO a (x) VALUES ((SELECT max(x) FROM b))', 'write a | read b'],
+    ['INSERT IGNORE INTO a SELECT x FROM b', 'write a | read b'],
+    ['INSERT OR REPLACE INTO a SELECT x FROM b', 'write a | read b'],
+    ['REPLACE INTO a SELECT x FROM b', 'write a | read b'],
+    ['CREATE TABLE a AS SELECT x FROM b', 'write a | read b'],
+    ['CREATE TABLE IF NOT EXISTS s.a (x) AS (SELECT x FROM b)', 'write a | read b'],
+    // A temporary table is nobody else's.
+    ['CREATE TEMP TABLE a AS SELECT x FROM b', 'null b'],
+    // An update that reads others.
+    ['UPDATE a SET x = b.x FROM b', 'write a | read b'],
+    ['UPDATE a SET x = (SELECT y FROM b)', 'write a | read b'],
+    ['UPDATE o SET x = 1 FROM a o JOIN b ON true', 'write a | read b'],
+    ['UPDATE a JOIN b ON a.id = b.id SET a.x = b.x', 'write a | read b'],
+    ['UPDATE a JOIN b ON a.id = b.id SET b.x = a.x', 'write b | read a'],
+    ['UPDATE a, b SET a.x = 1, b.x = 1', 'write a,b'],
+    // Nothing says whose column it is.
+    ['UPDATE a, b SET x = 1', 'write a,b'],
+    // A delete that reads others.
+    ['DELETE FROM a USING b WHERE a.id = b.id', 'delete a | read b'],
+    ['DELETE FROM a WHERE id IN (SELECT id FROM b)', 'delete a | read b'],
+    ['DELETE o FROM a o JOIN b ON true', 'delete a | read b'],
+    ['DELETE o, p FROM a o JOIN b p ON true', 'delete a,b'],
+    ['DELETE FROM o USING a AS o JOIN b ON true', 'delete a | read b'],
+    ['SELECT a delete FROM b', 'read b'],
+    // Listed by its own name, and called another in the FROM.
+    ['DELETE dbo.a FROM dbo.a o JOIN b ON true', 'delete a | read b'],
+    ['DELETE a FROM a o JOIN b ON true', 'delete a | read b'],
+    ['DELETE a FROM a o JOIN a p ON true', 'delete a | read a'],
+    ['DELETE a FROM a o JOIN b a ON true', 'delete b | read a'],
+    // Named here, and that name is not the other table's.
+    ['DELETE FROM a AS b USING b AS a', 'delete a | read b'],
+    ['UPDATE a AS b SET x = 1 FROM b AS a', 'write a | read b'],
+    // A merge.
+    ['MERGE INTO a t USING b s ON t.id = s.id WHEN MATCHED THEN UPDATE SET x = 1 WHEN NOT MATCHED THEN INSERT (x) VALUES (1)', 'write a | read b'],
+    ['MERGE a USING (SELECT x FROM b) s ON true WHEN MATCHED THEN DELETE', 'write a | read b'],
+    ['MERGE TOP (5) INTO a USING b ON true WHEN MATCHED THEN DELETE', 'write a | read b'],
+    ['MERGE TOP (@n + 1) PERCENT a AS t USING b ON true WHEN NOT MATCHED THEN INSERT (x) VALUES (1)', 'write a | read b'],
+    ['MERGE dbo.a WITH (HOLDLOCK, INDEX(i)) AS t USING b ON true WHEN MATCHED THEN DELETE', 'write a | read b'],
+    ['MERGE INTO ONLY a USING b ON true WHEN MATCHED THEN DELETE', 'write a | read b'],
+    ['MERGE INTO top USING b ON true WHEN MATCHED THEN DELETE', 'write top | read b'],
+    ['WITH q AS (SELECT x FROM b) MERGE TOP (5) INTO a USING q ON true WHEN MATCHED THEN DELETE', 'write a | read b'],
+    ['SET NOCOUNT ON MERGE INTO a USING b ON true WHEN MATCHED THEN DELETE', 'write a | read b'],
+    // A sentence, and a hint after a query.
+    ['Merge an ordered list', 'null '],
+    ['Merge lines using a key', 'null '],
+    ['Merge an ordered list into another, using a key', 'null '],
+    ['SELECT x FROM a INNER MERGE JOIN b ON true', 'read a,b'],
+    // A write after WITH, and one inside it.
+    ['WITH q AS (SELECT x FROM b) INSERT INTO a SELECT x FROM q', 'write a | read b'],
+    ['WITH q AS (SELECT x FROM b) SELECT x FROM q', 'read b'],
+    ['WITH q AS (DELETE FROM a RETURNING x) INSERT INTO b SELECT x FROM q', 'write b | delete a'],
+    ['WITH q AS (UPDATE a SET x = 1 RETURNING x) SELECT x FROM q JOIN b ON true', 'read b | write a'],
+    ['WITH q AS (SELECT x FROM a) DELETE FROM q', 'delete a'],
+    // The same table, written and read.
+    ['INSERT INTO a SELECT x FROM a', 'write a | read a'],
+    ['UPDATE a SET x = 1 FROM a o WHERE o.id = a.id', 'write a | read a'],
+    ['DELETE FROM a USING a o', 'delete a | read a'],
+    ['MERGE INTO a USING a s ON true WHEN MATCHED THEN DELETE', 'write a | read a'],
+    // Several statements in one text.
+    ['DELETE FROM a; INSERT INTO b SELECT x FROM c', 'delete a | write b | read c'],
+    ['BEGIN; INSERT INTO a SELECT x FROM b; COMMIT', 'write a | read b'],
+    ['SELECT x FROM a; UPDATE b SET x = 1', 'read a | write b'],
+    // A statement that is only described does nothing itself, and the one after it does.
+    ['EXPLAIN UPDATE a SET x = 1', 'null a'],
+    ['CREATE TABLE a (x int); INSERT INTO a SELECT x FROM b', 'write a | read b'],
+    ['CREATE TRIGGER t AFTER INSERT ON a BEGIN UPDATE b SET x = 1; DELETE FROM c; END', 'null c,b'],
+    // Words before the table, and a name that is such a word.
+    ['DELETE LOW_PRIORITY FROM a', 'delete a'],
+    ['WITH merge AS (SELECT x FROM b) SELECT x FROM merge', 'read b'],
+  ])('%s: %s', (sql, wanted) => {
+    expect(said(sql)).toBe(wanted);
+  });
+
+  it.each([
+    ['WITH q AS (SELECT 1) UPDATE a SET x = 1', 'write'],
+    ['WITH q AS (SELECT 1) DELETE FROM a', 'delete'],
+    ['WITH q AS (DELETE FROM a RETURNING x) SELECT x FROM q', 'delete'],
+    ['MERGE INTO a USING b ON true WHEN MATCHED THEN DELETE', 'write'],
+    // The table is the source's to say, and it is written all the same.
+    ['MERGE INTO ? USING b ON true WHEN MATCHED THEN DELETE', 'write'],
+    ['MERGE INTO ?.orders_? t USING b ON true WHEN MATCHED THEN DELETE', 'write'],
+    ['REPLACE INTO a VALUES (1)', 'write'],
+    ["SELECT REPLACE(x, 'a', 'b') FROM a", 'read'],
+    ['CREATE TABLE a (x int)', null],
+    ['CREATE TABLE a AS SELECT 1', 'write'],
+  ])('the operation of %s is %s', (sql, op) => {
+    expect(sqlQueries(sql)[0]?.op ?? null).toBe(op);
   });
 });
 

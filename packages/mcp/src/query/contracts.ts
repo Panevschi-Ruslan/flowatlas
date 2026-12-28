@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { valueWithoutCredentials } from '@flowatlas/core';
 import type { ContractBreak } from '@flowatlas/linker';
 
 /** The file `flowatlas contracts` (and a build) writes beside the database. */
@@ -39,7 +40,7 @@ export const loadContractBreaks = (dbPath: string): ContractBreak[] => {
   if (held !== undefined && held.mtime === mtime) return held.breaks;
   let breaks: ContractBreak[] = [];
   try {
-    const parsed = JSON.parse(readFileSync(path, 'utf8')) as { findings?: unknown };
+    const parsed = valueWithoutCredentials(JSON.parse(readFileSync(path, 'utf8')) as { findings?: unknown });
     breaks = Array.isArray(parsed.findings) ? parsed.findings.filter(isBreak) : [];
   } catch {
     breaks = [];

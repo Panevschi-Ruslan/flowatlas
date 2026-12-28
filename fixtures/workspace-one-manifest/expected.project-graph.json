@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T14:01:17.003Z",
+  "builtAt": "2026-12-28T08:16:16.158Z",
   "services": [
     {
       "name": "orders",
@@ -118,7 +118,7 @@
           "params": [
             {
               "name": "event",
-              "type": "type:shop-workspace#OrderPlaced"
+              "type": "type:orders#OrderPlaced"
             }
           ],
           "returns": "void"
@@ -269,7 +269,7 @@
           "params": [
             {
               "name": "event",
-              "type": "type:shop-workspace#OrderPlaced"
+              "type": "type:shop#OrderPlaced"
             }
           ],
           "returns": "void"
@@ -375,7 +375,7 @@
       "type": "handles",
       "confidence": "static",
       "params": [
-        "type:shop-workspace#OrderPlaced"
+        "type:orders#OrderPlaced"
       ],
       "returns": "void",
       "file": "src/orders/orders.consumer.ts",
@@ -387,7 +387,7 @@
       "type": "handles",
       "confidence": "static",
       "params": [
-        "type:shop-workspace#OrderPlaced"
+        "type:orders#OrderPlaced"
       ],
       "returns": "void",
       "file": "src/orders/orders.consumer.ts",
@@ -435,7 +435,7 @@
       "type": "emits",
       "confidence": "static",
       "params": [
-        "type:shop-workspace#OrderPlaced"
+        "type:shop#OrderPlaced"
       ],
       "file": "../../libs/order-events/src/order-events.ts",
       "line": 22
@@ -470,7 +470,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "type:shop-workspace#OrderPlaced"
+        "type:shop#OrderPlaced"
       ],
       "returns": "void",
       "file": "src/checkout/checkout.controller.ts",
@@ -489,14 +489,62 @@
     }
   ],
   "types": {
-    "type:shop-workspace#OrderPlaced": {
+    "type:orders#OrderPlaced": {
       "name": "OrderPlaced",
-      "kind": "external",
-      "declaredIn": "shop-workspace",
-      "structuralHash": "281bceaef4d8f6e3",
+      "kind": "object",
+      "declaredIn": "orders#../../libs/order-events/src/order-events.ts",
+      "structuralHash": "eb2a458e49f8b530",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "shop-workspace"
+        "declKind": "interface",
+        "exported": true,
+        "declared": {
+          "shape": "eb2a458e49f8b530",
+          "text": "69dc4b31b99cdbd5",
+          "source": "a0698368733538a5",
+          "annotated": true,
+          "at": "fixtures/workspace-one-manifest/libs/order-events/src/order-events.ts"
+        }
+      }
+    },
+    "type:shop#OrderPlaced": {
+      "name": "OrderPlaced",
+      "kind": "object",
+      "declaredIn": "shop#../../libs/order-events/src/order-events.ts",
+      "structuralHash": "eb2a458e49f8b530",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "declared": {
+          "shape": "eb2a458e49f8b530",
+          "text": "69dc4b31b99cdbd5",
+          "source": "a0698368733538a5",
+          "annotated": true,
+          "at": "fixtures/workspace-one-manifest/libs/order-events/src/order-events.ts"
+        }
       }
     }
   },

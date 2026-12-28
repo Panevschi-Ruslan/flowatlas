@@ -1,4 +1,4 @@
-import { accessOf, STEP_OF_META, STEPS_META, TAKEN_BY_META, type DetailLevel, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { accessOf, isProbableGuard, STEP_OF_META, STEPS_META, TAKEN_BY_META, type DetailLevel, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import { projectDetail, projectEdge } from './detail.js';
 import { failsOf } from './fails.js';
@@ -335,6 +335,7 @@ const guardsOf = (db: GraphDb, id: string, detail: DetailLevel, arrived?: GraphE
         label: node?.label ?? edge.to,
         kind: String(edge.meta?.['kind'] ?? node?.kind ?? 'guard'),
         order: orderOf(edge) === Number.MAX_SAFE_INTEGER ? index : orderOf(edge),
+        ...(isProbableGuard(edge) ? { confidence: 'heuristic' as const } : {}),
         ...(detail >= 2 && node?.file !== undefined ? { loc: `${node.file}:${node.line ?? 0}` } : {}),
         ...(access === undefined ? {} : { where: access.where, via: access.via }),
         ...(access?.skippedBy === undefined ? {} : { skippedBy: access.skippedBy }),

@@ -4,6 +4,7 @@ import type { ClassDeclaration, Node as TsNode, Type } from 'ts-morph';
 import { Node, SymbolFlags, VariableDeclarationKind } from 'ts-morph';
 import { toPosixPath } from './ids.js';
 import { declarationOf } from './static-value.js';
+import { isOpenShape } from './types/open-shape.js';
 import { mayClimbTo, upwardCeilingOf } from './upward-walk.js';
 
 /**
@@ -655,7 +656,7 @@ const spreadKeysOf = (property: TsNode): string[] | undefined => {
   const type = property.getExpression().getType();
   // A union spreads different keys depending on which arm it is, and nothing
   // here says which. `a ? { b } : {}` is the ordinary way to write one.
-  if (type.isUnion()) return undefined;
+  if (type.isUnion() || isOpenShape(type)) return undefined;
   const keys: string[] = [];
   for (const each of type.getProperties()) {
     if (each.hasFlags(SymbolFlags.Optional)) return undefined;

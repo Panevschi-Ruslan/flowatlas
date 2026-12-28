@@ -1,0 +1,69 @@
+{
+  "target": {
+    "id": "entry:stock:task:stock.recount",
+    "type": "entry",
+    "label": "task stock.recount",
+    "loc": "stock/tasks.py:13",
+    "service": "stock",
+    "kind": "task",
+    "reach": "outside"
+  },
+  "callers": [
+    {
+      "node": {
+        "id": "producer:receipts#app/tasks.py:28:5",
+        "type": "producer",
+        "label": "task stock.recount",
+        "loc": "app/tasks.py:28",
+        "service": "receipts",
+        "kind": "task",
+        "reach": "dead",
+        "from": "POST /receipts/:param/refund",
+        "throughDead": true
+      },
+      "edge": {
+        "type": "calls",
+        "confidence": "static"
+      },
+      "children": [
+        {
+          "node": {
+            "id": "receipts#app/tasks.py:recount",
+            "type": "function",
+            "label": "recount",
+            "loc": "app/tasks.py:26",
+            "endLine": 28,
+            "reach": "dead",
+            "from": "POST /receipts/:param/refund",
+            "throughDead": true
+          },
+          "edge": {
+            "type": "calls",
+            "confidence": "static"
+          },
+          "children": []
+        }
+      ]
+    }
+  ],
+  "waysIn": [
+    {
+      "id": "entry:receipts:http:POST:/receipts/:param/refund",
+      "type": "entry",
+      "label": "POST /receipts/:param/refund",
+      "loc": "app/main.py:16",
+      "service": "receipts",
+      "kind": "http",
+      "reach": "dead",
+      "hops": 4,
+      "by": "receipts#app/tasks.py:recount"
+    }
+  ],
+  "complete": true,
+  "next": [
+    "get_flow({entry: \"entry:receipts:http:POST:/receipts/:param/refund\"})",
+    "describe_for_prompt({id: \"entry:receipts:http:POST:/receipts/:param/refund\"})",
+    "impact({symbol: \"entry:receipts:http:POST:/receipts/:param/refund\"})",
+    "get_flow({entry: \"entry:stock:task:stock.recount\"})"
+  ]
+}

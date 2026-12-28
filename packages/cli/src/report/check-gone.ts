@@ -39,7 +39,7 @@ interface Method {
 }
 
 /** An id without its line: code that only moved is the same. */
-const lineless = (id: string): string => id.replace(/:\d+(?::\d+)?$/, '');
+const lineless = (id: string): string => id.replace(/:\d+(?::\d+)?(?:@\d+)?$/, '');
 
 /** `consumer:orders#src/a.ts:Orders.place` in its three parts. A route, or anything of no file, is its own name. */
 const methodOf = (id: string): Method => {

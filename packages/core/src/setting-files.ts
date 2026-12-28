@@ -309,7 +309,9 @@ export interface SettingNames {
 export const NO_SETTINGS: RepoSettings = { values: {}, namedOnly: {}, hosts: [] };
 
 /**
- * Words a setting's name carries when its value is a secret.
+ * Words a name carries when its value is a secret: a setting's, and one in the
+ * query of an address or among the headers of a request, which go by the same
+ * list (R249).
  *
  * Matched as whole words of the name, split at `_`, `-`, `.` and case changes,
  * so `PASSPORT_URL` is not a password and `API_KEY` is a key. Only the words
@@ -330,6 +332,14 @@ const SECRET_WORDS = new Set([
   'credentials',
   'key',
   'apikey',
+  // The same written as one word, as a query writes them: `?accesstoken=`.
+  'accesskey',
+  'secretkey',
+  'accesstoken',
+  'authtoken',
+  'privatekey',
+  'clientsecret',
+  'sessionid',
   'signature',
   'salt',
   'dsn',
@@ -349,15 +359,93 @@ const wordsOf = (name: string): string[] =>
     .filter((word) => word !== '')
     .map((word) => word.toLowerCase());
 
-/** Short for a password where a name ends in it, `DB_PASS`, `adminPw`; `PASS_THROUGH` lets something pass. */
-const SECRET_AT_THE_END = new Set(['pass', 'pw']);
+/**
+ * Words that are a secret where a name ends in them, `DB_PASS`, `adminPw`,
+ * `?sig=`, `?session=`; `PASS_THROUGH` lets something pass, `SigLIP` opens
+ * with three letters of a name, and `SESSION_STORE` is where sessions are.
+ */
+const SECRET_AT_THE_END = new Set(['pass', 'pw', 'sig', 'session', 'hmac', 'bearer']);
 
-/** Whether a setting's name says its value is a secret. */
+/**
+ * A name that is a secret only as a whole: `?appid=` is the key a weather
+ * service is asked with. `appId`, two words, is an app's public name.
+ */
+const SECRET_ALONE = new Set(['appid']);
+
+/** The last two words of a name, which together are a secret where neither is, `?session_id=`; or are none where one is, `?page_token=`. */
+const SECRET_TOGETHER = new Set(['session id']);
+const NO_SECRET_TOGETHER = new Set([
+  'next token',
+  'page token',
+  'continuation token',
+  'sort key',
+  'partition key',
+  'cache key',
+  // A key of a table, and where a page of one starts and ended.
+  'primary key',
+  'start key',
+  'last key',
+  'evaluated key',
+  'idempotency key',
+  'webhook id',
+  'expires in',
+]);
+
+/**
+ * What a name ends in that says something of a secret and is not the secret:
+ * how long it holds (`ACCESS_TOKEN_MAX_AGE`), where it is (`CERT_PATH`,
+ * `TOKEN_SERVICE_HOST`), how it is written (`KEY_PREFIX`), which kind it is
+ * (`token_type`, `JWT_ALGORITHM`).
+ */
+const OF_A_SECRET = new Set(['age', 'ttl', 'expires', 'expiry', 'expiration', 'file', 'dir', 'prefix', 'suffix', 'name', 'type', 'algorithm']);
+
+/** What is a secret with its place in it: the address of a webhook or its path alone, the address of an error tracker. */
+const SECRET_IN_A_PLACE = new Set(['webhook', 'dsn']);
+
+/**
+ * A name that ends in a place holds an address, `SAS_URL`, and is held to
+ * being one: a request goes on joining the service at it. A port is none of
+ * them: a number under a secret's name, `JWT_SECRET_PORT`, stays unread.
+ */
+const PLACE_WORDS = new Set(['url', 'uri', 'host', 'hostname', 'endpoint', 'address', 'origin', 'domain', 'path']);
+
+/** How a client signs in to a broker is a secret, `KAFKA_SASL`; by which mechanism, and whether it does, is none. */
+const OF_SASL = new Set(['mechanism', 'mechanisms', 'protocol', 'enabled', 'enable']);
+
+/**
+ * Whether a value reads like a secret and like no path, name or prefix: a
+ * stretch of twelve letters and digits, or more, with both in it.
+ */
+export const isSecretLike = (value: string): boolean => !/[\s/.:]/.test(value) && /(?<![A-Za-z0-9])(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{12,}/.test(value);
+
+/** What is called something: a service, a cookie, what keys start with. */
+const CALLED = new Set(['host', 'hostname', 'name', 'prefix']);
+/** The same, but for a stretch that is words with a short number at the end, `tokenservice01`. */
+const SECRET_AMONG_NAMES = /(?<![A-Za-z0-9])(?![A-Z]?[a-z]+(?:[A-Z][a-z]+)*\d{1,4}(?![A-Za-z0-9]))(?=[A-Za-z]*\d)(?=\d*[A-Za-z])[A-Za-z0-9]{12,}/;
+
+/** Whether the value under a name that only says something of a secret reads like the secret itself. */
+export const isSecretUnder = (name: string, value: string): boolean =>
+  isOfASecret(name) && isSecretLike(value) && (!CALLED.has(wordsOf(name).at(-1) ?? '') || SECRET_AMONG_NAMES.test(value));
+
+/** Whether a name says something of a secret, `TOKEN_FILE`: where it does not look like one itself, its value may still be the secret. */
+export const isOfASecret = (name: string): boolean => {
+  const words = wordsOf(name);
+  const last = words.at(-1) ?? '';
+  return (OF_A_SECRET.has(last) || PLACE_WORDS.has(last)) && looksSecret(words.slice(0, -1).join('_'));
+};
+
+/** Whether a name - of a setting, a header, a field of a query - says its value is a secret. */
 export const looksSecret = (name: string): boolean => {
   const words = wordsOf(name);
+  const last = words.at(-1) ?? '';
   // The shell's own `PWD` is the working directory; `DB_PWD` is a password.
-  if (words.length === 1 && words[0] === 'pwd') return false;
-  return words.some((word) => SECRET_WORDS.has(word)) || SECRET_AT_THE_END.has(words.at(-1) ?? '');
+  if (words.length === 1 && last === 'pwd') return false;
+  const together = words.slice(-2).join(' ');
+  if (SECRET_TOGETHER.has(together) || (words.length === 1 && SECRET_ALONE.has(last))) return true;
+  if (NO_SECRET_TOGETHER.has(together) || OF_A_SECRET.has(last)) return false;
+  if (PLACE_WORDS.has(last) && !words.some((word) => SECRET_IN_A_PLACE.has(word))) return false;
+  if (words.some((word) => SECRET_WORDS.has(word)) || SECRET_AT_THE_END.has(last)) return true;
+  return words.includes('sas') || (words.includes('sasl') && !words.some((word) => OF_SASL.has(word)));
 };
 
 /** The schemes a base address is written with; a database or cache address is never one. */
@@ -425,7 +513,7 @@ export const keptValue = (name: string, raw: string): string | undefined =>
  * names it stays unsettled.
  */
 export const interpolationValue = (name: string, raw: string): string | undefined => {
-  if (looksSecret(name)) return undefined;
+  if (looksSecret(name) || isSecretUnder(name, raw.trim())) return undefined;
   const text = raw.trim();
   if (portOf(text) !== undefined) return text;
   const address = addressOnly(text);

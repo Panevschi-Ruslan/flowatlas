@@ -403,8 +403,9 @@ describe('the tools a session is offered', () => {
     // declares a row's `unread` and `settled` on find_symbol and search: 24,971. R223 declares findings' `notesAre`,
     // what its notes are in words: 25,000. R237 declares `stale` and `unread` on all eleven, whole, since a client that
     // checks answers refused every one given after an edit: 30,071. R233 declares `absent` in `unread` on the same
-    // eleven, the submodules that are not checked out: 30,643, the ceiling to the next 50.
-    expect(output.length).toBeLessThan(30650);
+    // eleven, the submodules that are not checked out: 30,643. P441 declares `hint` on a place of cant_follow, where
+    // the places of one cause do not all say the same: 30,668, the ceiling to the next 50.
+    expect(output.length).toBeLessThan(30700);
   });
 
   /**

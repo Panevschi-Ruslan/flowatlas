@@ -1,4 +1,5 @@
 import { posix } from 'node:path';
+import { wordsOf } from '@flowatlas/serverless';
 import { parse } from 'yaml';
 import type { Written } from './dotenv.js';
 
@@ -38,8 +39,16 @@ export interface ComposeService {
   readonly mappings: readonly Mapping[];
   /** The environment it is started with, `${VAR:-default}` read as its default. */
   readonly environment: readonly Written[];
+  /** What it names there and nothing here gives a value: set or not, nobody reads to what (P439). */
+  readonly unsettled?: readonly string[];
   /** Environment files it is started with, as written, relative to the file. */
   readonly envFiles: readonly string[];
+  /**
+   * What it is started with in place of its image's own (`entrypoint:`, then
+   * `command:`), as words, and where in the file its own lines begin (P439).
+   * No words where a placeholder in it is not settled.
+   */
+  readonly start?: { readonly words: readonly string[]; readonly from: number };
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -170,6 +179,14 @@ const listOf = (value: unknown): string[] => {
     const path = isRecord(item) ? scalar(item['path']) : undefined;
     return path === undefined ? [] : [path];
   });
+};
+
+/** A `command:` or an `entrypoint:` as words: a list as written, text as the shell splits it; none where what fills a placeholder is not known. */
+const commandWords = (value: unknown, variables: Readonly<Record<string, string>>): string[] => {
+  const written = Array.isArray(value) ? value.map(scalar) : [scalar(value)];
+  const words = written.map((each) => (each === undefined ? undefined : interpolated(each, variables)));
+  if (words.some((each) => each === undefined)) return [];
+  return Array.isArray(value) ? (words as string[]) : wordsOf(words[0] ?? '');
 };
 
 /** Network aliases, under any network. */
@@ -346,6 +363,8 @@ export const readComposeFile = (text: string, variables: Readonly<Record<string,
       .filter((alias): alias is string => alias !== undefined && alias !== '' && alias !== name);
     const mappings = mappingsOf(value['ports'], text, keyAt(text, name), variables);
     const image = imageOf(build, variables);
+    const environment = environmentOf(value['environment'], variables);
+    const unsettled = Object.keys(asMapping(value['environment'])).filter((each) => !environment.some((one) => one.name === each));
     const written = scalar(value['image']);
     const imageName = written === undefined ? undefined : interpolated(written, variables);
     return [
@@ -357,8 +376,10 @@ export const readComposeFile = (text: string, variables: Readonly<Record<string,
         ...(imageName === undefined || imageName === '' ? {} : { imageName }),
         published: [...new Set(mappings.map((mapping) => mapping.published))],
         mappings,
-        environment: environmentOf(value['environment'], variables),
+        environment,
+        ...(unsettled.length === 0 ? {} : { unsettled }),
         envFiles: listOf(value['env_file']).flatMap((path) => interpolated(path, variables) ?? []),
+        ...(value['command'] == null && value['entrypoint'] == null ? {} : { start: { words: [...commandWords(value['entrypoint'], variables), ...commandWords(value['command'], variables)], from: keyAt(text, name) } }),
       },
     ];
   });

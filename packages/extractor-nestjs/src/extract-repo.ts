@@ -164,6 +164,7 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
     ...(options.deployed === undefined ? {} : { deployed: options.deployed }),
     ...(excluded === undefined ? {} : { excluded }),
     ...(standIns === undefined ? {} : { standIns }),
+    sharedPackages: options.config?.sharedPackages ?? [],
   });
 };
 

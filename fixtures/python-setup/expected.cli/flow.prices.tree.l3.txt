@@ -1,0 +1,59 @@
+@  GET /exports/prices  catalog/app/main.py:15
+  !  require_token      catalog/app/access.py:11
+  -> read_prices        catalog/app/main.py:16
+    -> require_token    catalog/app/access.py:11
+    -> last_of          catalog/app/exports.py:81
+    -> prices           catalog/app/exports.py:21
+      -> prices.line    catalog/app/exports.py:39
+
+--- source ---
+catalog#app/access.py:require_token  app/access.py:11-14
+  def require_token(token: Annotated[str | None, Depends(token_of)]) -> str:
+      if token is None:
+          raise HTTPException(status_code=401)
+      return token
+catalog#app/exports.py:last_of  app/exports.py:81-84
+  def last_of(titles: list[str]) -> str:
+      if not titles:
+          return ""
+      return titles[-1]
+catalog#app/exports.py:prices  app/exports.py:17-43
+  @logged(
+      "prices",
+  )
+  @functools.lru_cache
+  def prices(
+      titles: tuple[str, ...],
+      *,
+      currency: str = "EUR",
+  ) -> str:
+      """The price list of the titles asked for.
+  
+      One line for each, under a heading.
+      """
+      signs = {
+  "EUR": "euro",
+  "USD": "dollar",
+  }
+      heading = """
+  def not_a_function():
+    title ( price
+  """
+  
+      def line(title: str) -> str:
+          return f"{title} {signs[currency]}"
+  
+  # A comment at the margin ends nothing.
+      return heading + "\n".join(line(title) for title in titles)
+catalog#app/exports.py:prices.line  app/exports.py:39-40
+      def line(title: str) -> str:
+          return f"{title} {signs[currency]}"
+catalog#app/main.py:read_prices  app/main.py:15-17
+  @app.get("/exports/prices", dependencies=[Depends(require_token)])
+  def read_prices():
+      return prices([last_of(["chair"])], currency="EUR")
+entry:catalog:http:GET:/exports/prices  app/main.py:15-17
+  @app.get("/exports/prices", dependencies=[Depends(require_token)])
+  def read_prices():
+      return prices([last_of(["chair"])], currency="EUR")
+unresolved on this path: 0

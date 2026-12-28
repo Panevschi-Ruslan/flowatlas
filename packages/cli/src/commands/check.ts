@@ -32,6 +32,7 @@ import {
 } from '@flowatlas/linker';
 import { shapeFields, verdictOf } from '@flowatlas/mcp';
 import type { Command } from 'commander';
+import { checkFileOf } from '../build/output-files.js';
 import { cannotRun, CliError, EXIT, type ExitCode } from '../exit.js';
 import { forgetRepository } from '../git/superproject.js';
 import { temporaryDir } from '../made-by-run.js';
@@ -60,8 +61,7 @@ import { sequenceDetailOf } from './flow.js';
 export const CHECK_FORMATS = ['text', 'markdown', 'json', 'sarif'] as const;
 export type CheckFormat = (typeof CHECK_FORMATS)[number];
 
-/** The document each environment's run leaves behind, whatever it printed. */
-export const checkFileOf = (environment: string): string => `check.${environment}.json`;
+export { checkFileOf };
 
 /** `--pin`, `--pins` and where `FLOWATLAS_PIN_*` are read from come from `PinFlags`, as `diff --env`'s do. */
 export interface CheckCommandOptions extends PinFlags {

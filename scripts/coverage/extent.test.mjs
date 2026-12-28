@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
-import { extentOf } from './extent.mjs';
+import { extentOf, extentOfTarget, isPythonService } from './extent.mjs';
 
 const clones = [];
 after(() => {
@@ -105,5 +105,34 @@ describe('the extent a framework configuration adds (P251)', () => {
     });
     // `resolve(base, ...)` starts from a name the configuration holds: code, not counted.
     assert.deepEqual(extentOf(root, 'shop').dirs, ['shop', 'brand', 'mock', 'tokens', 'ui-layer']);
+  });
+});
+
+describe('whose reader opens a directory (P437)', () => {
+  const root = () =>
+    clone({
+      'package.json': WORKSPACE,
+      'shop/package.json': { name: 'shop', dependencies: { react: '19.0.0', brand: '*' } },
+      'shop/requirements.txt': 'fastapi\n',
+      'brand/package.json': { name: 'brand' },
+      'orders/pyproject.toml': '[project]\nname = "orders"\ndependencies = [\n  "uvicorn", "FastAPI[standard]>=0.1",\n]\n',
+      'poetry/pyproject.toml': '[tool.poetry.dependencies]\nfastapi = "^0.115"\n',
+      'stock/requirements/base.txt': 'fastapi==0.115.0\n',
+      'reports/requirements.txt': '# fastapi one day\nfastapi-users\nflask\n',
+    });
+
+  it('is told by its manifests, a package.json with dependencies first, and by the declared type over both', () => {
+    const dir = root();
+    const python = ['shop', 'orders', 'poetry', 'stock', 'reports'].filter((name) => isPythonService(join(dir, name)));
+    assert.deepEqual(python, ['orders', 'poetry', 'stock']);
+    assert.equal(isPythonService(join(dir, 'reports'), 'fastapi'), true);
+    assert.equal(isPythonService(join(dir, 'orders'), 'unknown'), false);
+  });
+
+  it('parts the directories of a target by it, a Python service being its own directory and no more', () => {
+    const { python, others, dirs } = extentOfTarget(root(), ['shop', 'orders'], {});
+    assert.deepEqual([python, others, dirs], [['orders'], ['shop', 'brand'], ['brand', 'orders', 'shop']]);
+    const typed = extentOfTarget(root(), ['shop'], { shop: 'fastapi' });
+    assert.deepEqual([typed.python, typed.others], [['shop'], []]);
   });
 });

@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
-import { isMessageTypeNode, readAccepted, wayInBodyRead, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { causePartsOf, HINTS_DIFFER_UNLISTED, isMessageTypeNode, readAccepted, wayInBodyRead, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { acceptedSplitOf, neverSeen, type GraphDb } from '@flowatlas/linker';
 import { blindSpotsBeside, cantFollowFor, deadOptionsOf, deadRows, loadContractBreaks, rankedFindingsOf, rulesReportOf, type DbHandle } from '@flowatlas/mcp';
 import { loadGraph } from '../analysis/graph.js';
 import { tarjanScc } from '../analysis/scc.js';
 import { CYCLE_EDGES } from '../commands/cycles.js';
 import { driftOf } from '../commands/types.js';
+import { kindHint } from '../doctor/hints.js';
 import { readObservedBeside } from '../observe/store.js';
 
 /**
@@ -22,6 +23,12 @@ import { readObservedBeside } from '../observe/store.js';
  */
 export const OVERVIEW_SECTIONS = ['services', 'crossings', 'load', 'second-look', 'not-read', 'checks', 'run-time', 'questions'] as const;
 export type OverviewSection = (typeof OVERVIEW_SECTIONS)[number];
+
+/** A file the TypeScript reader reads. */
+const TYPESCRIPT_FILE = /\.[cm]?[jt]sx?$/;
+
+/** What to do about a cause whose rows say different things, on a page that lists no place to say its own. */
+export const EACH_ITS_OWN = 'What to do differs from place to place; `flowatlas doctor --unresolved` lists places, each with its own where there is one.';
 
 /** Most rows of each list, when nobody says. */
 export const DEFAULT_OVERVIEW_TOP = 10;
@@ -336,10 +343,20 @@ export const overviewOf = (db: GraphDb, handle: DbHandle | undefined, options: O
   const accepted = readAccepted(handle.path);
   const split = acceptedSplitOf(db, db.allUnresolved(), accepted);
   const fresh = options.service === undefined ? split.fresh : split.fresh.filter((row) => row.service === options.service);
-  const grouped = cantFollowFor(db, fresh, { top: n, samples: 1 });
+  const grouped = cantFollowFor(db, fresh, { top: n, samples: 0 });
+  // What a reason says in general names forms of TypeScript, so it is for rows of such files alone.
+  const adviceFor = (cause: string): string => {
+    const isTypeScript = fresh.every((row) => TYPESCRIPT_FILE.test(row.file ?? '') || causePartsOf(row).every((part) => part.cause !== cause));
+    return (isTypeScript ? kindHint(cause) : undefined) ?? EACH_ITS_OWN;
+  };
   const notRead = {
     sites: grouped.total.sites,
-    causes: grouped.causes.map((cause) => ({ cause: cause.label, sites: cause.sites, services: cause.services, hint: cause.hint })),
+    causes: grouped.causes.map((cause) => ({
+      cause: cause.label,
+      sites: cause.sites,
+      services: cause.services,
+      hint: cause.hint === HINTS_DIFFER_UNLISTED ? adviceFor(cause.cause) : cause.hint,
+    })),
   };
 
   // Checks: counts, each with the command that lists it.

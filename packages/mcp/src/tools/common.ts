@@ -1,6 +1,6 @@
 import type { LinkInputs } from '@flowatlas/linker';
 import type { ChangeChecker } from './changes.js';
-import type { DetailLevel, EntryShapes, GraphEdge } from '@flowatlas/core';
+import { valueWithoutCredentials, type DetailLevel, type EntryShapes, type GraphEdge } from '@flowatlas/core';
 import type { MissingGroup, GraphDb } from '@flowatlas/linker';
 import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -187,7 +187,8 @@ const isFailure = (value: object): boolean => typeof (value as { error?: unknown
  * `outputSchema` declares, and the client would refuse it as that shape.
  */
 export const respond = (value: object) => {
-  const text = JSON.stringify(value);
+  // The graph has no password, and what was asked may: it is said back in the answer, in its hints and in an error (R249).
+  const text = JSON.stringify(valueWithoutCredentials(value));
   const content = [{ type: 'text' as const, text }];
   if (isFailure(value)) return { content, isError: true };
   return { content, structuredContent: JSON.parse(text) as Record<string, unknown> };

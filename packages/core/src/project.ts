@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   Project,
@@ -93,6 +93,17 @@ export interface SourceRootOptions {
    * which only a process told what the build was told can do.
    */
   apart?: readonly string[];
+  /**
+   * The extensions a reader of another language keeps its code in, read in
+   * place of {@link SOURCE_EXTENSIONS} (P435). A listing given them looks for
+   * no tsconfig and follows no workspace of packages: neither says where such
+   * a service's code is.
+   */
+  extensions?: readonly string[];
+  /** Directories, by name at any depth, that hold no source of such a service: what its language installs into. */
+  skipDirectories?: readonly string[];
+  /** Regular expressions, as text, for the names of its tests that {@link isTestName} does not know. */
+  testFiles?: readonly string[];
 }
 
 export interface CreateProjectOptions extends SourceRootOptions {
@@ -123,6 +134,11 @@ export interface CreateProjectOptions extends SourceRootOptions {
    * those frameworks (`AdapterRegistry.conventions`); none unless one does.
    */
   conventions?: readonly ProjectConventions[];
+  /**
+   * The packages the configuration lists as shared (`sharedPackages`): one
+   * whose source is in the repository is read from it, whatever was built of it.
+   */
+  sharedPackages?: readonly string[];
 }
 
 /** Directories that never hold sources worth reading. */
@@ -274,6 +290,7 @@ const sourceFilesUnder = (
   roots: readonly string[] = sourceRootsOf(dir),
   extensions: readonly string[] = SOURCE_EXTENSIONS,
   leftOut: ReadonlySet<string> = NOTHING_LEFT_OUT,
+  language: LanguageRules = OWN_LANGUAGE,
 ): string[] => {
   const files = roots.flatMap((root) => {
     const at = root === WHOLE ? '' : root;
@@ -282,12 +299,29 @@ const sourceFilesUnder = (
     // A root is a directory like any other: one a tsconfig names that is named
     // like a test is left out and recorded, as it would be met on a walk.
     const testDir = skippingTestDirectory(dir, join(dir, at, '_'), tests);
-    if (testDir === undefined) return walkSources(dir, at, tests, extensions, leftOut);
-    tests.skipped(testDir, walkSources(dir, at, undefined, SOURCE_EXTENSIONS, leftOut).map((file) => join(dir, file)));
+    if (testDir === undefined) return walkSources(dir, at, tests, extensions, leftOut, language);
+    tests.skipped(testDir, walkSources(dir, at, undefined, language.extensions, leftOut, language).map((file) => join(dir, file)));
     return [];
   });
   return [...new Set(files)].sort();
 };
+
+/** What a walk knows of the language it lists the files of, beside the extensions it lists (P435). */
+interface LanguageRules {
+  /** The extensions a skipped test directory's files are counted by. */
+  readonly extensions: readonly string[];
+  readonly skips: ReadonlySet<string>;
+  readonly tests: readonly RegExp[];
+}
+
+/** The rules every reader had before another language was read. */
+const OWN_LANGUAGE: LanguageRules = { extensions: SOURCE_EXTENSIONS, skips: new Set(), tests: [] };
+
+const languageOf = (roots: SourceRootOptions): LanguageRules => ({
+  extensions: roots.extensions ?? SOURCE_EXTENSIONS,
+  skips: new Set(roots.skipDirectories),
+  tests: (roots.testFiles ?? []).map((pattern) => new RegExp(pattern)),
+});
 
 /** No directory left out of a walk. */
 const NOTHING_LEFT_OUT: ReadonlySet<string> = new Set();
@@ -470,7 +504,7 @@ const outermost = (roots: readonly string[]): string[] => {
  * (`serviceSourceDirs`), never through a path that climbs out.
  */
 export const sourceRootsOf = (rootDir: string, options: SourceRootOptions = {}): string[] => {
-  const named = tsconfigRoots(rootDir, findTsconfig(rootDir, options.tsconfig));
+  const named = options.extensions === undefined ? tsconfigRoots(rootDir, findTsconfig(rootDir, options.tsconfig)) : [];
   const fallback =
     options.fallback !== 'repository' && existsSync(join(rootDir, 'src')) ? 'src' : WHOLE;
   const deployed = (options.deployed ?? []).flatMap((dir) => rootOfEntry(rootDir, rootDir, dir) ?? []);
@@ -489,6 +523,7 @@ const walkSources = (
   tests: TestDirectories | undefined,
   extensions: readonly string[] = SOURCE_EXTENSIONS,
   leftOut: ReadonlySet<string> = NOTHING_LEFT_OUT,
+  language: LanguageRules = OWN_LANGUAGE,
 ): string[] => {
   const out: string[] = [];
   const walk = (under: string): void => {
@@ -502,11 +537,11 @@ const walkSources = (
       const path = under === '' ? entry.name : `${under}/${entry.name}`;
       if (entry.isDirectory()) {
         if (SKIPPED_DIRECTORIES.has(entry.name) || entry.name.startsWith('.')) continue;
-        if (isLeftOut(path, leftOut)) continue;
+        if (language.skips.has(entry.name) || isLeftOut(path, leftOut)) continue;
         if (tests !== undefined && isTestDirectory(entry.name) && !tests.reads(join(dir, path))) {
           tests.skipped(
             join(dir, path),
-            walkSources(dir, path, undefined, SOURCE_EXTENSIONS, leftOut).map((file) => join(dir, file)),
+            walkSources(dir, path, undefined, language.extensions, leftOut, language).map((file) => join(dir, file)),
           );
           continue;
         }
@@ -515,6 +550,7 @@ const walkSources = (
       }
       if (!extensions.some((ext) => entry.name.endsWith(ext))) continue;
       if (isDeclarationName(entry.name) || entry.name.endsWith(MINIFIED_SUFFIX) || isTestName(entry.name)) continue;
+      if (language.tests.some((pattern) => pattern.test(entry.name))) continue;
       out.push(path);
     }
   };
@@ -849,6 +885,21 @@ export const workspaceMemberEntries = (dir: string, subpath: string): string[] =
   });
 };
 
+/**
+ * Where the declarations or the code of a package's build would be, by what its
+ * manifest names, absolute, there or not (R235). A pattern of its `exports`
+ * names no file.
+ */
+export const builtEntriesOf = (dir: string): string[] => {
+  const manifest = readPackageJson(dir) ?? {};
+  const map = manifest['exports'];
+  const targets = [
+    ...['types', 'typings', 'module', 'main'].map((field) => manifest[field]).filter((value): value is string => typeof value === 'string'),
+    ...exportTargets(map, undefined),
+  ].filter((target) => BUILT.test(target) && !target.includes('*'));
+  return [...new Set(targets.flatMap((target) => candidateFiles(resolve(dir, target))))].filter((path) => isWithinDir(path, dir));
+};
+
 /** A bare specifier split into the package it names and its subpath inside it (`.` for the package itself), or nothing for a relative or absolute path (P356). */
 export const packageSpecifierParts = (specifier: string): { name: string; subpath: string } | undefined => splitSpecifier(specifier);
 
@@ -978,7 +1029,7 @@ const mountedAliases = (mount: Mount): PackageAliases | undefined => {
 const workspaceMemberResolution = (
   members: ReadonlyMap<string, NamedMember>,
   fileExists: (path: string) => boolean,
-  { source = false }: { source?: boolean } = {},
+  { source = false, isRead = () => true }: { source?: boolean; isRead?: (file: string) => boolean } = {},
 ): ((specifier: string) => ts.ResolvedModuleFull | undefined) => {
   const answers = new Map<string, ts.ResolvedModuleFull | undefined>();
   const answer = (specifier: string): ts.ResolvedModuleFull | undefined => {
@@ -994,7 +1045,7 @@ const workspaceMemberResolution = (
       const inside = relative(member.dir, path);
       const segments = inside.split(sep);
       if (segments[0] === '..' || segments.includes('node_modules')) continue;
-      const file = candidateFiles(path).find(fileExists);
+      const file = candidateFiles(path).find((each) => isRead(each) && fileExists(each));
       if (file === undefined) continue;
       // A package source is read as an install would be: from outside the
       // repository, at the path an install would have.
@@ -1013,6 +1064,65 @@ const workspaceMemberResolution = (
     return answers.get(specifier);
   };
 };
+
+/** How a manifest says that a dependency is a folder and nothing to install. */
+const IS_FOLDER = /^(?:file|link|portal|workspace):/;
+
+/** The dependencies a service declares as folders, each with the path it is written with, if any. */
+export const folderDependencies = (rootDir: string): Array<{ name: string; path: string | undefined }> => {
+  const manifest = readPackageJson(rootDir);
+  return [manifest?.dependencies, manifest?.devDependencies].flatMap((section) =>
+    Object.entries(section ?? {}).flatMap(([name, spec]) =>
+      typeof spec === 'string' && IS_FOLDER.test(spec) ? [{ name, path: spec.startsWith('workspace:') ? undefined : spec.replace(IS_FOLDER, '') }] : [],
+    ),
+  );
+};
+
+/** Whether an install holds a package as something of its own, which a registry gave it, and no link to a folder. */
+const isFromRegistry = (rootDir: string, top: string, name: string): boolean => {
+  for (let dir = resolve(rootDir); ; dir = dirname(dir)) {
+    const at = join(dir, 'node_modules', name);
+    if (existsSync(at)) return toPosixPath(realpathSync.native(at)).includes('/node_modules/');
+    if (dir === top || dirname(dir) === dir) return false;
+  }
+};
+
+/**
+ * The listed packages whose source is in the service's repository (R235), by
+ * name: what `sharedPackages` says is one type for every service has to be read
+ * from one place by all of them, and a build is there for some and not for
+ * others, is as old as whoever last made it, and has lost what its source says
+ * by annotations.
+ */
+const listedMembersOf = (rootDir: string, listed: readonly string[]): ReadonlyMap<string, NamedMember> => {
+  const members = new Map<string, NamedMember>();
+  if (listed.length === 0) return members;
+  const top = resolve(installCeilingOf(rootDir));
+  const folders = folderDependencies(rootDir);
+  const isFolder = new Set(folders.map(({ name }) => name));
+  const places = [
+    ...workspacePackages(top).map(({ name, dir }) => ({ name, dir })),
+    ...folders.flatMap(({ name, path }) => (path === undefined ? [] : [{ name, dir: resolve(rootDir, path) }])),
+  ];
+  for (const { name, dir } of places) {
+    if (!listed.includes(name) || members.has(name) || isWithinDir(rootDir, dir) || !isWithinDir(dir, top)) continue;
+    const manifest = readPackageJson(dir);
+    // A folder under another name than it is imported by would give its types that other name.
+    if (manifest?.name !== name || (!isFolder.has(name) && isFromRegistry(rootDir, top, name))) continue;
+    members.set(name, { dir, manifest });
+  }
+  return members;
+};
+
+/** Whether what a package is entered through is there as source. */
+const hasSource = (dir: string): boolean =>
+  workspaceMemberEntries(dir, '.').some((path) => candidateFiles(path).some((file) => !isDeclarationName(file) && existsSync(file)));
+
+/** The directories of the listed packages each project reads from their source. */
+const READ_FROM_SOURCE = new WeakMap<Project, ReadonlySet<string>>();
+
+/** Whether a package at a directory is one a project reads from its source, whatever was built of it (R235). */
+export const isReadFromSource = (project: Project, dir: string): boolean => READ_FROM_SOURCE.get(project)?.has(toPosixPath(resolve(dir))) === true;
 
 /**
  * Module resolution for a service whose extent holds packages with aliases of
@@ -1043,12 +1153,15 @@ const workspaceMemberResolution = (
  * What neither configuration resolves is then asked of the workspace itself, by
  * the name a package of the extent is imported by
  * ({@link workspaceMemberResolution}). Last, so it only ever answers what would
- * otherwise have been nothing.
+ * otherwise have been nothing. A package `sharedPackages` lists is the one that
+ * is asked first, for its source alone ({@link listedMembersOf}); a subpath with
+ * none is the compiler's to find in the build.
  */
 const workspaceResolution = (
   packages: readonly PackageAliases[],
   members: ReadonlyMap<string, NamedMember>,
   sources: ReadonlyMap<string, NamedMember> = new Map(),
+  listed: ReadonlyMap<string, NamedMember> = new Map(),
 ): ResolutionHostFactory => (host) => {
   const canonical = ts.sys.useCaseSensitiveFileNames
     ? (path: string) => path
@@ -1096,6 +1209,11 @@ const workspaceResolution = (
   };
   const byName = workspaceMemberResolution(members, (path) => host.fileExists(path));
   const bySource = workspaceMemberResolution(sources, (path) => host.fileExists(path), { source: true });
+  const isRead = (file: string): boolean => !isDeclarationName(file);
+  const pick = (isMounted: boolean): Map<string, NamedMember> =>
+    new Map([...listed].filter(([name]) => sources.has(name) === isMounted).map(([name, member]) => [name, sources.get(name) ?? member]));
+  const listedOnDisk = workspaceMemberResolution(pick(false), (path) => host.fileExists(path), { isRead });
+  const listedMounted = workspaceMemberResolution(pick(true), (path) => host.fileExists(path), { source: true, isRead });
 
   return {
     resolveModuleNames: (names, containingFile, _reused, redirected, options, containingSourceFile) => {
@@ -1113,6 +1231,8 @@ const workspaceResolution = (
       const service = configurationFor(undefined, options);
       const own = owner === undefined ? undefined : configurationFor(owner, options);
       return names.map((name) => {
+        const source = listedOnDisk(name) ?? listedMounted(name);
+        if (source !== undefined) return source;
         const claimed =
           own !== undefined &&
           owner !== undefined &&
@@ -1222,6 +1342,8 @@ export const createProject = (options: CreateProjectOptions): Project => {
     mounts.map((mount) => [mount.source.name, { dir: mount.virtual, manifest: mount.source.manifest }]),
   );
 
+  const listed = listedMembersOf(rootDir, options.sharedPackages ?? []);
+
   // Aliases the tsconfig does not name and the repository still resolves
   // (P240): those of the projects a solution tsconfig refers to, and those a
   // framework's build would have written. Merged under the tsconfig's own,
@@ -1261,10 +1383,11 @@ export const createProject = (options: CreateProjectOptions): Project => {
     // with no package of its own to alias, none to import by name and no source
     // read in place of an install, which is every service outside a workspace,
     // keeps the compiler's own resolution untouched rather than an imitation of it.
-    ...(aliases.length === 0 && members.size === 0 && sources.size === 0
+    ...(aliases.length === 0 && members.size === 0 && sources.size === 0 && listed.size === 0
       ? {}
-      : { resolutionHost: workspaceResolution(aliases, members, sources) }),
+      : { resolutionHost: workspaceResolution(aliases, members, sources, listed) }),
   });
+  READ_FROM_SOURCE.set(project, new Set([...listed.values()].flatMap(({ dir }) => (hasSource(dir) ? [toPosixPath(resolve(dir))] : []))));
 
   // The service's own roots first, then every other directory its code is in. A
   // test by its name is left out without a word; a directory named like a test
@@ -1311,7 +1434,7 @@ export const createProject = (options: CreateProjectOptions): Project => {
     const covered = [...roots.map((root) => join(rootDir, root)), ...extentMembers(rootDir)];
     const inLibrary = (path: string): boolean =>
       libraries.some((dir) => isWithinDir(path, dir)) && covered.some((dir) => isWithinDir(path, dir)) && !services.some((at) => isWithinDir(path, at));
-    REACHES.set(project, reachInto(project, inLibrary, ownExtensions, workspaceResolution(aliases, members, sources)));
+    REACHES.set(project, reachInto(project, inLibrary, ownExtensions, workspaceResolution(aliases, members, sources, listed)));
     openReachedSubmoduleFiles(project);
   }
   // Once every file is open, so an import is added for a name only where the
@@ -1517,26 +1640,30 @@ export const reportSkippedTestDirectories = (
   context: UnreadableSourceContext,
 ): readonly Unresolved[] => {
   const { project, repoDir, builder } = context;
+  return skippedTestDirectoryRows(skippedTestDirectories(project), repoDir).map((row) => builder.addUnresolved(row));
+};
+
+/** The rows {@link reportSkippedTestDirectories} writes, for a reading that opens no project (P435). */
+export const skippedTestDirectoryRows = (
+  skipped: ReadonlyMap<string, readonly string[]>,
+  repoDir: string,
+): Unresolved[] => {
   const rows: Unresolved[] = [];
-  for (const [dir, files] of [...skippedTestDirectories(project)].sort(([a], [b]) =>
-    a < b ? -1 : a > b ? 1 : 0,
-  )) {
+  for (const [dir, files] of [...skipped].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const [first] = files;
     if (first === undefined) continue;
     const at = normalizeFilePath(dir, repoDir);
     const name = at.split('/').pop() ?? at;
-    rows.push(
-      builder.addUnresolved({
-        file: normalizeFilePath(first, repoDir),
-        line: 1,
-        reason: SKIPPED_TEST_DIRECTORY_REASON,
-        level: 'info',
-        sites: files.length,
-        message: `${files.length} source file(s) under ${at}/ were not read: a directory named \`${name}\` is taken to hold tests`,
-        hint: `If it holds code the application runs, add "${at}" to readTestDirectories in this service's entry in flowatlas.config.json.`,
-        symbol: at,
-      }),
-    );
+    rows.push({
+      file: normalizeFilePath(first, repoDir),
+      line: 1,
+      reason: SKIPPED_TEST_DIRECTORY_REASON,
+      level: 'info',
+      sites: files.length,
+      message: `${files.length} source file(s) under ${at}/ were not read: a directory named \`${name}\` is taken to hold tests`,
+      hint: `If it holds code the application runs, add "${at}" to readTestDirectories in this service's entry in flowatlas.config.json.`,
+      symbol: at,
+    });
   }
   return rows;
 };
@@ -1615,6 +1742,7 @@ export const listRepoSources = (
   readTestDirectories?: readonly string[],
   roots: SourceRootOptions = {},
 ): string[] => {
+  if (roots.extensions !== undefined) return listLanguageSources(rootDir, readTestDirectories, roots).files;
   const tests = testDirectoriesOf(rootDir, readTestDirectories);
   // One walk per directory the service's code is in, so that a change in a
   // workspace package the service reads is a change to the service. Without
@@ -1633,6 +1761,33 @@ export const listRepoSources = (
     }),
   ];
   return out.sort();
+};
+
+/** The files of a service in another language, and the test directories left out of them. */
+export interface LanguageSources {
+  /** Relative to the root, sorted. */
+  readonly files: string[];
+  /** Each directory with the source files under it, by absolute path. */
+  readonly skippedTests: ReadonlyMap<string, readonly string[]>;
+}
+
+/**
+ * {@link listRepoSources} for a reader of another language (P435), which says
+ * its {@link SourceRootOptions.extensions}: the one listing its reading and
+ * the build's survey both ask, so the two agree. The reading also needs to
+ * hear what was left out as a test, to say so.
+ */
+export const listLanguageSources = (
+  rootDir: string,
+  readTestDirectories: readonly string[] | undefined,
+  roots: SourceRootOptions,
+): LanguageSources => {
+  const skippedTests = new Map<string, readonly string[]>();
+  const tests = testDirectoriesOf(rootDir, readTestDirectories, (dir, files) => skippedTests.set(dir, files));
+  const language = languageOf(roots);
+  const extensions = [...language.extensions, ...(roots.companions ?? [])];
+  const files = sourceFilesUnder(rootDir, tests, sourceRootsOf(rootDir, roots), extensions, leftOutOf(rootDir, roots.excluded), language);
+  return { files, skippedTests };
 };
 
 /**

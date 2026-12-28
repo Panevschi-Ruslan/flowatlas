@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { callingBase, clearBases, commitIn, holds, isCalling, isClone, isCommit, isRef, isRepository, looksCloned, markClone, repositoryOf, rootOf, writeBase } from './bases.mjs';
+import { callingBase, clearBases, commitIn, fetchRecorded, holds, isCalling, isClone, isCommit, isRef, looksCloned, markClone, placed, repositoryOf, rootOf, strayedIn, superprojectsOf, writeBase } from './bases.mjs';
 import { annotation, baseRefOf, checkoutPlan, cloneOf, parseRepositories, readJsonOrStop, servicesOf, versionOf } from './lib.mjs';
 
 const input = (name) => process.env[`INPUT_${name.toUpperCase().replace(/-/g, '_')}`] ?? '';
@@ -78,7 +78,7 @@ for (const item of plan.fetch) {
   try {
     run('git', clone.args, { env: { ...process.env, ...clone.env } });
     markClone(item.dir);
-    cloned.set(item.dir, clone.env);
+    cloned.set(placed(item.dir), clone.env);
   } catch {
     warn(`could not clone ${item.repo} for ${item.name} with the token given; flowatlas cannot read the project without it, so the run fails`);
     continue;
@@ -135,55 +135,83 @@ const sayOld = ({ name, dir }) => {
  * for, which is fetched only into the repository of this run - and that one
  * only where it holds the change, since any other commit of it would be called
  * safe for a change nobody read.
+ *
+ * Services that are folders of one repository have its base, all of them. One
+ * that is a submodule of the repository the change is in has what that
+ * repository records, so the base is written there and not in the submodule
+ * (R235); a submodule whose own repository the change is in keeps its own.
  */
 const isThisRuns = (dir) => isCalling(dir, [process.env.GITHUB_REPOSITORY, pull?.head?.repo?.full_name]);
-const baseOf = (service, ref) => {
-  const { name, dir } = service;
+const baseOf = ({ dir, names, submodules }, ref) => {
+  const name = names.join(', ');
   const calling = isThisRuns(dir);
-  const env = cloned.get(dir);
+  const env = cloned.get(placed(dir));
   const isCloned = env !== undefined || isClone(dir);
   if (!calling && isCloned) {
-    if (env === undefined) sayOld(service);
+    if (env === undefined) sayOld({ name, dir });
     return commitIn(dir, 'HEAD');
   }
   if (calling && !holdsChange(dir, isCloned)) {
     sayNotTheChange(name, dir, isCloned);
     return null;
   }
+  const strayed = submodules ? strayedIn(dir) : [];
+  if (strayed.length > 0) {
+    const at = strayed.map((each) => `${relative(dir, each.dir).split(sep).join('/')} is at ${commitIn(each.dir, 'HEAD')} and ${each.sha} is recorded`).join(', ');
+    warn(`${name}: not compared, so fail-on fails the check: what is checked out in the submodules is not what the change records (${at}). Give actions/checkout submodules: recursive, and leave them out of repositories`);
+    return null;
+  }
   const commit = calling ? callingBase(dir, base, ref, env) : commitIn(dir, base);
-  const named = repositories.find((item) => item.name === name);
+  if (calling && commit !== null) fetchRecorded(dir, commit);
+  const named = repositories.find((item) => names.includes(item.name));
   if (commit === null) {
     const what = calling
       ? `${base} is not in ${dir} and could not be fetched from its origin. Give a base it has`
       : `${base} is not in ${dir}, which was there before the action. Let the action clone it (name it in repositories, take its checkout out of the workflow, and clean a workspace the runner keeps, where an earlier run may have left it), or give a base it has, such as a branch`;
     warn(`${name}: not compared, so fail-on fails the check: ${what}`);
-  } else if (!calling && named !== undefined && looksCloned(dir, named.repo)) sayOld(service);
+  } else if (!calling && named !== undefined && looksCloned(dir, named.repo)) sayOld({ name, dir });
   return commit;
+};
+/** Everywhere the project reaches, which is how far `diff` looks for a superproject (R233). */
+const extent = [dirname(configPath), ...services.map(({ dir }) => dir)].map(placed);
+/** The repository that says what a service was: the one its directory is in, or the superproject of it that the change is in. */
+const holderOf = ({ name, dir }) => {
+  const root = rootOf(dir);
+  if (root === null) return { name, root };
+  const above = superprojectsOf(root, extent);
+  return { name, root, above, holder: [root, ...above].find(isThisRuns) ?? root };
 };
 /**
  * Why nothing of a pull request is compared, or '' where one of the services is
- * its repository: whatever it changes is in none of the others, so `safe` would
- * be said of a change nobody read.
+ * in its repository, or in a submodule of it: whatever it changes is in none of
+ * the others, so `safe` would be said of a change nobody read.
  */
-const whyUnseen = (there) => {
-  if (pull === undefined || there.some(({ dir }) => isThisRuns(rootOf(dir) ?? dir))) return '';
+const whyUnseen = (there, placedIn) => {
+  if (pull === undefined || placedIn.some(({ holder }) => holder !== undefined && isThisRuns(holder))) return '';
   const found = there.map(({ name, dir }) => `${plain(name)} is ${repositoryOf(dir) ?? 'a repository with no origin'}`).join(', ');
   return `no service is the repository of this pull request, ${process.env.GITHUB_REPOSITORY}, going by where each was fetched from (${found}). Run the action in a service's own repository, checked out from there and not from a mirror; or give fail-on: '' to be told and not stopped`;
 };
 const writeBases = (ref) => {
   const there = services.filter(({ dir }) => existsSync(dir));
-  const folders = there.filter(({ dir }) => !isRepository(dir)).map(({ name }) => name);
-  if (folders.length > 0) warn(`${folders.join(', ')}: not the root of a repository, and a folder cannot be read at another commit, so it is not compared and fail-on fails the check; give fail-on: '' to be told and not stopped`);
-  const read = there.filter(({ name }) => !folders.includes(name));
-  for (const { dir } of read) clearBases(dir);
-  const unseen = whyUnseen(there);
+  const placedIn = there.map(holderOf);
+  const nowhere = placedIn.filter(({ root }) => root === null).map(({ name }) => name);
+  if (nowhere.length > 0) warn(`${nowhere.join(', ')}: in no git repository, so nothing says what it was at the base: it is not compared and fail-on fails the check; give fail-on: '' to be told and not stopped`);
+  const read = placedIn.filter(({ root }) => root !== null);
+  const unseen = whyUnseen(there, read);
+  // One ref for each repository, however many services are in it.
+  const holders = new Map();
+  for (const { name, root, holder } of read) {
+    const known = holders.get(holder) ?? { dir: holder, names: [], submodules: false };
+    holders.set(holder, { dir: holder, names: [...known.names, name], submodules: known.submodules || root !== holder });
+  }
+  for (const dir of new Set(read.flatMap(({ root, above }) => [root, ...above]))) clearBases(dir);
   if (unseen !== '') warn(`nothing of this pull request is compared and fail-on fails the check: ${unseen}`);
   return {
     unseen,
-    commits: read.map((service) => {
-      const commit = unseen === '' ? baseOf(service, ref) : null;
-      writeBase(service.dir, ref, commit);
-      return `${service.name}=${commit}`;
+    commits: [...holders.values()].map((held) => {
+      const commit = unseen === '' ? baseOf(held, ref) : null;
+      writeBase(held.dir, ref, commit);
+      return `${held.names.join('+')}=${commit}`;
     }),
   };
 };

@@ -61,7 +61,7 @@ import {
   type ServiceReport,
 } from '@flowatlas/linker';
 import { Option, type Command } from 'commander';
-import { partialReadNotice } from '../partial-read.js';
+import { partialReadNotice, readRepoOf } from '../partial-read.js';
 import {
   CACHE_FILENAME,
   cachePathFor,
@@ -85,6 +85,7 @@ import { documentFileOf, isDeclared, readDeclaredService } from '../build/declar
 import { stampPackageFiles, surveyDependencies } from '../build/dependencies.js';
 import { readFailure } from '../build/failure.js';
 import { heapArgs, heapForReaders } from '../build/heap.js';
+import { cleanLeftovers, notCleanedLine, type NotCleaned } from '../build/leftovers.js';
 import {
   adapterNames,
   createRegistry,
@@ -93,11 +94,15 @@ import {
   isFrontend,
   sourceRootOptionsOf,
 } from '../build/extractor.js';
+import { pythonManifestsAmong } from '@flowatlas/extractor-python/sources';
+import { PYTHON_EXTRACTOR } from '../readers.js';
+import { pythonReaderNote } from '../python-projects.js';
 import { noReaderNote } from '../stacks.js';
 import { deploymentFiles } from '../build/deployment-files.js';
 import { devOnlyTransportLine, devOnlyTransportsOf, type DevOnlyTransport } from '../build/dev-evidence.js';
 import { handedBackLines, handedBackOf, type HandedBackReceivers } from '../build/handed-back.js';
 import { settingNamesOfProject, settingsOfProject } from '../build/settings/index.js';
+import { withPythonListening } from '../build/settings/python-serve.js';
 import {
   hashGraphFile,
   planRebuild,
@@ -248,6 +253,8 @@ export interface BuildResult extends LinkResult {
    * repositories it read, absolute. Named, never removed (R166).
    */
   leftovers: readonly string[];
+  /** Files an earlier version left in the output directory that may hold a secret and could not be cleaned (R249). */
+  notCleaned?: readonly NotCleaned[];
   /**
    * Why the edit hook's index (`edits.json`, P387) could not be written, when
    * it could not (P396): said on the build's summary and recorded in the
@@ -322,7 +329,7 @@ export const inPools = async <T, R>(
 };
 
 /** What only the extraction knows about a repository's files. */
-type FileFacts = Pick<RepoCache, 'files' | 'globalFiles' | 'packages'> & {
+type FileFacts = Pick<RepoCache, 'files' | 'globalFiles' | 'packages' | 'outside'> & {
   /**
    * The package names the reading wanted something to stand in for (P83),
    * which the build answers from its own index for the next cache. Absent
@@ -458,7 +465,7 @@ interface SurveyOptions {
 }
 
 /** The files a type's name is looked for in: code and templates, not the deployment files a survey also stamps. */
-const NAME_FILES = /\.(m|c)?(t|j)sx?$|\.(vue|svelte|html)$/;
+const NAME_FILES = /\.(m|c)?(t|j)sx?$|\.(vue|svelte|html|py)$/;
 
 /**
  * The code the build read, for where each message type's name is written
@@ -494,6 +501,12 @@ const unknownSubmodulesOf = (loaded: LoadedConfig): Array<{ service: string; pat
     return named.filter((path) => !known.has(resolve(loaded.repoDir(service), path))).map((path) => ({ service: service.name, path }));
   });
 
+/** The files a service's own language declares its dependencies in, for one whose manifest is not a `package.json` (P435). */
+const manifestsOf = (extractor: string | null, repoDir: string): readonly string[] => {
+  if (extractor !== PYTHON_EXTRACTOR || !existsSync(repoDir)) return [];
+  return pythonManifestsAmong(readdirSync(repoDir));
+};
+
 /** Everything planning needs to know about one repository, read from disk. */
 const surveyService = (options: SurveyOptions): RepoSurvey => {
   const { service, repoDir, config, configDir, previous, session, graphPath } = options;
@@ -521,6 +534,9 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     ...(roots.excluded === undefined ? {} : { excluded: [...roots.excluded] }),
     ...(apart === undefined ? {} : { apart }),
     ...(starts === undefined ? {} : { starts }),
+    ...(roots.extensions === undefined ? {} : { extensions: [...roots.extensions] }),
+    ...(roots.skipDirectories === undefined ? {} : { skipDirectories: [...roots.skipDirectories] }),
+    ...(roots.testFiles === undefined ? {} : { testFiles: [...roots.testFiles] }),
     ...(service.readTestDirectories === undefined ? {} : { readTestDirectories: [...service.readTestDirectories] }),
   };
 
@@ -537,7 +553,7 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     packageJsonHash: hashFile(join(repoDir, 'package.json')),
     ...(submodules === undefined ? {} : { submodules }),
     ...(absent.length === 0 ? {} : { absent: Object.fromEntries(absent.map(({ path, bring }) => [path, bring ?? ''])) }),
-    dependencies: surveyDependencies(repoDir),
+    dependencies: surveyDependencies(repoDir, manifestsOf(extractor, repoDir)),
     packages: stampPackageFiles(repoDir, Object.keys(previous?.packages ?? {}), previous?.packages),
     ...(options.standIns === undefined ? {} : { standIns: options.standIns }),
     globalFiles: [...(session?.globalFiles() ?? []), ...deployed],
@@ -559,6 +575,10 @@ export interface SinceBuild {
   moved: Map<string, string>;
   /** The files a build would read now, by service, by paths relative to it. */
   files: Map<string, string[]>;
+  /** What each service was read from that is another now, by absolute path, and what its reading reached and left unread (R235). */
+  reached: Map<string, { moved: string[]; outside: NonNullable<RepoCache['outside']> }>;
+  /** When the build looked. */
+  builtAt?: string;
   /** The settings the repositories' files give are not the ones the build linked with. */
   inputsMoved: boolean;
   /** The declared services whose document is not the one the build read. */
@@ -637,6 +657,16 @@ export const sinceBuild = (loaded: LoadedConfig): SinceBuild => {
     ...(problem === undefined ? {} : { problem }),
     moved: new Map(Object.entries(plan).flatMap(([name, { mode, reason }]) => (mode === 'skip' ? [] : [[name, reason] as const]))),
     files: new Map(surveys.map(({ service, files }) => [service, Object.keys(files)])),
+    reached: new Map(
+      surveys.flatMap((survey) => {
+        const before = cache?.repos[survey.service];
+        if (before === undefined) return [];
+        const now = { ...survey.packages, ...survey.files };
+        const moved = Object.entries({ ...before.packages, ...before.files }).filter(([file, { hash }]) => now[file]?.hash !== hash);
+        return [[survey.service, { moved: moved.map(([file]) => resolve(loaded.repoDir(survey.service), file)), outside: before.outside ?? {} }] as const];
+      }),
+    ),
+    ...(cache === null ? {} : { builtAt: cache.builtAt }),
     inputsMoved: linked?.settings !== inputs.settings,
     documentsMoved: new Set(Object.entries(inputs.documents).flatMap(([name, hash]) => (linked?.documents[name] === hash ? [] : [name]))),
   };
@@ -748,7 +778,9 @@ const readNothing = (
     const { graph, report } = item;
     if (graph === undefined || graph.nodes.length > 0 || report.extractor === null) return [];
     const declared = isDeclared(item.service);
-    const note = declared
+    const python = report.extractor === PYTHON_EXTRACTOR;
+    // The note is about a package.json, which a service in another language has no reason to hold.
+    const note = declared || python
       ? undefined
       : declinedNote(item.service.type, readServiceManifest(repoDirOf(item.service)) ?? {}, config, repoDirOf(item.service));
     return [
@@ -758,7 +790,7 @@ const readNothing = (
         // A document's own path, where there is one: a declared service has no
         // manifest, and pointing at one that is not there would send a reader
         // looking for a file rather than at the file that came up empty.
-        file: declared ? report.repo : 'package.json',
+        file: declared ? report.repo : python ? (manifestsOf(report.extractor, repoDirOf(item.service))[0] ?? 'pyproject.toml') : 'package.json',
         ...(note === undefined ? {} : { note }),
       },
     ];
@@ -871,6 +903,7 @@ const normalise = (graph: RepoGraph): RepoGraph =>
  * price once and then keeps the program, which is what `sessions` is for.
  */
 const extractApart = async (
+  service: string,
   repoDir: string,
   out: string,
   configPath: string,
@@ -899,6 +932,9 @@ const extractApart = async (
     repoDir,
     '--config',
     configPath,
+    // Two services may share one directory (P437), so the name says which is read.
+    '--service',
+    service,
     '--out',
     out,
     ...(standIns === undefined ? [] : ['--stand-ins', standIns]),
@@ -915,6 +951,7 @@ const factsOf = (entry: RepoCache): FileFacts => ({
   files: entry.files,
   globalFiles: entry.globalFiles,
   ...(entry.packages === undefined ? {} : { packages: entry.packages }),
+  ...(entry.outside === undefined ? {} : { outside: entry.outside }),
   ...(entry.standIns === undefined ? {} : { wants: Object.keys(entry.standIns.packages) }),
 });
 
@@ -1034,7 +1071,7 @@ const extractOne = async (options: ExtractOneOptions): Promise<Extracted> => {
     // worth naming from the workspace it belongs to, which is the only place a
     // member of a monorepo says anything at all.
     const note =
-      noReaderNote(readServiceManifest(repoDir)) ?? noReaderNote(readResolvedPackageJson(repoDir));
+      noReaderNote(readServiceManifest(repoDir)) ?? noReaderNote(readResolvedPackageJson(repoDir)) ?? pythonReaderNote(repoDir);
     return {
       service,
       report: { ...base, skipped: 'no-extractor', ...(note === undefined ? {} : { error: note }) },
@@ -1062,7 +1099,7 @@ const extractOne = async (options: ExtractOneOptions): Promise<Extracted> => {
   try {
     const graph =
       session === undefined
-        ? await extractApart(repoDir, serviceDir, options.configPath, options.heapMb, options.standIns, options.signal)
+        ? await extractApart(service.name, repoDir, serviceDir, options.configPath, options.heapMb, options.standIns, options.signal)
         : normalise(await extractWarm(session, plan, graphPath));
     // An open repository is read in this process and cannot be interrupted
     // part-way, so a warm read finishes even when the build around it has
@@ -1074,7 +1111,7 @@ const extractOne = async (options: ExtractOneOptions): Promise<Extracted> => {
     const facts =
       session === undefined
         ? readRepoFacts(join(serviceDir, CACHE_FILENAME), service.name)
-        : factsFromSession(session, options.stamps ?? {}, previous);
+        : factsFromSession(session, graph, options.stamps ?? {}, previous);
     return {
       service,
       graph,
@@ -1146,9 +1183,11 @@ const extractWarm = async (
  */
 const factsFromSession = (
   session: ServiceSession,
+  graph: RepoGraph,
   stamps: Record<string, FileStamp>,
   previous?: RepoCache,
 ): FileFacts => {
+  const outside = session.outside(graph);
   const imports = session.imports();
   const deployed = deploymentFiles(session.repoDir, session.reading);
   const held = [...new Set([...session.files(), ...deployed])].sort();
@@ -1163,6 +1202,7 @@ const factsFromSession = (
     files,
     globalFiles: [...session.globalFiles(), ...deployed],
     packages: stampPackageFiles(session.repoDir, session.packages(), previous?.packages),
+    ...(outside === undefined ? {} : { outside }),
     wants: session.standInWants(),
   };
 };
@@ -1532,7 +1572,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
     return [{ ...item.graph, unresolved: [...item.graph.unresolved, ...rows] }];
   });
   const settings = settingsOfProject(loaded);
-  const result = linkGraphs(graphs, loaded.config, {
+  const result = linkGraphs(withPythonListening(graphs, loaded), loaded.config, {
     ...(options.builtAt === undefined ? {} : { builtAt: options.builtAt }),
     settings,
     // Where each message type's name is written, in the files each survey listed (P404).
@@ -1576,6 +1616,11 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
     writeGraphDb(result.project, result.report, dbPath, { flowatlasVersion: VERSION, ...settingNamesOfProject(loaded) });
   }
 
+  // Before the cache, which hashes the graph of every service as it lies there: a reused one cleaned
+  // after that would look changed outside the build (R249).
+  const written = extracted.flatMap(({ service, graph, pulled }) =>
+    graph === undefined || plan[service.name]?.mode === 'skip' ? [] : [pulled === true ? pulledCopyPath(outputDir, service.name) : serviceGraphPath(outputDir, service.name)]);
+  const notCleaned = keeping ? [] : cleanLeftovers(outputDir, written);
   // Written even when it was ignored: `--no-cache` means read everything now,
   // not stay slow next time.
   const next = nextCache(expected, result.project.builtAt, surveys, extracted, standInsOf);
@@ -1631,6 +1676,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
     unknownSubmodules: unknownSubmodulesOf(loaded),
     handedBack: handedBackOf(extracted),
     leftovers,
+    ...(notCleaned.length === 0 ? {} : { notCleaned }),
     ...(editIndexError === undefined ? {} : { editIndexError }),
     plan,
     repoDirs: Object.fromEntries(
@@ -1706,6 +1752,7 @@ const nextCache = (
       globalFiles: carried?.globalFiles ?? survey.globalFiles,
       files: carried?.files ?? survey.files,
       packages: carried?.packages ?? survey.packages,
+      ...(carried?.outside === undefined ? {} : { outside: carried.outside }),
       ...(standIns === undefined ? {} : { standIns }),
       graphPath: survey.graphPath,
       graphHash: hashGraphFile(survey.graphPath),
@@ -1800,7 +1847,7 @@ export const summariseBuild = (result: BuildResult): string[] => {
   const partial = partialReadNotice(
     [...unread.keys()]
       .filter((name) => result.repoDirs[name] !== undefined)
-      .map((name) => ({ name, dir: result.repoDirs[name] ?? '' })),
+      .map((name) => readRepoOf(name, result.repoDirs[name] ?? '', result.report.services.find((service) => service.name === name)?.type)),
     [...unread.values()].reduce((total, sites) => total + sites, 0),
   );
   if (unread.size > 0) {
@@ -1925,6 +1972,8 @@ export const summariseBuild = (result: BuildResult): string[] => {
   // deletes what it names.
   const leftovers = leftoversLine(result.leftovers);
   if (leftovers !== undefined) lines.push(leftovers);
+  const notCleaned = notCleanedLine(result.notCleaned);
+  if (notCleaned !== undefined) lines.push(notCleaned);
   const editIndex = editIndexLine(result.editIndexError);
   if (editIndex !== undefined) lines.push(editIndex);
   // Rows and places differ wherever a reason was folded, and both are worth
@@ -2102,6 +2151,6 @@ const startInBackground = (settings: BuildOptions): void => {
  * untouched: a note is about this run and this disk, not about the graph.
  */
 export const buildJson = (result: BuildResult): LinkResult['report'] & { notes?: string[] } => {
-  const notes = [leftoversLine(result.leftovers), editIndexLine(result.editIndexError)].filter((note): note is string => note !== undefined);
+  const notes = [leftoversLine(result.leftovers), notCleanedLine(result.notCleaned), editIndexLine(result.editIndexError)].filter((note): note is string => note !== undefined);
   return notes.length === 0 ? result.report : { ...result.report, notes };
 };

@@ -1,0 +1,18 @@
+services:
+  orders:
+    build: ./orders
+    ports:
+      - "3000:3000"
+
+  catalog:
+    build: ./catalog
+    ports:
+      - "8000:80"
+    environment:
+      SHOP_ORDERS_URL: http://orders:3000
+
+  pricing:
+    build: ./pricing
+    command: uvicorn main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"

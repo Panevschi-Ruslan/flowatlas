@@ -118,4 +118,22 @@ describe('source files added since the build (P413)', () => {
     });
     expect(unreadByService(parsed)).toEqual([]);
   });
+
+  it('asks a service in another language by the lists it was read by (P435)', () => {
+    const { dir, freshness } = built('assistant', { 'app/main.ts': 'export {}\n' });
+    const assistant = freshness.services['assistant']!;
+    const other: Freshness = {
+      ...freshness,
+      services: { assistant: { ...assistant, select: { extensions: ['.lang'], skipDirectories: ['installed'], testFiles: ['^test_'], fallback: 'repository' } } },
+    };
+    mkdirSync(join(dir, 'app', 'installed'));
+    writeFileSync(join(dir, 'app', 'installed', 'a.lang'), '');
+    writeFileSync(join(dir, 'app', 'test_main.lang'), '');
+    writeFileSync(join(dir, 'app', 'tool.ts'), 'export {}\n');
+    expect(unreadByService(other)).toEqual([]);
+    writeFileSync(join(dir, 'app', 'orders.lang'), '');
+    expect(unreadByService(other)[0]?.files).toEqual(['app/orders.lang']);
+    // The same directory for a service that names no lists, as before.
+    expect(unreadByService(freshness)[0]?.files).toEqual(['app/tool.ts']);
+  });
 });

@@ -22,11 +22,13 @@ import {
   REACT_SOURCE_ROOTS,
   registerFrontendAdapters as registerReactFrontend,
 } from '@flowatlas/extractor-react';
+// The one part of that reader loaded with every command: names, and no parser.
+import { PYTHON_SOURCE_ROOTS } from '@flowatlas/extractor-python/sources';
 import type { NestExtractorPass } from '@flowatlas/extractor-nestjs';
 import '../address-schemes.js';
 import '../framework-starts.js';
 import { workflowsPass } from '@flowatlas/stepfunctions';
-import { ANGULAR_EXTRACTOR, halfOf, NESTJS_EXTRACTOR, READERS, REACT_EXTRACTOR } from '../readers.js';
+import { ANGULAR_EXTRACTOR, halfOf, NESTJS_EXTRACTOR, PYTHON_EXTRACTOR, READERS, REACT_EXTRACTOR } from '../readers.js';
 
 /**
  * Package that reads each kind of repository.
@@ -194,6 +196,7 @@ const ROOTS_OF_READER: ReadonlyMap<string, SourceRootOptions> = new Map<string, 
   // A full-stack framework's components (Nuxt's, SvelteKit's) are read through
   // the browser half the server reader hands them to, from these files (P233).
   [NESTJS_EXTRACTOR, { companions: ['.vue', '.svelte'] }],
+  [PYTHON_EXTRACTOR, PYTHON_SOURCE_ROOTS],
 ]);
 
 /** {@link ROOTS_OF_READER} for one reader, for a repository read with no service. */

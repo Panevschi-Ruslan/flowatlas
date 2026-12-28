@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addressWithoutCredentials, codeWithoutCredentials, cutCredentials, graphWithoutCredentials, quotedCode, rememberServerSchemes, withoutCredentials, writtenWithoutCredentials } from './address-credentials.js';
+import { addressWithoutCredentials, codeWithoutCredentials, cutCredentials, graphWithoutCredentials, quotedCode, rememberServerSchemes, valueWithoutCredentials, withoutCredentials, writtenWithoutCredentials } from './address-credentials.js';
 import { literalAddress } from './address-rewrite.js';
 import { GraphBuilder } from './builder.js';
 import { endsAtHost } from './trace.js';
@@ -141,6 +141,36 @@ describe('a text without the user name and password of the addresses in it (R247
     expect(withoutCredentials("say('https://a.example.test/${');\nfetch('http://user:secret@b.example.test')")).toBe("say('https://a.example.test/${');\nfetch('http://b.example.test')");
   });
 
+  it('reads past a quote written inside the quoted text, and past what a `${…}` quotes (R249)', () => {
+    expect(withoutCredentials("fetch('http://user:sec\\'ret@orders.example.test/items', 1)")).toBe("fetch('http://orders.example.test/items', 1)");
+    expect(withoutCredentials('fetch("http://user:sec\\"r/et@orders.example.test/items", 1)')).toBe('fetch("…", 1)');
+    // A quoted text in a quoted text ends at its own quote.
+    expect(withoutCredentials('send("{\\"url\\":\\"http://user:sec/ret@orders.example.test\\",\\"mail\\":\\"a:b@c\\"}")')).toBe('send("{\\"url\\":\\"…\\",\\"mail\\":\\"a:b@c\\"}")');
+    expect(withoutCredentials('fetch(`http://user:${pass ?? "se}cret"}@orders.example.test/items`)')).toBe('fetch(`http://orders.example.test/items`)');
+    expect(withoutCredentials('send(`{"url":"http://user:${pass ?? "se}cret"}@orders.example.test"}`)')).toBe('send(`{"url":"http://orders.example.test"}`)');
+    expect(withoutCredentials('fetch(`${is ? `http://user:secret@a.example.test/${id}` : "http://user:secret@b.example.test"}/items`)')).toBe('fetch(`${is ? `http://a.example.test/${id}` : "http://b.example.test"}/items`)');
+    expect(withoutCredentials("say(`it's ${name}, don't ${more} 'http://user:secret@a.example.test'`)")).toBe("say(`it's ${name}, don't ${more} 'http://a.example.test'`)");
+  });
+
+  it.each(['http://%s:%s/a@b', 'http://{{host}}:{{port}}/a@b', 'https://a.test,b:c@d', 'oci://img:1.2@sha256:abc', 'bus://eu:orders@v2'])('leaves a place for a host, a list and a version as they are: %s (R249)', (text) => {
+    expect(withoutCredentials(text)).toBe(text);
+    expect(withoutCredentials(`open('${text}')`)).toBe(`open('${text}')`);
+  });
+
+  it('takes a password for one where only a host may follow it (R249)', () => {
+    expect(withoutCredentials('own://user:secret@host')).toBe('own://host');
+    expect(withoutCredentials('own://user:secret@10.0.0.1')).toBe('own://10.0.0.1');
+    expect(withoutCredentials('https://a.test,user:secret@b.test/x')).not.toContain('secret');
+    expect(withoutCredentials('https://a.test,user:secret@localhost')).not.toContain('secret');
+  });
+
+  it('leaves out a user name and a password an earlier version named as a host, and no other text with an `@` (R249)', () => {
+    const said = 'The path after shop:hush@ is a value nothing here reads.';
+    expect(withoutCredentials(said)).toBe('The path after … is a value nothing here reads.');
+    expect(valueWithoutCredentials({ message: said })).toEqual({ message: 'The path after … is a value nothing here reads.' });
+    for (const text of ['user:name @ orders', 'mail a@b.example now', 'image:1.2@sha256:9f now', 'see a:b, @ and c', '`${user}:${pass}@ `']) expect(withoutCredentials(text)).toBe(text);
+  });
+
   it('does not take a comment, a decorator or a regular expression for an address', () => {
     for (const text of ['//@Inject() orders', 'next(); // ask a@b.example', '// see: ask a@b.example', "//orders: load('a@b.example')", '/^https?:\\/\\//.test(url) || mail(a@b)']) {
       expect(withoutCredentials(text)).toBe(text);
@@ -182,6 +212,8 @@ describe('the reading of a long text (R247)', () => {
     ['one long host', (count) => `http://${'a '.repeat(count)}:b@c`],
     ['values never closed', (count) => 'http://${'.repeat(count)],
     ['values in values', (count) => `${'`http://a:${'.repeat(count)}${'}`'.repeat(count)}`],
+    ['quotes never closed in a value', (count) => `\${${"'".repeat(1)}${'"a'.repeat(count)}${"b'".repeat(count)}`],
+    ['quotes with a value in each', (count) => `\${${"'${".repeat(count)}`],
     ['nothing but slashes', (count) => '/'.repeat(count * 10)],
     ['nothing but `@`', (count) => `http://${'a:@'.repeat(count)}/`],
   ])('looks at each character a bounded number of times: %s', (_what, textOf) => {
@@ -283,11 +315,13 @@ describe('a graph without the user name and password of any address (R247)', () 
 
   it('says that a setting named as a secret has a default, and not what it is, in a stored graph too', () => {
     const setting = (key: string, meta: Record<string, unknown>) => ({ id: `config:shop:${key}`, type: 'config_key' as const, label: key, repo: 'shop', meta: { key, source: 'config.get', ...meta } });
-    const stored = { ...builder().build(), nodes: [setting('DB_PASS', { defaultValue: 'letmein' }), setting('PASS_THROUGH', { defaultValue: 'open' }), setting('API_TOKEN', {})] };
+    const stored = { ...builder().build(), nodes: [setting('DB_PASS', { defaultValue: 'letmein' }), setting('PASS_THROUGH', { defaultValue: 'open' }), setting('API_TOKEN', {}), setting('TOKEN_FILE', { defaultValue: 'a1b2c3d4e5f6' }), setting('TOKEN_NAME', { defaultValue: 'orders' })] };
     expect(writtenWithoutCredentials(stored).nodes.map((node) => node.meta)).toEqual([
       { key: 'API_TOKEN', source: 'config.get' },
       { key: 'DB_PASS', source: 'config.get', fallback: true },
       { key: 'PASS_THROUGH', source: 'config.get', defaultValue: 'open' },
+      { key: 'TOKEN_FILE', source: 'config.get', fallback: true },
+      { key: 'TOKEN_NAME', source: 'config.get', defaultValue: 'orders' },
     ]);
   });
 

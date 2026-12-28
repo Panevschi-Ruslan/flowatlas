@@ -14,6 +14,7 @@ import {
   CLAIMED_META,
   envelopePath,
   formatTypeRef,
+  knownPartOf,
   parseTypeRef,
   protoJsonName,
   REQUEST_READ_META,
@@ -27,6 +28,8 @@ import {
 import type { MissingRule } from './compare.js';
 import { envelopeOf, readThrough, wrapped, type Blocked } from './envelope.js';
 import { edgeKeyOf } from './key.js';
+import { convertsOf, isChecked, isOpen, type Converts } from './stated.js';
+import { entryNamed, isUnfilled } from './type-parameters.js';
 import type { ContractParty, Direction, GraphLookup, UncheckedReason } from './types.js';
 
 /** One direction of one boundary, with both ends already worked out. */
@@ -84,14 +87,53 @@ export interface Exchange {
   missingRules?: readonly MissingRule[];
   /** Rules that took something out of the comparison before it began, with the path (P265). */
   rulesApplied?: readonly string[];
+  converts?: Converts;
+  isWire?: boolean;
 }
 
 /** References that name no shape, so there is nothing to compare against. */
 const EMPTY_REFS = new Set(['', 'void', 'any', 'unknown', 'object', 'never', 'undefined', 'null']);
 
+/**
+ * Types that describe how a body travels rather than what is in it.
+ *
+ * A request whose body was already turned into text, or handed to the transport
+ * as a form or a stream, records that as its type. Comparing it against the
+ * shape the handler declares would report every one of them as a mismatch,
+ * when what actually happened is that the shape was lost a line earlier.
+ *
+ * On a channel it is the receiving end that can be the one that lost it, because
+ * nothing between a publish and a handler parses anything: `receive(message:
+ * string)` with a `JSON.parse` on the next line. Until a subscription had an
+ * entry that half was invisible, because nothing had read the handler's parameter
+ * at all (R126), and reading it and then calling it a mismatch would have traded
+ * one wrong answer for a louder one.
+ */
+export const TRANSPORT_BODIES: ReadonlySet<string> = new Set([
+  'string',
+  // The bytes an invocation's payload is handed as, by a helper nothing here sees into.
+  'Uint8Array',
+  'FormData',
+  'RequestInit',
+  'Blob',
+  'ArrayBuffer',
+  'URLSearchParams',
+  'ReadableStream',
+]);
+
+/** `unknown&T`: a type parameter nobody has said anything of, which is no shape either (R239). */
+const isParameterRef = (ref: string): boolean => {
+  if (!ref.startsWith('unknown&')) return false;
+  try {
+    return isUnfilled(parseTypeRef(ref));
+  } catch {
+    return false;
+  }
+};
+
 /** True when the reference actually claims a shape. */
 export const namesAShape = (ref: string | undefined): ref is string =>
-  ref !== undefined && !EMPTY_REFS.has(ref.trim());
+  ref !== undefined && !EMPTY_REFS.has(ref.trim()) && !isParameterRef(ref.trim());
 
 const repoOf = (lookup: GraphLookup, id: string | undefined): string =>
   (id === undefined ? undefined : lookup.node(id)?.repo) ?? 'unknown';
@@ -301,8 +343,12 @@ const renamedShape = (lookup: GraphLookup, sent: string | undefined, renamed: Re
   } catch {
     return sent;
   }
+  const known = knownPartOf(shape);
+  let isOpenSent = known !== shape;
+  shape = known;
   if (shape.kind === 'id') {
-    const entry = lookup.type(shape.id);
+    const entry = entryNamed((id) => lookup.type(id), shape);
+    isOpenSent ||= isOpen(entry?.meta);
     if (entry?.kind !== 'object' || entry.fields === undefined || !entry.fields.some((field) => renamed.has(field.name))) return sent;
     try {
       shape = { kind: 'object', fields: entry.fields.map((field) => ({ name: field.name, optional: field.optional, type: parseTypeRef(field.type) })) };
@@ -311,7 +357,8 @@ const renamedShape = (lookup: GraphLookup, sent: string | undefined, renamed: Re
     }
   }
   if (shape.kind !== 'object' || !shape.fields.some((field) => renamed.has(field.name))) return sent;
-  return formatTypeRef({ kind: 'object', fields: shape.fields.map((field) => ({ ...field, name: renamed.get(field.name) ?? field.name })) });
+  const written = formatTypeRef({ kind: 'object', fields: shape.fields.map((field) => ({ ...field, name: renamed.get(field.name) ?? field.name })) });
+  return isOpenSent ? `${written}&object` : written;
 };
 
 /** The strings a meta list holds, or nothing where it is not one. */
@@ -371,12 +418,13 @@ const astOf = (ref: string | undefined): TypeRefAst | undefined => {
 
 /** The type of one field of a type, written in place or in the registry: a `detailed` output's `body` (P256). */
 const fieldOfRef = (lookup: GraphLookup, ref: string | undefined, name: string): string | undefined => {
-  const ast = astOf(ref);
+  const whole = astOf(ref);
+  const ast = whole === undefined ? undefined : knownPartOf(whole);
   if (ast?.kind === 'object') {
     const found = ast.fields.find((field) => field.name === name);
     return found === undefined ? undefined : formatTypeRef(found.type);
   }
-  if (ast?.kind === 'id') return lookup.type(ast.id)?.fields?.find((field) => field.name === name)?.type;
+  if (ast?.kind === 'id') return entryNamed((id) => lookup.type(id), ast)?.fields?.find((field) => field.name === name)?.type;
   return undefined;
 };
 
@@ -384,7 +432,7 @@ const fieldOfRef = (lookup: GraphLookup, ref: string | undefined, name: string):
 const fieldNamesOf = (lookup: GraphLookup, ref: string | undefined, name: string): string[] | undefined => {
   const field = astOf(fieldOfRef(lookup, ref, name));
   if (field?.kind === 'object') return field.fields.map((each) => each.name);
-  if (field?.kind === 'id') return lookup.type(field.id)?.fields?.map((each) => each.name);
+  if (field?.kind === 'id') return entryNamed((id) => lookup.type(id), field)?.fields?.map((each) => each.name);
   return undefined;
 };
 
@@ -715,9 +763,14 @@ const requestExchanges = (lookup: GraphLookup, edge: GraphEdge): Exchange[] => {
   );
   const response = both('response', { ...replied.sender, ...claimedOf(handles[0], 'response') }, replied.receiver);
   const unknownStatus = handles[0]?.meta?.[STATUS_UNKNOWN_META];
+  const about = handles[0]?.meta ?? {};
+  const converts = convertsOf(about['bodyConverts']);
+  const wire = isChecked(about) ? { isWire: true } : {};
+  const unread = (part: 'bodyUnread' | 'returnsUnread', end: ContractParty): { blocked?: Blocked } =>
+    typeof about[part] === 'string' && end.typeId !== null ? { blocked: { reason: 'type-unread', subject: handler, detail: about[part] } } : {};
   return [
-    { ...request, ...described },
-    { ...response, ...described, ...(typeof unknownStatus === 'string' ? { statusUnknown: unknownStatus } : {}) },
+    { ...request, ...described, ...wire, ...(converts === undefined ? {} : { converts }), ...unread('bodyUnread', request.sender) },
+    { ...response, ...described, ...wire, ...unread('returnsUnread', response.receiver), ...(typeof unknownStatus === 'string' ? { statusUnknown: unknownStatus } : {}) },
   ];
 };
 

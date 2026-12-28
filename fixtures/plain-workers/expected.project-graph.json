@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-02T13:07:43.790Z",
+  "builtAt": "2026-12-28T06:02:57.745Z",
   "services": [
     {
       "name": "orders",
@@ -4575,7 +4575,7 @@
       "level": "info",
       "sites": 2,
       "message": "DispatchWorker.start consumes the queue dispatch.updates, which src/main.ts:43 binds on the exchange settings.lostExchange, which is not read: its key is joined as a name, and as a pattern only as a guess",
-      "hint": "Write the binding's exchange and key as literals or consts, so what the binding routes to the queue is read by the exchange's type.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "DispatchWorker.start",
       "adapter": "nestjs-rabbitmq",
       "service": "dispatch"

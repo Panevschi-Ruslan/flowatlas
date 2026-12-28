@@ -1,0 +1,20 @@
+{
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi"
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react"
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "fastapi"
+    }
+  ],
+  "output": ".flowatlas"
+}

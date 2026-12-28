@@ -50,6 +50,7 @@ export const real = (path: string): string => {
     return resolve(path);
   }
 };
+export { real as realPath };
 
 /**
  * Whether two paths name one directory, each spelled as its source spells it
@@ -102,9 +103,13 @@ export const commitDateOf = async (repo: string, sha: string): Promise<string | 
   return date === null || date === '' ? null : date;
 };
 
-/** True when the working tree has changes the ref-based read would not see. */
-export const isDirty = async (repo: string): Promise<boolean> => {
-  const status = await quietly(repo, ['status', '--porcelain']);
+/**
+ * True when the working tree has changes the ref-based read would not see.
+ * `apart` is folders of the repository, from its top, that are asked about by
+ * themselves: the other services of a monorepo (R235).
+ */
+export const isDirty = async (repo: string, apart: readonly string[] = []): Promise<boolean> => {
+  const status = await quietly(repo, ['status', '--porcelain', ...(apart.length === 0 ? [] : ['--', ':(top)', ...apart.map((folder) => `:(top,exclude,literal)${folder}`)])]);
   return status !== null && status !== '';
 };
 
@@ -172,8 +177,12 @@ export const unlinkIfSymlink = (path: string): void => {
  * flowatlas's own would start a build for every comparison. No hook can be
  * found below `/dev/null`, on Windows either, where there is no such directory.
  * What a commit's files need to be read (git-lfs, line endings) is a filter, and runs.
+ *
+ * And with every file of the commit (R235): git copies a sparse checkout to the
+ * worktrees it adds, and what the person working there leaves out would read as
+ * not there at that commit.
  */
-export const addWorktree = (dir: string, sha: string): string[] => ['-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--detach', '--', dir, sha];
+export const addWorktree = (dir: string, sha: string): string[] => ['-c', 'core.hooksPath=/dev/null', '-c', 'core.sparseCheckout=false', 'worktree', 'add', '--detach', '--', dir, sha];
 
 /**
  * Takes a worktree away at once, for a run that is being ended: its record in
@@ -199,7 +208,11 @@ export const withWorktree = async <T>(
   repo: string,
   sha: string,
   fn: (checkout: Checkout) => Promise<T>,
-  options: { keep?: boolean } = {},
+  options: {
+    keep?: boolean;
+    /** Gives the tree its dependencies, in place of the one link at its root (R235), and says how to take them away. */
+    link?: (dir: string) => { nodeModules: NodeModules; unlink: () => void };
+  } = {},
 ): Promise<T> => {
   const root = real(repo);
   const parent = mkdtempSync(join(realpathSync(tmpdir()), 'flowatlas-wt-'));
@@ -212,17 +225,22 @@ export const withWorktree = async <T>(
     throw new Error(`refusing to make a worktree of ${repo} inside itself`);
   }
 
+  let unlink = (): void => {};
   const forget =
     options.keep === true
       ? undefined
       : takenAwayBy(() => {
+          unlink();
           removeWorktreeNow(['-C', repo], dir);
           rmSync(parent, { recursive: true, force: true });
         });
   try {
     await git(repo, addWorktree(dir, sha));
-    return await fn({ dir, sha, nodeModules: linkDependencies(repo, dir) });
+    const linked = options.link?.(dir);
+    if (linked !== undefined) unlink = linked.unlink;
+    return await fn({ dir, sha, nodeModules: linked === undefined ? linkDependencies(repo, dir) : linked.nodeModules });
   } finally {
+    unlink();
     // Kept only when somebody asked for it in as many words, and even then the
     // link into the checkout's own packages goes, so nothing left behind can
     // lead a later `rm -rf` back into a repository.

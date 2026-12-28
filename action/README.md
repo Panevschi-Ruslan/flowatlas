@@ -44,6 +44,22 @@ This repository is compared with the pull request's base. The ones the action
 clones are the same before and after the pull request, so they are compared with
 the commit cloned.
 
+### Several services in one repository
+
+Services that are folders of this repository are compared with the pull
+request's base, all of them, with what they share: leave `repositories` out for
+them. Declare the local packages a service calls code of in its own `package.json`:
+when code it imports and does not declare changed, the verdict is `unknown`. List the
+packages it takes types from under `sharedPackages` in the configuration:
+`flowatlas doctor` names the ones that are missing, and a change in one is `unknown`
+until it is listed. A listed package is read from its source, whatever its `dist`
+holds, and is compared from then on: mismatches that were there all along can appear.
+
+When they are git submodules of this repository, give `actions/checkout`
+`submodules: recursive` and a `token` that reads them, and leave them out of
+`repositories` too. Each is compared with the commit this repository's base
+records for it.
+
 ### The configuration in a repository of its own
 
 When the configuration lives in a project repository, a service's workflow
@@ -152,8 +168,8 @@ its dependencies from npm. With `install: ci`, also the packages your
 repositories' lockfiles name.
 
 **It reads** the checkouts, the base commit, which it fetches from this
-repository's `origin` when the checkout does not have it, and the repositories
-you name, which it clones from github.com. It reads your code and never runs it,
+repository's `origin` when the checkout does not have it (and from a submodule's,
+the commit the base records), and the repositories you name, which it clones from github.com. It reads your code and never runs it,
 nor your packages' install scripts.
 
 **It changes nothing in a checkout that was there before it**: not its files,
@@ -188,9 +204,9 @@ and the action and flowatlas send what they read to GitHub only.
   works anywhere.
 - **No comment on a pull request from a fork**: its token cannot write. The
   report is in the job summary.
-- **Each service is a repository's root.** One that is a folder inside a
-  repository cannot be read at another commit, so the verdict is `unknown` and
-  `fail-on` fails the check: set `fail-on: ''` there.
+- **Every service has to be in a git repository**, and a submodule at the commit
+  the pull request records. Otherwise the verdict is `unknown` and `fail-on` fails
+  the check; the log says which, and what to do.
 - **The checkout has to be the pull request.** On `pull_request` it is. On
   `pull_request_target` `actions/checkout` takes the default branch, so nothing of
   the change is there to compare and the verdict is `unknown`. It is too when no

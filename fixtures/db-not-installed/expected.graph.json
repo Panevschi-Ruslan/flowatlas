@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "db-not-installed",
-  "generatedAt": "2026-11-23T14:34:35.325Z",
+  "generatedAt": "2026-12-28T05:49:42.509Z",
   "nodes": [
     {
       "id": "db-not-installed#src/app.module.ts:AppModule",
@@ -425,7 +425,7 @@
       "line": 20,
       "reason": "call-dynamic-receiver",
       "level": "info",
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "AssetsService.findAll -> this.db.selectFrom('asset').selectAll().execute",
       "meta": {
         "causes": [

@@ -30,4 +30,7 @@ the joins with a second copy whose addresses have no password.
 | a channel named by a `redis://` address, a type that is an address, code a row quotes | the address without them |
 | an address put together over two lines, in code that is shown | `'…'`, and as many lines |
 | `repository`, a script and a dependency of a `package.json` | nothing: only the way into a package is kept of it |
+| `?token=…`, `?api_key=…`, `?sig=…`, `?key=…` beside `page` and `sort` | the names, and the values of `page` and `sort` (R249) |
+| `'x-api-key': '…'`, `Authorization: 'Bearer …'` in quoted code and in code that is shown | the name, and `Bearer` |
+| `config.get('BROKER_SASL', '…')` | that there is a default; that of `BROKER_SASL_MECHANISM` and of `SAS_URL` as it is |
 | `config.get('STORE_PASS', '…')`, a default of a setting named as a secret | that there is one, and not what it is |

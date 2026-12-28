@@ -72,6 +72,12 @@ const type = (over: Partial<TypeEntry> = {}): TypeEntry => ({
   ...over,
 });
 
+interface ServiceOf {
+  name: string;
+  repo: string;
+  type: string;
+}
+
 const link = (graphs: RepoGraph[], cfg = config()) =>
   linkGraphs(graphs, cfg, { builtAt: FIXED });
 
@@ -181,6 +187,96 @@ describe('types from a shared package', () => {
       'versions'
     ] as TypeVersion[];
     expect(versions.map((item) => item.structuralHash)).toEqual(['aaa', 'bbb']);
+  });
+
+  describe('of which one service reads the annotations (R235)', () => {
+    const id = 'type:@fx/contracts#OrderDto';
+    const fields = (isOptional: boolean): TypeEntry['fields'] => [{ name: 'coupon', type: 'string', optional: isOptional }];
+    const annotated = type({ structuralHash: 'read', fields: fields(true), meta: { declared: { shape: 's', text: 't', annotated: true } } });
+    const plain = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's', text: 't' } } });
+    const merged = (...entries: TypeEntry[]): TypeEntry | undefined => link(entries.map((entry, at) => graph(`service-${at}`, { types: { [id]: entry } }))).project.types[id];
+
+    it('is what that one says, with what the others have beside it, in whichever order they come', () => {
+      for (const [entries, others] of [
+        [[annotated, plain], ['service-1']],
+        [[plain, annotated], ['service-0']],
+        [[plain, plain, annotated], ['service-0', 'service-1']],
+      ] as const) {
+        const found = merged(...entries);
+        expect([found?.structuralHash, found?.fields]).toEqual(['read', fields(true)]);
+        expect(found?.meta).toEqual({ sharedPackage: '@fx/contracts', plain: { in: others, fields: fields(false), structuralHash: 'plain' } });
+      }
+    });
+
+    it('is the same as its declaration file', () => {
+      const file = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's' } } });
+      expect(merged(annotated, file)?.meta?.['versions']).toBeUndefined();
+    });
+
+    it('is another copy where its text or its shape is another, or was not read to the end', () => {
+      const text = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's', text: 'other' } } });
+      const file = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 'other' } } });
+      const leads = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 'other', text: 't' } } });
+      const open = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's', text: 't', open: true } } });
+      for (const other of [text, file, leads]) {
+        for (const entries of [[annotated, other], [plain, annotated, other], [other, annotated]]) {
+          expect(merged(...entries)?.meta?.['versions']).toHaveLength(2);
+        }
+      }
+      expect(merged(annotated, open)?.meta?.['versions']).toHaveLength(2);
+      // A declaration file that fits two copies does not make one of them.
+      const fits = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's' } } });
+      expect(merged(fits, annotated, text)?.meta?.['versions']).toHaveLength(2);
+    });
+  });
+
+  describe('that services read out of one file (R235)', () => {
+    const id = 'type:@fx/contracts#OrderDto';
+    const place = ['..', '..', 'packages/order.ts'].join('/');
+    const away = ['..', '..', 'packages/money.ts'].join('/');
+    const beside = ['..', '..', 'packages/beside.ts'].join('/');
+    const [web, api, jobs] = ['web', 'api', 'jobs'].map((name) => ({ name, repo: `./apps/${name}`, type: 'nestjs' })) as [ServiceOf, ServiceOf, ServiceOf];
+    /** `place` leads to every other file but those that say they are beside it. */
+    const filesOf = (states: Record<string, string>): object => {
+      const leads = Object.keys(states).filter((each) => each !== place && each !== beside);
+      return Object.fromEntries(Object.entries(states).map(([each, state]) => [each, [state, ...(each === place ? leads : [])]]));
+    };
+    const reading = (service: ServiceOf, shape: string, states: Record<string, string>, declared: object = {}): RepoGraph =>
+      graph(service.name, { meta: { declaredFiles: filesOf(states) }, types: { [id]: type({ structuralHash: shape, meta: { declared: { shape, text: shape, file: place, ...declared } } }) } });
+    const versions = (services: ServiceOf[], ...graphs: RepoGraph[]): unknown => linkGraphs(graphs, config({ services })).project.types[id]?.meta?.['versions'];
+
+    it('is one type in one state, whatever each made of it', () => {
+      expect(versions([web, api], reading(web, 'strict', { [place]: '1', [away]: '1' }), reading(api, 'loose', { [place]: '1', [away]: '1' }, { open: true, annotated: true }))).toBeUndefined();
+      // A file only one of them could follow is no other state.
+      expect(versions([web, api], reading(web, 'strict', { [place]: '1' }), reading(api, 'loose', { [place]: '1', [away]: '1' }))).toBeUndefined();
+      // Nor is a file this one does not lead to.
+      expect(versions([web, api], reading(web, 'strict', { [place]: '1', [beside]: '1' }), reading(api, 'loose', { [place]: '1', [beside]: '2' }))).toBeUndefined();
+    });
+
+    it('is two where the file, or one it leads to, had something else in it', () => {
+      for (const states of [{ [place]: '2', [away]: '1' }, { [place]: '1', [away]: '2' }]) {
+        expect(versions([web, api], reading(web, 'one', { [place]: '1', [away]: '1' }), reading(api, 'other', states))).toHaveLength(2);
+      }
+      expect(versions([web, api], reading(web, 'one', { [place]: '1' }), reading(api, 'other', {}))).toHaveLength(2);
+    });
+
+    it('is two in two repositories that have the file at one place', () => {
+      const apart = [{ ...web, repo: './one/apps/web' }, { ...api, repo: './two/apps/api' }];
+      expect(versions(apart, reading(web, 'one', { [place]: '1' }), reading(api, 'other', { [place]: '1' }))).toHaveLength(2);
+    });
+
+    it('is a copy of what either reading of the file is a copy of', () => {
+      const there = { ...jobs, repo: './other/apps/jobs' };
+      const graphs = [reading(web, 'strict', { [place]: '1' }), reading(api, 'loose', { [place]: '1' }), reading(there, 'loose', { [place]: '1' })];
+      expect(versions([web, api, there], ...graphs)).toBeUndefined();
+      expect(versions([web, api, there], ...[...graphs].reverse())).toBeUndefined();
+    });
+
+    it('leaves no path in the joined graph', () => {
+      const own = { 'type:web#Item': type({ name: 'Item', meta: { declared: { shape: 's', at: 'libs/item.ts', file: place } } }) };
+      const { project } = linkGraphs([graph('web', { meta: { declaredFiles: { [place]: ['1'] } }, types: own })], config({ services: [web] }));
+      expect(project.types['type:web#Item']?.meta?.['declared']).toEqual({ shape: 's', at: 'libs/item.ts', reading: expect.stringMatching(/^[0-9a-f]{16}$/) });
+    });
   });
 
   it('leaves a type each repository declares for itself alone', () => {

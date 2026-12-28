@@ -36,6 +36,7 @@ import { checkDocBlock, DbHandle, docsPathFor, resolveMention, type DocCheck } f
 import { OVERVIEW_SECTIONS, overviewFingerprint, overviewOf, type OverviewSection } from '../overview/overview.js';
 import { renderOverview } from '../overview/render.js';
 import type { Command } from 'commander';
+import { isNotUtf8 } from '../not-utf8.js';
 import { cannotRun, CliError, EXIT, type ExitCode } from '../exit.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { renderDocView, sayChange } from '../docs/views.js';
@@ -392,6 +393,10 @@ export const runDocs = (paths: readonly string[], options: DocsOptions, io: Quer
     const written: string[] = [];
     for (const path of files) {
       const file = rel(path);
+      if (options.write === true && isNotUtf8(path)) {
+        problems.push({ file, line: 0, message: 'not UTF-8, so not written; save it as UTF-8 and run this again' });
+        continue;
+      }
       const markdown = readFileSync(path, 'utf8');
       const read = docsIn(db, file, markdown, {
         write: options.write === true,

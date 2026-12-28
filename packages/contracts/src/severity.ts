@@ -38,6 +38,7 @@ const SOFTENED_BY: ReadonlyMap<string, Severity> = new Map([
   // declare (P265): the procedure does not send it, and a middleware or the
   // platform may.
   ['header-not-declared', 'warning'],
+  ['converted', 'warning'],
 ]);
 
 /**
@@ -52,6 +53,10 @@ const HARDENED_BY: ReadonlyMap<string, Severity> = new Map([
   ['whitelist-strip', 'warning'],
   // The same pipe told to refuse rather than strip (P388): the request fails with 400.
   ['whitelist-reject', 'error'],
+  ['undeclared-refused', 'error'],
+  ['undeclared-may-be-refused', 'warning'],
+  ['names-differ-by-case', 'warning'],
+  ['names-differ-by-case-refused', 'error'],
 ]);
 
 /**

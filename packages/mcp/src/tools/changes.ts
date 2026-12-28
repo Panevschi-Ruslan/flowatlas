@@ -520,6 +520,9 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
         .map((warning) => warning.service as string),
     ),
   ].sort();
+  // What a service reaches in the repository and is not read is the same on both sides, whatever changed in it (R235).
+  const partly = [...new Set(report.warnings.flatMap(({ reason, service: name }) => (reason === 'package-not-read' && name !== null && (service === undefined || name === service) ? [name] : [])))].sort();
+  if (partly.length > 0) unknown.push(`${partly.join(', ')} ${partly.length === 1 ? 'imports' : 'import'} code or types that changed and are not read, so that part was not compared; the package-not-read warning says which, and what would have it read`);
   const { notRead } = options;
   const inTree = unread.filter((name) => notRead?.head.includes(name) === true);
   for (const [names, where] of [

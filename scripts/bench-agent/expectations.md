@@ -96,3 +96,5 @@ added 2026-11-24 (P392), before any run that asks them.
   turn: fewer calls and tokens than D on the questions that name a route.
 - **Four tools upfront (G).** As right as D, and fewer tokens where the
   graph is not asked.
+
+Added 2026-12-26 (P432), before it was run: the first full run uses seed 432.

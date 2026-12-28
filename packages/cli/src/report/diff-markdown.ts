@@ -582,8 +582,8 @@ export const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings
   });
 };
 
-/** Whether a warning is that a service was not compared: it could not be read at the ref it was given. */
-export const saysNotCompared = (warning: DiffReport['warnings'][number]): boolean => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found';
+/** Whether a warning is that a service was not compared, or not whole: it could not be read at the ref it was given, or something it imports changed and is not read (R235). */
+export const saysNotCompared = ({ reason }: { reason: DiffReport['warnings'][number]['reason'] }): boolean => reason === 'not-a-git-repo' || reason === 'ref-not-found' || reason === 'package-not-read';
 
 /** Services the comparison could not read at the ref it was given. */
 const unread = (report: DiffReport): string[] => [

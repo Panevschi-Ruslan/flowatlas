@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-types",
-  "generatedAt": "2026-11-23T14:44:48.946Z",
+  "generatedAt": "2026-12-28T08:16:04.583Z",
   "nodes": [
     {
       "id": "entry:nest-types:http:GET:/catalog/categories",
@@ -1228,7 +1228,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "fe1facfc23710e30",
+          "text": "fd0c005a9c7cfe34",
+          "source": "bc5d31dbfc17c29c",
+          "annotated": true
+        }
       }
     },
     "type:@fixture/contracts#SharedOrderEvent": {
@@ -1265,7 +1271,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "f8fbae774cfbe7bc",
+          "text": "04f85b26257b4638",
+          "source": "bc5d31dbfc17c29c",
+          "annotated": true
+        }
       }
     },
     "type:@fixture/contracts#SharedOrderStatus": {
@@ -1280,7 +1292,13 @@
       ],
       "meta": {
         "declKind": "alias",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "3961cde6eaf5d2f0",
+          "text": "73a6d306cbe61d42",
+          "source": "bc5d31dbfc17c29c",
+          "annotated": true
+        }
       }
     },
     "type:@nestjs/common#Logger": {
