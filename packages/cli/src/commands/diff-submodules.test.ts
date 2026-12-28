@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '@flowatlas/core';
@@ -247,10 +247,11 @@ describe('a service whose submodule is not checked out', () => {
   }, 240_000);
 
   it('is compared again once that command was run', async () => {
-    execFileSync('/bin/sh', ['-c', command], {
+    // By the shell of the machine, as somebody pastes it.
+    execSync(command, {
       cwd: project.root,
       stdio: 'pipe',
-      env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'protocol.file.allow', GIT_CONFIG_VALUE_0: 'always' },
+      env: { ...process.env, GIT_CONFIG_COUNT: '2', GIT_CONFIG_KEY_0: 'protocol.file.allow', GIT_CONFIG_VALUE_0: 'always', GIT_CONFIG_KEY_1: 'core.autocrlf', GIT_CONFIG_VALUE_1: 'false' },
     });
     const check = await checkWorkingTree(loadConfig(project.config), { base: 'trunk' });
     expect(about(check.report.warnings, 'billing')).toEqual([]);

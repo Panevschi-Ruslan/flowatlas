@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { checkChangeAnswer, movedSinceCompared, readDiff, verdictOf } from '@flowatlas/mcp';
 import { loadConfig, parseRepoGraph } from '@flowatlas/core';
@@ -312,6 +312,7 @@ describe('a build older than the working tree', () => {
     const whole = JSON.parse(readFileSync(config, 'utf8')) as { services: Array<{ name: string }>; adapters: object };
     const two = { ...whole, services: whole.services.filter(({ name }) => name !== 'alerts-bot') };
     writeFileSync(config, JSON.stringify(two));
+    utimesSync(config, new Date(), new Date(Date.now() - 60_000));
     await runDiff('HEAD', undefined, { config, spec: true }, { out: () => {}, err: () => {} });
     const dbPath = join(root, '.flowatlas/graph.db');
     const said = (without: 'config' | '' = ''): string[] => {

@@ -529,7 +529,7 @@ describe('where the services are', () => {
   });
 
   it('may be a folder with spaces, a quote or a leading dash', async () => {
-    for (const folder of ["my apps/it's", '-apps/-catalog', 'apps/[a]*']) {
+    for (const folder of ["my apps/it's", '-apps/-catalog', posixOnly ? 'apps/[a]' : 'apps/[a]*']) {
       const files = Object.fromEntries(Object.entries(shopFiles).map(([path, content]) => [path.replace('apps/catalog', folder), content]));
       const shop = makeShop({ ...files, 'package.json': { name: 'shop', private: true, workspaces: ['apps/*', 'packages/*', folder] }, 'flowatlas.config.json': configOf(entry('gateway'), entry('orders'), entry('catalog', `./${folder}`)) });
       const same = await shop.diff();

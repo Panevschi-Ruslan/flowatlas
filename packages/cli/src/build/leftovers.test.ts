@@ -27,6 +27,9 @@ const folder = (files: Record<string, string>): string => {
   return dir;
 };
 const read = (...path: string[]): string => readFileSync(join(...path), 'utf8');
+const isWindows = process.platform === 'win32';
+/** Whether a file is open to whom it was; Windows keeps no such thing. */
+const isStill = (path: string, mode: number): boolean => isWindows || (statSync(path).mode & 0o777) === mode;
 const commit = (sha: string, over: object = {}): Record<string, string> => ({
   [`cache/${sha}/meta.json`]: asWritten({ service: 'shop', sha, schemaVersion: 8, flowatlasVersion: '0.8.0', ...over }),
   [`cache/${sha}/graph.json`]: asWritten({ schemaVersion: 8, nodes: [], edges: [], said: OLD }),
@@ -71,7 +74,7 @@ describe('what an earlier version left in the output directory (R249)', () => {
     chmodSync(join(dir, 'mine.json'), 0o600);
     expect(cleanLeftovers(dir)).toEqual([]);
     for (const [name, text] of Object.entries(files)) expect([name, read(dir, name)]).toEqual([name, text]);
-    expect(statSync(join(dir, 'mine.json')).mode & 0o777).toBe(0o600);
+    expect(isStill(join(dir, 'mine.json'), 0o600)).toBe(true);
   });
 
   it('cleans the graph of a commit another build read, and nothing that only lies where one would', () => {
@@ -100,7 +103,7 @@ describe('what an earlier version left in the output directory (R249)', () => {
     chmodSync(join(dir, 'services/shop/graph.json'), 0o600);
     symlinkSync(join(outside, 'services/shop'), join(dir, 'services/linked'));
     expect(cleanLeftovers(dir, [join(dir, 'services/shop/pulled.json')])).toEqual([{ file: 'services/catalog/graph.json', why: 'it was changed since flowatlas wrote it' }]);
-    expect([read(dir, 'services/shop/graph.json').includes('hush'), statSync(join(dir, 'services/shop/graph.json')).mode & 0o777]).toEqual([false, 0o600]);
+    expect([read(dir, 'services/shop/graph.json').includes('hush'), isStill(join(dir, 'services/shop/graph.json'), 0o600)]).toEqual([false, true]);
     for (const [name, text] of Object.entries(files)) expect([name, read(dir, name)]).toEqual([name, text]);
     // One the build wrote itself is not read again, and is looked at by the next that did not.
     expect(read(dir, 'services/shop/pulled.json')).toContain('hush');
@@ -143,7 +146,7 @@ describe('what an earlier version left in the output directory (R249)', () => {
     expect(read(outside, 'doctor.json')).not.toContain('hush');
   });
 
-  it.each([0o600, 0o640, 0o664])('keeps who may read a file: %o', (mode) => {
+  it.skipIf(isWindows).each([0o600, 0o640, 0o664])('keeps who may read a file: %o', (mode) => {
     const dir = folder({ 'doctor.json': DOCTOR });
     chmodSync(join(dir, 'doctor.json'), mode);
     cleanLeftovers(dir);
@@ -166,7 +169,7 @@ describe('what an earlier version left in the output directory (R249)', () => {
     expect(cleanLeftovers(dir)).toEqual([]);
   });
 
-  it.skipIf(process.getuid?.() === 0)('leaves one it may not write, or not put in its place, and says so', () => {
+  it.skipIf(isWindows || process.getuid?.() === 0)('leaves one it may not write, or not put in its place, and says so', () => {
     const file = folder({ 'doctor.json': DOCTOR });
     chmodSync(join(file, 'doctor.json'), 0o444);
     expect(cleanLeftovers(file)).toEqual([{ file: 'doctor.json', why: 'it cannot be written' }]);
@@ -307,7 +310,7 @@ describe('a build over a directory an earlier version wrote (R249)', () => {
     for (const [name, text] of Object.entries(theirs)) writeFileSync(join(dir, name), text, { mode: 0o600 });
     writeFileSync(join(dir, 'doctor.json'), DOCTOR);
     const result = await buildProject({ config });
-    for (const [name, text] of Object.entries(theirs)) expect([name, read(dir, name), statSync(join(dir, name)).mode & 0o777]).toEqual([name, text, 0o600]);
+    for (const [name, text] of Object.entries(theirs)) expect([name, read(dir, name), isStill(join(dir, name), 0o600)]).toEqual([name, text, true]);
     expect(read(dir, 'doctor.json')).not.toContain('hush');
     expect(result.notCleaned).toEqual([{ file: 'rules.json', why: 'it is not JSON' }]);
     expect(summariseBuild(result).filter((line) => line.includes('rules.json (it is not JSON)'))).toHaveLength(1);

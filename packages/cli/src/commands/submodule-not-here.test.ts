@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CONFIG_FILENAME, loadConfig, type RepoGraph } from '@flowatlas/core';
+import { CONFIG_FILENAME, loadConfig, shellPath, type RepoGraph } from '@flowatlas/core';
 import { checkChangeAnswer, unreadLines, withStale } from '@flowatlas/mcp';
 import { afterAll, describe, expect, it } from 'vitest';
 import { deploymentFiles } from '../build/deployment-files.js';
@@ -96,7 +96,7 @@ describe('a submodule that is part of a service and is not checked out', { timeo
     // An answer of the graph server says it, whatever it was asked, and starts no build that would not help.
     const graph = join(root, '.flowatlas', 'graph.db');
     const answer = withStale({ path: graph, onStale: () => expect.fail('a build was started') }, { callers: [] });
-    expect(answer).toMatchObject({ unread: { files: 0, absent: [`shop/${path}`], fix: `cd ${root} && git submodule update --init -- ${path}, then run flowatlas build` } });
+    expect(answer).toMatchObject({ unread: { files: 0, absent: [`shop/${path}`], fix: `cd ${shellPath(root)} && git submodule update --init -- ${path}, then run flowatlas build` } });
     expect(unreadLines(graph)).toEqual([`shop: a part of it was not here when the graph was built: ${path}, a git submodule not checked out: cd ${root} && git submodule update --init -- ${path}, then run flowatlas build`]);
 
     git(root, 'submodule', '--quiet', 'update', '--init', '--', path);
