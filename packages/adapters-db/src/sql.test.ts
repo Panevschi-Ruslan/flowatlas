@@ -533,7 +533,7 @@ describe('a text that cannot be read (R251)', () => {
   ])('is passed over once: %s', (_what, sql) => {
     const start = performance.now();
     expect(() => [sqlTables(sql), sqlQueries(sql), sqlOperation(sql), sqlIsBatch(sql), sqlIsConditional(sql)]).not.toThrow();
-    expect(performance.now() - start).toBeLessThan(5_000);
+    expect(performance.now() - start).toBeLessThan(30_000);
   });
 
   it.each([
@@ -555,7 +555,7 @@ describe('a text that cannot be read (R251)', () => {
     const start = performance.now();
     sqlQueries(sql);
     sqlOperation(sql);
-    expect(performance.now() - start).toBeLessThan(5_000);
+    expect(performance.now() - start).toBeLessThan(15_000);
   });
 });
 

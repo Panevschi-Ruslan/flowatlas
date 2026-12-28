@@ -97,7 +97,7 @@ describe('a submodule that is part of a service and is not checked out', { timeo
     const graph = join(root, '.flowatlas', 'graph.db');
     const answer = withStale({ path: graph, onStale: () => expect.fail('a build was started') }, { callers: [] });
     expect(answer).toMatchObject({ unread: { files: 0, absent: [`shop/${path}`], fix: `cd ${shellPath(root)} && git submodule update --init -- ${path}, then run flowatlas build` } });
-    expect(unreadLines(graph)).toEqual([`shop: a part of it was not here when the graph was built: ${path}, a git submodule not checked out: cd ${root} && git submodule update --init -- ${path}, then run flowatlas build`]);
+    expect(unreadLines(graph)).toEqual([`shop: a part of it was not here when the graph was built: ${path}, a git submodule not checked out: cd ${shellPath(root)} && git submodule update --init -- ${path}, then run flowatlas build`]);
 
     git(root, 'submodule', '--quiet', 'update', '--init', '--', path);
     expect((await diff()).warnings.filter(({ reason }) => reason === 'ref-not-found')).toEqual([]);
