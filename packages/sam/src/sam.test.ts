@@ -1,13 +1,12 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { generatedName, parseConfig, type Deployment } from '@flowatlas/core';
+import { generatedName, parseConfig, readToml, TomlUnreadable, type Deployment } from '@flowatlas/core';
 import { Unread } from '@flowatlas/serverless';
 import { describe, expect, it } from 'vitest';
 import { deployConfigOf, parameterOverrides } from './config.js';
 import { cloudFormationFiles, cloudFormationReader, samReader, templateFiles } from './index.js';
 import { expandLoops, Resolver } from './intrinsics.js';
-import { readToml, TomlUnreadable } from './toml.js';
 
 /** A repository of the files given. */
 const repository = (files: Record<string, string>): string => {

@@ -166,6 +166,13 @@ describe('publish in CI, pull on a laptop with one checkout (P236)', () => {
     expect(existsSync(join(laptopDir, '.flowatlas', PULLED_DIR, 'graph.db'))).toBe(true);
   });
 
+  it('says which source failed without the password in its address (R247)', async () => {
+    const { laptop } = projects();
+    const refused = await runPull('https://user:secret@127.0.0.1:1/graph.tgz', { config: laptop }, quiet()).catch((cause: Error) => cause.message);
+    expect(refused).toMatch(/^could not pull https:\/\/127\.0\.0\.1:1\/graph\.tgz: /);
+    expect(refused).not.toMatch(/user|secret/);
+  });
+
   it('says what to do when there is nothing to pull from', async () => {
     const { ci } = projects();
     await expect(runPull(undefined, { config: ci }, quiet())).rejects.toThrow(/set remote\.url/);

@@ -10,6 +10,7 @@ import {
   type SettingNames,
   type TypeEntry,
   type UnresolvedLevel,
+  sharedWaysOf,
 } from '@flowatlas/core';
 import type { LinkReport } from '../report.js';
 import { insertWordsOf, nodeWordsRow, queryWordsOf, searchWordsIn, typeWordsRow, WORDS_SQL, type WordHit } from './words.js';
@@ -186,6 +187,8 @@ interface StoredExtras {
  * stored ones, through core's `rowKindOf` and `rowRiskOf`, which decide them
  * again for a database that stored none.
  */
+type StoredRow = UnresolvedRow & KindOfStoredRow & { meta?: Record<string, unknown> };
+
 const withStored = <R extends { reason: string }>({ meta, kind, risk, ...row }: R & StoredExtras): Omit<R, keyof StoredExtras> & KindOfStoredRow & { meta?: Record<string, unknown> } => {
   const parsed = parse(meta);
   const recorded = { reason: row.reason, ...(Object.keys(parsed).length === 0 ? {} : { meta: parsed }) };
@@ -220,6 +223,7 @@ const once = (result: TraverseResult): TraverseResult => {
 export class GraphDb {
   readonly #db: Database.Database;
   readonly #tables = new Map<string, ReadonlySet<string>>();
+  #shared: ReadonlyMap<string, StoredRow[]> | undefined;
   /** Where the words of every name are: this database, or one in memory for a database written before P383. */
   #words: Database.Database | undefined;
 
@@ -239,6 +243,11 @@ export class GraphDb {
       | { value: string }
       | undefined;
     return row === undefined ? undefined : (JSON.parse(row.value) as LinkReport);
+  }
+
+  /** The version of flowatlas that wrote the graph; undefined where it is not said. */
+  flowatlasVersion(): string | undefined {
+    return (this.#db.prepare('SELECT value FROM meta WHERE key = ?').get('flowatlas_version') as { value: string } | undefined)?.value;
   }
 
   services(): ServiceSummary[] {
@@ -522,12 +531,38 @@ export class GraphDb {
 
   /** Everything recorded against one node, for saying why a walk stops there. */
   /** The rows recorded against one node, each with its meta when it has one (P89: a loop's reach). */
-  unresolvedFor(id: string): Array<UnresolvedRow & KindOfStoredRow & { meta?: Record<string, unknown> }> {
+  unresolvedFor(id: string): StoredRow[] {
     // As `allUnresolved` reads them: a database older than a column still answers.
     const rows = this.#db
       .prepare(`SELECT service, file, line, reason, level, sites, message, hint, ${this.#rowExtras()} FROM unresolved WHERE node_id = ?`)
       .all(id) as Array<UnresolvedRow & StoredExtras>;
     return rows.map(withStored);
+  }
+
+  /**
+   * The rows recorded against one node, and after them those that are about several ways in, this one
+   * among them (P436). For what is said of a node; what is counted counts `unresolvedFor`.
+   */
+  rowsAbout(id: string): StoredRow[] {
+    return [...this.unresolvedFor(id), ...(this.#sharedRows().get(id) ?? [])];
+  }
+
+  /** The rows that name the ways in they are about in `meta.ways`, by each of those. */
+  #sharedRows(): ReadonlyMap<string, StoredRow[]> {
+    if (this.#shared !== undefined) return this.#shared;
+    const shared = new Map<string, StoredRow[]>();
+    this.#shared = shared;
+    if (!this.#columns('unresolved').has('meta')) return shared;
+    const rows = this.#db
+      .prepare(
+        `SELECT service, file, line, reason, level, sites, message, hint, ${this.#rowExtras()} FROM unresolved
+          WHERE meta LIKE '%"ways":[%' ORDER BY service, file, line`,
+      )
+      .all() as Array<UnresolvedRow & StoredExtras>;
+    for (const row of rows.map(withStored)) {
+      for (const way of sharedWaysOf(row)) shared.set(way, [...(shared.get(way) ?? []), row]);
+    }
+    return shared;
   }
 
   /** Findings across the project, newest first is meaningless here, so by place. */

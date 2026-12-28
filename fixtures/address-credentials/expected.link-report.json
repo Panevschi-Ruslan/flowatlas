@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-28T05:46:13.441Z",
+  "configHash": "8ad5cfcce526",
+  "services": [
+    {
+      "name": "console",
+      "repo": "./console",
+      "type": "angular",
+      "extractor": "@flowatlas/extractor-angular",
+      "nodes": 14,
+      "edges": 9,
+      "types": 0,
+      "unresolved": 2,
+      "durationMs": 1559,
+      "packages": {
+        "name": "address-credentials-console",
+        "runtime": [
+          "@angular/common",
+          "@angular/core",
+          "rxjs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 85,
+      "edges": 88,
+      "types": 1,
+      "unresolved": 17,
+      "durationMs": 2359,
+      "packages": {
+        "name": "address-credentials-gateway",
+        "runtime": [
+          "@address-credentials/names",
+          "@golevelup/nestjs-rabbitmq",
+          "@nestjs/axios",
+          "@nestjs/common",
+          "@nestjs/core",
+          "@nestjs/microservices",
+          "@nestjs/mongoose",
+          "amqplib",
+          "axios",
+          "ioredis",
+          "ky",
+          "mongoose",
+          "ofetch",
+          "pg",
+          "rxjs",
+          "socket.io-client",
+          "ws"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 23,
+      "edges": 10,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1873,
+      "packages": {
+        "name": "address-credentials-orders",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 26,
+      "edges": 31,
+      "types": 0,
+      "unresolved": 3,
+      "durationMs": 1648,
+      "packages": {
+        "name": "address-credentials-shop",
+        "runtime": [
+          "axios",
+          "ky",
+          "ofetch",
+          "react"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 32,
+    "linked": 14,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 1,
+    "dynamic": 17
+  },
+  "ui": {
+    "total": 16,
+    "resolved": 10,
+    "unresolved": 6,
+    "byReason": {
+      "api-path-dynamic": 4,
+      "target-route-not-found": 2
+    }
+  },
+  "channels": {
+    "total": 3,
+    "linked": 0,
+    "noConsumers": [
+      "channel:live/watch",
+      "channel:orders-q",
+      "channel:redis://cache.example.test/orders"
+    ],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 13,
+    "called": 8,
+    "uncalled": [
+      "entry:gateway:http:GET:/proxy/keys/:param",
+      "entry:gateway:http:GET:/proxy/requests/:param",
+      "entry:gateway:http:GET:/proxy/stores",
+      "entry:orders:http:GET:/built",
+      "entry:orders:http:POST:/client"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 1,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "console",
+      "file": "src/app/items.service.ts",
+      "line": 12,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "apiUrl is http://orders.example.test in src/environments/environment.ts, which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add apiUrl to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "ui_api_call:console#src/app/items.service.ts:12:12",
+      "meta": {
+        "variable": "apiUrl",
+        "value": "http://orders.example.test",
+        "from": "src/environments/environment.ts"
+      }
+    },
+    {
+      "service": "console",
+      "file": "src/app/items.service.ts",
+      "line": 28,
+      "reason": "target-route-not-found",
+      "message": "target service orders has no route GET /live",
+      "hint": "Route renamed? Check orders's controllers, or annotate the method with /** @flowatlas-calls GET /live */.",
+      "symbol": "ui_api_call:console#src/app/items.service.ts:28:12"
+    },
+    {
+      "service": "gateway",
+      "file": "src/proxy.controller.ts",
+      "line": 28,
+      "reason": "route-unguarded",
+      "message": "GET /proxy/stores has no guard in front of it and reaches items.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /proxy/stores"
+    },
+    {
+      "service": "gateway",
+      "file": "src/requests.service.ts",
+      "line": 24,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "ORDERS_URL is http://orders.example.test in src/addresses.ts (the code’s own fallback), which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add ORDERS_URL to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "http_out:gateway#src/requests.service.ts:24:11",
+      "meta": {
+        "variable": "ORDERS_URL",
+        "value": "http://orders.example.test",
+        "from": "src/addresses.ts (the code’s own fallback)"
+      }
+    },
+    {
+      "service": "shop",
+      "file": "src/Items.tsx",
+      "line": 15,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "VITE_ORDERS is http://orders.example.test in src/Items.tsx (the code’s own fallback), which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add VITE_ORDERS to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "ui_api_call:shop#src/Items.tsx:15:27",
+      "meta": {
+        "variable": "VITE_ORDERS",
+        "value": "http://orders.example.test",
+        "from": "src/Items.tsx (the code’s own fallback)"
+      }
+    },
+    {
+      "service": "shop",
+      "file": "src/Items.tsx",
+      "line": 23,
+      "reason": "target-route-not-found",
+      "message": "target service orders has no route GET /live",
+      "hint": "Route renamed? Check orders's controllers, or annotate the method with /** @flowatlas-calls GET /live */.",
+      "symbol": "ui_api_call:shop#src/Items.tsx:23:20"
+    }
+  ],
+  "totals": {
+    "nodes": 145,
+    "edges": 141,
+    "types": 1,
+    "missed": 24,
+    "sites": 28,
+    "notes": 4,
+    "findings": 1,
+    "unresolved": 24
+  }
+}

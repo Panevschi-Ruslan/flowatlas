@@ -36,6 +36,8 @@ export type { ScopedExtract, WarmRepo } from './incremental.js';
 export { createProject, findTsconfig, listRepoSources, TSCONFIG_CANDIDATES } from '@flowatlas/core';
 export type { CreateProjectOptions } from '@flowatlas/core';
 
+export { NEST_STARTS } from './starts.js';
+
 export { createNestContext } from './context.js';
 export type { NestExtractContext, NestStats, CreateContextOptions } from './context.js';
 

@@ -100,6 +100,10 @@ export interface RepoSurvey {
   adapters: string[];
   tsconfigHash: string;
   packageJsonHash: string;
+  /** Which submodules below it are apart and which are not checked out (R233); absent where it has none. */
+  submodules?: string;
+  /** The ones that are part of it and not checked out, by path, with the command that brings each (R233). */
+  absent?: Record<string, string>;
   /**
    * Whether this repository's dependencies are installed, and which.
    *
@@ -206,6 +210,7 @@ const planOne = (
   if (entry.adapters.join(',') !== survey.adapters.join(',')) return full('adapters changed');
   if (entry.tsconfigHash !== survey.tsconfigHash) return full('tsconfig changed');
   if (entry.packageJsonHash !== survey.packageJsonHash) return full('package.json changed');
+  if (entry.submodules !== survey.submodules) return full('submodules changed');
   // Before the graph is compared, because an install is the better explanation:
   // a repository whose dependencies arrived since the last build would otherwise
   // be re-read for whatever reason came next, or — the defect this fixes — not

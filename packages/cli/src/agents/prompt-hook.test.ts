@@ -115,6 +115,7 @@ describe('which names a prompt card answers for (P386)', () => {
     expect(keys('is CatalogController.archive in the catalog service dead?')).toEqual([]);
     // A file or a runtime written like a member is not one.
     expect(keys('which routes of the catalog service, a Node.js app, are never called?')).toEqual(['dead:catalog:entries']);
+    expect(keys('which routes of the catalog service, started by Main.py, are never called?')).toEqual(['dead:catalog:entries']);
   });
 
   it('asks dead of each class, method or route a prompt names when it asks what nothing uses, channels and types keeping their cards (R225)', () => {

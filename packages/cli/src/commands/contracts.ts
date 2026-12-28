@@ -20,10 +20,11 @@ import {
   type Severity,
   type TrafficReport,
 } from '@flowatlas/contracts';
-import { loadConfig, type LoadedConfig } from '@flowatlas/core';
+import { loadConfig, valueWithoutCredentials, writtenWithoutCredentials, type LoadedConfig } from '@flowatlas/core';
 import { DEFAULT_SPEC_DEPTH, SPEC_AGAINST_FILE, type SpecAgainstReport } from '@flowatlas/linker';
 import type { Command } from 'commander';
 import { openProjectDb, type ReadOptions } from '../analysis/open.js';
+import { CONTRACTS_FILE } from '../build/output-files.js';
 import { cannotRun, CliError, EXIT } from '../exit.js';
 import { readObservedBeside } from '../observe/store.js';
 import { processIo, type QueryIo } from '../query/answer.js';
@@ -54,8 +55,7 @@ export type ContractsFormat = (typeof FORMATS)[number];
 export const FAIL_LEVELS = ['none', 'error', 'warning'] as const;
 export type FailLevel = (typeof FAIL_LEVELS)[number];
 
-/** The file every run leaves behind, whatever it printed. */
-export const CONTRACTS_FILE = 'contracts.json';
+export { CONTRACTS_FILE };
 
 export interface ContractsOptions extends ReadOptions, SarifFlags {
   severity?: string;
@@ -264,7 +264,8 @@ export const runContracts = (options: ContractsOptions, io: QueryIo = processIo)
         'Rebuild without --no-types.',
       ]);
     }
-    const checked = checkContracts(db, check);
+    // Of a graph an earlier version built, too, which has the secrets in its ids (R249).
+    const checked = valueWithoutCredentials(checkContracts(db, check));
     // What traffic carried, when `observe --shapes` left shapes beside the graph (P113): a section of its own,
     // never counted in the summary and never an error, since one environment's week is not a contract.
     const observed = readObservedBeside(path).observed;
@@ -282,7 +283,7 @@ export const runContracts = (options: ContractsOptions, io: QueryIo = processIo)
     // The documents services commit by hand, against their code (P195): the
     // comparison `spec --against` makes, for every one the configuration lists.
     const committed = settings.loaded === undefined ? [] : configuredCommitted(settings.loaded);
-    const documents = settings.loaded === undefined || committed.length === 0 ? undefined : againstReport(settings.loaded, db, committed, DEFAULT_SPEC_DEPTH);
+    const documents = settings.loaded === undefined || committed.length === 0 ? undefined : writtenWithoutCredentials(againstReport(settings.loaded, db, committed, DEFAULT_SPEC_DEPTH));
 
     const out = options.out ?? settings.outputDir;
     let file: string | undefined;

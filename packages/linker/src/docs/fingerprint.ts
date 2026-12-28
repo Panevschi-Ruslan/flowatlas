@@ -26,10 +26,11 @@ export interface FingerprintTree {
  * An id without the place it is written: a call site, a query or a click is
  * named by its file, line and column (`http_out:gateway#src/a.ts:33:12`), and
  * the line is exactly what a reformat moves. The label, which says what the
- * call is, stands in for it.
+ * call is, stands in for it. The second query of one statement has `@2` after
+ * its place (R253), and is told from the first by the label too.
  */
 export const positionFreeId = (node: Pick<FingerprintTree['node'], 'id' | 'label'>): string => {
-  const cut = /:\d+:\d+$/.exec(node.id);
+  const cut = /:\d+:\d+(?:@\d+)?$/.exec(node.id);
   return cut === null ? node.id : `${node.id.slice(0, cut.index)}|${node.label}`;
 };
 

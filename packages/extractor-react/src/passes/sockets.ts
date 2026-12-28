@@ -1,4 +1,4 @@
-import { callSitesOf, classHeldAs, lineAndColumnAt, makeChannelId, makeLeafId, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
+import { callSitesOf, classHeldAs, lineAndColumnAt, makeChannelId, makeLeafId, quotedCode, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
 import {
   endpointShapingAt,
   endpointUnstatedAt,
@@ -426,7 +426,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     isResolved(resolution) && !isUnreadable(shaping) ? shapeChannelNames(resolution.names, shaping) : [];
 
   const resolutionOf = (value: TsNode | undefined, call: CallExpression): ChannelResolution =>
-    value === undefined ? { unresolved: 'channel-dynamic', text: call.getText().slice(0, 60) } : resolveChannelName(value, ctx.config);
+    value === undefined ? { unresolved: 'channel-dynamic', text: quotedCode(call.getText(), 60) } : resolveChannelName(value, ctx.config);
 
   /** Where something read at `through`, or in place, is drawn from: the function it is written in. */
   const drawnIn = (through: CallExpression | undefined, written: IndexedFunction): IndexedFunction =>

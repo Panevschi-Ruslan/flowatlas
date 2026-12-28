@@ -67,7 +67,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { byFamily, isSourceFile, measureSites } from './counting-rule.mjs';
+import { byFamily, isCounted, measureSites } from './counting-rule.mjs';
 import { extentOfTarget } from './extent.mjs';
 import { byRepository, figuresFrom } from './figures.mjs';
 import { judgeLabels, readLabels } from './labels.mjs';
@@ -476,11 +476,11 @@ const groundTruth = async (cloneDir, target) => {
   const perRepository = [];
   for (const repo of repositoriesOf(target)) {
     const dir = join(cloneDir, repo.dir);
-    const own = extentOfTarget(dir, repo.read);
+    const own = extentOfTarget(dir, repo.read, repo.types);
     const listed = await run(['git', 'ls-files', '-z', '--', ...own.dirs], { cwd: dir });
     const mine = listed.stdout
       .split('\0')
-      .filter((path) => path !== '' && isSourceFile(path))
+      .filter((path) => path !== '' && isCounted(path, own.python, own.others))
       .map((path) => inTarget(repo, path));
     paths.push(...mine);
     perRepository.push({ dir: repo.dir, files: mine.length });
@@ -554,7 +554,7 @@ const forget = (cloneDir, target, workspace) => {
   rmSync(workspace, { recursive: true, force: true });
   for (const repo of repositoriesOf(target)) {
     const dir = join(cloneDir, repo.dir);
-    const { dirs } = extentOfTarget(dir, repo.read);
+    const { dirs } = extentOfTarget(dir, repo.read, repo.types);
     for (const path of ['.', ...dirs, ...repo.read]) {
       rmSync(join(dir, path, OUTPUT), { recursive: true, force: true });
     }

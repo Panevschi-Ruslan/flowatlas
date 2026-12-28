@@ -17,9 +17,11 @@ unresolved: 8 to act on · missed: 10 over 21 sites · notes: 0 · findings: 0
     Inject a class, or name the provider with @Inject(TOKEN).
       storefront/src/jobs/reminder.job.ts:6  ReminderJob.constructor[0]
   call-dynamic-receiver (info): 2 rows over 13 places
-    The receiver has no single class type; inject a class to make the edge visible.
+    The receiver has no single class type, so no method can be pointed at. Inject a class to make the edge visible.
       payments/src/charges/charges.service.ts:9  ChargesService.create -> this.ledger.reserve
+        ↳ The receiver has no single class type; inject a class to make the edge visible.
       storefront/src/jobs/reminder.job.ts:11  ReminderJob.start -> registry.on
+        ↳ What to do differs from place to place, and no place is listed here.
 
 markers: none
   note: no annotation is recorded on any symbol in this graph, so nothing was checked

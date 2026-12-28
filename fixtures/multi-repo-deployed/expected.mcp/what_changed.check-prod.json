@@ -44,7 +44,12 @@
       "removed": 0
     },
     "lostJoins": 2,
-    "flows": 3
+    "flows": 3,
+    "api": {
+      "errors": 1,
+      "warnings": 0,
+      "infos": 1
+    }
   },
   "nodes": {
     "added": [
@@ -78,10 +83,19 @@
     "removed": [],
     "changed": []
   },
+  "api": [
+    {
+      "level": "error",
+      "operation": "GET /orders/{id}",
+      "verdict": "1 of 1 caller: requests it",
+      "deploy": "callers first: move them off it, then orders"
+    }
+  ],
   "breaks": [],
   "warnings": [],
   "verdict": "unsafe",
   "because": [
+    "1 API change a consumer in the project feels, listed under api",
     "1 call lost its target: `http_out:gateway#src/clients/orders.client.ts:21:12` joined `entry:orders:http:GET:/orders/:param` and is now target-route-not-found",
     "1 channel end lost the other end: `channel:invoice.paid` has no producer for the new `consumer:orders#src/orders/invoice-paid.consumer.ts:InvoicePaidConsumer.onPaid`",
     "1 removed way in is still called from another service: `entry:orders:http:GET:/orders/:param` (called from gateway)"

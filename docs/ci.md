@@ -137,11 +137,11 @@ jobs:
   flowatlas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0          # `flowatlas diff` needs the history
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -197,8 +197,8 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - run: npm ci
@@ -210,12 +210,12 @@ jobs:
 
       # always(): a failing gate still uploads what it found.
       - if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: doctor.sarif
           category: flowatlas/doctor/
       - if: always()
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: contracts.sarif
           category: flowatlas/contracts/
@@ -263,12 +263,11 @@ on: pull_request
 permissions:
   contents: read
   pull-requests: write          # the comment
-  security-events: write        # only with sarif: true
 jobs:
   flowatlas:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Panevschi-Ruslan/flowatlas/action@v0.8.1
         with:
           repositories: |
@@ -277,11 +276,10 @@ jobs:
           token: ${{ secrets.FLOWATLAS_READ_TOKEN }}   # can read those repositories
 ```
 
-It installs flowatlas at the action's own version, fetches the pull request's
-base commit, clones every other service the configuration names into the
-directory the configuration expects (a service it cannot fetch is named, and
-the diff runs without it, saying what that costs), restores the base graphs from
-the cache under that commit, runs `flowatlas diff --format comment`, and keeps
+It installs flowatlas at the action's own version, clones every other service the configuration names into the
+directory the configuration expects (one it cannot fetch is named, and the run
+fails: flowatlas reads no project with a service missing), restores the base graphs from
+the cache under the commits compared with, runs `flowatlas diff --format comment`, and keeps
 **one comment** on the pull request up to date: found by a marker that names the
 configuration, so a repository with two projects keeps two, and written by the
 action's own token. The marker can be computed from the configuration, so a
@@ -305,20 +303,54 @@ its token cannot comment.
 | Input | Default | Does |
 |---|---|---|
 | `config` | `flowatlas.config.json` | the configuration, relative to the repository |
-| `base` | the pull request's base | the commit to compare against |
+| `base` | the pull request's base | the commit to compare against, or a branch or tag; a repository the action clones is compared with the commit cloned |
 | `repositories` | none | the services not in this checkout, `name=owner/repo` or `name=owner/repo@ref`, one a line |
 | `token` | `github.token` | reads those repositories and comments; the default reads this one only |
 | `comment` | `update` | `update` one comment, post a `new` one each time, or `off` |
 | `comment-when` | `changes` | or `always` |
 | `fail-on` | `contract-break,rule-break` | fail the check on new breaks of these kinds - `broken-call` too, a call between the services the branch leaves landing nowhere (P384), and `api-break`, an API or message change a consumer in the project feels (P390) - or `stale-docs` for doc blocks this branch makes stale; empty never fails |
-| `sarif` | `false` | also upload the new and fixed findings to code scanning |
-| `api` | `true` | compare the API documents too (`diff --spec`) and weigh each change by the consumers it meets, with the flows to them (P390); `false` leaves the section out |
+| `sarif` | `false` | also upload the new and fixed findings to code scanning; the job then needs `security-events: write` too, and `actions: read` in a private repository |
+| `api` | `true` | list the API changes (`diff --spec`), each weighed by the consumers it meets, with the flows to them (P390); `false` leaves the list out, unless `fail-on` has `api-break`, and the changes are still counted and weighed in the verdict (R240) |
 | `docs-check` | `true` | also `flowatlas docs --check`, as annotations, against the branch's graph `diff` built (`--head-db`); it fails nothing by itself, and one that cannot run is said under the comment |
 | `install` | `none` | `ci` runs `npm ci --ignore-scripts` in each repository first, for types the checker can follow |
 | `version` | the action's | the flowatlas version to install |
 
 Outputs: `verdict`, `reaches`, `contract-breaks`, `rule-breaks`, `stale-docs`,
 `api-breaks`, `comment-url`.
+
+**What each repository is compared with.** The pull request changes the
+repository it is in, so that one is compared with `base`, fetched when the
+checkout does not have it. A repository the action clones is the same on both
+sides, and its base is the commit cloned. Another one the workflow checks out
+itself is compared with `base` too and has to have it: nothing is fetched into
+it. A service that could not be read at its base is named in the log with what
+to do, the verdict is `unknown`, and `fail-on` fails the check. Services that are
+folders of one repository are compared with its base, all of them, and need no
+`repositories`.
+
+When the pull request is in a superproject and the services are its submodules,
+each is compared with the commit the superproject's base records for it. Give
+`actions/checkout` `submodules: recursive`, with a token that reads them, and leave
+them out of `repositories`: a submodule at any other commit than the pull request
+records is not the change, so nothing is compared then. The recorded commits of
+the base are fetched where the checkout does not have them.
+
+**It compares only a change it can see.** For a pull request, the checkout of
+its repository has to be at the pull request: its last commit, its merge commit,
+or a commit that comes after it. On `pull_request` `actions/checkout` does that
+by itself. On `pull_request_target` it takes the default branch, so nothing of
+the change is there: the verdict is `unknown`, and the log says which commit is
+checked out and what to do. It is `unknown` too when no service is the pull
+request's repository, going by each checkout's `origin`: a pull request in a
+repository that holds only the configuration, or a checkout from a mirror with
+another name.
+
+**What it touches.** The action clones only where there is nothing, or an empty
+folder. A checkout that was there before it keeps its files, its commit, its
+branches and its depth; what is added is refs under `refs/flowatlas/`. On a
+runner that keeps its workspace the clones of an earlier run are used as they
+are, and the log and the comment say that they may be old: clean the workspace
+first.
 
 The docs check never fails a pull request for a block that was stale before
 it: those are annotations, like the rest. `fail-on: stale-docs` fails it on
@@ -336,8 +368,10 @@ code and never runs it, and the action never runs a repository's install
 scripts, but `pull_request_target` hands a fork's code a token that can write.
 
 The action lives in this repository's `action/` folder and is tagged with the
-command, so the action and the flowatlas it installs never drift apart. It is
-not in the Marketplace; listing it there would only change the `uses:` line.
+command, so the action and the flowatlas it installs never drift apart. That
+folder is its source. The GitHub Marketplace lists only a repository that holds
+an action and nothing else, so a listing is made from a copy of the folder,
+which `scripts/action-mirror.mjs` writes at a release.
 
 **Publishing the team's graph.** On a push to the main branch, `publish: true`
 builds the graph and uploads it as the artifact `flowatlas-graph`, for
@@ -511,9 +545,13 @@ flowatlas check --env prod --service orders --head "$GITHUB_SHA" \
 ```
 
 It exits 0 when deployable, 1 when deploying would introduce a contract error, a
-violation of a rule at `error`, or a call or channel left with nothing to join
-(each named with the file and line of the end left behind), and 2 when it cannot
-decide. Problems already running in that environment are listed and never fail
+violation of a rule at `error`, a call or channel left with nothing to join
+(each named with the file and line of the end left behind), or a field of a body,
+an answer or an event the other side still needs (named at both ends, with the
+one to deploy first), and 2 when it cannot decide: a wrong ref, or a type or a
+crossing that was read of what runs and is not of what ships (R241). Let the job
+stop on 2 as on 1. What was not known before the deploy either is a note and
+stops nothing. Problems already running in that environment are listed and never fail
 the job. Several environments at once (`--env staging --env prod`) are one
 section each, and the exit is the worst.
 
@@ -521,7 +559,7 @@ Every pinned ref must be in the checkout. Check every repository out with its
 whole history and tags, or the run refuses rather than guess:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with: { repository: acme/billing, path: billing, fetch-depth: 0 }
 - run: git -C billing fetch --tags
 ```
@@ -577,6 +615,21 @@ generates is then absent either way.
 
 **`fetch-depth: 0`.** A shallow clone has no `origin/main` to compare against,
 and `diff` will tell you the ref was not found rather than guess.
+
+When the services are git submodules of the repository checked out, ask for them
+too, with their history: `diff main` reads each at the commit the superproject's
+`main` records, which a shallow submodule does not hold.
+
+```yaml
+- uses: actions/checkout@v7
+  with: { submodules: true, fetch-depth: 0 }   # `recursive` when submodules hold submodules
+```
+
+Services that are folders of the repository checked out need nothing more than
+its history: `diff main` reads all of them at `main`.
+
+A recorded commit that is not there is named with the `git fetch` that brings
+it, and `--fail-on-contract-break` fails rather than pass over that service.
 
 **A large monorepo wants a larger heap.** Each repository is read in a process
 of its own and held in memory while it is read. `build` asks for a share of the

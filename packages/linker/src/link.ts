@@ -4,6 +4,7 @@ import {
   ENVIRONMENT_META,
   ORIGINLESS_META,
   SAME_CALL_META,
+  graphWithoutCredentials,
   hostOf,
   namesGivenTo,
   SCHEMA_VERSION,
@@ -22,6 +23,7 @@ import {
   type ServiceSummary,
   type TypeEntry,
   type Unresolved,
+  valueWithoutCredentials,
 } from '@flowatlas/core';
 import { baseUrlOf, settingsAfter, variableOfSetting, hostIndexOf, offeredHostsOf, servicesAt, takenMeta, whereFound, type FoundValue, type HostIndex } from './base-url-value.js';
 import {
@@ -1535,7 +1537,10 @@ export const linkGraphs = (
   });
 
   const builtAt = options.builtAt ?? new Date().toISOString();
-  const project: ProjectGraph = {
+  // What the linker read of the configuration and the settings files goes in
+  // here, and a repository's graph an earlier version wrote may still hold an
+  // address with its password (R247).
+  const project: ProjectGraph = graphWithoutCredentials({
     schemaVersion: SCHEMA_VERSION,
     builtAt,
     services,
@@ -1551,9 +1556,9 @@ export const linkGraphs = (
         a.line - b.line ||
         cmp(a.reason, b.reason),
     ),
-  };
+  });
 
-  const report: LinkReport = {
+  const report: LinkReport = valueWithoutCredentials({
     schemaVersion: SCHEMA_VERSION,
     builtAt,
     configHash: configHashOf(config),
@@ -1567,7 +1572,7 @@ export const linkGraphs = (
       (a, b) => cmp(a.service ?? '', b.service ?? '') || cmp(a.file, b.file) || a.line - b.line,
     ),
     totals: totalsOf(project, Object.keys(types).length),
-  };
+  });
 
   return { project, report };
 };

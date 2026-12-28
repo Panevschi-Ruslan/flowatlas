@@ -1,6 +1,7 @@
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
+import { valueWithoutCredentials } from './address-credentials.js';
 import { isEntryId } from './ids.js';
 import { mergeShapeRecords, type EntryShapes, type Shape } from './observed-shape.js';
 import { emptyAgg, mergeAgg, summarise, type Agg } from './observed-stats.js';
@@ -918,7 +919,8 @@ export const readObserved = (path: string): ObservedRead => {
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(source);
+    // Ids of the graph are its keys: cleaned as the graph is, they go on naming what they named (R249).
+    parsed = valueWithoutCredentials(JSON.parse(source) as unknown);
   } catch (error) {
     return problemOf(path, 'unparseable', messageOf(error));
   }

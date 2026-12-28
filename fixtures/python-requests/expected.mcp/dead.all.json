@@ -1,0 +1,65 @@
+{
+  "rows": [
+    {
+      "id": "entry:catalog:http:DELETE:/orders/:param",
+      "type": "entry",
+      "verdict": "dead",
+      "reason": "no http_calls/hits from any repo (may be a public API)",
+      "service": "catalog",
+      "loc": "app/main.py:24",
+      "label": "DELETE /orders/:param",
+      "rawPath": "/orders/{order_id}"
+    },
+    {
+      "id": "entry:catalog:http:GET:/orders/:param/lines",
+      "type": "entry",
+      "verdict": "dead",
+      "reason": "no http_calls/hits from any repo (may be a public API)",
+      "service": "catalog",
+      "loc": "app/main.py:14",
+      "label": "GET /orders/:param/lines",
+      "rawPath": "/orders/{order_id}/lines"
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders",
+      "type": "entry",
+      "verdict": "dead",
+      "reason": "no http_calls/hits from any repo (may be a public API)",
+      "service": "catalog",
+      "loc": "app/main.py:19",
+      "label": "POST /orders"
+    },
+    {
+      "id": "entry:catalog:http:POST:/hooks",
+      "type": "entry",
+      "verdict": "unknown",
+      "reason": "looks like a webhook receiver; whatever posts to it is outside the project",
+      "service": "catalog",
+      "loc": "app/main.py:30",
+      "class": "infrastructure",
+      "evidence": {
+        "outside": "webhook"
+      },
+      "label": "POST /hooks"
+    }
+  ],
+  "total": 4,
+  "counts": {
+    "dead": 3,
+    "unknown": 1
+  },
+  "excludedEntryKinds": [
+    "cron",
+    "bot_command",
+    "bot_callback",
+    "bot_event",
+    "scene_step",
+    "invoke",
+    "task",
+    "screen"
+  ],
+  "complete": true,
+  "next": [
+    "dead({id: \"entry:catalog:http:DELETE:/orders/:param\"})"
+  ]
+}

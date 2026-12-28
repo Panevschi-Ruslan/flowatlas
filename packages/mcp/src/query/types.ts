@@ -77,6 +77,11 @@ export interface GuardRef {
   kind: string;
   order: number;
   /**
+   * Said only where the check is probable (P437): it may turn a caller away,
+   * and a way past it was seen or could not be ruled out.
+   */
+  confidence?: 'heuristic';
+  /**
    * Where it was attached (P76): `global`, `module`, `controller` or `route`,
    * and how, in words (`APP_GUARD in AuthModule`). Present where the reader
    * of the framework said.

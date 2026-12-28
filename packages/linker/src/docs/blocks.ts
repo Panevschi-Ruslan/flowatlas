@@ -22,7 +22,7 @@
  * not markers: a page that documents the syntax is not a page that uses it.
  * Everything here is pure; reading files and the graph is the caller's.
  */
-import type { Confidence } from '@flowatlas/core';
+import { idWithoutCredentials, valueWithoutCredentials, type Confidence } from '@flowatlas/core';
 import type { SequenceStep } from '../diff/sequence.js';
 
 /**
@@ -87,6 +87,12 @@ export interface DocBlock {
   fingerprint?: string;
   /** The steps the fingerprint covered; absent when the marker holds none or they could not be read. */
   recorded?: RecordedStep[];
+  /**
+   * Set when a secret was taken out of the id or the steps, written before the
+   * graph was cleaned (R249): the fingerprint was made with it, so the steps
+   * alone say whether anything moved.
+   */
+  cleaned?: true;
 }
 
 /** A marker that could not be read, and why; the block it belongs to is skipped. */
@@ -298,10 +304,12 @@ export const parseDocs = (markdown: string): ParsedDocs => {
         .split('\n')
         .map((item) => item.trim())
         .filter((item) => item !== '');
-      const recorded = lines.map(readRecordedStep);
+      const steps = lines.map(readRecordedStep);
+      const recorded = valueWithoutCredentials(steps);
+      const id = idWithoutCredentials(opened.id);
       blocks.push({
         kind: opened.kind,
-        id: opened.id,
+        id,
         view: opened.view,
         options: opened.options,
         line: opened.line,
@@ -315,6 +323,7 @@ export const parseDocs = (markdown: string): ParsedDocs => {
         // Steps that cannot all be read are none: a partial list would name
         // changes that are not there.
         ...(lines.length > 0 && recorded.every((step) => step !== undefined) ? { recorded: recorded as RecordedStep[] } : {}),
+        ...(recorded === steps && id === opened.id ? {} : { cleaned: true }),
       });
       continue;
     }
@@ -346,7 +355,7 @@ export const parseDocs = (markdown: string): ParsedDocs => {
       continue;
     }
     if (kind === 'ref') {
-      blocks.push({ kind, id, options: {}, line, start, openEnd: end, closeStart: end, end, content: '' });
+      blocks.push({ kind, id: idWithoutCredentials(id), options: {}, line, start, openEnd: end, closeStart: end, end, content: '' });
       continue;
     }
     if (markdown.slice(markdown.lastIndexOf('\n', start - 1) + 1, start).trim() !== '') {

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T22:55:55.198Z",
+  "configHash": "e85c2ed740bc",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 16,
+      "edges": 8,
+      "types": 0,
+      "unresolved": 3,
+      "durationMs": 542
+    },
+    {
+      "name": "shop-web",
+      "repo": "./web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 15,
+      "edges": 16,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 718,
+      "packages": {
+        "name": "python-first-route-web",
+        "runtime": [
+          "react"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 4,
+    "resolved": 3,
+    "unresolved": 1,
+    "byReason": {
+      "target-route-not-found": 1
+    }
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 8,
+    "called": 3,
+    "uncalled": [
+      "entry:catalog:http:GET:/health/after",
+      "entry:catalog:http:GET:/health/before",
+      "entry:catalog:http:GET:/orders",
+      "entry:catalog:http:GET:/stock/:param",
+      "entry:catalog:http:PUT:/stock/:param"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 12,
+      "reason": "route-wildcard-only",
+      "message": "only the catch-all GET /files/* in catalog answers GET /files/a/b.txt",
+      "hint": "No route of catalog spells this out, so whatever sits behind the catch-all is unlikely to serve it. Check for a renamed or missing route.",
+      "symbol": "ui_api_call:shop-web#src/api/catalog.ts:12:24"
+    },
+    {
+      "service": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 18,
+      "reason": "target-route-not-found",
+      "message": "target service catalog has no route GET /missing",
+      "hint": "Route renamed? Check catalog's controllers, or annotate the method with /** @flowatlas-calls GET /missing */.",
+      "symbol": "ui_api_call:shop-web#src/api/catalog.ts:18:9"
+    }
+  ],
+  "totals": {
+    "nodes": 31,
+    "edges": 24,
+    "types": 0,
+    "missed": 6,
+    "sites": 6,
+    "notes": 0,
+    "findings": 0,
+    "unresolved": 6
+  }
+}

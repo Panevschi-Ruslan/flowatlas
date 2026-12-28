@@ -20,6 +20,7 @@ import { optionalAcceptsNull } from './optional-accepts-null.js';
 import { protoPresence } from './proto-presence.js';
 import type { FieldView, WireRule } from './rule.js';
 import { setMapJson } from './set-map-json.js';
+import { urlString } from './url-string.js';
 import { undefinedVanishes } from './undefined-vanishes.js';
 
 export const WIRE_RULES: readonly WireRule[] = [
@@ -29,6 +30,7 @@ export const WIRE_RULES: readonly WireRule[] = [
   protoPresence,
   optionalAcceptsNull,
   dateString,
+  urlString,
   bigintString,
   bufferString,
   objectidString,
@@ -104,6 +106,7 @@ export {
   bufferString,
   classTransformer,
   dateString,
+  urlString,
   objectidString,
   optionalAcceptsNull,
   protoPresence,

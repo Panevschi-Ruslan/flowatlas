@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:59.490Z",
+  "builtAt": "2026-12-28T11:44:03.560Z",
   "services": [
     {
       "name": "boards-api",
@@ -6153,7 +6153,7 @@
       "type": "emits",
       "confidence": "static",
       "params": [
-        "{type:string}"
+        "{type:unknown}&object"
       ],
       "file": "src/boards/card-events.service.ts",
       "line": 15
@@ -6506,7 +6506,8 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "open": true
       }
     },
     "type:admin#CardEvent": {
@@ -6531,7 +6532,8 @@
         "exported": true,
         "extends": [
           "type:admin#BoardEvent"
-        ]
+        ],
+        "open": true
       }
     },
     "type:admin#LegacyBoardFeed": {
@@ -6736,7 +6738,7 @@
       "reason": "call-dynamic-receiver",
       "level": "info",
       "sites": 7,
-      "hint": "The method is chosen at run time; nothing static to point at.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "BusService.publish -> this.transportHandlers[t]",
       "meta": {
         "causes": [

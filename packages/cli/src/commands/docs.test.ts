@@ -195,6 +195,18 @@ describe('flowatlas docs --write (P120)', () => {
     expect(second.results.some((result) => result.written === true)).toBe(false);
   });
 
+  it('leaves a page that is not UTF-8 as it is, and says so (R238)', () => {
+    const where = project('as-is', '');
+    writeFileSync(where.page, Buffer.from(`${PAGE}caf\u00e9\n`, 'latin1'));
+    const before = readFileSync(where.page);
+    const first = run(where, { write: true });
+    expect(first.written).toEqual([]);
+    expect(first.problems).toEqual([{ file: 'docs/page.md', line: 0, message: 'not UTF-8, so not written; save it as UTF-8 and run this again' }]);
+    expect(readFileSync(where.page).equals(before)).toBe(true);
+    // Read alone, it is checked as before.
+    expect(run(where).results).toHaveLength(7);
+  });
+
   it('writes docs.json beside the database on every run', () => {
     const where = project('as-is', PAGE);
     run(where, { write: true });

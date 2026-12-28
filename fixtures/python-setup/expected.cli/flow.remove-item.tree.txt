@@ -1,0 +1,7 @@
+@  DELETE /items/:param  catalog/app/main.py:20
+  !  maybe_token ~heuristic
+  -> remove_item         catalog/app/main.py:21
+    -> maybe_token       catalog/app/access.py:17
+      $  OPEN_CATALOG    catalog/app/access.py:18
+    -> Shelf.remove      catalog/app/exports.py:73
+unresolved on this path: 0

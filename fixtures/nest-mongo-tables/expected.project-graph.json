@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:44:09.627Z",
+  "builtAt": "2026-12-28T05:59:41.898Z",
   "services": [
     {
       "name": "api",
@@ -964,7 +964,7 @@
       "reason": "dynamic-table-name",
       "level": "info",
       "sites": 3,
-      "hint": "BaseRepository declares this query for every class that extends it; the table is each class's own, and is recorded at each call made through one of them.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "this.coll().findOne",
       "service": "api"
     },

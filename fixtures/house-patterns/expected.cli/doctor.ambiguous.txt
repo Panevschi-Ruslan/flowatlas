@@ -12,13 +12,13 @@ unresolved: 5 to act on · missed: 6 over 7 sites · notes: 1 · findings: 0
       ../../catalog/src/books/books.service.ts:29  BooksService.remove -> this.bus.emit
   pattern-not-expressible: 1 row
     Nothing of the rule is read until it compiles. Change the part named, or describe the call under adapters in flowatlas.config.json; flowatlas patterns test shows the same refusal.
-      ../../catalog/../variants/ambiguous/second-bus.yml:21  shop-bus-later
+      ../../variants/ambiguous/second-bus.yml:21  shop-bus-later
   call-dynamic-receiver (info): 1 row over 2 places
     The receiver has no single class type; inject a class to make the edge visible.
       ../../catalog/src/books/books.service.ts:23  BooksService.add -> this.bus.emit
   pattern-unmatched (note): 1 row
     Check the rule's on.receiverType or function and its pattern against a call it should match (flowatlas patterns explain <file:line>), or remove it.
-      ../../catalog/../variants/ambiguous/second-bus.yml:12  shop-bus-flush
+      ../../variants/ambiguous/second-bus.yml:12  shop-bus-flush
 
 markers: none
   note: no annotation is recorded on any symbol in this graph, so nothing was checked

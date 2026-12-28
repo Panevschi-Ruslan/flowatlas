@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:22:35.303Z",
+  "builtAt": "2026-12-28T05:55:36.676Z",
   "services": [
     {
       "name": "assistant",
@@ -728,7 +728,7 @@
       "level": "info",
       "sites": 2,
       "message": "server.registerTool(item.wireName, ...) registers each tool under the name its record carries: 2 read from the records the repository writes (countOrders, refundOrder), each drawn where it is defined; whether each is served, and any other name, is decided at run time by the configuration.",
-      "hint": "Nothing is wrong with the tools read. A name the configuration supplies cannot be followed; register it under a name written as text to have it drawn.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "registerTool(item.wireName)",
       "adapter": "mcp-server",
       "service": "assistant"

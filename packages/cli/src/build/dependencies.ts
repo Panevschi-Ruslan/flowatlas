@@ -86,8 +86,14 @@ const rootsFor = (repoDir: string): readonly string[] => {
   return dirs;
 };
 
-/** What is installed for this service right now, read from disk. */
-export const surveyDependencies = (repoDir: string): DependencyState => {
+/**
+ * What is installed for this service right now, read from disk.
+ *
+ * `manifests` are the files a service with no `package.json` writes its
+ * dependencies in, relative to it (P435): hashed beside the lockfiles, so an
+ * edit to one is a reason to read the service again, and named in it.
+ */
+export const surveyDependencies = (repoDir: string, manifests: readonly string[] = []): DependencyState => {
   const installed: string[] = [];
   const lockfiles: Record<string, string> = {};
   for (const dir of rootsFor(repoDir)) {
@@ -97,6 +103,7 @@ export const surveyDependencies = (repoDir: string): DependencyState => {
       if (existsSync(path)) lockfiles[asKey(repoDir, path)] = hashFile(path);
     }
   }
+  for (const manifest of manifests) lockfiles[manifest] = hashFile(join(repoDir, manifest));
   return { installed, lockfiles };
 };
 
@@ -187,7 +194,9 @@ export const packageChange = (
   after: Record<string, FileStamp>,
 ): string | undefined => {
   for (const [file, stamp] of Object.entries(before ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
-    if (after[file]?.hash !== stamp.hash) return `installed ${file} changed`;
+    if (after[file]?.hash === stamp.hash) continue;
+    // One under no install was reached by an import: a submodule's (R233), a file of the repository outside the folder (R235).
+    return /(?:^|\/)node_modules\//.test(file) ?`installed ${file} changed` : `${file} changed`;
   }
   return undefined;
 };

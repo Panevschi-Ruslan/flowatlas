@@ -24,7 +24,7 @@ import { narrowRules } from '../commands/rules.js';
 import { halfOf } from '../readers.js';
 import {
   compareBaseline,
-  isProblem,
+  freshRuleKeys,
   snapshotOf,
   type BaselineRead,
   type UnresolvedSnapshot,
@@ -37,6 +37,7 @@ import {
   kindHint,
   type HintContext,
 } from './hints.js';
+import { guardDoubtsOf } from './guards.js';
 import { validateMarkers, type MarkerIssue } from './markers.js';
 import { missingEntryOf, type MissingCandidate, type MissingRepoEntry } from './missing.js';
 import { countsUnderStrictRuntime } from './runtime.js';
@@ -739,6 +740,7 @@ export const runDoctorComplete = (input: DoctorInput, settings: DoctorSettings =
     waysIn: waysInTotal(ways),
     ...withoutWaysInOf(db, settings),
     ...missingOf(wanted.has('unresolved') ? missingReposOf(db, levelled, settings) : []),
+    ...(wanted.has('unresolved') ? guardDoubtsOf(db, settings.service) : {}),
   };
 
   // ---- contracts --------------------------------------------------------
@@ -866,10 +868,6 @@ export const runDoctorComplete = (input: DoctorInput, settings: DoctorSettings =
   };
 };
 
-/** The keys a baseline that was read accepted; none when no baseline was read. */
-const acceptedRuleKeys = (read: BaselineRead | undefined): ReadonlySet<string> =>
-  read === undefined || isProblem(read) ? new Set() : new Set(Object.keys(read.baseline.rules ?? {}));
-
 /**
  * The rules section: every violation nothing excused, marked new against the
  * baseline's keys, and how many of the new ones fail a strict run.
@@ -885,9 +883,9 @@ const rulesSectionOf = (settings: DoctorSettings, wanted: ReadonlySet<Section>):
     };
   }
   const report = narrowRules(settings.rules.report, settings.service === undefined ? {} : { service: settings.service });
-  const known = acceptedRuleKeys(settings.baseline);
-  const violations = report.violations.map((item) => ({ ...item, new: !known.has(item.key) }));
-  const unchecked = report.unchecked.map((item) => ({ ...item, new: !known.has(item.key) }));
+  const unaccepted = freshRuleKeys([...report.violations, ...report.unchecked].map((item) => item.key), settings.baseline);
+  const violations = report.violations.map((item) => ({ ...item, new: unaccepted.has(item.key) }));
+  const unchecked = report.unchecked.map((item) => ({ ...item, new: unaccepted.has(item.key) }));
   const fresh = { violations: violations.filter((item) => item.new), unchecked: unchecked.filter((item) => item.new) };
   const failing = ruleFailures(fresh, 'error', settings.rules.failOnHeuristic);
   return {

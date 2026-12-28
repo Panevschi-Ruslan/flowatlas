@@ -1,0 +1,818 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T22:55:55.198Z",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python"
+    },
+    {
+      "name": "shop-web",
+      "repo": "./web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#app/broken.py:after",
+      "type": "function",
+      "label": "after",
+      "repo": "catalog",
+      "file": "app/broken.py",
+      "line": 18
+    },
+    {
+      "id": "catalog#app/broken.py:before",
+      "type": "function",
+      "label": "before",
+      "repo": "catalog",
+      "file": "app/broken.py",
+      "line": 8
+    },
+    {
+      "id": "catalog#app/main.py:add_item",
+      "type": "function",
+      "label": "add_item",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 21,
+      "meta": {
+        "notes": [
+          "NOTE: the shop sends the title alone."
+        ]
+      }
+    },
+    {
+      "id": "catalog#app/main.py:orders",
+      "type": "function",
+      "label": "orders",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 43
+    },
+    {
+      "id": "catalog#app/main.py:read_file",
+      "type": "function",
+      "label": "read_file",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 26
+    },
+    {
+      "id": "catalog#app/main.py:read_item",
+      "type": "function",
+      "label": "read_item",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 15
+    },
+    {
+      "id": "catalog#app/main.py:stock",
+      "type": "function",
+      "label": "stock",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 31
+    },
+    {
+      "id": "entry:catalog:http:GET:/files/*",
+      "type": "entry",
+      "label": "GET /files/*",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 25,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/files/*",
+        "rawPath": "/files/{name:path}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/health/after",
+      "type": "entry",
+      "label": "GET /health/after",
+      "repo": "catalog",
+      "file": "app/broken.py",
+      "line": 17,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/health/after",
+        "rawPath": "/health/after",
+        "adapter": "fastapi-routes",
+        "registration": "health.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/health/before",
+      "type": "entry",
+      "label": "GET /health/before",
+      "repo": "catalog",
+      "file": "app/broken.py",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/health/before",
+        "rawPath": "/health/before",
+        "adapter": "fastapi-routes",
+        "registration": "health.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/items/:param",
+      "type": "entry",
+      "label": "GET /items/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/items/:param",
+        "rawPath": "/items/{item_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/orders",
+      "type": "entry",
+      "label": "GET /orders",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 42,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "fastapi-routes",
+        "registration": "router.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/stock/:param",
+      "type": "entry",
+      "label": "GET /stock/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 30,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stock/:param",
+        "rawPath": "/stock/{item_id:int}/",
+        "adapter": "fastapi-routes",
+        "registration": "app.api_route",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/items",
+      "type": "entry",
+      "label": "POST /items",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/items",
+        "rawPath": "/items",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true,
+        "notes": [
+          "NOTE: the shop sends the title alone."
+        ]
+      }
+    },
+    {
+      "id": "entry:catalog:http:PUT:/stock/:param",
+      "type": "entry",
+      "label": "PUT /stock/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 30,
+      "kind": "http",
+      "meta": {
+        "method": "PUT",
+        "path": "/stock/:param",
+        "rawPath": "/stock/{item_id:int}/",
+        "adapter": "fastapi-routes",
+        "registration": "app.api_route",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "external_api:catalog:8000",
+      "type": "external_api",
+      "label": "catalog:8000",
+      "repo": "shop-web",
+      "meta": {
+        "host": "catalog:8000"
+      }
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "os": 1
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:shop-web",
+      "type": "repo",
+      "label": "shop-web",
+      "repo": "shop-web",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "functions": 5,
+          "components": 1,
+          "hooks": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "frontend": [
+            "react"
+          ],
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/catalog.ts:addItem",
+      "type": "function",
+      "label": "addItem",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "title",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/catalog.ts:itemOf",
+      "type": "function",
+      "label": "itemOf",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 1,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/catalog.ts:missing",
+      "type": "function",
+      "label": "missing",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/catalog.ts:readmeOf",
+      "type": "function",
+      "label": "readmeOf",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "string"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "type": "ui_component",
+      "label": "ItemPanel",
+      "repo": "shop-web",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 3,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ id }",
+              "type": "{id:string}"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/ItemPanel.tsx:5:13",
+      "type": "ui_action",
+      "label": "onClick={() => itemOf(id)}",
+      "repo": "shop-web",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 5,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => itemOf(id)",
+        "component": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/ItemPanel.tsx:6:13",
+      "type": "ui_action",
+      "label": "onClick={() => addItem('A chair')}",
+      "repo": "shop-web",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 6,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => addItem('A chair')",
+        "component": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/ItemPanel.tsx:7:13",
+      "type": "ui_action",
+      "label": "onClick={() => readmeOf()}",
+      "repo": "shop-web",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => readmeOf()",
+        "component": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/ItemPanel.tsx:8:13",
+      "type": "ui_action",
+      "label": "onClick={() => missing()}",
+      "repo": "shop-web",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => missing()",
+        "component": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/catalog.ts:12:24",
+      "type": "ui_api_call",
+      "label": "GET /files/a/b.txt",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://catalog:8000/files/a/b.txt",
+        "path": "/files/a/b.txt",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/catalog.ts:18:9",
+      "type": "ui_api_call",
+      "label": "GET /missing",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 18,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://catalog:8000/missing",
+        "path": "/missing",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/catalog.ts:2:24",
+      "type": "ui_api_call",
+      "label": "GET /items/:param",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 2,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://catalog:8000/items/:param",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+            "line": 5,
+            "why": "handed back from a function with no name to find its callers by"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/catalog.ts:7:9",
+      "type": "ui_api_call",
+      "label": "POST /items",
+      "repo": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "http://catalog:8000/items",
+        "path": "/items",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{title:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "title"
+        ],
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:catalog:http:GET:/files/*",
+      "to": "catalog#app/main.py:read_file",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 26,
+      "meta": {
+        "params": "{name:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/health/after",
+      "to": "catalog#app/broken.py:after",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/broken.py",
+      "line": 18
+    },
+    {
+      "from": "entry:catalog:http:GET:/health/before",
+      "to": "catalog#app/broken.py:before",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/broken.py",
+      "line": 8
+    },
+    {
+      "from": "entry:catalog:http:GET:/items/:param",
+      "to": "catalog#app/main.py:read_item",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 15,
+      "meta": {
+        "params": "{item_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/orders",
+      "to": "catalog#app/main.py:orders",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 43
+    },
+    {
+      "from": "entry:catalog:http:GET:/stock/:param",
+      "to": "catalog#app/main.py:stock",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 31,
+      "meta": {
+        "params": "{item_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/items",
+      "to": "catalog#app/main.py:add_item",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "object",
+      "file": "app/main.py",
+      "line": 21,
+      "meta": {
+        "body": "object",
+        "wireShape": true
+      }
+    },
+    {
+      "from": "entry:catalog:http:PUT:/stock/:param",
+      "to": "catalog#app/main.py:stock",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 31,
+      "meta": {
+        "params": "{item_id:number}"
+      }
+    },
+    {
+      "from": "shop-web#src/api/catalog.ts:addItem",
+      "to": "ui_api_call:shop-web#src/api/catalog.ts:7:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 7
+    },
+    {
+      "from": "shop-web#src/api/catalog.ts:itemOf",
+      "to": "ui_api_call:shop-web#src/api/catalog.ts:2:24",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 2
+    },
+    {
+      "from": "shop-web#src/api/catalog.ts:missing",
+      "to": "ui_api_call:shop-web#src/api/catalog.ts:18:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 18
+    },
+    {
+      "from": "shop-web#src/api/catalog.ts:readmeOf",
+      "to": "ui_api_call:shop-web#src/api/catalog.ts:12:24",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 12
+    },
+    {
+      "from": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "to": "shop-web#src/api/catalog.ts:addItem",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 6
+    },
+    {
+      "from": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "to": "shop-web#src/api/catalog.ts:itemOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "any",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 5
+    },
+    {
+      "from": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "to": "shop-web#src/api/catalog.ts:missing",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 8
+    },
+    {
+      "from": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "to": "shop-web#src/api/catalog.ts:readmeOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "string",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 7
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/ItemPanel.tsx:5:13",
+      "to": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 5
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/ItemPanel.tsx:6:13",
+      "to": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 6
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/ItemPanel.tsx:7:13",
+      "to": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 7
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/ItemPanel.tsx:8:13",
+      "to": "shop-web#src/screens/ItemPanel.tsx:ItemPanel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 8
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/catalog.ts:12:24",
+      "to": "entry:catalog:http:GET:/files/*",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 12,
+      "meta": {
+        "via": "host",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/catalog.ts:18:9",
+      "to": "external_api:catalog:8000",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 18
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/catalog.ts:2:24",
+      "to": "entry:catalog:http:GET:/items/:param",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 2,
+      "meta": {
+        "via": "host",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/catalog.ts:7:9",
+      "to": "entry:catalog:http:POST:/items",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/catalog.ts",
+      "line": 7,
+      "params": [
+        "{title:string}"
+      ],
+      "meta": {
+        "via": "host",
+        "targetService": "catalog"
+      }
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "app/broken.py",
+      "line": 12,
+      "reason": "file-not-parsed",
+      "message": "1 statement of this file could not be parsed and is not in the graph, at line 12; the rest of the file was read. A decorator is in it, at line 12: a route may be missing there",
+      "hint": "Fix the syntax there. Where the program runs as it is written, the form is one this parser does not know yet: write it another way, or report it.",
+      "meta": {
+        "statements": 1
+      },
+      "service": "catalog"
+    },
+    {
+      "file": "app/main.py",
+      "line": 36,
+      "reason": "route-path-dynamic",
+      "message": "the path of app.get(path_of(…)) is decided when the program runs, so no way in was drawn for reports.",
+      "hint": "Write the path as a string that starts with \"/\", or as a name given one string once.",
+      "symbol": "app.get(path_of(…))",
+      "adapter": "fastapi-routes",
+      "service": "catalog"
+    },
+    {
+      "file": "app/settings.py",
+      "line": 5,
+      "reason": "dynamic-config-key",
+      "message": "The name of the setting is worked out as the program runs, so no setting is recorded.",
+      "hint": "The key is computed, so nothing can be recorded. Use a literal key.",
+      "symbol": "os.environ.get(…)",
+      "service": "catalog"
+    },
+    {
+      "service": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 12,
+      "reason": "route-wildcard-only",
+      "message": "only the catch-all GET /files/* in catalog answers GET /files/a/b.txt",
+      "hint": "No route of catalog spells this out, so whatever sits behind the catch-all is unlikely to serve it. Check for a renamed or missing route.",
+      "symbol": "ui_api_call:shop-web#src/api/catalog.ts:12:24"
+    },
+    {
+      "service": "shop-web",
+      "file": "src/api/catalog.ts",
+      "line": 18,
+      "reason": "target-route-not-found",
+      "message": "target service catalog has no route GET /missing",
+      "hint": "Route renamed? Check catalog's controllers, or annotate the method with /** @flowatlas-calls GET /missing */.",
+      "symbol": "ui_api_call:shop-web#src/api/catalog.ts:18:9"
+    },
+    {
+      "file": "src/screens/ItemPanel.tsx",
+      "line": 3,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "shop-web"
+    }
+  ]
+}

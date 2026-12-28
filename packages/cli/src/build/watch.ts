@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, statSync, watch as watchFs, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { isWithinDir, loadConfig, SERVICES_DIRECTORY, standInsOfBuild, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
+import { isWithinDir, loadConfig, SERVICES_DIRECTORY, standInsOfBuild, submodulesSetApartBelow, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
 import { missedOf } from '@flowatlas/linker';
 import { watch, type FSWatcher } from 'chokidar';
 import {
@@ -13,6 +13,8 @@ import {
   type BuildResult,
 } from '../commands/build.js';
 import { cachePathFor, loadBuildCache, type BuildCache } from './cache.js';
+import { EXTRACTORS, readerRootsOf } from './extractor.js';
+import { notCleanedLine } from './leftovers.js';
 import { openSession, type ServiceSession } from './session.js';
 import {
   admits,
@@ -257,17 +259,29 @@ const isOutput = (repoDir: string, path: string, outputDir: string): boolean => 
  * Whether a path is one of ours rather than one of the repository's.
  *
  * Judged on the path relative to the repository, because the repository itself
- * may well sit inside a directory whose name starts with a dot.
+ * may well sit inside a directory whose name starts with a dot. The applications
+ * in submodules below the repository are others (R233): one that is a service has
+ * a watch of its own, and a file of one an import reached is watched as every
+ * file read from outside the repositories is (`watch-surroundings.ts`).
+ * `skipped` are the directories its own reader never opens ({@link skippedBy}).
  */
-export const isIgnored = (repoDir: string, path: string, outputDir?: string): boolean => {
+export const isIgnored = (repoDir: string, path: string, outputDir?: string, { submodules = [], skipped = [] }: { readonly submodules?: readonly string[]; readonly skipped?: readonly string[] } = {}): boolean => {
   if (outputDir !== undefined && isOutput(repoDir, path, outputDir)) return true;
+  if (submodules.some((dir) => isWithinDir(path, dir))) return true;
   const rest = relative(repoDir, path);
   if (rest === '') return false;
   if (rest === '..' || rest.startsWith(`..${sep}`) || isAbsolute(rest)) return true;
   return rest
     .split(sep)
-    .some((segment) => IGNORED_DIRECTORIES.has(segment) || segment.startsWith('.'));
+    .some((segment) => IGNORED_DIRECTORIES.has(segment) || segment.startsWith('.') || skipped.includes(segment));
 };
+
+/**
+ * The directories a service's reader never opens, `venv` for one (P435). Asked
+ * of its reader, because to another service a directory of that name is code.
+ */
+export const skippedBy = (service: ServiceConfig): readonly string[] =>
+  readerRootsOf(EXTRACTORS.get(service.type) ?? '').skipDirectories ?? [];
 
 const isDirectory = (path: string): boolean => {
   try {
@@ -333,10 +347,21 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
   let surroundings: FileWatcher | undefined;
   let targets: WatchTarget[] = [];
 
+  /** The submodules below each repository that are no part of it, asked of the disk once per rebuild: a watcher asks of every path. */
+  const submodules = new Map<string, readonly string[]>();
+  const submodulesBelow = (repoDir: string): readonly string[] => {
+    let known = submodules.get(repoDir);
+    if (known === undefined) {
+      known = submodulesSetApartBelow(repoDir);
+      submodules.set(repoDir, known);
+    }
+    return known;
+  };
+
   const seenByRepository = (path: string): boolean =>
     services.some((service) => {
       const repoDir = loaded.repoDir(service);
-      return isWithinDir(path, repoDir) && !isIgnored(repoDir, path, outputDir);
+      return isWithinDir(path, repoDir) && !isIgnored(repoDir, path, outputDir, { submodules: submodulesBelow(repoDir), skipped: skippedBy(service) });
     });
 
   const lastCache = (): BuildCache | null => {
@@ -376,7 +401,7 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
   const watchRepository = async (service: ServiceConfig): Promise<void> => {
     const repoDir = loaded.repoDir(service);
     if (!isDirectory(repoDir)) return;
-    const watcher = await openWatcher([repoDir], (path) => isIgnored(repoDir, path, outputDir));
+    const watcher = await openWatcher([repoDir], (path) => isIgnored(repoDir, path, outputDir, { submodules: submodulesBelow(repoDir), skipped: skippedBy(service) }));
     watcher.on(() => touched());
     repositories.set(service.name, watcher);
   };
@@ -440,6 +465,7 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
   };
 
   const rebuild = async (): Promise<void> => {
+    submodules.clear();
     await reload();
     await reopenMoved();
     try {
@@ -450,6 +476,8 @@ export const watchProject = async (options: WatchOptions = {}): Promise<WatchHan
       // says what the save did.
       const leftovers = last === undefined ? leftoversLine(result.leftovers) : undefined;
       if (leftovers !== undefined) print(leftovers);
+      const notCleaned = last === undefined ? notCleanedLine(result.notCleaned) : undefined;
+      if (notCleaned !== undefined) print(notCleaned);
       if (options.timing === true) print(JSON.stringify(result.timing));
       previousUnresolved = missedOf(result.report.totals);
       last = result;

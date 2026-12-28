@@ -1,5 +1,6 @@
 import {
   addressAt,
+  addressWithoutCredentials,
   constantMethodResult,
   constantPropertyValue,
   normalizePath,
@@ -165,10 +166,13 @@ export const analyzeApiUrl = (node: TsNode, sharedPackages: readonly string[]): 
         : 'const';
 
   const guessed = resolved.guessed === true;
-  const absolute = ABSOLUTE.exec(resolved.value);
+  // The user name and the password first, while what they end at can be told (R247).
+  const address = addressWithoutCredentials(resolved.value);
+  if (address === undefined) return EMPTY;
+  const absolute = ABSOLUTE.exec(address);
   if (absolute !== null) {
     return {
-      url: resolved.value,
+      url: address,
       path: routePathOf(absolute[3] ?? ''),
       baseUrlEnv: null,
       host: (absolute[2] ?? '').toLowerCase(),
@@ -178,8 +182,8 @@ export const analyzeApiUrl = (node: TsNode, sharedPackages: readonly string[]): 
   }
 
   return {
-    url: baseUrlEnv === undefined ? resolved.value : `\${${baseUrlEnv}}${resolved.value}`,
-    path: routePathOf(resolved.value),
+    url: baseUrlEnv === undefined ? address : `\${${baseUrlEnv}}${address}`,
+    path: routePathOf(address),
     baseUrlEnv: baseUrlEnv ?? null,
     host: null,
     via,
@@ -223,11 +227,13 @@ export const analyzeForwardedApiUrl = (
   });
   if (found.text.replaceAll(UNREAD_SPAN, '') === '' && found.key === null) return EMPTY;
   const guessed = found.guessed === true;
+  const address = addressWithoutCredentials(found.text);
+  if (address === undefined) return EMPTY;
   if (found.key === null) {
-    const absolute = ABSOLUTE.exec(found.text);
+    const absolute = ABSOLUTE.exec(address);
     if (absolute !== null) {
       return {
-        url: found.text,
+        url: address,
         path: routePathOf(absolute[3] ?? ''),
         baseUrlEnv: null,
         host: (absolute[2] ?? '').toLowerCase(),
@@ -237,8 +243,8 @@ export const analyzeForwardedApiUrl = (
     }
   }
   return {
-    url: found.key === null ? found.text : `\${${found.key}}${found.text}`,
-    path: routePathOf(found.text),
+    url: found.key === null ? address : `\${${found.key}}${address}`,
+    path: routePathOf(address),
     baseUrlEnv: found.key,
     host: null,
     via: found.key === null ? 'literal' : 'template-env',

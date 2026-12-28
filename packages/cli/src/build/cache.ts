@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { FlowatlasConfig } from '@flowatlas/core';
 import { z } from 'zod';
 
 /**
@@ -90,6 +89,8 @@ const repoCacheSchema = z.strictObject({
   adapters: z.array(z.string()),
   tsconfigHash: z.string(),
   packageJsonHash: z.string(),
+  /** Which submodules below it were apart and which were not here (R233): neither is a file, and either changes the graph. */
+  submodules: z.string().optional(),
   /**
    * Whether its dependencies were there, and which, when it was read.
    *
@@ -113,6 +114,12 @@ const repoCacheSchema = z.strictObject({
    * could not say; the plan reads the second as a reason to read again.
    */
   standIns: standInsSchema.optional(),
+  /**
+   * What its imports lead to in the repository, outside its own code, that the
+   * graph says nothing of (R235, `outsideOf` in core): no row of the graph,
+   * which `doctor` and a comparison ask for here. Absent where there is none.
+   */
+  outside: z.partialRecord(z.enum(['unread', 'named', 'behind', 'built', 'copied', 'missing']), z.array(z.string())).optional(),
   globalFiles: z.array(z.string()),
   files: z.record(z.string(), fileStampSchema),
   graphPath: z.string(),
@@ -162,24 +169,7 @@ export const hashFile = (path: string): string => {
   }
 };
 
-/**
- * Hash of the configuration, over its keys in a fixed order.
- *
- * Another tool rewriting the file with its keys reordered says nothing about
- * the analysis, so it must not force every repository to be read again.
- */
-export const hashConfig = (config: FlowatlasConfig): string => hashText(canonical(config));
-
-const canonical = (value: unknown): string => {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value !== null && typeof value === 'object') {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, item]) => item !== undefined)
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${canonical(item)}`).join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-};
+export { hashConfig } from '@flowatlas/core';
 
 export const cachePathFor = (outputDir: string): string => join(outputDir, CACHE_FILENAME);
 

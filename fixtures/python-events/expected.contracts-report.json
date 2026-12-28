@@ -1,0 +1,340 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-27T22:31:19.625Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:28:11",
+        "to": "consumer:receipts#app/consumers.py:on_placed",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:28:11|emits|consumer:receipts#app/consumers.py:on_placed",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.placed"
+      },
+      "receiver": {
+        "service": "receipts",
+        "typeId": "type:receipts#OrderPlaced",
+        "symbol": "receipts#app/consumers.py:on_placed"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:32:11",
+        "to": "consumer:receipts#app/consumers.py:on_cancelled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:32:11|emits|consumer:receipts#app/consumers.py:on_cancelled",
+      "direction": "payload",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCancelled",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.cancelled"
+      },
+      "receiver": {
+        "service": "receipts",
+        "typeId": "type:receipts#OrderCancelled",
+        "symbol": "receipts#app/consumers.py:on_cancelled"
+      },
+      "findings": [
+        {
+          "severity": "warning",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "producer:orders#src/orders.events.ts:32:11",
+            "to": "consumer:receipts#app/consumers.py:on_cancelled",
+            "type": "emits"
+          },
+          "edgeKey": "producer:orders#src/orders.events.ts:32:11|emits|consumer:receipts#app/consumers.py:on_cancelled",
+          "direction": "payload",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#OrderCancelled",
+            "symbol": "orders#src/orders.events.ts:OrdersEvents.cancelled"
+          },
+          "receiver": {
+            "service": "receipts",
+            "typeId": "type:receipts#OrderCancelled",
+            "symbol": "receipts#app/consumers.py:on_cancelled"
+          },
+          "typeId": "type:receipts#OrderCancelled",
+          "field": "orderId",
+          "expected": "number",
+          "actual": "string",
+          "rule": "converted",
+          "message": "sender orders sends `orderId` as `string`; receiver receipts declares it `number`; the receiver converts what it is sent where it can, and refuses the request where it cannot; it is `order_id` in the source of the receiver",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:37:11",
+        "to": "consumer:stock#stock/returns.py:take_back",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:37:11|emits|consumer:stock#stock/returns.py:take_back",
+      "direction": "payload",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderReturned",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.returned"
+      },
+      "receiver": {
+        "service": "stock",
+        "typeId": "type:stock#Returned",
+        "symbol": "stock#stock/returns.py:take_back"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "warning",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:32:11",
+        "to": "consumer:receipts#app/consumers.py:on_cancelled",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:32:11|emits|consumer:receipts#app/consumers.py:on_cancelled",
+      "direction": "payload",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#OrderCancelled",
+        "symbol": "orders#src/orders.events.ts:OrdersEvents.cancelled"
+      },
+      "receiver": {
+        "service": "receipts",
+        "typeId": "type:receipts#OrderCancelled",
+        "symbol": "receipts#app/consumers.py:on_cancelled"
+      },
+      "typeId": "type:receipts#OrderCancelled",
+      "field": "orderId",
+      "expected": "number",
+      "actual": "string",
+      "rule": "converted",
+      "message": "sender orders sends `orderId` as `string`; receiver receipts declares it `number`; the receiver converts what it is sent where it can, and refuses the request where it cannot; it is `order_id` in the source of the receiver",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "channel:orders.shelves",
+        "to": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:orders.shelves|consumes|consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:orders.shelves is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "channel:stock.parcels",
+        "to": "consumer:stock#stock/shelves.py:on_parcel",
+        "type": "consumes"
+      },
+      "edgeKey": "channel:stock.parcels|consumes|consumer:stock#stock/shelves.py:on_parcel",
+      "direction": "payload",
+      "reason": "channel-without-producer",
+      "message": "channel:stock.parcels is handled and nothing publishes to it",
+      "hint": "See flowatlas dead --kind channels. Annotate the publisher with @Emits if it is there but unreadable."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/notices.service.ts:11:11",
+        "to": "consumer:receipts#app/consumers.py:on_notice",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/notices.service.ts:11:11|emits|consumer:receipts#app/consumers.py:on_notice",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "receipts#app/consumers.py:on_notice declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:28:11",
+        "to": "consumer:stock#stock/audit.py:watch_orders",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:28:11|emits|consumer:stock#stock/audit.py:watch_orders",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "stock#stock/audit.py:watch_orders declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/orders.events.ts:32:11",
+        "to": "consumer:stock#stock/audit.py:watch_orders",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/orders.events.ts:32:11|emits|consumer:stock#stock/audit.py:watch_orders",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "stock#stock/audit.py:watch_orders declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:orders#src/warehouse.service.ts:26:5",
+        "to": "consumer:stock#stock/shelves.py:on_parcel",
+        "type": "emits"
+      },
+      "edgeKey": "producer:orders#src/warehouse.service.ts:26:5|emits|consumer:stock#stock/shelves.py:on_parcel",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "stock#stock/shelves.py:on_parcel declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/bus.py:18:15",
+        "to": "consumer:orders#src/orders.listener.ts:OrdersListener.onReceipt",
+        "type": "emits"
+      },
+      "edgeKey": "producer:receipts#app/bus.py:18:15|emits|consumer:orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "orders#src/orders.listener.ts:OrdersListener.onReceipt declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/bus.py:22:15",
+        "to": "consumer:orders#src/orders.listener.ts:OrdersListener.onRefund",
+        "type": "emits"
+      },
+      "edgeKey": "producer:receipts#app/bus.py:22:15|emits|consumer:orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "orders#src/orders.listener.ts:OrdersListener.onRefund declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/consumers.py:13:9",
+        "to": "entry:receipts:task:app.tasks.print_receipt",
+        "type": "calls"
+      },
+      "edgeKey": "producer:receipts#app/consumers.py:13:9|calls|entry:receipts:task:app.tasks.print_receipt",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "receipts#app/consumers.py:on_placed declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/main.py:24:5",
+        "to": "entry:receipts:task:cleanup",
+        "type": "calls"
+      },
+      "edgeKey": "producer:receipts#app/main.py:24:5|calls|entry:receipts:task:cleanup",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "receipts#app/main.py:forget declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/tasks.py:23:11",
+        "to": "entry:receipts:task:app.tasks.print_receipt",
+        "type": "calls"
+      },
+      "edgeKey": "producer:receipts#app/tasks.py:23:11|calls|entry:receipts:task:app.tasks.print_receipt",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "receipts#app/tasks.py:print_and_mail declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/tasks.py:23:38",
+        "to": "entry:receipts:task:app.tasks.mail_receipt",
+        "type": "calls"
+      },
+      "edgeKey": "producer:receipts#app/tasks.py:23:38|calls|entry:receipts:task:app.tasks.mail_receipt",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "receipts#app/tasks.py:print_and_mail declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:receipts#app/tasks.py:28:5",
+        "to": "entry:stock:task:stock.recount",
+        "type": "calls"
+      },
+      "edgeKey": "producer:receipts#app/tasks.py:28:5|calls|entry:stock:task:stock.recount",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "receipts#app/tasks.py:recount declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:stock#stock/main.py:22:5",
+        "to": "entry:stock:task:cleanup",
+        "type": "calls"
+      },
+      "edgeKey": "producer:stock#stock/main.py:22:5|calls|entry:stock:task:cleanup",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "stock#stock/main.py:clear declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "producer:stock#stock/returns.py:14:2",
+        "to": "consumer:orders#src/orders.listener.ts:OrdersListener.onReturn",
+        "type": "emits"
+      },
+      "edgeKey": "producer:stock#stock/returns.py:14:2|emits|consumer:orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "direction": "payload",
+      "reason": "no-type-on-receiver",
+      "message": "orders#src/orders.listener.ts:OrdersListener.onReturn declares no type for what it expects",
+      "hint": "Type what the handler is given: a `@Body()` or `@Payload()` parameter with a declared class."
+    },
+    {
+      "edge": {
+        "from": "producer:stock#stock/shelves.py:11:15",
+        "to": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+        "type": "emits"
+      },
+      "edgeKey": "producer:stock#stock/shelves.py:11:15|emits|consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "direction": "payload",
+      "reason": "no-type-on-sender",
+      "message": "stock#stock/shelves.py:refill declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 3,
+    "shared": 0,
+    "identical": 2,
+    "hash_differs": 1,
+    "unchecked": 16,
+    "errors": 0,
+    "warnings": 1,
+    "infos": 0,
+    "ignored": 0
+  }
+}

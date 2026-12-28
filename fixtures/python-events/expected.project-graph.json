@@ -1,0 +1,3445 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-27T22:31:17.718Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "receipts",
+      "repo": "./receipts",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python"
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cache_op:orders#src/notices.service.ts:11:11",
+      "type": "cache_op",
+      "label": "other notices:eu",
+      "repo": "orders",
+      "file": "src/notices.service.ts",
+      "line": 11,
+      "meta": {
+        "op": "other",
+        "keyPattern": "notices:eu",
+        "package": "redis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "channel:/^(?:orders\\..*)/",
+      "type": "channel",
+      "label": "/^(?:orders\\..*)/",
+      "repo": "stock",
+      "file": "stock/audit.py",
+      "line": 9,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "subscribedPattern": {
+          "kind": "regex",
+          "source": "^(?:orders\\..*)",
+          "flags": "",
+          "scope": {
+            "adapter": "nestjs-kafka"
+          }
+        },
+        "patternSelects": [
+          "channel:orders.cancelled",
+          "channel:orders.placed"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:notices:*",
+      "type": "channel",
+      "label": "notices:*",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 28,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "notices:*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        },
+        "patternSelects": [
+          "channel:notices:eu"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:notices:eu",
+      "type": "channel",
+      "label": "notices:eu",
+      "repo": "orders",
+      "file": "src/notices.service.ts",
+      "line": 11,
+      "meta": {
+        "channelKind": "channel",
+        "adapters": [
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:orders.cancelled",
+      "type": "channel",
+      "label": "orders.cancelled",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 32,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders.placed",
+      "type": "channel",
+      "label": "orders.placed",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 28,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:orders.shelves",
+      "type": "channel",
+      "label": "orders.shelves",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:parcel.* (exchange parcels)",
+      "type": "channel",
+      "label": "parcel.* (exchange parcels)",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "parcel.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "parcels"
+          }
+        },
+        "patternSelects": [
+          "channel:parcel.packed"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:parcel.packed",
+      "type": "channel",
+      "label": "parcel.packed",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 26,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:receipts.issued",
+      "type": "channel",
+      "label": "receipts.issued",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 14,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:refunds.made",
+      "type": "channel",
+      "label": "refunds.made",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 16,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:returns.asked",
+      "type": "channel",
+      "label": "returns.asked",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 37,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:returns.taken",
+      "type": "channel",
+      "label": "returns.taken",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 18,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shelf.* (exchange shelves)",
+      "type": "channel",
+      "label": "shelf.* (exchange shelves)",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "shelf.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "shelves"
+          }
+        },
+        "patternSelects": [
+          "channel:shelf.filled"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:shelf.filled",
+      "type": "channel",
+      "label": "shelf.filled",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 11,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock.parcels",
+      "type": "channel",
+      "label": "stock.parcels",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "config_key:receipts#KAFKA_SERVERS",
+      "type": "config_key",
+      "label": "KAFKA_SERVERS",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 14,
+      "meta": {
+        "key": "KAFKA_SERVERS",
+        "source": "settings",
+        "defaultValue": "localhost:9092"
+      }
+    },
+    {
+      "id": "config_key:receipts#REFUND_TOPIC",
+      "type": "config_key",
+      "label": "REFUND_TOPIC",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 22,
+      "meta": {
+        "key": "REFUND_TOPIC",
+        "source": "settings",
+        "defaultValue": "refunds.made"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "type": "consumer",
+      "label": "OrdersListener.onReceipt",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 14,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:orders:event:receipts.issued"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "type": "consumer",
+      "label": "OrdersListener.onRefund",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:orders:event:refunds.made"
+      }
+    },
+    {
+      "id": "consumer:orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "type": "consumer",
+      "label": "OrdersListener.onReturn",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 18,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:orders:event:returns.taken"
+      }
+    },
+    {
+      "id": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "consumer",
+      "label": "WarehouseService.onShelf",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:orders:event:orders.shelves",
+        "exchange": "shelves",
+        "queue": "orders.shelves"
+      }
+    },
+    {
+      "id": "consumer:receipts#app/consumers.py:on_cancelled",
+      "type": "consumer",
+      "label": "on_cancelled",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 18,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "aiokafka",
+        "decorator": "subscribe",
+        "entryId": "entry:receipts:event:orders.cancelled"
+      }
+    },
+    {
+      "id": "consumer:receipts#app/consumers.py:on_notice",
+      "type": "consumer",
+      "label": "on_notice",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 28,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "client": "redis",
+        "decorator": "psubscribe",
+        "entryId": "entry:receipts:event:notices:*"
+      }
+    },
+    {
+      "id": "consumer:receipts#app/consumers.py:on_placed",
+      "type": "consumer",
+      "label": "on_placed",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 10,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "aiokafka",
+        "decorator": "AIOKafkaConsumer",
+        "entryId": "entry:receipts:event:orders.placed"
+      }
+    },
+    {
+      "id": "consumer:stock#stock/audit.py:watch_orders",
+      "type": "consumer",
+      "label": "watch_orders",
+      "repo": "stock",
+      "file": "stock/audit.py",
+      "line": 9,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "aiokafka",
+        "decorator": "subscribe",
+        "entryId": "entry:stock:event:/^(?:orders\\..*)/"
+      }
+    },
+    {
+      "id": "consumer:stock#stock/returns.py:take_back",
+      "type": "consumer",
+      "label": "take_back",
+      "repo": "stock",
+      "file": "stock/returns.py",
+      "line": 13,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "faststream",
+        "decorator": "subscriber",
+        "entryId": "entry:stock:event:returns.asked"
+      }
+    },
+    {
+      "id": "consumer:stock#stock/shelves.py:on_parcel",
+      "type": "consumer",
+      "label": "on_parcel",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "client": "aio-pika",
+        "decorator": "consume",
+        "entryId": "entry:stock:event:stock.parcels",
+        "exchange": "parcels",
+        "queue": "stock.parcels"
+      }
+    },
+    {
+      "id": "entry:orders:event:orders.shelves",
+      "type": "entry",
+      "label": "event orders.shelves",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.shelves",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:orders:event:receipts.issued",
+      "type": "entry",
+      "label": "event receipts.issued",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 14,
+      "kind": "event",
+      "meta": {
+        "pattern": "receipts.issued",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:orders:event:refunds.made",
+      "type": "entry",
+      "label": "event refunds.made",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 16,
+      "kind": "event",
+      "meta": {
+        "pattern": "refunds.made",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:orders:event:returns.taken",
+      "type": "entry",
+      "label": "event returns.taken",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "returns.taken",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:orders:http:DELETE:/orders/:param",
+      "type": "entry",
+      "label": "DELETE /orders/:param",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/orders/:param",
+        "rawPath": "/orders/:id",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 15,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders/:param/return",
+      "type": "entry",
+      "label": "POST /orders/:param/return",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 27,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/return",
+        "rawPath": "/orders/:id/return",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:receipts:event:notices:*",
+      "type": "entry",
+      "label": "event notices:*",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 28,
+      "kind": "event",
+      "meta": {
+        "pattern": "notices:*",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:receipts:event:orders.cancelled",
+      "type": "entry",
+      "label": "event orders.cancelled",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.cancelled",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:receipts:event:orders.placed",
+      "type": "entry",
+      "label": "event orders.placed",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 10,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders.placed",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:receipts:http:DELETE:/receipts",
+      "type": "entry",
+      "label": "DELETE /receipts",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/receipts",
+        "rawPath": "/receipts",
+        "adapter": "fastapi-routes",
+        "registration": "app.delete",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:receipts:http:POST:/receipts/:param",
+      "type": "entry",
+      "label": "POST /receipts/:param",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/receipts/:param",
+        "rawPath": "/receipts/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:receipts:http:POST:/receipts/:param/refund",
+      "type": "entry",
+      "label": "POST /receipts/:param/refund",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/receipts/:param/refund",
+        "rawPath": "/receipts/{order_id}/refund",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:receipts:task:app.tasks.mail_receipt",
+      "type": "entry",
+      "label": "task app.tasks.mail_receipt",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 13,
+      "kind": "task",
+      "meta": {
+        "task": "app.tasks.mail_receipt",
+        "adapter": "celery",
+        "registration": "@app.task"
+      }
+    },
+    {
+      "id": "entry:receipts:task:app.tasks.print_receipt",
+      "type": "entry",
+      "label": "task app.tasks.print_receipt",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 8,
+      "kind": "task",
+      "meta": {
+        "task": "app.tasks.print_receipt",
+        "adapter": "celery",
+        "registration": "@app.task"
+      }
+    },
+    {
+      "id": "entry:receipts:task:cleanup",
+      "type": "entry",
+      "label": "task cleanup",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 18,
+      "kind": "task",
+      "meta": {
+        "task": "cleanup",
+        "adapter": "celery",
+        "registration": "@app.task"
+      }
+    },
+    {
+      "id": "entry:stock:cron:nightly count",
+      "type": "entry",
+      "label": "cron nightly count",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 8,
+      "kind": "cron",
+      "meta": {
+        "schedule": "0 3 * * *",
+        "adapter": "celery",
+        "registration": "beat_schedule"
+      }
+    },
+    {
+      "id": "entry:stock:event:/^(?:orders\\..*)/",
+      "type": "entry",
+      "label": "event /^(?:orders\\..*)/",
+      "repo": "stock",
+      "file": "stock/audit.py",
+      "line": 9,
+      "kind": "event",
+      "meta": {
+        "pattern": "/^(?:orders\\..*)/",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:stock:event:returns.asked",
+      "type": "entry",
+      "label": "event returns.asked",
+      "repo": "stock",
+      "file": "stock/returns.py",
+      "line": 13,
+      "kind": "event",
+      "meta": {
+        "pattern": "returns.asked",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:stock:event:stock.parcels",
+      "type": "entry",
+      "label": "event stock.parcels",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock.parcels",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:stock:http:DELETE:/shelves",
+      "type": "entry",
+      "label": "DELETE /shelves",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/shelves",
+        "rawPath": "/shelves",
+        "adapter": "fastapi-routes",
+        "registration": "app.delete",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:stock:http:POST:/shelves/:param",
+      "type": "entry",
+      "label": "POST /shelves/:param",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/shelves/:param",
+        "rawPath": "/shelves/{sku}",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:stock:http:POST:/tenants/:param",
+      "type": "entry",
+      "label": "POST /tenants/:param",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 15,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/tenants/:param",
+        "rawPath": "/tenants/{tenant}",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:stock:task:cleanup",
+      "type": "entry",
+      "label": "task cleanup",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 24,
+      "kind": "task",
+      "meta": {
+        "task": "cleanup",
+        "adapter": "celery",
+        "registration": "@app.task"
+      }
+    },
+    {
+      "id": "entry:stock:task:stock.recount",
+      "type": "entry",
+      "label": "task stock.recount",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 13,
+      "kind": "task",
+      "meta": {
+        "task": "stock.recount",
+        "adapter": "celery",
+        "registration": "@app.task"
+      }
+    },
+    {
+      "id": "entry:stock:task:stock.tasks.count",
+      "type": "entry",
+      "label": "task stock.tasks.count",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 19,
+      "kind": "task",
+      "meta": {
+        "task": "stock.tasks.count",
+        "adapter": "celery",
+        "registration": "@app.task"
+      }
+    },
+    {
+      "id": "orders#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "orders",
+      "file": "src/app.module.ts",
+      "line": 9,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [
+          "OrdersEvents",
+          "OrdersListener",
+          "NoticesService",
+          "WarehouseService"
+        ],
+        "exports": []
+      }
+    },
+    {
+      "id": "orders#src/notices.service.ts:NoticesService",
+      "type": "provider",
+      "label": "NoticesService",
+      "repo": "orders",
+      "file": "src/notices.service.ts",
+      "line": 6,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/notices.service.ts:NoticesService.tell",
+      "type": "method",
+      "label": "NoticesService.tell",
+      "repo": "orders",
+      "file": "src/notices.service.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 7,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController.cancel",
+      "type": "method",
+      "label": "OrdersController.cancel",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController.place",
+      "type": "method",
+      "label": "OrdersController.place",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.controller.ts:OrdersController.takeBack",
+      "type": "method",
+      "label": "OrdersController.takeBack",
+      "repo": "orders",
+      "file": "src/orders.controller.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.events.ts:OrdersEvents",
+      "type": "provider",
+      "label": "OrdersEvents",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 23,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders.events.ts:OrdersEvents.cancelled",
+      "type": "method",
+      "label": "OrdersEvents.cancelled",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 31,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderCancelled"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders.events.ts:OrdersEvents.placed",
+      "type": "method",
+      "label": "OrdersEvents.placed",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderPlaced"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "type": "method",
+      "label": "OrdersEvents.returned",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 36,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "event",
+              "type": "type:orders#OrderReturned"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders.listener.ts:OrdersListener",
+      "type": "provider",
+      "label": "OrdersListener",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 7,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/orders.listener.ts:OrdersListener.listen",
+      "type": "method",
+      "label": "OrdersListener.listen",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "type": "method",
+      "label": "OrdersListener.onReceipt",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "payload",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "topic",
+            "line": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "type": "method",
+      "label": "OrdersListener.onRefund",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "payload",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "topic",
+            "line": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "type": "method",
+      "label": "OrdersListener.onReturn",
+      "repo": "orders",
+      "file": "src/orders.listener.ts",
+      "line": 30,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "payload",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "topic",
+            "line": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/warehouse.service.ts:WarehouseService",
+      "type": "provider",
+      "label": "WarehouseService",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 11,
+      "kind": "injectable",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "method",
+      "label": "WarehouseService.onShelf",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 29,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "unknown"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "fields.routingKey",
+            "line": 31
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/warehouse.service.ts:WarehouseService.packed",
+      "type": "method",
+      "label": "WarehouseService.packed",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 25,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "parcel",
+              "type": "type:orders#Parcel"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/warehouse.service.ts:WarehouseService.start",
+      "type": "method",
+      "label": "WarehouseService.start",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "producer:orders#src/notices.service.ts:11:11",
+      "type": "producer",
+      "label": "message notices:eu",
+      "repo": "orders",
+      "file": "src/notices.service.ts",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders.events.ts:28:11",
+      "type": "producer",
+      "label": "message orders.placed",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 28,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders.events.ts:32:11",
+      "type": "producer",
+      "label": "message orders.cancelled",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 32,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/orders.events.ts:37:11",
+      "type": "producer",
+      "label": "message returns.asked",
+      "repo": "orders",
+      "file": "src/orders.events.ts",
+      "line": 37,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/warehouse.service.ts:26:5",
+      "type": "producer",
+      "label": "message parcel.packed",
+      "repo": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 26,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "parcels"
+      }
+    },
+    {
+      "id": "producer:receipts#app/bus.py:18:15",
+      "type": "producer",
+      "label": "message receipts.issued",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 18,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "aiokafka",
+        "channelVia": "literal",
+        "method": "send_and_wait"
+      }
+    },
+    {
+      "id": "producer:receipts#app/bus.py:22:15",
+      "type": "producer",
+      "label": "message refunds.made",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "aiokafka",
+        "channelVia": "config",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:receipts#app/consumers.py:13:9",
+      "type": "producer",
+      "label": "task app.tasks.print_receipt",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 13,
+      "kind": "task",
+      "meta": {
+        "kind": "task",
+        "adapter": "celery",
+        "method": "delay",
+        "starts": "task",
+        "confidence": "static"
+      }
+    },
+    {
+      "id": "producer:receipts#app/main.py:24:5",
+      "type": "producer",
+      "label": "task cleanup",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 24,
+      "kind": "task",
+      "meta": {
+        "kind": "task",
+        "adapter": "celery",
+        "method": "delay",
+        "starts": "task",
+        "confidence": "static"
+      }
+    },
+    {
+      "id": "producer:receipts#app/tasks.py:23:11",
+      "type": "producer",
+      "label": "task app.tasks.print_receipt",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 23,
+      "kind": "task",
+      "meta": {
+        "kind": "task",
+        "adapter": "celery",
+        "method": "s",
+        "starts": "task",
+        "confidence": "static"
+      }
+    },
+    {
+      "id": "producer:receipts#app/tasks.py:23:38",
+      "type": "producer",
+      "label": "task app.tasks.mail_receipt",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 23,
+      "kind": "task",
+      "meta": {
+        "kind": "task",
+        "adapter": "celery",
+        "method": "s",
+        "starts": "task",
+        "confidence": "static"
+      }
+    },
+    {
+      "id": "producer:receipts#app/tasks.py:28:5",
+      "type": "producer",
+      "label": "task stock.recount",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 28,
+      "kind": "task",
+      "meta": {
+        "kind": "task",
+        "adapter": "celery",
+        "method": "send_task",
+        "starts": "task",
+        "confidence": "static",
+        "reaches": [
+          "task:stock.recount"
+        ]
+      }
+    },
+    {
+      "id": "producer:stock#stock/audit.py:16:11",
+      "type": "producer",
+      "label": "message ?",
+      "repo": "stock",
+      "file": "stock/audit.py",
+      "line": 16,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "aiokafka",
+        "channelVia": "unresolved",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:stock#stock/main.py:22:5",
+      "type": "producer",
+      "label": "task cleanup",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 22,
+      "kind": "task",
+      "meta": {
+        "kind": "task",
+        "adapter": "celery",
+        "method": "delay",
+        "starts": "task",
+        "confidence": "static"
+      }
+    },
+    {
+      "id": "producer:stock#stock/returns.py:14:2",
+      "type": "producer",
+      "label": "message returns.taken",
+      "repo": "stock",
+      "file": "stock/returns.py",
+      "line": 14,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "client": "faststream",
+        "channelVia": "literal",
+        "method": "publisher"
+      }
+    },
+    {
+      "id": "producer:stock#stock/shelves.py:11:15",
+      "type": "producer",
+      "label": "message shelf.filled",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "client": "aio-pika",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "shelves"
+      }
+    },
+    {
+      "id": "receipts#app/bus.py:Bus.issued",
+      "type": "method",
+      "label": "Bus.issued",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 17
+    },
+    {
+      "id": "receipts#app/bus.py:Bus.refunded",
+      "type": "method",
+      "label": "Bus.refunded",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 20
+    },
+    {
+      "id": "receipts#app/bus.py:Bus.start",
+      "type": "method",
+      "label": "Bus.start",
+      "repo": "receipts",
+      "file": "app/bus.py",
+      "line": 13
+    },
+    {
+      "id": "receipts#app/consumers.py:on_cancelled",
+      "type": "function",
+      "label": "on_cancelled",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 16
+    },
+    {
+      "id": "receipts#app/consumers.py:on_notice",
+      "type": "function",
+      "label": "on_notice",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 25
+    },
+    {
+      "id": "receipts#app/consumers.py:on_placed",
+      "type": "function",
+      "label": "on_placed",
+      "repo": "receipts",
+      "file": "app/consumers.py",
+      "line": 9
+    },
+    {
+      "id": "receipts#app/main.py:forget",
+      "type": "function",
+      "label": "forget",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 23
+    },
+    {
+      "id": "receipts#app/main.py:issue",
+      "type": "function",
+      "label": "issue",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 11
+    },
+    {
+      "id": "receipts#app/main.py:refund",
+      "type": "function",
+      "label": "refund",
+      "repo": "receipts",
+      "file": "app/main.py",
+      "line": 17
+    },
+    {
+      "id": "receipts#app/tasks.py:cleanup",
+      "type": "function",
+      "label": "cleanup",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 18
+    },
+    {
+      "id": "receipts#app/tasks.py:mail_receipt",
+      "type": "function",
+      "label": "mail_receipt",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 13
+    },
+    {
+      "id": "receipts#app/tasks.py:print_and_mail",
+      "type": "function",
+      "label": "print_and_mail",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 22
+    },
+    {
+      "id": "receipts#app/tasks.py:print_receipt",
+      "type": "function",
+      "label": "print_receipt",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 8
+    },
+    {
+      "id": "receipts#app/tasks.py:recount",
+      "type": "function",
+      "label": "recount",
+      "repo": "receipts",
+      "file": "app/tasks.py",
+      "line": 26
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 8,
+          "filesRead": 8,
+          "filesUnreadable": 0,
+          "classes": 6,
+          "skippedExternalCalls": {
+            "redis": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "parcels",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "bindings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "orders.shelves",
+              "exchange": "shelves",
+              "exchangeText": "'shelves'",
+              "key": "shelf.*",
+              "keyText": "'shelf.*'",
+              "file": "src/warehouse.service.ts",
+              "line": 20
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:receipts",
+      "type": "repo",
+      "label": "receipts",
+      "repo": "receipts",
+      "meta": {
+        "stats": {
+          "files": 7,
+          "filesRead": 7,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "aiokafka": 5,
+            "celery": 3,
+            "redis": 2
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:stock",
+      "type": "repo",
+      "label": "stock",
+      "repo": "stock",
+      "meta": {
+        "stats": {
+          "files": 6,
+          "filesRead": 6,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "aio_pika": 11,
+            "aiokafka": 3
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        },
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "shelves",
+              "type": "topic",
+              "route": "pattern"
+            }
+          ],
+          "bindings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "stock.parcels",
+              "exchange": "parcels",
+              "exchangeText": "'parcels'",
+              "key": "parcel.*",
+              "keyText": "'parcel.*'",
+              "file": "stock/shelves.py",
+              "line": 24
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "stock#stock/audit.py:tell_tenant",
+      "type": "function",
+      "label": "tell_tenant",
+      "repo": "stock",
+      "file": "stock/audit.py",
+      "line": 14
+    },
+    {
+      "id": "stock#stock/audit.py:watch_orders",
+      "type": "function",
+      "label": "watch_orders",
+      "repo": "stock",
+      "file": "stock/audit.py",
+      "line": 6
+    },
+    {
+      "id": "stock#stock/main.py:clear",
+      "type": "function",
+      "label": "clear",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 21
+    },
+    {
+      "id": "stock#stock/main.py:fill",
+      "type": "function",
+      "label": "fill",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 11
+    },
+    {
+      "id": "stock#stock/main.py:tell",
+      "type": "function",
+      "label": "tell",
+      "repo": "stock",
+      "file": "stock/main.py",
+      "line": 16
+    },
+    {
+      "id": "stock#stock/returns.py:take_back",
+      "type": "function",
+      "label": "take_back",
+      "repo": "stock",
+      "file": "stock/returns.py",
+      "line": 15
+    },
+    {
+      "id": "stock#stock/shelves.py:on_parcel",
+      "type": "function",
+      "label": "on_parcel",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 14
+    },
+    {
+      "id": "stock#stock/shelves.py:refill",
+      "type": "function",
+      "label": "refill",
+      "repo": "stock",
+      "file": "stock/shelves.py",
+      "line": 5
+    },
+    {
+      "id": "stock#stock/tasks.py:cleanup",
+      "type": "function",
+      "label": "cleanup",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 24
+    },
+    {
+      "id": "stock#stock/tasks.py:count",
+      "type": "function",
+      "label": "count",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 19
+    },
+    {
+      "id": "stock#stock/tasks.py:recount",
+      "type": "function",
+      "label": "recount",
+      "repo": "stock",
+      "file": "stock/tasks.py",
+      "line": 13
+    }
+  ],
+  "edges": [
+    {
+      "from": "channel:/^(?:orders\\..*)/",
+      "to": "consumer:stock#stock/audit.py:watch_orders",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/audit.py",
+      "line": 9,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "regex",
+          "source": "^(?:orders\\..*)",
+          "flags": "",
+          "scope": {
+            "adapter": "nestjs-kafka"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:notices:*",
+      "to": "consumer:receipts#app/consumers.py:on_notice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 28,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "glob",
+          "text": "notices:*",
+          "scope": {
+            "adapter": "redis-pubsub"
+          }
+        }
+      }
+    },
+    {
+      "from": "channel:notices:eu",
+      "to": "consumer:receipts#app/consumers.py:on_notice",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 28,
+      "meta": {
+        "via": "pattern",
+        "pattern": "notices:*",
+        "because": [
+          "\"notices:eu\" fits notices:*"
+        ],
+        "patternChannel": "channel:notices:*"
+      }
+    },
+    {
+      "from": "channel:orders.cancelled",
+      "to": "consumer:receipts#app/consumers.py:on_cancelled",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 18
+    },
+    {
+      "from": "channel:orders.cancelled",
+      "to": "consumer:stock#stock/audit.py:watch_orders",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/audit.py",
+      "line": 9,
+      "meta": {
+        "via": "pattern",
+        "pattern": "/^(?:orders\\..*)/",
+        "because": [
+          "\"orders.cancelled\" matches /^(?:orders\\..*)/"
+        ],
+        "patternChannel": "channel:/^(?:orders\\..*)/"
+      }
+    },
+    {
+      "from": "channel:orders.placed",
+      "to": "consumer:receipts#app/consumers.py:on_placed",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 10
+    },
+    {
+      "from": "channel:orders.placed",
+      "to": "consumer:stock#stock/audit.py:watch_orders",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/audit.py",
+      "line": 9,
+      "meta": {
+        "via": "pattern",
+        "pattern": "/^(?:orders\\..*)/",
+        "because": [
+          "\"orders.placed\" matches /^(?:orders\\..*)/"
+        ],
+        "patternChannel": "channel:/^(?:orders\\..*)/"
+      }
+    },
+    {
+      "from": "channel:orders.shelves",
+      "to": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/warehouse.service.ts",
+      "line": 21
+    },
+    {
+      "from": "channel:parcel.* (exchange parcels)",
+      "to": "consumer:stock#stock/shelves.py:on_parcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "parcel.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "parcels"
+          }
+        },
+        "binding": {
+          "queue": "stock.parcels",
+          "exchange": "parcels",
+          "key": "parcel.*"
+        },
+        "exchangeDeclaredIn": [
+          "orders"
+        ]
+      }
+    },
+    {
+      "from": "channel:parcel.packed",
+      "to": "consumer:stock#stock/shelves.py:on_parcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "meta": {
+        "via": "pattern",
+        "pattern": "parcel.*",
+        "because": [
+          "\"parcel.packed\" fits parcel.*"
+        ],
+        "patternChannel": "channel:parcel.* (exchange parcels)"
+      }
+    },
+    {
+      "from": "channel:receipts.issued",
+      "to": "consumer:orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/orders.listener.ts",
+      "line": 14
+    },
+    {
+      "from": "channel:refunds.made",
+      "to": "consumer:orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/orders.listener.ts",
+      "line": 16
+    },
+    {
+      "from": "channel:returns.asked",
+      "to": "consumer:stock#stock/returns.py:take_back",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/returns.py",
+      "line": 13
+    },
+    {
+      "from": "channel:returns.taken",
+      "to": "consumer:orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "type": "consumes",
+      "confidence": "heuristic",
+      "file": "src/orders.listener.ts",
+      "line": 18
+    },
+    {
+      "from": "channel:shelf.* (exchange shelves)",
+      "to": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "meta": {
+        "subscribedPattern": {
+          "kind": "segments",
+          "text": "shelf.*",
+          "delimiter": ".",
+          "one": "*",
+          "many": "#",
+          "manyAt": "anywhere",
+          "manyMayBeEmpty": true,
+          "scope": {
+            "adapter": "nestjs-rabbitmq",
+            "exchange": "shelves"
+          }
+        },
+        "binding": {
+          "queue": "orders.shelves",
+          "exchange": "shelves",
+          "key": "shelf.*"
+        },
+        "exchangeDeclaredIn": [
+          "stock"
+        ]
+      }
+    },
+    {
+      "from": "channel:shelf.filled",
+      "to": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "meta": {
+        "via": "pattern",
+        "pattern": "shelf.*",
+        "because": [
+          "\"shelf.filled\" fits shelf.*"
+        ],
+        "patternChannel": "channel:shelf.* (exchange shelves)"
+      }
+    },
+    {
+      "from": "channel:stock.parcels",
+      "to": "consumer:stock#stock/shelves.py:on_parcel",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 25
+    },
+    {
+      "from": "consumer:orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 14
+    },
+    {
+      "from": "consumer:orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 16
+    },
+    {
+      "from": "consumer:orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 18
+    },
+    {
+      "from": "consumer:orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "to": "orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/warehouse.service.ts",
+      "line": 21
+    },
+    {
+      "from": "consumer:receipts#app/consumers.py:on_cancelled",
+      "to": "receipts#app/consumers.py:on_cancelled",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 18,
+      "meta": {
+        "body": "type:receipts#OrderCancelled"
+      }
+    },
+    {
+      "from": "consumer:receipts#app/consumers.py:on_notice",
+      "to": "receipts#app/consumers.py:on_notice",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 28
+    },
+    {
+      "from": "consumer:receipts#app/consumers.py:on_placed",
+      "to": "receipts#app/consumers.py:on_placed",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 10,
+      "meta": {
+        "body": "type:receipts#OrderPlaced"
+      }
+    },
+    {
+      "from": "consumer:stock#stock/audit.py:watch_orders",
+      "to": "stock#stock/audit.py:watch_orders",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/audit.py",
+      "line": 9
+    },
+    {
+      "from": "consumer:stock#stock/returns.py:take_back",
+      "to": "stock#stock/returns.py:take_back",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/returns.py",
+      "line": 13,
+      "meta": {
+        "body": "type:stock#Returned"
+      }
+    },
+    {
+      "from": "consumer:stock#stock/shelves.py:on_parcel",
+      "to": "stock#stock/shelves.py:on_parcel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 25
+    },
+    {
+      "from": "entry:orders:event:orders.shelves",
+      "to": "orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/warehouse.service.ts",
+      "line": 21
+    },
+    {
+      "from": "entry:orders:event:receipts.issued",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 14
+    },
+    {
+      "from": "entry:orders:event:refunds.made",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:orders:event:returns.taken",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 18
+    },
+    {
+      "from": "entry:orders:http:DELETE:/orders/:param",
+      "to": "orders#src/orders.controller.ts:OrdersController.cancel",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 22,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/orders.controller.ts:OrdersController.place",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 15
+    },
+    {
+      "from": "entry:orders:http:POST:/orders/:param/return",
+      "to": "orders#src/orders.controller.ts:OrdersController.takeBack",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 27,
+      "meta": {
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:receipts:event:notices:*",
+      "to": "receipts#app/consumers.py:on_notice",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 28
+    },
+    {
+      "from": "entry:receipts:event:orders.cancelled",
+      "to": "receipts#app/consumers.py:on_cancelled",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 18,
+      "meta": {
+        "body": "type:receipts#OrderCancelled"
+      }
+    },
+    {
+      "from": "entry:receipts:event:orders.placed",
+      "to": "receipts#app/consumers.py:on_placed",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 10,
+      "meta": {
+        "body": "type:receipts#OrderPlaced"
+      }
+    },
+    {
+      "from": "entry:receipts:http:DELETE:/receipts",
+      "to": "receipts#app/main.py:forget",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 23
+    },
+    {
+      "from": "entry:receipts:http:POST:/receipts/:param",
+      "to": "receipts#app/main.py:issue",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:receipts:http:POST:/receipts/:param/refund",
+      "to": "receipts#app/main.py:refund",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 17,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:receipts:task:app.tasks.mail_receipt",
+      "to": "receipts#app/tasks.py:mail_receipt",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 13
+    },
+    {
+      "from": "entry:receipts:task:app.tasks.print_receipt",
+      "to": "receipts#app/tasks.py:print_receipt",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 8
+    },
+    {
+      "from": "entry:receipts:task:cleanup",
+      "to": "receipts#app/tasks.py:cleanup",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 18
+    },
+    {
+      "from": "entry:stock:cron:nightly count",
+      "to": "entry:stock:task:stock.tasks.count",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/tasks.py",
+      "line": 8,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:stock.tasks.count"
+      }
+    },
+    {
+      "from": "entry:stock:event:/^(?:orders\\..*)/",
+      "to": "stock#stock/audit.py:watch_orders",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/audit.py",
+      "line": 9
+    },
+    {
+      "from": "entry:stock:event:returns.asked",
+      "to": "stock#stock/returns.py:take_back",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/returns.py",
+      "line": 13,
+      "meta": {
+        "body": "type:stock#Returned"
+      }
+    },
+    {
+      "from": "entry:stock:event:stock.parcels",
+      "to": "stock#stock/shelves.py:on_parcel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 25
+    },
+    {
+      "from": "entry:stock:http:DELETE:/shelves",
+      "to": "stock#stock/main.py:clear",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 21
+    },
+    {
+      "from": "entry:stock:http:POST:/shelves/:param",
+      "to": "stock#stock/main.py:fill",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 11,
+      "meta": {
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:stock:http:POST:/tenants/:param",
+      "to": "stock#stock/main.py:tell",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 16,
+      "meta": {
+        "params": "{tenant:string}"
+      }
+    },
+    {
+      "from": "entry:stock:task:cleanup",
+      "to": "stock#stock/tasks.py:cleanup",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/tasks.py",
+      "line": 24
+    },
+    {
+      "from": "entry:stock:task:stock.recount",
+      "to": "stock#stock/tasks.py:recount",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/tasks.py",
+      "line": 13
+    },
+    {
+      "from": "entry:stock:task:stock.tasks.count",
+      "to": "stock#stock/tasks.py:count",
+      "type": "handles",
+      "confidence": "static",
+      "file": "stock/tasks.py",
+      "line": 19
+    },
+    {
+      "from": "orders#src/notices.service.ts:NoticesService.tell",
+      "to": "cache_op:orders#src/notices.service.ts:11:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/notices.service.ts",
+      "line": 11
+    },
+    {
+      "from": "orders#src/notices.service.ts:NoticesService.tell",
+      "to": "producer:orders#src/notices.service.ts:11:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/notices.service.ts",
+      "line": 11
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController",
+      "to": "orders#src/notices.service.ts:NoticesService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders.controller.ts",
+      "line": 11
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController",
+      "to": "orders#src/orders.events.ts:OrdersEvents",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders.controller.ts",
+      "line": 10
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController",
+      "to": "orders#src/warehouse.service.ts:WarehouseService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/orders.controller.ts",
+      "line": 12
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController.cancel",
+      "to": "orders#src/orders.events.ts:OrdersEvents.cancelled",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderCancelled"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 24
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController.place",
+      "to": "orders#src/notices.service.ts:NoticesService.tell",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 19
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController.place",
+      "to": "orders#src/orders.events.ts:OrdersEvents.placed",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 17
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController.place",
+      "to": "orders#src/warehouse.service.ts:WarehouseService.packed",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#Parcel"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 18
+    },
+    {
+      "from": "orders#src/orders.controller.ts:OrdersController.takeBack",
+      "to": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:orders#OrderReturned"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 29
+    },
+    {
+      "from": "orders#src/orders.events.ts:OrdersEvents.cancelled",
+      "to": "producer:orders#src/orders.events.ts:32:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/orders.events.ts",
+      "line": 32
+    },
+    {
+      "from": "orders#src/orders.events.ts:OrdersEvents.placed",
+      "to": "producer:orders#src/orders.events.ts:28:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/orders.events.ts",
+      "line": 28
+    },
+    {
+      "from": "orders#src/orders.events.ts:OrdersEvents.returned",
+      "to": "producer:orders#src/orders.events.ts:37:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/orders.events.ts",
+      "line": 37
+    },
+    {
+      "from": "orders#src/orders.listener.ts:OrdersListener.listen",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onReceipt",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 15
+    },
+    {
+      "from": "orders#src/orders.listener.ts:OrdersListener.listen",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onRefund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 17
+    },
+    {
+      "from": "orders#src/orders.listener.ts:OrdersListener.listen",
+      "to": "orders#src/orders.listener.ts:OrdersListener.onReturn",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/orders.listener.ts",
+      "line": 19
+    },
+    {
+      "from": "orders#src/warehouse.service.ts:WarehouseService.packed",
+      "to": "producer:orders#src/warehouse.service.ts:26:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/warehouse.service.ts",
+      "line": 26
+    },
+    {
+      "from": "orders#src/warehouse.service.ts:WarehouseService.start",
+      "to": "orders#src/warehouse.service.ts:WarehouseService.onShelf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "void",
+      "file": "src/warehouse.service.ts",
+      "line": 21
+    },
+    {
+      "from": "producer:orders#src/notices.service.ts:11:11",
+      "to": "channel:notices:eu",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/notices.service.ts",
+      "line": 11
+    },
+    {
+      "from": "producer:orders#src/orders.events.ts:28:11",
+      "to": "channel:orders.placed",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderPlaced"
+      ],
+      "file": "src/orders.events.ts",
+      "line": 28
+    },
+    {
+      "from": "producer:orders#src/orders.events.ts:32:11",
+      "to": "channel:orders.cancelled",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderCancelled"
+      ],
+      "file": "src/orders.events.ts",
+      "line": 32
+    },
+    {
+      "from": "producer:orders#src/orders.events.ts:37:11",
+      "to": "channel:returns.asked",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:orders#OrderReturned"
+      ],
+      "file": "src/orders.events.ts",
+      "line": 37
+    },
+    {
+      "from": "producer:orders#src/warehouse.service.ts:26:5",
+      "to": "channel:parcel.packed",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/warehouse.service.ts",
+      "line": 26
+    },
+    {
+      "from": "producer:receipts#app/bus.py:18:15",
+      "to": "channel:receipts.issued",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:receipts#Receipt"
+      ],
+      "file": "app/bus.py",
+      "line": 18
+    },
+    {
+      "from": "producer:receipts#app/bus.py:22:15",
+      "to": "channel:refunds.made",
+      "type": "emits",
+      "confidence": "heuristic",
+      "params": [
+        "type:receipts#Receipt"
+      ],
+      "file": "app/bus.py",
+      "line": 22,
+      "meta": {
+        "because": [
+          "it is the default of REFUND_TOPIC"
+        ]
+      }
+    },
+    {
+      "from": "producer:receipts#app/consumers.py:13:9",
+      "to": "entry:receipts:task:app.tasks.print_receipt",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 13,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:app.tasks.print_receipt"
+      }
+    },
+    {
+      "from": "producer:receipts#app/main.py:24:5",
+      "to": "entry:receipts:task:cleanup",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 24,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:cleanup"
+      }
+    },
+    {
+      "from": "producer:receipts#app/tasks.py:23:11",
+      "to": "entry:receipts:task:app.tasks.print_receipt",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 23,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:app.tasks.print_receipt"
+      }
+    },
+    {
+      "from": "producer:receipts#app/tasks.py:23:38",
+      "to": "entry:receipts:task:app.tasks.mail_receipt",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 23,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:app.tasks.mail_receipt"
+      }
+    },
+    {
+      "from": "producer:receipts#app/tasks.py:28:5",
+      "to": "entry:stock:task:stock.recount",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 28,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:stock.recount"
+      }
+    },
+    {
+      "from": "producer:stock#stock/main.py:22:5",
+      "to": "entry:stock:task:cleanup",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 22,
+      "meta": {
+        "via": "deployed-name",
+        "reference": "task:cleanup"
+      }
+    },
+    {
+      "from": "producer:stock#stock/returns.py:14:2",
+      "to": "channel:returns.taken",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "type:stock#Returned"
+      ],
+      "file": "stock/returns.py",
+      "line": 14
+    },
+    {
+      "from": "producer:stock#stock/shelves.py:11:15",
+      "to": "channel:shelf.filled",
+      "type": "emits",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 11
+    },
+    {
+      "from": "receipts#app/bus.py:Bus.issued",
+      "to": "producer:receipts#app/bus.py:18:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/bus.py",
+      "line": 18
+    },
+    {
+      "from": "receipts#app/bus.py:Bus.refunded",
+      "to": "config_key:receipts#REFUND_TOPIC",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/bus.py",
+      "line": 22
+    },
+    {
+      "from": "receipts#app/bus.py:Bus.refunded",
+      "to": "producer:receipts#app/bus.py:22:15",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/bus.py",
+      "line": 22
+    },
+    {
+      "from": "receipts#app/bus.py:Bus.start",
+      "to": "config_key:receipts#KAFKA_SERVERS",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/bus.py",
+      "line": 14
+    },
+    {
+      "from": "receipts#app/consumers.py:on_cancelled",
+      "to": "config_key:receipts#KAFKA_SERVERS",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 17
+    },
+    {
+      "from": "receipts#app/consumers.py:on_placed",
+      "to": "config_key:receipts#KAFKA_SERVERS",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 10
+    },
+    {
+      "from": "receipts#app/consumers.py:on_placed",
+      "to": "producer:receipts#app/consumers.py:13:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/consumers.py",
+      "line": 13
+    },
+    {
+      "from": "receipts#app/main.py:forget",
+      "to": "producer:receipts#app/main.py:24:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 24
+    },
+    {
+      "from": "receipts#app/main.py:issue",
+      "to": "receipts#app/bus.py:Bus.issued",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 13
+    },
+    {
+      "from": "receipts#app/main.py:issue",
+      "to": "receipts#app/tasks.py:print_and_mail",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12
+    },
+    {
+      "from": "receipts#app/main.py:refund",
+      "to": "receipts#app/bus.py:Bus.refunded",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 18
+    },
+    {
+      "from": "receipts#app/main.py:refund",
+      "to": "receipts#app/tasks.py:recount",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 19
+    },
+    {
+      "from": "receipts#app/tasks.py:print_and_mail",
+      "to": "producer:receipts#app/tasks.py:23:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 23
+    },
+    {
+      "from": "receipts#app/tasks.py:print_and_mail",
+      "to": "producer:receipts#app/tasks.py:23:38",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 23
+    },
+    {
+      "from": "receipts#app/tasks.py:recount",
+      "to": "producer:receipts#app/tasks.py:28:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/tasks.py",
+      "line": 28
+    },
+    {
+      "from": "stock#stock/audit.py:tell_tenant",
+      "to": "producer:stock#stock/audit.py:16:11",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "stock/audit.py",
+      "line": 16
+    },
+    {
+      "from": "stock#stock/main.py:clear",
+      "to": "producer:stock#stock/main.py:22:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 22
+    },
+    {
+      "from": "stock#stock/main.py:fill",
+      "to": "stock#stock/shelves.py:refill",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 12
+    },
+    {
+      "from": "stock#stock/main.py:tell",
+      "to": "stock#stock/audit.py:tell_tenant",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/main.py",
+      "line": 17
+    },
+    {
+      "from": "stock#stock/returns.py:take_back",
+      "to": "producer:stock#stock/returns.py:14:2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/returns.py",
+      "line": 14
+    },
+    {
+      "from": "stock#stock/shelves.py:refill",
+      "to": "producer:stock#stock/shelves.py:11:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "stock/shelves.py",
+      "line": 11
+    }
+  ],
+  "types": {
+    "type:orders#OrderCancelled": {
+      "name": "OrderCancelled",
+      "kind": "object",
+      "declaredIn": "orders#src/orders.events.ts",
+      "structuralHash": "fb48963ae9ad6b6c",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#OrderPlaced": {
+      "name": "OrderPlaced",
+      "kind": "object",
+      "declaredIn": "orders#src/orders.events.ts",
+      "structuralHash": "88f822d5fec86cdc",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#OrderReturned": {
+      "name": "OrderReturned",
+      "kind": "object",
+      "declaredIn": "orders#src/orders.events.ts",
+      "structuralHash": "c515d01e42c57d1f",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Parcel": {
+      "name": "Parcel",
+      "kind": "object",
+      "declaredIn": "orders#src/warehouse.service.ts",
+      "structuralHash": "c515d01e42c57d1f",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:receipts#OrderCancelled": {
+      "name": "OrderCancelled",
+      "kind": "object",
+      "declaredIn": "receipts#app/models.py",
+      "structuralHash": "dbe994c9a0e65140",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "sourceName": "order_id",
+            "acceptedNames": [
+              "order_id"
+            ],
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    },
+    "type:receipts#OrderPlaced": {
+      "name": "OrderPlaced",
+      "kind": "object",
+      "declaredIn": "receipts#app/models.py",
+      "structuralHash": "88f822d5fec86cdc",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "sourceName": "order_id",
+            "acceptedNames": [
+              "order_id"
+            ],
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    },
+    "type:receipts#Receipt": {
+      "name": "Receipt",
+      "kind": "object",
+      "declaredIn": "receipts#app/models.py",
+      "structuralHash": "51d4a1a3e0c8c2c5",
+      "fields": [
+        {
+          "name": "receiptId",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "sourceName": "receipt_id",
+            "acceptedNames": [
+              "receipt_id"
+            ],
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        },
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "sourceName": "order_id",
+            "acceptedNames": [
+              "order_id"
+            ],
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    },
+    "type:stock#Returned": {
+      "name": "Returned",
+      "kind": "object",
+      "declaredIn": "stock#stock/returns.py",
+      "structuralHash": "c515d01e42c57d1f",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "sourceName": "order_id",
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/orders.listener.ts",
+      "line": 14,
+      "reason": "receiver-type-stated",
+      "level": "info",
+      "sites": 3,
+      "message": "3 calls are read on receivers whose declaration names Consumer of kafkajs (this.receipts, this.refunds, this.returns), with kafkajs not installed: by the class the source writes, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "kafkajs",
+      "meta": {
+        "package": "kafkajs",
+        "classes": [
+          "Consumer"
+        ],
+        "holders": [
+          "this.receipts",
+          "this.refunds",
+          "this.returns"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/orders.listener.ts",
+      "line": 15,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 7,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "OrdersListener.listen -> this.receipts.run",
+      "meta": {
+        "causes": [
+          {
+            "cause": "module-not-installed",
+            "package": "amqplib",
+            "sites": 4,
+            "samples": [
+              {
+                "file": "src/warehouse.service.ts",
+                "line": 17,
+                "symbol": "WarehouseService.start -> connection.createChannel"
+              },
+              {
+                "file": "src/warehouse.service.ts",
+                "line": 18,
+                "symbol": "WarehouseService.start -> this.channel.assertExchange"
+              },
+              {
+                "file": "src/warehouse.service.ts",
+                "line": 19,
+                "symbol": "WarehouseService.start -> this.channel.assertQueue"
+              }
+            ]
+          },
+          {
+            "cause": "module-not-installed",
+            "package": "kafkajs",
+            "sites": 3,
+            "samples": [
+              {
+                "file": "src/orders.listener.ts",
+                "line": 15,
+                "symbol": "OrdersListener.listen -> this.receipts.run"
+              },
+              {
+                "file": "src/orders.listener.ts",
+                "line": 17,
+                "symbol": "OrdersListener.listen -> this.refunds.run"
+              },
+              {
+                "file": "src/orders.listener.ts",
+                "line": 19,
+                "symbol": "OrdersListener.listen -> this.returns.run"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/orders.listener.ts",
+      "line": 22,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "EachMessagePayload",
+      "meta": {
+        "cause": "module-not-installed",
+        "package": "kafkajs"
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/orders.listener.ts",
+      "line": 26,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "EachMessagePayload",
+      "meta": {
+        "cause": "module-not-installed",
+        "package": "kafkajs"
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/orders.listener.ts",
+      "line": 30,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "EachMessagePayload",
+      "meta": {
+        "cause": "module-not-installed",
+        "package": "kafkajs"
+      },
+      "service": "orders"
+    },
+    {
+      "service": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "level": "info",
+      "symbol": "WarehouseService.onShelf",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "WarehouseService.onShelf is bound on the exchange shelves, which orders declares nowhere; it is read as topic, as stock declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "shelves",
+        "type": "topic",
+        "declaredIn": [
+          "stock"
+        ]
+      }
+    },
+    {
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "reason": "receiver-type-stated",
+      "level": "info",
+      "sites": 1,
+      "message": "1 call is read on receivers whose declaration names Channel of amqplib (this.channel), with amqplib not installed: by the class the source writes, drawn heuristic.",
+      "hint": "Install the service's dependencies and build again to read them by their types.",
+      "symbol": "amqplib",
+      "meta": {
+        "package": "amqplib",
+        "classes": [
+          "Channel"
+        ],
+        "holders": [
+          "this.channel"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "src/warehouse.service.ts",
+      "line": 29,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "orders"
+    },
+    {
+      "file": "app/bus.py",
+      "line": 15,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "message": "self.producer.start is called in Bus.start, and what it is called on was not read; Bus.start has that name.",
+      "hint": "Annotate it with its class, repo: OrderRepo, to make the edge visible.",
+      "symbol": "Bus.start -> self.producer.start",
+      "service": "receipts"
+    },
+    {
+      "file": "app/bus.py",
+      "line": 22,
+      "reason": "channel-from-environment",
+      "level": "info",
+      "message": "self.producer.send(…) publishes to refunds.made, which is the default of REFUND_TOPIC: the environment may say another.",
+      "hint": "Nothing to change where the default is what runs. Where the environment sets another name, look for the channel by that one.",
+      "symbol": "self.producer.send(…)",
+      "meta": {
+        "variable": "REFUND_TOPIC"
+      },
+      "service": "receipts"
+    },
+    {
+      "file": "pyproject.toml",
+      "line": 9,
+      "reason": "broker-library-unread",
+      "level": "info",
+      "message": "This service asks for dramatiq, which sends tasks and is not read: none of its tasks, and nothing that sends one, is in the graph.",
+      "hint": "Nothing to fix. Take what this service says of its tasks for incomplete: a function only a task runs looks unused, and who sends a task leads nowhere.",
+      "symbol": "dramatiq",
+      "service": "stock"
+    },
+    {
+      "file": "stock/audit.py",
+      "line": 16,
+      "reason": "channel-dynamic",
+      "message": "The channel producer.send(…) publishes to was not read: a part of it is put in as the program runs.",
+      "hint": "Write the name of the channel as text, as a constant, or as one setting with a default, where the library is handed it. A channel whose name is not read joins no other service.",
+      "symbol": "producer.send(…)",
+      "service": "stock"
+    },
+    {
+      "file": "stock/shelves.py",
+      "line": 11,
+      "reason": "payload-type-unknown",
+      "message": "What shelves.publish(…) sends to shelf.filled was not read as a model of this service, so it is compared with nothing.",
+      "hint": "Send the message as model.model_dump_json().encode(), or as json.dumps(model.model_dump()), so that what is on the channel can be compared with what reads it.",
+      "symbol": "shelves.publish(…)",
+      "service": "stock"
+    },
+    {
+      "service": "stock",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "level": "info",
+      "symbol": "on_parcel",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "on_parcel is bound on the exchange parcels, which stock declares nowhere; it is read as topic, as orders declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "parcels",
+        "type": "topic",
+        "declaredIn": [
+          "orders"
+        ]
+      }
+    }
+  ]
+}

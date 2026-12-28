@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync, statSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { PULLED_DIR } from './db.js';
 import {
   behindLine,
+  bringingAll,
   checkoutLine,
   checkoutsBehind,
   checkoutsMoved,
@@ -62,7 +63,7 @@ export const staleFor = (dbPath: string, answer: object): StaleRef | undefined =
 };
 
 /** `unread` as an answer says it: source files added since the build that the graph never read, and what to do. */
-export type UnreadRef = Unread & { fix: string; rebuilding?: true };
+export type UnreadRef = Omit<Unread, 'bring' | 'unnamed'> & { fix: string; rebuilding?: true };
 
 /** What a tool was asked, as far as which services its answer draws on: kept for the call by the tool listing. */
 export interface Asked {
@@ -108,6 +109,42 @@ export const unreadBeside = (dbPath: string, now = Date.now()): UnreadService[] 
 };
 
 /**
+ * The first file of each service that was written, added or taken away after
+ * `since`, of the services in `names` (R236): what a comparison made then has
+ * not seen. A file that went is dated by the folder it was in. None for a
+ * service the build here did not read, since nothing says what its files are.
+ */
+export const movedAfter = (dbPath: string, since: number, names: readonly string[]): Array<{ service: string; file: string }> => {
+  const freshness = freshnessBeside(dbPath);
+  if (freshness === undefined || basename(dirname(dbPath)) === PULLED_DIR) return [];
+  // Looked for now, not as `unreadBeside` last found it: an edit of a second ago counts.
+  const added = new Map(unreadByService(freshness).map(({ service, files }) => [service, files]));
+  const timeOf = (path: string): number | undefined => {
+    try {
+      return statSync(path).mtimeMs;
+    } catch {
+      return undefined;
+    }
+  };
+  const nearest = (path: string): number => {
+    for (let at = dirname(path); at !== dirname(at); at = dirname(at)) {
+      const time = timeOf(at);
+      if (time !== undefined) return time;
+    }
+    return 0;
+  };
+  return names.flatMap((service) => {
+    const known = freshness.services[service];
+    if (known === undefined || timeOf(known.dir) === undefined) return [];
+    const file = [...Object.keys(known.files), ...(added.get(service) ?? [])].find((each) => {
+      const path = resolve(known.dir, each);
+      return (timeOf(path) ?? nearest(path)) > since;
+    });
+    return file === undefined ? [] : [{ service, file }];
+  });
+};
+
+/**
  * The services an answer draws on (P413 §4): those of the files it cites and
  * those it was asked about; every one (undefined) for a question about what
  * reaches a thing, or an answer that cites and names nothing, as a "not found"
@@ -130,7 +167,9 @@ export const unreadFor = (dbPath: string, answer: object, asked: Asked = asking.
   const found = unreadBeside(dbPath);
   if (found.length === 0) return undefined;
   const unread = unreadIn(freshnessBeside(dbPath), found, servicesDrawnOn(answer, asked));
-  return unread === undefined ? undefined : { ...unread, fix: 'run flowatlas build' };
+  if (unread === undefined) return undefined;
+  const { bring, unnamed, ...said } = unread;
+  return { ...said, fix: bringingAll(unread) ?? 'run flowatlas build' };
 };
 
 /**
@@ -146,7 +185,8 @@ export const withStale = (handle: { path: string; onStale?: (() => boolean) | un
   const itself = (asked.tool !== undefined && SAYS_UNREAD_ITSELF.has(asked.tool)) || 'unread' in answer;
   const unread = itself ? undefined : unreadFor(handle.path, answer, asked);
   if (stale === undefined && unread === undefined) return answer;
-  const rebuilding = handle.onStale?.() === true;
+  // A build does not bring a submodule that is not checked out, so one missing starts none.
+  const rebuilding = (stale !== undefined || (unread?.files ?? 0) > 0) && handle.onStale?.() === true;
   const marked = <T extends object>(said: T): T | (T & { rebuilding: true }) => (rebuilding ? { ...said, rebuilding: true as const } : said);
   return {
     ...answer,

@@ -70,7 +70,8 @@ export function createDetails(page) {
     const checks = access.g.map((check) =>
       `<li${check[3] ? ' class="is-off"' : ''}><code>${esc(check[0])}</code> <span class="hint">${esc(accessSay(check).slice(check[0].length + 3))}</span></li>`);
     const outs = (access.o || []).map((item) => `<li><span class="hint">${esc(optOutSay(item))}</span></li>`);
-    return `<section><h4>In front of it &middot; ${access.g.length}</h4><ul class="access-list">${[...checks, ...outs].join('')}</ul></section>`;
+    const unread = (access.u || []).map((said) => `<li><span class="hint">not read: ${esc(said)}</span></li>`);
+    return `<section><h4>In front of it &middot; ${access.g.length}</h4><ul class="access-list">${[...checks, ...outs, ...unread].join('')}</ul></section>`;
   };
   const scheduleHtml = (v) => {
     const schedule = scheduleOf(model, v);

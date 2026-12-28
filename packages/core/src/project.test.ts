@@ -5,10 +5,12 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { toPosixPath } from './ids.js';
 import {
   createProject,
+  listLanguageSources,
   listRepoSources,
   nestedServiceDirs,
   nestedServicesOf,
   skippedTestDirectories,
+  skippedTestDirectoryRows,
   sourceRootsOf,
 } from './project.js';
 
@@ -581,3 +583,54 @@ describe('the services nested in a service', () => {
   });
 });
 
+
+describe('the sources of a service in another language (P435)', () => {
+  const LANGUAGE = {
+    extensions: ['.lang'],
+    skipDirectories: ['installed', 'env'],
+    testFiles: ['^test_.*\\.lang$', '_test\\.lang$'],
+    fallback: 'repository',
+  } as const;
+  const service = (): string => {
+    const root = mkdtempSync(join(tmpdir(), 'flowatlas-language-'));
+    temporary.push(root);
+    write(root, {
+      'main.lang': '',
+      'src/orders.lang': '',
+      'src/orders_test.lang': '',
+      'src/test_orders.lang': '',
+      'src/index.ts': '',
+      'src/env/a.lang': '',
+      'installed/lib/b.lang': '',
+      '.hidden/c.lang': '',
+      'tests/helpers.lang': '',
+      'tests/test_all.lang': '',
+      'nested/api/main.lang': '',
+      // Names a root of the other language, which says nothing about this one.
+      'tsconfig.json': { include: ['src'] },
+    });
+    return root;
+  };
+
+  it('are listed by its extensions, without what it installs and its tests', () => {
+    const root = service();
+    expect(listRepoSources(root, undefined, LANGUAGE)).toEqual(['main.lang', 'nested/api/main.lang', 'src/orders.lang']);
+    expect(listRepoSources(root, ['tests'], LANGUAGE)).toContain('tests/helpers.lang');
+    expect(listRepoSources(root, undefined, { ...LANGUAGE, excluded: ['nested/api'] })).toEqual(['main.lang', 'src/orders.lang']);
+  });
+
+  it('come with the test directories left out, for the reading to say', () => {
+    const root = service();
+    const { files, skippedTests } = listLanguageSources(root, undefined, LANGUAGE);
+    expect(files).toEqual(listRepoSources(root, undefined, LANGUAGE));
+    expect(skippedTestDirectoryRows(skippedTests, root)).toEqual([
+      expect.objectContaining({ file: 'tests/helpers.lang', reason: 'test-directory-skipped', level: 'info', sites: 1, symbol: 'tests' }),
+    ]);
+  });
+
+  it('change nothing for a service that names none', () => {
+    const root = service();
+    write(root, { 'src/env/b.ts': '', 'src/test_a.ts': '' });
+    expect(listRepoSources(root)).toEqual(['src/env/b.ts', 'src/index.ts', 'src/test_a.ts']);
+  });
+});

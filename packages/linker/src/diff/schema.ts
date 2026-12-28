@@ -9,7 +9,7 @@
 import { contractFindingSchema } from '@flowatlas/contracts';
 import { z } from 'zod';
 import { CHECK_FORMAT_VERSION, CHECK_REASON_KINDS, CHECK_REFUSALS, CHECK_VERDICTS, DIFF_WARNINGS } from './report.js';
-import { CONFIDENCE_LEVELS, PIN_SOURCES } from '@flowatlas/core';
+import { CONFIDENCE_LEVELS, PIN_SOURCES, valueWithoutCredentials } from '@flowatlas/core';
 import type { CheckReport, DiffReport } from './report.js';
 import { ruleViolationSchema } from '../rules/schema.js';
 import { specDiffReportSchema } from '../spec-diff/schema.js';
@@ -271,6 +271,8 @@ export const graphDiffSchema = z.strictObject({
   ...formatThreeShape,
   ...formatFourShape,
   spec: specDiffReportSchema.nullable(),
+  config: z.string().optional(),
+  inputs: z.strictObject({ settings: z.string(), documents: z.record(z.string(), z.string()) }).optional(),
 });
 
 /**
@@ -310,7 +312,8 @@ const OLDER: Readonly<Record<number, { schema: z.ZodType; lift: (doc: Record<str
  */
 export const parseGraphDiff = (value: unknown): DiffReport => {
   const version = (value as { diffFormatVersion?: unknown } | null)?.diffFormatVersion;
-  if (version === DIFF_FORMAT_VERSION) return graphDiffSchema.parse(value) as DiffReport;
+  // One an earlier version saved quotes code and addresses with the secrets in them (R249).
+  if (version === DIFF_FORMAT_VERSION) return valueWithoutCredentials(graphDiffSchema.parse(value) as DiffReport);
   if (typeof version === 'number' && version > DIFF_FORMAT_VERSION) {
     throw new Error(
       `diff.json is format ${version}, written by a newer flowatlas; this one reads formats 1 to ${DIFF_FORMAT_VERSION}`,
@@ -326,7 +329,7 @@ export const parseGraphDiff = (value: unknown): DiffReport => {
     if (step === undefined) throw new Error(`diff.json format ${at} has no lift to ${at + 1}`);
     doc = step.lift(doc);
   }
-  return doc as unknown as DiffReport;
+  return valueWithoutCredentials(doc as unknown as DiffReport);
 };
 
 /* ── `check.<env>.json` (P117) ── */
@@ -344,6 +347,8 @@ const checkReasonSchema = z.strictObject({
   key: z.string().min(1),
   service: z.string().nullable(),
   at: checkPlaceSchema.optional(),
+  other: checkPlaceSchema.optional(),
+  order: z.string().min(1).optional(),
   confidence: z.enum(CONFIDENCE_LEVELS),
   heuristic: z.boolean(),
 });
@@ -402,7 +407,7 @@ export const parseCheckReport = (value: unknown): CheckReport => {
     throw new Error(`check document is format ${version}, written by a newer flowatlas; this one reads format ${CHECK_FORMAT_VERSION}`);
   }
   const outer = z.strictObject({ ...checkShape, diff: z.unknown() }).parse(value);
-  return { ...outer, diff: outer.diff === null || outer.diff === undefined ? null : parseGraphDiff(outer.diff) } as CheckReport;
+  return valueWithoutCredentials({ ...outer, diff: outer.diff === null || outer.diff === undefined ? null : parseGraphDiff(outer.diff) } as CheckReport);
 };
 
 /** Whether a document is a check document rather than a `diff.json`. */

@@ -102,6 +102,19 @@ afterAll(async () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+describe('a block whose fingerprint was made with a secret (R249)', () => {
+  it('is what it was while its steps are, and changed when they are not', () => {
+    const db = openGraphDb(dbPath, { readonly: true });
+    const asked = { kind: 'flow', id: 'POST /carts', options: {}, view: 'steps', fingerprint: '00000000' } as const;
+    const { steps } = docSubjectOf(db, asked, db.node(ROUTE)!);
+    const more = [...steps, { kind: 'emits', from: 'shop', to: 'billing', label: 'cart.created', confidence: 'static' }] as typeof steps;
+    expect(checkDocBlock(db, { ...asked, recorded: steps, cleaned: true }).state).toBe('ok');
+    expect(checkDocBlock(db, { ...asked, recorded: steps }).state).toBe('changed');
+    expect(checkDocBlock(db, { ...asked, recorded: more, cleaned: true }).state).toBe('changed');
+    db.close();
+  });
+});
+
 describe('docs on an answer (P120)', () => {
   it('get_flow and describe_for_prompt name the blocks about the way in, each checked now', async () => {
     const expected = [
@@ -140,6 +153,39 @@ describe('resolveDocTarget', () => {
     } finally {
       db.close();
     }
+  });
+});
+
+describe('a prompt block', () => {
+  /** The fingerprint of the way in, whose service runs a query on `line` that has a gap. */
+  const fingerprintAt = (line: number, id: string): string => {
+    const path = join(dir, `prompt-${line}${id}`, 'graph.db');
+    mkdirSync(join(dir, `prompt-${line}${id}`), { recursive: true });
+    const query = `db_query:shop#src/carts.service.ts:${line}:4${id}`;
+    const gap = { reason: 'dynamic-table-name', file: 'src/carts.service.ts', line, service: 'shop', symbol: query, message: 'no table' };
+    writeGraphDb(
+      {
+        ...graph,
+        nodes: [...graph.nodes, node(query, { type: 'db_query', repo: 'shop', label: 'read ?', file: 'src/carts.service.ts', line })],
+        edges: [...graph.edges, edge(SERVICE, query)],
+        unresolved: [gap],
+      } as ProjectGraph,
+      report(),
+      path,
+    );
+    const db = openGraphDb(path, { readonly: true });
+    try {
+      const subject = docSubjectOf(db, { kind: 'flow', options: {}, view: 'prompt' }, db.node(ROUTE)!);
+      expect(subject.prompt?.gaps.map((each) => each.id)).toContain(query);
+      return subject.fingerprint;
+    } finally {
+      db.close();
+    }
+  };
+
+  it('says the same when only the line of a gap moved, for the second query of a statement too (R253)', () => {
+    expect(fingerprintAt(12, '')).toBe(fingerprintAt(15, ''));
+    expect(fingerprintAt(12, '@2')).toBe(fingerprintAt(15, '@2'));
   });
 });
 

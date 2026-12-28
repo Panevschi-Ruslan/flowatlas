@@ -36,7 +36,12 @@
       "removed": 0
     },
     "lostJoins": 0,
-    "flows": 3
+    "flows": 3,
+    "api": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1
+    }
   },
   "nodes": {
     "added": [

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-01T15:54:24.993Z",
+  "builtAt": "2026-12-26T20:48:06.831Z",
   "services": [
     {
       "name": "planner",
@@ -1843,7 +1843,7 @@
               "type": "string"
             }
           ],
-          "returns": "type:@cloudflare/workers-types#DurableObjectStub"
+          "returns": "type:@cloudflare/workers-types#DurableObjectStub<type:gateway#PresenceHub>"
         }
       }
     },
@@ -3064,7 +3064,7 @@
         "type:gateway#Env",
         "string"
       ],
-      "returns": "type:@cloudflare/workers-types#DurableObjectStub",
+      "returns": "type:@cloudflare/workers-types#DurableObjectStub<type:gateway#PresenceHub>",
       "file": "src/index.ts",
       "line": 21
     },
@@ -3085,7 +3085,7 @@
         "type:gateway#Env",
         "string"
       ],
-      "returns": "type:@cloudflare/workers-types#DurableObjectStub",
+      "returns": "type:@cloudflare/workers-types#DurableObjectStub<type:gateway#PresenceHub>",
       "file": "src/index.ts",
       "line": 29
     },
@@ -3106,7 +3106,7 @@
         "type:gateway#Env",
         "string"
       ],
-      "returns": "type:@cloudflare/workers-types#DurableObjectStub",
+      "returns": "type:@cloudflare/workers-types#DurableObjectStub<type:gateway#PresenceHub>",
       "file": "src/index.ts",
       "line": 24
     },
@@ -3562,7 +3562,7 @@
         "package": "@cloudflare/workers-types"
       }
     },
-    "type:@cloudflare/workers-types#DurableObjectStub": {
+    "type:@cloudflare/workers-types#DurableObjectStub<type:gateway#PresenceHub>": {
       "name": "DurableObjectStub",
       "kind": "external",
       "declaredIn": "@cloudflare/workers-types",

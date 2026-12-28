@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
-import { isDeclarationName, parseJsonc, readWorkerToml, type SettingNames } from '@flowatlas/core';
+import { ownEntriesOf, isDeclarationName, parseJsonc, readWorkerToml, type SettingNames } from '@flowatlas/core';
 import { parseAllDocuments } from 'yaml';
 import { envFileReading, isComposeFile, isExampleEnvFile } from './files.js';
 
@@ -119,7 +119,7 @@ const schemaIn = (dir: string): string | undefined => {
   const walk = (at: string, depth: number): string | undefined => {
     let entries;
     try {
-      entries = readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      entries = ownEntriesOf(at).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     } catch {
       return undefined;
     }
@@ -167,7 +167,7 @@ const sourceMatching = (dir: string, test: (text: string) => boolean): { file: s
   const walk = (at: string, depth: number): { file: string; text: string } | undefined => {
     let entries;
     try {
-      entries = readdirSync(at, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      entries = ownEntriesOf(at).sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     } catch {
       return undefined;
     }

@@ -1,4 +1,4 @@
-import { isMessageTypeNode, ROUTES_UNREAD_REASONS, rowKindOf, waysInOf, type GraphNode, type Precision } from '@flowatlas/core';
+import { guardNamed, isMessageTypeNode, isProbableGuard, ROUTES_UNREAD_REASONS, rowKindOf, waysInOf, type GraphNode, type Precision } from '@flowatlas/core';
 import type { AnchoredUnresolvedRow, GraphDb } from '../db/reader.js';
 import type { LinkReport } from '../report.js';
 import type { RuleViolation } from '../rules/types.js';
@@ -245,7 +245,7 @@ const gatesOf = (db: GraphDb, id: string): string[] =>
   db
     .edgesFrom(id, ['guarded_by'])
     .filter((edge) => GATE_LAYERS.has(String(edge.meta?.['layer'] ?? '')))
-    .map((edge) => db.node(edge.to)?.label ?? edge.to);
+    .map((edge) => guardNamed(db.node(edge.to)?.label ?? edge.to, isProbableGuard(edge)));
 
 /**
  * The routes beside one, in its controller (or its file where no controller

@@ -108,7 +108,7 @@ export const renderTree = (tree: FlowNode, options: RenderOptions): string => {
       push(
         depth + 1,
         // A check for some of what the step answers says which (P252).
-        `${cell(guardPrefixFor(guard.kind, ascii))}${paint(guard.label)}${guard.for === undefined ? '' : faint(` for ${guard.for.join(', ')}`)}`,
+        `${cell(guardPrefixFor(guard.kind, ascii))}${paint(guard.label)}${guard.confidence === undefined ? '' : ` ${faint(CONFIDENCE_MARK[guard.confidence])}`}${guard.for === undefined ? '' : faint(` for ${guard.for.join(', ')}`)}`,
         at === undefined ? '' : `${(guard.service ?? service) === undefined ? '' : `${guard.service ?? service}/`}${at}`,
       );
     }

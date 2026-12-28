@@ -13,7 +13,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { ConfigInvalidError, FlowatlasError, loadConfig, readAccepted, ruleSetOf, type RuleSet } from '@flowatlas/core';
+import { ConfigInvalidError, FlowatlasError, idWithoutCredentials, loadConfig, readAccepted, ruleSetOf, valueWithoutCredentials, type RuleSet } from '@flowatlas/core';
 import {
   evaluateRules,
   RULE_FAIL_LEVELS,
@@ -125,9 +125,9 @@ export const rulesContextOf = (options: Pick<RulesOptions, 'config' | 'db'>): Ru
   }
 };
 
-/** The rules checked over one database, with what `accepted.json` beside it excuses. */
+/** The rules checked over one database, with what `accepted.json` beside it excuses; without the secrets a graph an earlier version built has in its ids (R249). */
 export const ruleReportOf = (db: GraphDb, ruleSet: RuleSet, dbPath?: string): RulesReport =>
-  evaluateRules(ruleGraphOf(db, ruleSet.tags), ruleSet.rules, dbPath === undefined ? {} : { accepted: readAccepted(dbPath).gaps });
+  valueWithoutCredentials(evaluateRules(ruleGraphOf(db, ruleSet.tags), ruleSet.rules, dbPath === undefined ? {} : { accepted: readAccepted(dbPath).gaps }), idWithoutCredentials);
 
 /** The report as the flags narrowed it; the file is always the whole thing. */
 export const narrowRules = (report: RulesReport, filters: { rules?: readonly string[]; service?: string }): RulesReport => {

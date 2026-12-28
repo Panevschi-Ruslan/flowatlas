@@ -36,7 +36,7 @@ export const EDGE = Object.freeze({ from: 0, to: 1, type: 2, confidence: 3 });
 
 /** Row fields, as packed. */
 export const ROW = Object.freeze({
-  node: 0, repo: 1, file: 2, line: 3, reason: 4, level: 5, sites: 6, message: 7, hint: 8,
+  node: 0, repo: 1, file: 2, line: 3, reason: 4, level: 5, sites: 6, message: 7, hint: 8, ways: 10,
 });
 
 /**
@@ -113,13 +113,18 @@ export const createModel = (data) => {
     incoming[edge[EDGE.to]].push(k);
   });
   const rowsOn = new Map();
+  const rowsShared = new Map();
   const rowsInFile = new Map();
   (data.rows || []).forEach((row, r) => {
     if (row[ROW.node] >= 0) pushTo(rowsOn, row[ROW.node], r);
+    for (const way of row[ROW.ways] || []) pushTo(rowsShared, way, r);
     if (row[ROW.file] >= 0) pushTo(rowsInFile, fileKey(row[ROW.repo], row[ROW.file]), r);
   });
-  return { data, nodes, edges, outgoing, incoming, rowsOn, rowsInFile, fails: failsByEntry(data), haystack: null, owners: null, faces: null };
+  return { data, nodes, edges, outgoing, incoming, rowsOn, rowsShared, rowsInFile, fails: failsByEntry(data), haystack: null, owners: null, faces: null };
 };
+
+/** The rows on a node, and after them those that are about several ways in, this one among them. */
+export const rowsAbout = (model, i) => [...(model.rowsOn.get(i) || []), ...(model.rowsShared.get(i) || [])];
 
 /** Nothing hidden. */
 export const ALL = Object.freeze({ node: () => true, edge: () => true, active: false });
@@ -1017,7 +1022,7 @@ export const describe = (model, i) => {
       .sort((a, b) => b.edges.length - a.edges.length || a.type - b.type);
   };
   const node = model.nodes[i];
-  const rows = model.rowsOn.get(i) || [];
+  const rows = rowsAbout(model, i);
   const atLine = node[FIELD.file] >= 0 && node[FIELD.line] > 0
     ? (model.rowsInFile.get(fileKey(node[FIELD.repo], node[FIELD.file])) || [])
       .filter((r) => model.data.rows[r][ROW.node] < 0 && model.data.rows[r][ROW.line] === node[FIELD.line])

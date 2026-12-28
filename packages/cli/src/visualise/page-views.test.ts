@@ -239,6 +239,7 @@ describe('changes', () => {
 
   it('reads an id as a place', () => {
     expect(placeOfId('http_out:shop-gateway#src/carts.client.ts:12:5')).toBe('shop-gateway: src/carts.client.ts:12');
+    expect(placeOfId('db_query:shop-orders#src/orders.repo.ts:12:5@2')).toBe('shop-orders: src/orders.repo.ts:12');
     expect(placeOfId('entry:shop-orders:http:GET:/x')).toBe('entry:shop-orders:http:GET:/x');
   });
 });

@@ -1,12 +1,13 @@
 /**
- * The part of TOML a `samconfig.toml` is written in (P246): tables and dotted
- * table names, keys bare or quoted, strings basic and literal (on one line or
- * several), numbers, booleans, arrays over several lines and inline tables.
+ * The part of TOML that settings files and manifests are written in (P246,
+ * P437): tables and dotted table names, arrays of tables, keys bare or quoted,
+ * strings basic and literal (on one line or several), numbers, booleans, arrays
+ * and inline tables over several lines.
  *
- * Written here rather than taken from a package because the file is small and
- * regular, and the tool adds no runtime dependency for one file of settings.
- * Dates are kept as the text they are written as. A line that is none of the
- * above stops the reading with its line number, and the caller says so.
+ * Written here rather than taken from a package because the files are small and
+ * regular, and the tool adds no runtime dependency for them. Dates are kept as
+ * the text they are written as. A line that is none of the above stops the
+ * reading with its line number, and the caller says so.
  */
 
 /** Text that is not the TOML read here, and the line it is on. */
@@ -21,6 +22,9 @@ export class TomlUnreadable extends Error {
 }
 
 type Table = Record<string, unknown>;
+
+/** A table with no names but the document's: `[constructor]` is a table like another. */
+const emptyTable = (): Table => Object.create(null) as Table;
 
 const isTable = (value: unknown): value is Table => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -141,23 +145,20 @@ class Reader {
     }
     if (char === '{') {
       this.#at += 1;
-      const table: Table = {};
-      this.skip(false);
-      if (this.#peek() === '}') {
-        this.#at += 1;
-        return table;
-      }
-      for (;;) {
+      const table = emptyTable();
+      this.skip(true);
+      while (this.#peek() !== '}') {
         const key = this.key();
         this.expect('=');
         put(table, key, this.value(), this);
-        this.skip(false);
-        if (this.#peek() === ',') this.#at += 1;
-        else if (this.#peek() === '}') {
-          this.#at += 1;
-          return table;
-        } else this.#fail('expected , or } in an inline table');
+        this.skip(true);
+        const more = this.#peek() === ',';
+        if (!more && this.#peek() !== '}') this.#fail('expected , or } in an inline table');
+        if (more) this.#at += 1;
+        this.skip(true);
       }
+      this.#at += 1;
+      return table;
     }
     const word = /^[^\s,\]}#]+/.exec(this.text.slice(this.#at));
     if (word === null) this.#fail('expected a value');
@@ -167,6 +168,12 @@ class Reader {
     const number = written.replace(/_/g, '');
     if (/^[+-]?(\d+(\.\d+)?([eE][+-]?\d+)?|0x[0-9a-fA-F]+|0o[0-7]+|0b[01]+|inf|nan)$/.test(number)) return Number(number);
     // A date or a time, kept as written: nothing read here compares one.
+    const isDay = /^\d{4}-\d{2}-\d{2}$/.test(written);
+    if (isDay && this.#peek() === ' ' && /^\d{2}:$/.test(this.text.slice(this.#at + 1, this.#at + 4))) {
+      // The one value with a space in it: a day, and then the time.
+      this.#at += 1;
+      return `${written} ${String(this.value())}`;
+    }
     if (/^\d{4}-\d{2}-\d{2}/.test(written) || /^\d{2}:\d{2}/.test(written)) return written;
     return this.#fail(`${written} is not a value`);
   }
@@ -195,7 +202,7 @@ const tableAt = (root: Table, key: readonly string[], reader: Reader): Table => 
     const next = at[part];
     if (Array.isArray(next) && isTable(next[next.length - 1])) at = next[next.length - 1] as Table;
     else if (isTable(next)) at = next;
-    else if (next === undefined) at = at[part] = {};
+    else if (next === undefined) at = at[part] = emptyTable();
     else throw new TomlUnreadable(`${key.join('.')} is a value and a table`, reader.line);
   }
   return at;
@@ -209,7 +216,7 @@ const put = (table: Table, key: readonly string[], value: unknown, reader: Reade
 /** A TOML document, as plain values. */
 export const readToml = (text: string): Table => {
   const reader = new Reader(text);
-  const root: Table = {};
+  const root = emptyTable();
   let current = root;
   for (;;) {
     reader.skip(true);
@@ -220,7 +227,7 @@ export const readToml = (text: string): Table => {
         const owner = tableAt(root, header.key.slice(0, -1), reader);
         const last = header.key[header.key.length - 1] as string;
         const list = Array.isArray(owner[last]) ? (owner[last] as unknown[]) : (owner[last] = []);
-        current = {};
+        current = emptyTable();
         (list as unknown[]).push(current);
       } else {
         current = tableAt(root, header.key, reader);

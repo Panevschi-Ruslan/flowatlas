@@ -58,6 +58,8 @@ describe('flowFingerprint (P120 D2)', () => {
   it('names a call site by its file and what it calls, not its line', () => {
     expect(positionFreeId({ id: 'http_out:shop#src/books.client.ts:20:4', label: 'GET /books/:param' })).toBe('http_out:shop#src/books.client.ts|GET /books/:param');
     expect(positionFreeId({ id: 'shop#src/books.controller.ts:BooksController.get', label: 'x' })).toBe('shop#src/books.controller.ts:BooksController.get');
+    // The second query of one statement (R253).
+    expect(positionFreeId({ id: 'db_query:shop#src/books.repo.ts:20:4@2', label: 'read books' })).toBe('db_query:shop#src/books.repo.ts|read books');
   });
 });
 

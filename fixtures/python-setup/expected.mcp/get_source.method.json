@@ -1,0 +1,4 @@
+{
+  "text": "// catalog#app/exports.py:Shelf.remove app/exports.py:72-78\n    @logged(\"remove\")\n    def remove(\n        self,\n        item_id: int,\n    ) -> None:\n        if item_id in self:\n            del self[item_id]\n\n// next: who_calls({symbol: \"catalog#app/exports.py:Shelf.remove\"}) · impact({symbol: \"catalog#app/exports.py:Shelf.remove\"})",
+  "structuredContent": false
+}

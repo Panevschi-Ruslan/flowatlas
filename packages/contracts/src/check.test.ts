@@ -134,6 +134,24 @@ describe('a boundary the configuration excuses', () => {
     expect(report.findings).toEqual([]);
     expect(report.ignored[0]?.ignoredBy).toBe('config:contracts.ignoreEdges');
   });
+
+  // The configuration is read without the secret of an address (R249); a graph built before that has it still.
+  it.each([
+    ['of today', 'http_out:caller#src/a.ts~GET /orders?token=…', 'http_out:caller#src/a.ts~GET /orders?token=…', 'config:contracts.ignoreEdges'],
+    ['of a graph built before', 'http_out:caller#src/a.ts~GET /orders?token=hush', 'http_out:caller#src/a.ts~GET /orders?token=…', 'config:contracts.ignoreEdges'],
+    ['named after what uses it', 'http_out:… of caller#src/a.ts', 'http_out:…', 'config:contracts.ignoreEdges'],
+    ['of another edge', 'http_out:caller#src/b.ts', 'http_out:caller#src/a.ts', undefined],
+  ])('is excused by a key written with a secret in it: %s', (_what, from, kept, by) => {
+    const report = checkContracts(
+      graphOf({
+        nodes: [node(from, 'http_out', 'caller'), node('entry:api:http:POST:/orders', 'entry', 'api', { kind: 'http' }), node('api#Controller.create', 'method', 'api')],
+        edges: [edge(from, 'http_calls', 'entry:api:http:POST:/orders', { params: ['type:caller#Body'] }), edge('entry:api:http:POST:/orders', 'handles', 'api#Controller.create', { meta: { body: 'type:api#Body' } })],
+        types: registry,
+      }),
+      { generatedAt: FIXED, ignoreEdges: [`${kept}|http_calls|entry:api:http:POST:/orders`] },
+    );
+    expect(report.ignored[0]?.ignoredBy).toBe(by);
+  });
 });
 
 describe('what stops the check before it starts', () => {
@@ -400,7 +418,7 @@ describe('the answer to a request over a channel', () => {
 });
 
 describe('the two short-circuits', () => {
-  const pair = (sent: string, expected: string, types: TypeRegistry = registry) =>
+  const pair = (sent: string, expected: string, types: TypeRegistry = registry, isAnswer = false) =>
     checkContracts(
       graphOf({
         nodes: [
@@ -409,15 +427,13 @@ describe('the two short-circuits', () => {
           node('api#Controller.create', 'method', 'api'),
         ],
         edges: [
-          edge('http_out:caller#1', 'http_calls', 'entry:api:http:POST:/orders', { params: [sent] }),
-          edge('entry:api:http:POST:/orders', 'handles', 'api#Controller.create', {
-            meta: { body: expected },
-          }),
+          edge('http_out:caller#1', 'http_calls', 'entry:api:http:POST:/orders', isAnswer ? { returns: expected } : { params: [sent] }),
+          edge('entry:api:http:POST:/orders', 'handles', 'api#Controller.create', isAnswer ? { returns: sent } : { meta: { body: expected } }),
         ],
         types,
       }),
       { generatedAt: FIXED },
-    ).edges.find((row) => row.direction === 'request');
+    ).edges.find((row) => row.direction === (isAnswer ? 'response' : 'request'));
 
   it('calls one declaration imported by both ends shared', () => {
     const types = {
@@ -454,6 +470,95 @@ describe('the two short-circuits', () => {
     const found = pair('type:@fx/wire#Money', 'type:@fx/wire#Money', types);
     expect(found?.status).toBe('hash_differs');
     expect(found?.findings[0]?.message).toContain('do not hold the same copy');
+  });
+
+  const said = (sent: string, expected: string, types: TypeRegistry, isAnswer = false): Array<[string, string, string]> =>
+    (pair(sent, expected, types, isAnswer)?.findings ?? []).map(({ severity, kind, field: path }) => [severity, kind, path]);
+
+  describe('of a declaration outside every service, which each has under an id of its own (R235)', () => {
+    const at = (service: string, declared: object, ...fields: Parameters<typeof object>[1]): TypeEntry => ({
+      ...object('Order', fields, {}, { declared: { shape: 's', text: 't', at: 'libs/order.ts', ...declared } }),
+      declaredIn: `${service}#order.ts`,
+    });
+    const id = field('id', 'string');
+    const read = { 'type:api#Order': at('api', { annotated: true }, id, field('coupon', 'string', true)) };
+
+    it('calls the two one type, at the top and inside another shape', () => {
+      const types = { ...read, 'type:caller#Order': at('caller', {}, id, field('coupon', 'string')) };
+      expect(pair('type:caller#Order', 'type:api#Order', types)?.status).toBe('identical');
+      for (const [sent, expected] of [
+        ['{orders:type:caller#Order[]}', '{orders:type:api#Order[]}'],
+        ['{order:type:caller#Order|null}', '{order:type:api#Order|null}'],
+      ] as const) {
+        expect(said(sent, expected, types)).toEqual([]);
+      }
+      const inside = {
+        ...types,
+        'type:caller#Page': object('Page', [field('items', 'type:caller#Order[]')], types),
+        'type:api#Page': object('Page', [field('items', 'type:api#Order[]')], types),
+      };
+      expect(said('type:caller#Page', 'type:api#Page', inside)).toEqual([]);
+    });
+
+    it('compares two that are not the same declaration', () => {
+      const coupon = field('coupon', 'string', false);
+      for (const other of [{ text: 'other' }, { at: 'libs/other.ts' }, { shape: 'other', text: undefined }]) {
+        const types = { 'type:api#Order': at('api', { annotated: true }, id, coupon), 'type:caller#Order': at('caller', other, id) };
+        expect([other, said('type:caller#Order', 'type:api#Order', types)]).toEqual([other, [['error', 'missing_required', 'coupon']]]);
+      }
+    });
+  });
+
+  describe('of a shared class whose annotations one service reads (R235)', () => {
+    const number = field('number', 'string', false, { exposeAs: 'order_id' });
+    const coupon = field('coupon', 'string', true);
+    const plain = { in: ['caller'], fields: [field('number', 'string'), field('coupon', 'string')], structuralHash: 'plain' };
+    const wire = { 'type:@fx/wire#Order': object('Order', [number, coupon], {}, { sharedPackage: '@fx/wire', plain }) };
+
+    it('compares a client that reads none of them by what it writes, with a type of another server', () => {
+      const own = { 'type:api#Own': object('Own', [field('number', 'string'), field('coupon', 'string')]) };
+      expect(said('type:@fx/wire#Order', 'type:api#Own', { ...wire, ...own })).toEqual([]);
+      const wants = { 'type:api#Own': object('Own', [field('number', 'string'), field('dueOn', 'string')]) };
+      expect(said('type:@fx/wire#Order', 'type:api#Own', { ...wire, ...wants })).toContainEqual(['error', 'missing_required', 'dueOn']);
+    });
+
+    it('warns of a field an annotation renames where both have the class, and says that a transform decides', () => {
+      const found = pair('{number:string}', 'type:@fx/wire#Order', wire)?.findings ?? [];
+      expect(found.map(({ severity, field: path }) => [severity, path])).toContainEqual(['warning', 'order_id']);
+      expect(found.filter(({ severity }) => severity === 'error')).toEqual([]);
+      expect(found.find(({ field: path }) => path === 'order_id')?.message).toContain('whether a transform runs');
+      // It wrote neither name, or the one asked for with another type: no transform helps.
+      expect(said('{id:string}', 'type:@fx/wire#Order', wire)).toContainEqual(['error', 'missing_required', 'order_id']);
+      expect(said('{order_id:number}', 'type:@fx/wire#Order', wire)).toContainEqual(['error', 'type_mismatch', 'order_id']);
+      expect(said('{number:number}', 'type:@fx/wire#Order', wire)).toContainEqual(['error', 'missing_required', 'order_id']);
+      expect(said('{lines:{number:string}[]}', '{lines:type:@fx/wire#Order[]}', wire)).toContainEqual(['warning', 'missing_required', 'lines[].order_id']);
+      expect(said('{first:{number:string};lines:{id:string}[]}', '{first:type:@fx/wire#Order;lines:type:@fx/wire#Order[]}', wire)).toEqual(
+        expect.arrayContaining([['warning', 'missing_required', 'first.order_id'], ['error', 'missing_required', 'lines[].order_id']]),
+      );
+      // One that has no such class writes the name it is asked for or is wrong.
+      const alone = { 'type:@fx/wire#Order': object('Order', [number, coupon], {}, { sharedPackage: '@fx/wire' }) };
+      expect(said('{number:string}', 'type:@fx/wire#Order', alone)).toContainEqual(['error', 'missing_required', 'order_id']);
+    });
+
+    it('says the same of an answer, where the class is what the server sends', () => {
+      const answers = (read: string, types = wire): Array<[string, string, string]> => said('type:@fx/wire#Order', read, types, true);
+      expect(pair('type:@fx/wire#Order', 'type:@fx/wire#Order', wire, true)).toMatchObject({ status: 'shared', findings: [] });
+      expect(answers('{number:string}')).toContainEqual(['warning', 'missing_required', 'number']);
+      expect(answers('{order_id:string}').filter(([severity]) => severity === 'error')).toEqual([]);
+      expect(answers('{id:string}')).toContainEqual(['error', 'missing_required', 'id']);
+      expect(answers('{order_id:number}')).toContainEqual(['error', 'type_mismatch', 'order_id']);
+      expect(answers('{number:number}')).toContainEqual(['error', 'missing_required', 'number']);
+      const alone = { 'type:@fx/wire#Order': object('Order', [number, coupon], {}, { sharedPackage: '@fx/wire' }) };
+      expect(answers('{number:string}', alone)).toContainEqual(['error', 'missing_required', 'number']);
+    });
+
+    it('leaves a field of another class alone that has the name of a renamed one', () => {
+      const one = object('One', [field('_id', 'string', false, { exposeAs: 'id' })], {}, { sharedPackage: '@fx/wire', plain: { in: ['caller'], fields: [field('_id', 'string')], structuralHash: 'plain' } });
+      const types = { 'type:@fx/wire#One': one, 'type:api#Other': object('Other', [field('id', 'string')]) };
+      const found = said('{one:{_id:string};other:{_id:string}}', '{one:type:@fx/wire#One;other:type:api#Other}', types);
+      expect(found).toContainEqual(['warning', 'missing_required', 'one.id']);
+      expect(found).toContainEqual(['error', 'missing_required', 'other.id']);
+    });
   });
 });
 
@@ -1080,6 +1185,12 @@ describe('the keys a gRPC call writes, under the names each loader gives the fie
     expect(requestFindings(keyed(CAMEL, '{userId:number;quantity:number}', false, true))).toEqual([['type_mismatch', 'user_id']]);
   });
 
+  it('names the fields of a shape that may have more the same way (R239)', () => {
+    expect(requestFindings(keyed(SNAKE, '{user_id:string;quantity:number}&object', true, false))).toEqual([]);
+    expect(requestFindings(keyed(SNAKE, '{user_id:number}&object', true, false))).toEqual([['type_mismatch', 'userId']]);
+    expect(keyed(SNAKE, '{user_id:string}&object', true, false).edges[0]?.sender?.typeId).toBe('{userId:string}&object');
+  });
+
   it("still says a key written under a name the caller's loader does not give the field", () => {
     expect(requestFindings(keyed(SNAKE, '{user_id:string;quantity:number}', false, false))).toEqual([['extra_field', 'user_id']]);
     expect(requestFindings(keyed(CAMEL, '{userId:string;quantity:number}', true, true))).toEqual([['extra_field', 'userId']]);
@@ -1222,6 +1333,11 @@ describe("a plain request to a procedure's REST route (P256)", () => {
       errors: 0,
       infos: 0,
     });
+  });
+
+  it('compares the body of a detailed output that may have more parts (R239)', () => {
+    const route = { method: 'GET', rawPath: '/api/products', outputStructure: 'detailed', signature: { params: [{ name: 'input', type: '{q?:string}' }], returns: '{status:number;body:{id:number}}&object' } };
+    expect(findings(twin({ method: 'GET' }, route, { returns: '{id:string}' }))).toEqual([['response', 'type_mismatch', 'id', 'error']]);
   });
 
   it('compares the keys of a query built into the address, and the headers a detailed input takes (P258)', () => {

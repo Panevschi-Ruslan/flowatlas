@@ -1,11 +1,8 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-23T14:50:35.182Z",
-  "edges": [],
-  "findings": [],
-  "ignored": [],
-  "unchecked": [
+  "generatedAt": "2026-12-28T02:58:17.870Z",
+  "edges": [
     {
       "edge": {
         "from": "producer:shop#../../libs/order-events/src/order-events.ts:22:5",
@@ -14,17 +11,30 @@
       },
       "edgeKey": "producer:shop#../../libs/order-events/src/order-events.ts:22:5|emits|consumer:orders#src/orders/orders.consumer.ts:OrdersConsumer.onPlaced",
       "direction": "payload",
-      "reason": "type-kind-unsupported",
-      "message": "type:shop-workspace#OrderPlaced on producer:shop#../../libs/order-events/src/order-events.ts:22:5|emits|consumer:orders#src/orders/orders.consumer.ts:OrdersConsumer.onPlaced came from a package and was not read",
-      "hint": "Declare the shape in your own code, or list the package in sharedPackages so it is read in full."
+      "status": "identical",
+      "sender": {
+        "service": "shop",
+        "typeId": "type:shop#OrderPlaced",
+        "symbol": "shop#../../libs/order-events/src/order-events.ts:OrderEvents.placed"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#OrderPlaced",
+        "symbol": "orders#src/orders/orders.consumer.ts:OrdersConsumer.onPlaced"
+      },
+      "findings": [],
+      "rulesApplied": []
     }
   ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [],
   "summary": {
-    "edges": 0,
+    "edges": 1,
     "shared": 0,
-    "identical": 0,
+    "identical": 1,
     "hash_differs": 0,
-    "unchecked": 1,
+    "unchecked": 0,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

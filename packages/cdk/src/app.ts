@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
-import { boundedInstalls, installCeilingOf, isDeclarationName, toPosixPath, type Unresolved } from '@flowatlas/core';
+import { boundedInstalls, deploymentEntriesOf, installCeilingOf, isDeclarationName, toPosixPath, type Unresolved } from '@flowatlas/core';
 import { Project, type ClassDeclaration, type SourceFile } from 'ts-morph';
 import { AppDeployment, type DeploymentParts } from './deployment.js';
 import { Interpreter } from './interpret.js';
@@ -31,7 +31,7 @@ export const appFiles = (repoDir: string): string[] => {
   const walk = (dir: string, depth: number): void => {
     let entries;
     try {
-      entries = readdirSync(dir, { withFileTypes: true });
+      entries = deploymentEntriesOf(dir);
     } catch {
       return;
     }
@@ -49,7 +49,7 @@ const sourcesOf = (appDir: string): string[] => {
   const walk = (dir: string): void => {
     let entries;
     try {
-      entries = readdirSync(dir, { withFileTypes: true });
+      entries = deploymentEntriesOf(dir);
     } catch {
       return;
     }

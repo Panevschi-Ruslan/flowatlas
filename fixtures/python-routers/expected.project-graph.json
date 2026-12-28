@@ -1,0 +1,1512 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T22:55:59.141Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python"
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "config_key:orders#NEXT_PREFIX",
+      "type": "config_key",
+      "label": "NEXT_PREFIX",
+      "repo": "orders",
+      "file": "app/main.py",
+      "line": 15,
+      "meta": {
+        "key": "NEXT_PREFIX",
+        "source": "settings",
+        "defaultValue": "/v2"
+      }
+    },
+    {
+      "id": "entry:orders:http:DELETE:/admin/orders/:param",
+      "type": "entry",
+      "label": "DELETE /admin/orders/:param",
+      "repo": "orders",
+      "file": "app/routers/admin.py",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/admin/orders/:param",
+        "rawPath": "/admin/orders/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "router.delete",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/api/orders",
+      "type": "entry",
+      "label": "GET /api/orders",
+      "repo": "orders",
+      "file": "app/routers/orders.py",
+      "line": 17,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/orders",
+        "rawPath": "/api/orders",
+        "adapter": "fastapi-routes",
+        "registration": "router.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/api/orders/:param",
+      "type": "entry",
+      "label": "GET /api/orders/:param",
+      "repo": "orders",
+      "file": "app/routers/orders.py",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/orders/:param",
+        "rawPath": "/api/orders/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "router.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/api/orders/:param/lines",
+      "type": "entry",
+      "label": "GET /api/orders/:param/lines",
+      "repo": "orders",
+      "file": "app/routers/lines.py",
+      "line": 8,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/orders/:param/lines",
+        "rawPath": "/api/orders/{order_id}/lines",
+        "adapter": "fastapi-routes",
+        "registration": "router.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/stock/:param",
+      "type": "entry",
+      "label": "GET /stock/:param",
+      "repo": "orders",
+      "file": "app/routers/stock.py",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stock/:param",
+        "rawPath": "/stock/{item_id}",
+        "adapter": "fastapi-routes",
+        "registration": "router.add_api_route",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/v1/items",
+      "type": "entry",
+      "label": "GET /v1/items",
+      "repo": "orders",
+      "file": "app/routers/items.py",
+      "line": 8,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/v1/items",
+        "rawPath": "/v1/items",
+        "adapter": "fastapi-routes",
+        "registration": "router.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/v2/items",
+      "type": "entry",
+      "label": "GET /v2/items",
+      "repo": "orders",
+      "file": "app/routers/items.py",
+      "line": 8,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/v2/items",
+        "rawPath": "/v2/items",
+        "adapter": "fastapi-routes",
+        "registration": "router.get",
+        "middlewareRead": true,
+        "confidence": "heuristic"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/api/orders",
+      "type": "entry",
+      "label": "POST /api/orders",
+      "repo": "orders",
+      "file": "app/routers/orders.py",
+      "line": 27,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/api/orders",
+        "rawPath": "/api/orders",
+        "adapter": "fastapi-routes",
+        "registration": "router.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "orders#app/deps.py:get_current_user",
+      "type": "function",
+      "label": "get_current_user",
+      "repo": "orders",
+      "file": "app/deps.py",
+      "line": 10
+    },
+    {
+      "id": "orders#app/deps.py:paging",
+      "type": "function",
+      "label": "paging",
+      "repo": "orders",
+      "file": "app/deps.py",
+      "line": 22
+    },
+    {
+      "id": "orders#app/deps.py:require_admin",
+      "type": "function",
+      "label": "require_admin",
+      "repo": "orders",
+      "file": "app/deps.py",
+      "line": 16
+    },
+    {
+      "id": "orders#app/deps.py:user_or_nobody",
+      "type": "function",
+      "label": "user_or_nobody",
+      "repo": "orders",
+      "file": "app/deps.py",
+      "line": 26
+    },
+    {
+      "id": "orders#app/main.py:CORSMiddleware",
+      "type": "middleware",
+      "label": "CORSMiddleware",
+      "repo": "orders",
+      "file": "app/main.py",
+      "line": 11,
+      "kind": "external"
+    },
+    {
+      "id": "orders#app/main.py:create_app",
+      "type": "function",
+      "label": "create_app",
+      "repo": "orders",
+      "file": "app/main.py",
+      "line": 9
+    },
+    {
+      "id": "orders#app/routers/admin.py:remove_order",
+      "type": "function",
+      "label": "remove_order",
+      "repo": "orders",
+      "file": "app/routers/admin.py",
+      "line": 10
+    },
+    {
+      "id": "orders#app/routers/items.py:list_items",
+      "type": "function",
+      "label": "list_items",
+      "repo": "orders",
+      "file": "app/routers/items.py",
+      "line": 9
+    },
+    {
+      "id": "orders#app/routers/lines.py:read_lines",
+      "type": "function",
+      "label": "read_lines",
+      "repo": "orders",
+      "file": "app/routers/lines.py",
+      "line": 9
+    },
+    {
+      "id": "orders#app/routers/orders.py:list_orders",
+      "type": "function",
+      "label": "list_orders",
+      "repo": "orders",
+      "file": "app/routers/orders.py",
+      "line": 18
+    },
+    {
+      "id": "orders#app/routers/orders.py:place_order",
+      "type": "function",
+      "label": "place_order",
+      "repo": "orders",
+      "file": "app/routers/orders.py",
+      "line": 28
+    },
+    {
+      "id": "orders#app/routers/orders.py:read_order",
+      "type": "function",
+      "label": "read_order",
+      "repo": "orders",
+      "file": "app/routers/orders.py",
+      "line": 23
+    },
+    {
+      "id": "orders#app/routers/stock.py:read_stock",
+      "type": "function",
+      "label": "read_stock",
+      "repo": "orders",
+      "file": "app/routers/stock.py",
+      "line": 6
+    },
+    {
+      "id": "orders#app/services/notices.py:Channel.send",
+      "type": "method",
+      "label": "Channel.send",
+      "repo": "orders",
+      "file": "app/services/notices.py",
+      "line": 16
+    },
+    {
+      "id": "orders#app/services/notices.py:Notifier.notify",
+      "type": "method",
+      "label": "Notifier.notify",
+      "repo": "orders",
+      "file": "app/services/notices.py",
+      "line": 37
+    },
+    {
+      "id": "orders#app/services/notices.py:PaperReceipts.write",
+      "type": "method",
+      "label": "PaperReceipts.write",
+      "repo": "orders",
+      "file": "app/services/notices.py",
+      "line": 11
+    },
+    {
+      "id": "orders#app/services/notices.py:receipts",
+      "type": "function",
+      "label": "receipts",
+      "repo": "orders",
+      "file": "app/services/notices.py",
+      "line": 27
+    },
+    {
+      "id": "orders#app/services/notices.py:send_receipt",
+      "type": "function",
+      "label": "send_receipt",
+      "repo": "orders",
+      "file": "app/services/notices.py",
+      "line": 30
+    },
+    {
+      "id": "orders#app/services/orders.py:OrderService.__init__",
+      "type": "method",
+      "label": "OrderService.__init__",
+      "repo": "orders",
+      "file": "app/services/orders.py",
+      "line": 5
+    },
+    {
+      "id": "orders#app/services/orders.py:OrderService._check",
+      "type": "method",
+      "label": "OrderService._check",
+      "repo": "orders",
+      "file": "app/services/orders.py",
+      "line": 21
+    },
+    {
+      "id": "orders#app/services/orders.py:OrderService.find",
+      "type": "method",
+      "label": "OrderService.find",
+      "repo": "orders",
+      "file": "app/services/orders.py",
+      "line": 11
+    },
+    {
+      "id": "orders#app/services/orders.py:OrderService.list",
+      "type": "method",
+      "label": "OrderService.list",
+      "repo": "orders",
+      "file": "app/services/orders.py",
+      "line": 8
+    },
+    {
+      "id": "orders#app/services/orders.py:OrderService.place",
+      "type": "method",
+      "label": "OrderService.place",
+      "repo": "orders",
+      "file": "app/services/orders.py",
+      "line": 14
+    },
+    {
+      "id": "orders#app/services/orders.py:OrderService.remove",
+      "type": "method",
+      "label": "OrderService.remove",
+      "repo": "orders",
+      "file": "app/services/orders.py",
+      "line": 18
+    },
+    {
+      "id": "orders#app/services/stores.py:SqlStore.get",
+      "type": "method",
+      "label": "SqlStore.get",
+      "repo": "orders",
+      "file": "app/services/stores.py",
+      "line": 18
+    },
+    {
+      "id": "orders#app/services/stores.py:Store.all",
+      "type": "method",
+      "label": "Store.all",
+      "repo": "orders",
+      "file": "app/services/stores.py",
+      "line": 2
+    },
+    {
+      "id": "orders#app/services/stores.py:Store.delete",
+      "type": "method",
+      "label": "Store.delete",
+      "repo": "orders",
+      "file": "app/services/stores.py",
+      "line": 11
+    },
+    {
+      "id": "orders#app/services/stores.py:Store.get",
+      "type": "method",
+      "label": "Store.get",
+      "repo": "orders",
+      "file": "app/services/stores.py",
+      "line": 5
+    },
+    {
+      "id": "orders#app/services/stores.py:Store.save",
+      "type": "method",
+      "label": "Store.save",
+      "repo": "orders",
+      "file": "app/services/stores.py",
+      "line": 8
+    },
+    {
+      "id": "orders#app/services/stores.py:Store.stamp",
+      "type": "method",
+      "label": "Store.stamp",
+      "repo": "orders",
+      "file": "app/services/stores.py",
+      "line": 13
+    },
+    {
+      "id": "orders#app/settings.py:prefix_of",
+      "type": "function",
+      "label": "prefix_of",
+      "repo": "orders",
+      "file": "app/settings.py",
+      "line": 13
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 16,
+          "filesRead": 16,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "fastapi": 4
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:shop-web",
+      "type": "repo",
+      "label": "shop-web",
+      "repo": "shop-web",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "functions": 6,
+          "components": 1,
+          "hooks": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "frontend": [
+            "react"
+          ],
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/orders.ts:loadDrafts",
+      "type": "function",
+      "label": "loadDrafts",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/orders.ts:loadItems",
+      "type": "function",
+      "label": "loadItems",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 17,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/orders.ts:loadLines",
+      "type": "function",
+      "label": "loadLines",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "number"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/orders.ts:loadOrder",
+      "type": "function",
+      "label": "loadOrder",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 1,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "number"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/orders.ts:placeOrder",
+      "type": "function",
+      "label": "placeOrder",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "item",
+              "type": "string"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/screens/Orders.tsx:Orders",
+      "type": "ui_component",
+      "label": "Orders",
+      "repo": "shop-web",
+      "file": "src/screens/Orders.tsx",
+      "line": 4,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ id }",
+              "type": "{id:number}"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/Orders.tsx:12:18",
+      "type": "ui_action",
+      "label": "onClick={() => void placeOrder('tea')}",
+      "repo": "shop-web",
+      "file": "src/screens/Orders.tsx",
+      "line": 12,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => void placeOrder('tea')",
+        "component": "shop-web#src/screens/Orders.tsx:Orders",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/orders.ts:13:26",
+      "type": "ui_api_call",
+      "label": "GET /api/orders/:param/lines",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 13,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "/api/orders/:param/lines",
+        "path": "/api/orders/:param/lines",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Orders.tsx:Orders",
+            "line": 8,
+            "why": "the promise used as void loadLines(id)"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/orders.ts:18:26",
+      "type": "ui_api_call",
+      "label": "GET /v2/items",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 18,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "/v2/items",
+        "path": "/v2/items",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Orders.tsx:Orders",
+            "line": 9,
+            "why": "the promise used as void loadItems()"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/orders.ts:24:26",
+      "type": "ui_api_call",
+      "label": "GET /drafts",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 24,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "/drafts",
+        "path": "/drafts",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Orders.tsx:Orders",
+            "line": 10,
+            "why": "the promise used as void loadDrafts()"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/orders.ts:2:26",
+      "type": "ui_api_call",
+      "label": "GET /api/orders/:param",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 2,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "/api/orders/:param",
+        "path": "/api/orders/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Orders.tsx:Orders",
+            "line": 12,
+            "why": "handed to JSON.stringify"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/orders.ts:7:26",
+      "type": "ui_api_call",
+      "label": "POST /api/orders",
+      "repo": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "/api/orders",
+        "path": "/api/orders",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{item:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "item"
+        ],
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Orders.tsx:Orders",
+            "line": 12,
+            "why": "the promise used as void placeOrder('tea')"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "targetService": "orders"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:orders:http:DELETE:/admin/orders/:param",
+      "to": "orders#app/deps.py:require_admin",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/routers/admin.py",
+      "line": 6,
+      "meta": {
+        "order": 1,
+        "scope": "module",
+        "layer": "guard",
+        "source": "router"
+      }
+    },
+    {
+      "from": "entry:orders:http:DELETE:/admin/orders/:param",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:DELETE:/admin/orders/:param",
+      "to": "orders#app/routers/admin.py:remove_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/admin.py",
+      "line": 10,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders",
+      "to": "orders#app/routers/orders.py:list_orders",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 18,
+      "meta": {
+        "query": "{limit?:number;offset?:number}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders/:param",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 34,
+      "meta": {
+        "order": 1,
+        "scope": "route",
+        "layer": "guard",
+        "source": "Depends"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders/:param",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders/:param",
+      "to": "orders#app/routers/orders.py:read_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 23,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders/:param/lines",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 34,
+      "meta": {
+        "order": 1,
+        "scope": "route",
+        "layer": "guard",
+        "source": "Depends"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders/:param/lines",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/api/orders/:param/lines",
+      "to": "orders#app/routers/lines.py:read_lines",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/lines.py",
+      "line": 9,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/stock/:param",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/stock/:param",
+      "to": "orders#app/routers/stock.py:read_stock",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/stock.py",
+      "line": 6,
+      "meta": {
+        "params": "{item_id:number}"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/v1/items",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/v1/items",
+      "to": "orders#app/routers/items.py:list_items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/items.py",
+      "line": 9
+    },
+    {
+      "from": "entry:orders:http:GET:/v2/items",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/v2/items",
+      "to": "orders#app/routers/items.py:list_items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/items.py",
+      "line": 9
+    },
+    {
+      "from": "entry:orders:http:POST:/api/orders",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 34,
+      "meta": {
+        "order": 1,
+        "scope": "route",
+        "layer": "guard",
+        "source": "Depends"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/api/orders",
+      "to": "orders#app/main.py:CORSMiddleware",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.add_middleware"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/api/orders",
+      "to": "orders#app/routers/orders.py:place_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 28,
+      "meta": {
+        "body": "object",
+        "wireShape": true
+      }
+    },
+    {
+      "from": "orders#app/deps.py:require_admin",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 16,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/deps.py:user_or_nobody",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 29
+    },
+    {
+      "from": "orders#app/main.py:create_app",
+      "to": "config_key:orders#NEXT_PREFIX",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 15
+    },
+    {
+      "from": "orders#app/main.py:create_app",
+      "to": "orders#app/settings.py:prefix_of",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 19
+    },
+    {
+      "from": "orders#app/routers/admin.py:remove_order",
+      "to": "orders#app/deps.py:require_admin",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/admin.py",
+      "line": 6,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/admin.py:remove_order",
+      "to": "orders#app/services/orders.py:OrderService.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/admin.py",
+      "line": 10,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/admin.py:remove_order",
+      "to": "orders#app/services/orders.py:OrderService.remove",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/admin.py",
+      "line": 11
+    },
+    {
+      "from": "orders#app/routers/items.py:list_items",
+      "to": "orders#app/deps.py:user_or_nobody",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 35,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/lines.py:read_lines",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 34,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:list_orders",
+      "to": "orders#app/deps.py:paging",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 36,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:list_orders",
+      "to": "orders#app/services/orders.py:OrderService.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 13,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:list_orders",
+      "to": "orders#app/services/orders.py:OrderService.list",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 19
+    },
+    {
+      "from": "orders#app/routers/orders.py:place_order",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 34,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:place_order",
+      "to": "orders#app/services/notices.py:Notifier.notify",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 32
+    },
+    {
+      "from": "orders#app/routers/orders.py:place_order",
+      "to": "orders#app/services/notices.py:send_receipt",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 31,
+      "meta": {
+        "via": "add_task"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:place_order",
+      "to": "orders#app/services/orders.py:OrderService.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 13,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:place_order",
+      "to": "orders#app/services/orders.py:OrderService.place",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 29
+    },
+    {
+      "from": "orders#app/routers/orders.py:read_order",
+      "to": "orders#app/deps.py:get_current_user",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/deps.py",
+      "line": 34,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:read_order",
+      "to": "orders#app/services/orders.py:OrderService.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 13,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "orders#app/routers/orders.py:read_order",
+      "to": "orders#app/services/orders.py:OrderService.find",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/routers/orders.py",
+      "line": 24
+    },
+    {
+      "from": "orders#app/services/notices.py:Notifier.notify",
+      "to": "orders#app/services/notices.py:Channel.send",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/notices.py",
+      "line": 39
+    },
+    {
+      "from": "orders#app/services/notices.py:send_receipt",
+      "to": "orders#app/services/notices.py:PaperReceipts.write",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/services/notices.py",
+      "line": 31
+    },
+    {
+      "from": "orders#app/services/notices.py:send_receipt",
+      "to": "orders#app/services/notices.py:receipts",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/notices.py",
+      "line": 31
+    },
+    {
+      "from": "orders#app/services/orders.py:OrderService.find",
+      "to": "orders#app/services/stores.py:SqlStore.get",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/orders.py",
+      "line": 12
+    },
+    {
+      "from": "orders#app/services/orders.py:OrderService.list",
+      "to": "orders#app/services/stores.py:Store.all",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/orders.py",
+      "line": 9
+    },
+    {
+      "from": "orders#app/services/orders.py:OrderService.place",
+      "to": "orders#app/services/orders.py:OrderService._check",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/orders.py",
+      "line": 15
+    },
+    {
+      "from": "orders#app/services/orders.py:OrderService.place",
+      "to": "orders#app/services/stores.py:Store.save",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/orders.py",
+      "line": 16
+    },
+    {
+      "from": "orders#app/services/orders.py:OrderService.remove",
+      "to": "orders#app/services/stores.py:Store.delete",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/orders.py",
+      "line": 19
+    },
+    {
+      "from": "orders#app/services/stores.py:SqlStore.get",
+      "to": "orders#app/services/stores.py:Store.get",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/stores.py",
+      "line": 19
+    },
+    {
+      "from": "orders#app/services/stores.py:Store.save",
+      "to": "orders#app/services/stores.py:Store.stamp",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/services/stores.py",
+      "line": 9
+    },
+    {
+      "from": "shop-web#src/api/orders.ts:loadDrafts",
+      "to": "ui_api_call:shop-web#src/api/orders.ts:24:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/orders.ts",
+      "line": 24
+    },
+    {
+      "from": "shop-web#src/api/orders.ts:loadItems",
+      "to": "ui_api_call:shop-web#src/api/orders.ts:18:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/orders.ts",
+      "line": 18
+    },
+    {
+      "from": "shop-web#src/api/orders.ts:loadLines",
+      "to": "ui_api_call:shop-web#src/api/orders.ts:13:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/orders.ts",
+      "line": 13
+    },
+    {
+      "from": "shop-web#src/api/orders.ts:loadOrder",
+      "to": "ui_api_call:shop-web#src/api/orders.ts:2:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/orders.ts",
+      "line": 2
+    },
+    {
+      "from": "shop-web#src/api/orders.ts:placeOrder",
+      "to": "ui_api_call:shop-web#src/api/orders.ts:7:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/orders.ts",
+      "line": 7
+    },
+    {
+      "from": "shop-web#src/screens/Orders.tsx:Orders",
+      "to": "shop-web#src/api/orders.ts:loadDrafts",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "any",
+      "file": "src/screens/Orders.tsx",
+      "line": 10
+    },
+    {
+      "from": "shop-web#src/screens/Orders.tsx:Orders",
+      "to": "shop-web#src/api/orders.ts:loadItems",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "any",
+      "file": "src/screens/Orders.tsx",
+      "line": 9
+    },
+    {
+      "from": "shop-web#src/screens/Orders.tsx:Orders",
+      "to": "shop-web#src/api/orders.ts:loadLines",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "any",
+      "file": "src/screens/Orders.tsx",
+      "line": 8
+    },
+    {
+      "from": "shop-web#src/screens/Orders.tsx:Orders",
+      "to": "shop-web#src/api/orders.ts:loadOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "number"
+      ],
+      "returns": "any",
+      "file": "src/screens/Orders.tsx",
+      "line": 7
+    },
+    {
+      "from": "shop-web#src/screens/Orders.tsx:Orders",
+      "to": "shop-web#src/api/orders.ts:placeOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "any",
+      "file": "src/screens/Orders.tsx",
+      "line": 12
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/Orders.tsx:12:18",
+      "to": "shop-web#src/screens/Orders.tsx:Orders",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/Orders.tsx",
+      "line": 12
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/orders.ts:13:26",
+      "to": "entry:orders:http:GET:/api/orders/:param/lines",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/api/orders.ts",
+      "line": 13,
+      "meta": {
+        "via": "unique-route",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/orders.ts:18:26",
+      "to": "entry:orders:http:GET:/v2/items",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/api/orders.ts",
+      "line": 18,
+      "meta": {
+        "via": "unique-route",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/orders.ts:2:26",
+      "to": "entry:orders:http:GET:/api/orders/:param",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/api/orders.ts",
+      "line": 2,
+      "meta": {
+        "via": "unique-route",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/orders.ts:7:26",
+      "to": "entry:orders:http:POST:/api/orders",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/api/orders.ts",
+      "line": 7,
+      "params": [
+        "{item:string}"
+      ],
+      "meta": {
+        "via": "unique-route",
+        "targetService": "orders"
+      }
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "app/main.py",
+      "line": 15,
+      "reason": "route-path-dynamic",
+      "level": "info",
+      "sites": 1,
+      "message": "Settings.NEXT_PREFIX is part of an address and is a setting the environment may give another value: the one written, \"/v2\", was read; its value is \"/v3\" in .env.example.",
+      "hint": "Nothing to do where the value written is the one that runs. Where a deployment sets another, the addresses under it are not the ones drawn.",
+      "symbol": "Settings.NEXT_PREFIX",
+      "adapter": "fastapi-routes",
+      "meta": {
+        "ways": [
+          "entry:orders:http:GET:/v2/items"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "app/main.py",
+      "line": 19,
+      "reason": "route-path-dynamic",
+      "message": "app.include_router(…) includes it under a prefix that is decided when the program runs, so no way in was drawn there for GET /daily (app/routers/reports.py:6).",
+      "hint": "Write the prefix as a string, or as a name given one once: it is part of every address of the router, and a request to one of these is not joined.",
+      "symbol": "app.include_router(…)",
+      "adapter": "fastapi-routes",
+      "meta": {
+        "routes": [
+          "GET /daily (app/routers/reports.py:6)"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "app/routers/drafts.py",
+      "line": 4,
+      "reason": "router-not-included",
+      "message": "nothing in this service includes router, so its route answers nowhere and no way in was drawn: GET /drafts (app/routers/drafts.py:7).",
+      "hint": "Include the router in the application, app.include_router(router), or remove it. Where another package includes it, nothing in the graph can say at what address.",
+      "symbol": "router",
+      "adapter": "fastapi-routes",
+      "meta": {
+        "routes": [
+          "GET /drafts (app/routers/drafts.py:7)"
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "file": "app/routers/stock.py",
+      "line": 14,
+      "reason": "route-kind-unread",
+      "level": "info",
+      "message": "router.websocket(\"/stock/changes\") answers a socket, which has no way in of its own in the graph, so none was drawn for it.",
+      "hint": "Nothing in the code needs changing: a socket is not a request with a method, and what opens it is not joined to it.",
+      "symbol": "router.websocket(\"/stock/changes\")",
+      "adapter": "fastapi-routes",
+      "service": "orders"
+    },
+    {
+      "file": "app/services/notices.py",
+      "line": 39,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "message": "self.channel.send is abstract in Channel, and 2 classes here have one of their own: MailChannel.send, TextChannel.send.",
+      "hint": "Annotate what it is called on with the class that is meant to make the edge visible.",
+      "symbol": "Notifier.notify -> self.channel.send",
+      "service": "orders"
+    },
+    {
+      "file": "app/settings.py",
+      "line": 14,
+      "reason": "dynamic-config-key",
+      "message": "The name of the setting is worked out as the program runs, so no setting is recorded.",
+      "hint": "The key is computed, so nothing can be recorded. Use a literal key.",
+      "symbol": "os.environ",
+      "service": "orders"
+    },
+    {
+      "service": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 24,
+      "reason": "target-route-not-found",
+      "message": "no configured service serves GET /drafts",
+      "hint": "Add the service that answers it to services[], or annotate the method with /** @flowatlas-calls GET /drafts */.",
+      "symbol": "ui_api_call:shop-web#src/api/orders.ts:24:26"
+    },
+    {
+      "file": "src/screens/Orders.tsx",
+      "line": 4,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "shop-web"
+    }
+  ]
+}

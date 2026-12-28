@@ -21,6 +21,7 @@ import {
   withoutOtherServicesWaysIn,
   placeSharedWaysIn,
   reportSkippedTestDirectories,
+  reportSubmodules,
   reportTsconfigReach,
   reportPatterns,
   readPatterns,
@@ -163,6 +164,7 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
     ...(options.deployed === undefined ? {} : { deployed: options.deployed }),
     ...(excluded === undefined ? {} : { excluded }),
     ...(standIns === undefined ? {} : { standIns }),
+    sharedPackages: options.config?.sharedPackages ?? [],
   });
 };
 
@@ -309,6 +311,7 @@ export const extractRepo = async (options: ExtractRepoOptions): Promise<RepoGrap
   reportUnreadableSources(base);
   reportSkippedTestDirectories(base);
   reportTsconfigReach(base);
+  reportSubmodules(base, nestedServicesOf(options.rootDir, options.config, options.configDir));
   reportStandIns(base);
   reportPatterns(base, patterns);
   const sources = countSources(project);

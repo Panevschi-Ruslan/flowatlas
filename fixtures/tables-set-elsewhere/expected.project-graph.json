@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:50:00.335Z",
+  "builtAt": "2026-12-28T06:07:29.581Z",
   "services": [
     {
       "name": "recipes-api",
@@ -2791,7 +2791,7 @@
       "reason": "dynamic-table-name",
       "level": "info",
       "sites": 3,
-      "hint": "BaseRepository declares this query for every class that extends it; the table is each class's own, and is recorded at each call made through one of them.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "this.mongo.database().collection<T>(this.collectionName).find",
       "service": "recipes-api"
     },

@@ -3,20 +3,32 @@ import { writeFile } from 'node:fs/promises';
 import { basename, isAbsolute, join, parse, relative, resolve, sep } from 'node:path';
 import {
   allDependencies,
+  checkoutTopOf,
   CONFIG_FILENAME,
   DEFAULT_OUTPUT,
   FlowatlasError,
   isBelowDir,
+  GITMODULES,
+  hasStartingEntry,
+  isWithinDir,
+  listRepoSources,
+  refusedSubmodulesOf,
+  type RefusedSubmodule,
+  withServices,
   parseConfig,
   readPackageJson,
   readServiceManifest,
+  submodulesOf,
+  superprojectOf,
   workspaceGlobs,
   workspacePackages,
   workspaceApplicationOf,
   workspaceRootOf,
   type FlowatlasConfig,
   type PackageJson,
+  type Submodule,
 } from '@flowatlas/core';
+import { nuxtLayerDirsOf } from '@flowatlas/adapters-entry';
 import type { Command } from 'commander';
 import { describedApplicationsIn, describedProject, describedProjects } from '../workspace-projects.js';
 import {
@@ -33,11 +45,14 @@ import {
   type WorkerEvidence,
 } from '../stacks.js';
 import { READABLE_TYPES } from '../readers.js';
-import { hasStartingEntry, readsAsLibrary } from '../libraries.js';
+import { readsAsLibrary, startedByFramework, submoduleReadsAsLibrary } from '../libraries.js';
 import { NAMED_AT_MOST, unreadSummary } from './init-summary.js';
+import { addPython, besideRepositoryLine, pythonProjectAt, pythonNotesSaid, pythonProjectsBelow, unreadPythonLines, type PythonNote, type PythonProject } from '../python-projects.js';
 import { installMcp } from './mcp.js';
 import { installHooks } from './hook.js';
-import { installAgents } from './agents.js';
+import { howToMend, installAgents } from './agents.js';
+import { oneLine, shellPath } from '../shell-path.js';
+import { MOVE_SUBMODULE } from '../git/build-at-ref.js';
 
 /** Directories that are never a service of their own. */
 const SKIPPED = new Set(['node_modules', 'dist', 'build', 'coverage', 'tmp']);
@@ -360,9 +375,9 @@ const workerEvidenceLine = (name: string, repo: string, type: string, evidence: 
  * The line that names the workspace members `init` took for libraries (R188),
  * so a wrong guess is visible and one edit away.
  */
-const librariesLine = (names: readonly string[]): string =>
-  `Took ${names.length} workspace member(s) for libraries, not services: ${[...names].sort().join(', ')}. ` +
-  'Each exports its build output with no script or entry file that starts it, or a build tool describes it as a library; add one with `flowatlas link <dir>` if it is an application.';
+const librariesLine = (names: readonly string[], kind = 'workspace member'): string =>
+  `Took ${names.length} ${kind}(s) for libraries, not services: ${[...names].sort().join(', ')}. ` +
+  `Each ${kind === 'submodule' ? 'is entered by whoever imports it' : 'exports its build output'} with no script or entry file that starts it, or a build tool describes it as a library; add one with \`flowatlas link <dir>\` if it is an application.`;
 
 /** Whether a manifest declares at least one dependency, in whichever section. */
 const declaresDependencies = (pkg: PackageJson | undefined): boolean =>
@@ -437,23 +452,185 @@ const besideDescribed = (
  * service: see {@link servicesIn}. The directory holding the configuration is
  * skipped, so the tool never lists itself as a service.
  */
-export const scanCandidates = (scanDir: string, configDir: string, notes: string[] = []): Candidate[] => {
+export const scanCandidates = (scanDir: string, configDir: string, notes: string[] = [], here: Here = HERE): Candidate[] => {
   const root = resolve(scanDir);
   const self = resolve(configDir);
   const found: Candidate[] = [];
   for (const entry of foldersIn(root)) {
     const absPath = join(root, entry);
     if (absPath === self) continue;
-    found.push(...candidatesAt(absPath, self, notes));
+    notes.push(...missingLines(submodulesOf(absPath), root, here), ...refusedLines(refusedSubmodulesOf(absPath), root));
+    // A superproject among the folders is the applications in its submodules (R233).
+    const superproject = superprojectAt(absPath, self, notes, here);
+    if (superproject !== undefined) notes.push(`${toPosixRelative(self, absPath)}: ${superprojectLine(superproject.count)}`);
+    found.push(...(superproject?.candidates ?? candidatesAt(absPath, self, notes)));
   }
   return ordered(found);
 };
 
-/** The folders directly under a directory that may be a repository: not hidden, not build output. */
+// ------------------------------------------------------------ superprojects
+
+/**
+ * Where the person running `init` is, which every command it prints is
+ * written for: it is pasted there, whatever folder was scanned and wherever the
+ * configuration went (R233).
+ */
+interface Here {
+  /** The working directory. */
+  readonly cwd: string;
+  /** ` --config <file>`, where a command run here would not find the configuration by itself. */
+  readonly config: string;
+}
+
+/** The process's own directory, asked when needed: a watch or a test may move. */
+const HERE: Here = {
+  get cwd() {
+    return process.cwd();
+  },
+  config: '',
+};
+
+/** A path as a command run here takes it. */
+const fromHere = (here: Here, dir: string): string => shellPath(relative(here.cwd, dir).split(sep).join('/') || '.');
+
+/** What `init` says when it reads a superproject's submodules (R233). */
+const superprojectLine = (count: number): string => `read as a superproject: ${count} submodule${count === 1 ? '' : 's'} in .gitmodules`;
+
+/**
+ * A line for each submodule whose files are not there, and the command that
+ * brings them (R233). An uninitialised submodule is an empty directory, which
+ * nothing can be said of but its name: it is never written to the
+ * configuration, and never passed over in silence. It is named relative to
+ * `from`, the folder scanned, and the command is for where it will be pasted.
+ * One nested in another submodule is initialised from inside that one, because
+ * git refuses its path from anywhere above.
+ */
+const missingLines = (submodules: readonly Submodule[], from: string, here: Here): string[] =>
+  submodules
+    .filter((submodule) => !submodule.checkedOut)
+    .map(({ dir, superproject }) => {
+      const at = fromHere(here, superproject);
+      const git = at === '.' ? 'git' : `git -C ${at}`;
+      const path = relative(superproject, dir).split(sep).join('/');
+      return `${oneLine(relative(from, dir).split(sep).join('/'))} is a submodule with no checkout: run ${git} submodule update --init -- ${shellPath(path)}`;
+    });
+
+/** A line for each entry of a `.gitmodules` whose path is not read, and why: it may be an application, and is never passed over in silence (R233). */
+const refusedLines = (refused: readonly RefusedSubmodule[], from: string): string[] =>
+  refused.map(({ path, superproject, why }) => {
+    const within = relative(from, superproject).split(sep).join('/');
+    return `Not read: the submodule ${oneLine(path)} in ${oneLine(within === '' ? GITMODULES : `${within}/${GITMODULES}`)}: ${why}. ${MOVE_SUBMODULE}`;
+  });
+
+/**
+ * The types whose application is started in code, so an entry file says whether
+ * a repository declaring one of them runs anything. Every other type is started
+ * by its framework: a browser's, and the ones that route by file.
+ */
+const STARTED_IN_CODE: ReadonlySet<string> = new Set(['nestjs', 'express', 'fastify', 'koa', 'grpc', 'lambda', 'worker']);
+
+/**
+ * Whether a superproject's root is an application in its own right (R233): it
+ * has a way in of its own, and is offered beside its submodules.
+ *
+ * Its manifest alone does not say. A root often declares the framework of the
+ * applications below it for a command-line tool or migrations run over all of
+ * them, and offered on that evidence it was the one service `init` wrote. So
+ * one of three things of its own must say it: an entry file that starts an
+ * application or listens (`hasStartingEntry`: a Nest application context, which
+ * serves nothing, is not one); for a framework that starts itself, a script
+ * running it and a folder it serves (`startedByFramework`); or a deployment it
+ * describes, whose functions are its ways in. Precision first: a root taken for
+ * no application is named with the command that adds it.
+ */
+const isApplicationRoot = (root: string, type: string): boolean => {
+  if (hasStartingEntry(root) || declaresDeployment(root)) return true;
+  const pkg = readPackageJson(root);
+  return pkg !== undefined && !STARTED_IN_CODE.has(type) && startedByFramework(root, pkg);
+};
+
+/** What a superproject was read as (R233). */
+interface Superproject {
+  readonly candidates: Candidate[];
+  /** How many submodules its own `.gitmodules` names. */
+  readonly count: number;
+}
+
+/**
+ * The services of a superproject: a repository whose `.gitmodules` names
+ * others that are applications (R233). `undefined` for every other directory,
+ * which is read as it was: one with no submodules, and one whose submodules are
+ * a vendored library or a theme, is one repository.
+ *
+ * The R182 rule reads a repository's root as the one repository it is, which
+ * is right of a monorepo and wrong of a folder of repositories that happens to
+ * be one too. `.gitmodules` names each of those exactly, at any depth, so they
+ * are read where it says, each as a repository is, and typed by its own
+ * manifest. What the root holds beside them is still offered: its workspace's
+ * applications, or the applications in its plain folders, and the root itself
+ * when it is one ({@link isApplicationRoot}). None of those is read inside a
+ * submodule: each is asked with the submodules taken for the services they are
+ * about to be. A Nuxt layer is none: it is part of the application built from it.
+ */
+const superprojectAt = (root: string, self: string, notes: string[], here: Here = HERE): Superproject | undefined => {
+  const all = submodulesOf(root);
+  const checkedOut = all.filter((submodule) => submodule.checkedOut).map(({ dir }) => dir);
+  const layers = checkedOut.length === 0 ? [] : [root, ...checkedOut].flatMap((dir) => nuxtLayerDirsOf(dir));
+  const submodules = all.filter(({ dir }) => !layers.some((layer) => isWithinDir(layer, dir)));
+  return withServices(submodules.map(({ dir }) => dir), () => applicationsIn(root, self, notes, here, submodules, all.filter((submodule) => submodule.superproject === root).length));
+};
+
+const applicationsIn = (root: string, self: string, notes: string[], here: Here, submodules: readonly Submodule[], count: number): Superproject | undefined => {
+  const found = new Map<string, Candidate>();
+  const libraries = new Set<string>();
+  const said: string[] = [];
+  const readable = (candidate: Candidate): boolean => candidate.type !== UNKNOWN_TYPE;
+  const take = (dir: string, candidates: readonly Candidate[]): void => {
+    for (const candidate of candidates) {
+      const pkg = candidate.absPath === dir ? readPackageJson(dir) : undefined;
+      if (!readable(candidate) && candidate.unread === undefined) continue;
+      if (pkg !== undefined && submoduleReadsAsLibrary(dir, pkg)) libraries.add(candidate.name);
+      else if (!found.has(candidate.absPath)) found.set(candidate.absPath, candidate);
+    }
+  };
+  for (const { dir, checkedOut } of submodules) if (checkedOut) take(dir, candidatesAt(dir, self, said));
+  if (![...found.values()].some(readable)) return undefined;
+
+  const outside = (candidate: Candidate): boolean => !submodules.some(({ dir }) => isWithinDir(candidate.absPath, dir));
+  const ownNotes: string[] = [];
+  const own = candidatesAt(root, self, ownNotes).filter((candidate) => outside(candidate) && (readable(candidate) || candidate.unread !== undefined));
+  const asRoot = own.find((candidate) => candidate.absPath === root);
+  const beside = own.filter((candidate) => candidate !== asRoot);
+  if (asRoot !== undefined && isApplicationRoot(root, asRoot.type)) {
+    found.set(root, asRoot);
+    said.push(...ownNotes);
+  } else {
+    if (asRoot !== undefined) {
+      said.push(
+        `Not offered: ${asRoot.name} (${asRoot.repo}), the superproject itself: its package.json declares ${asRoot.unread ?? asRoot.type}, and no entry file, start script or deployment of its own starts an application; add it with \`flowatlas link ${fromHere(here, root)}${here.config}\` if it is one.`,
+      );
+    }
+    for (const candidate of beside) found.set(candidate.absPath, candidate);
+    if (beside.length > 0) said.push(...ownNotes);
+    // Nothing of the root's own was offered: the folders under it, as for a root nothing reads (R182).
+    else {
+      for (const folder of foldersIn(root)) {
+        const dir = join(root, folder);
+        if (dir !== self) take(dir, candidatesAt(dir, self, said).filter(outside));
+      }
+    }
+  }
+  if (libraries.size > 0) said.push(librariesLine([...libraries], 'submodule'));
+  notes.push(...said);
+  return { candidates: [...found.values()], count };
+};
+
+/** The folders directly under a directory that may be a repository: not hidden, not build output, not a submodule said to be not read (R233). */
 const foldersIn = (root: string): string[] => {
+  const refused = new Set(refusedSubmodulesOf(root).map(({ superproject, path }) => resolve(superproject, path)));
   try {
     return readdirSync(root, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED.has(entry.name))
+      .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED.has(entry.name) && !refused.has(join(root, entry.name)))
       .map((entry) => entry.name);
   } catch (cause) {
     throw new FlowatlasError(
@@ -524,6 +701,22 @@ export const isRepositoryRoot = (dir: string): boolean =>
 const looksLikeRepository = (dir: string): boolean =>
   existsSync(join(dir, 'package.json')) || isRepositoryRoot(dir) || declaresDeployment(dir) || isPlainBrowserCode(dir);
 
+/**
+ * The outermost superproject of applications a directory is the root of, or is
+ * inside a submodule of (R233).
+ */
+const superprojectAround = (dir: string): string | undefined => {
+  const around: string[] = [];
+  const top = checkoutTopOf(dir);
+  // A folder of the superproject's own is not asked: what is beside it is there already.
+  if (top === dir) around.push(dir);
+  for (let at = top; at !== undefined; ) {
+    at = superprojectOf(at);
+    if (at !== undefined) around.push(at);
+  }
+  return around.reverse().find((each) => superprojectAt(each, resolve(dir), []) !== undefined);
+};
+
 /** Where `init` with no `--dir` looks, and the line that says so (R196). */
 export interface DefaultScan {
   readonly dir: string;
@@ -544,9 +737,27 @@ export interface DefaultScan {
  * sibling that looks like a repository is the documented layout, and keeps
  * today's behaviour. The line printed names the choice and the `--dir` that
  * makes the other one.
+ *
+ * Before any of that, a superproject whose submodules are applications (R233):
+ * its `.gitmodules` says which repositories belong together, which is what
+ * looking beside a repository guesses at. So from its root it is read whatever
+ * else its parent holds, and from inside one of its submodules, at whatever
+ * depth, it is read rather than the folder above - which holds the submodules
+ * kept beside this one and none of the others. The outermost such one, since it
+ * names the nested ones as well.
  */
 export const defaultScanDir = (configDir: string): DefaultScan => {
   const parent = trueDir(resolve(configDir, '..'));
+  const superproject = superprojectAround(configDir);
+  if (superproject !== undefined) {
+    return {
+      dir: superproject,
+      line:
+        superproject === configDir
+          ? `No --dir given: reading ${configDir} itself, a superproject of applications; pass --dir ${parent} to look at the folders under it instead.`
+          : `No --dir given: reading ${superproject}, the superproject this folder is in a submodule of; pass --dir ${parent} to look at the folders under it instead.`,
+    };
+  }
   const beside = (): string[] => {
     try {
       return foldersIn(parent).filter((folder) => join(parent, folder) !== configDir && looksLikeRepository(join(parent, folder)));
@@ -579,6 +790,14 @@ export interface Scan {
   readonly asRepository: boolean;
   /** What the scan looked past and why, one line each, printed after the services (R186). */
   readonly notes: readonly string[];
+  /** The line saying `--dir` was read as a superproject, printed first; absent otherwise (R233). */
+  readonly superproject?: string;
+  /** The submodules there whose files are not checked out, and the ones whose path is not read, one line each (R233). */
+  readonly missing: readonly string[];
+  /** What is said of the Python services, after `notes` (P437). */
+  readonly pythonNotes: readonly PythonNote[];
+  /** Python projects nothing reads: named, and left out of the configuration (P437). */
+  readonly python: readonly PythonProject[];
 }
 
 /**
@@ -593,27 +812,62 @@ export interface Scan {
  * repositories nothing reads, or nothing, and the folders under the root are
  * repositories of their own that something does read - a checkout with no
  * manifest at its root holding a `client/` and a `server/` - those are
- * proposed instead.
+ * proposed instead. A superproject whose submodules are applications is asked
+ * first, being both (R233, {@link superprojectAt}).
  */
-export const scanDirectory = (scanDir: string, configDir: string): Scan => {
-  const root = resolve(scanDir);
+const scanPackages = (root: string, configDir: string, here: Here): Omit<Scan, 'python' | 'pythonNotes'> => {
+  // Asked of the checkout the folder is in, so `--dir services` names the ones missing below it too.
+  const top = checkoutTopOf(root) ?? root;
+  const missing = missingLines(submodulesOf(top).filter(({ dir }) => isBelowDir(dir, root)), root, here);
+  const refused = refusedSubmodulesOf(top).filter(({ path, superproject }) => isWithinDir(superproject, root) || isBelowDir(resolve(superproject, path), root));
+  return { ...scanAt(root, configDir, here), missing: [...missing, ...refusedLines(refused, root)] };
+};
+
+const scanAt = (root: string, configDir: string, here: Here): Omit<Scan, 'missing' | 'python' | 'pythonNotes'> => {
+  const said: string[] = [];
+  const superproject = superprojectAt(root, resolve(configDir), said, here);
+  if (superproject !== undefined) {
+    return { candidates: ordered(superproject.candidates), asRepository: false, notes: said, superproject: superprojectLine(superproject.count) };
+  }
   if (!isRepositoryRoot(root)) {
     const notes: string[] = [];
-    return { candidates: scanCandidates(root, configDir, notes), asRepository: false, notes };
+    return { candidates: scanCandidates(root, configDir, notes, here), asRepository: false, notes };
   }
   const ownNotes: string[] = [];
   const own = ordered(candidatesAt(root, resolve(configDir), ownNotes));
   const readable = (candidate: Candidate): boolean => candidate.type !== UNKNOWN_TYPE;
   if (own.some(readable)) return { candidates: own, asRepository: true, notes: ownNotes };
   const childNotes: string[] = [];
-  const children = scanCandidates(root, configDir, childNotes);
+  // A submodule here is a library, or the superproject would have been read as its applications: named, not
+  // offered as a service (R233). One of a framework nothing reads is still said to be there.
+  const submodules = submodulesOf(root).filter(({ checkedOut }) => checkedOut);
+  const isLibrary = ({ absPath, unread }: Candidate): boolean => unread === undefined && submodules.some(({ dir }) => isWithinDir(absPath, dir));
+  const children = scanCandidates(root, configDir, childNotes, here).filter((candidate) => !isLibrary(candidate));
+  const libraries = submodules.flatMap(({ dir }) => candidatesAt(dir, resolve(configDir), [])).filter(isLibrary);
+  if (libraries.length > 0) childNotes.push(librariesLine([...new Set(libraries.map(({ name }) => name))], 'submodule'));
   return children.some(readable) || own.length === 0
     ? { candidates: children, asRepository: false, notes: childNotes }
     : { candidates: own, asRepository: true, notes: ownNotes };
 };
 
+/**
+ * {@link scanPackages}, and the Python services in the same place on top of it
+ * (P437). A directory that is a FastAPI service itself is looked at as one
+ * repository for these, and what was found without them stays as it is.
+ */
+export const scanDirectory = (scanDir: string, configDir: string, here: Here = HERE): Scan => {
+  const root = resolve(scanDir);
+  const self = resolve(configDir);
+  const found = scanPackages(root, configDir, here);
+  const isOne = isRepositoryRoot(root) || pythonProjectAt(root)?.isRead === true;
+  const folders = isOne ? undefined : foldersIn(root).map((folder) => join(root, folder));
+  return { ...found, ...addPython(found, { root, folders, self, unknown: UNKNOWN_TYPE, repoOf: (dir) => repoPathFor(self, dir) }) };
+};
+
 /** What `init` says when it found nothing, naming where it looked (R182). */
-const foundNothing = (scanDir: string, root: boolean): FlowatlasError => {
+const foundNothing = (scanDir: string, root: boolean, { missing, notes, unreadPython }: { missing: readonly string[]; notes: readonly string[]; unreadPython: readonly string[] }): FlowatlasError => {
+  // The libraries a superproject keeps are not what to try next, and are what it does hold (R233).
+  const libraries = submodulesOf(scanDir).filter(({ checkedOut }) => checkedOut);
   const folders = foldersIn(scanDir);
   const looked = root
     ? `looked at ${scanDir} as one repository, and at the ${folders.length} folder(s) directly under it`
@@ -627,14 +881,22 @@ const foundNothing = (scanDir: string, root: boolean): FlowatlasError => {
     } catch {
       children = [];
     }
-    const holding = children.filter((child) => existsSync(join(scanDir, folder, child, 'package.json'))).length;
+    const holding = children.filter((child) => existsSync(join(scanDir, folder, child, 'package.json')) && !libraries.some(({ dir }) => dir === join(scanDir, folder, child))).length;
     return holding === 0 ? [] : [`${folder} holds ${holding} folder(s) with a package.json: try --dir ${join(scanDir, folder)}`];
+  });
+  const services = folders.flatMap((folder) => {
+    const holding = pythonProjectsBelow(join(scanDir, folder), new Set(), 1).filter(({ isRead }) => isRead).length;
+    return holding === 0 ? [] : [`${folder} holds ${holding} FastAPI service(s): try --dir ${join(scanDir, folder)}`];
   });
   return new FlowatlasError(
     'init-found-nothing',
-    `No repository found to read: ${looked}, and none holds a package.json, a deployment description or pages with their scripts. Nothing was written.`,
+    `No repository found to read: ${looked}, and none ${libraries.length > 0 ? 'outside its submodules ' : ''}holds a package.json, a Python manifest that declares FastAPI, a deployment description or pages with their scripts. ` +
+      `${unreadPython.length === 0 ? '' : 'What was found is Python that nothing here reads, named below. '}Nothing was written.`,
     [
-      ...deeper.map((line) => `${line}.`),
+      ...missing,
+      ...(libraries.length > 0 ? new Set(notes) : []),
+      ...[...deeper, ...services].map((line) => `${line}.`),
+      ...unreadPython,
       'Pass --dir the folder that holds the repositories, or the repository itself; name them with `flowatlas link <repo...>`; or pass --force to write the empty configuration anyway.',
     ].join('\n'),
   );
@@ -653,10 +915,13 @@ export interface InitOptions {
   hook?: boolean;
   /** With `hook`, in the committed settings. */
   shared?: boolean;
+  /** With `agents`, the review skill a person starts too (P431). */
+  reviewSkill?: boolean;
   /**
    * Directory to scan for repositories. Defaults to the parent of the output, or
    * the output's own folder when that is a repository or workspace root with no
-   * other repository beside it (R196, `defaultScanDir`).
+   * other repository beside it (R196, `defaultScanDir`), or the superproject of
+   * applications it is the root of or in a submodule of (R233).
    */
   dir?: string;
   /** Where to write the configuration. Defaults to `./flowatlas.config.json`. */
@@ -670,6 +935,8 @@ export interface InitOptions {
    * more than a handful are counted and grouped instead (R170).
    */
   listUnknown?: boolean;
+  /** Where the command is run, which `dir` and `out` are relative to and what is printed is to be run in. Defaults to the working directory. */
+  cwd?: string;
   /** Where messages go. Defaults to stdout. */
   print?: (message: string) => void;
 }
@@ -680,10 +947,40 @@ export interface InitResult {
   candidates: Candidate[];
 }
 
+/** The names of what lints, tests and builds code, as a word of a package's name. */
+const TOOL = /(?:^|[/_-])(?:(?:es|style|ox|commit)lint|prettier|biome|tsconfig|(?:ts|typescript|lint|build)-config|config-(?:ts|typescript|lint|build)|jest|vitest|playwright|babel|vite|webpack|rollup|tsup|turbo)(?:[/_-]|$)/i;
+
+/** Whether a package is the settings of a tool, which no contract has a type from: by its name, or with no TypeScript but such settings in it. */
+const isOfTools = (name: string, dir: string): boolean =>
+  TOOL.test(name) || !listRepoSources(dir).some((file) => !file.startsWith('../') && /\.[cm]?tsx?$/.test(file) && !/\.(?:config|setup)\.[cm]?tsx?$/.test(file));
+
+/**
+ * The packages of their workspace that services declare, or one of those does,
+ * and are no service themselves (R235). A type in one is one declaration both
+ * sides of a contract read, which is what `sharedPackages` says.
+ */
+const localPackagesOf = (services: readonly Candidate[]): string[] => {
+  const dirs = new Set(services.map(({ absPath }) => absPath));
+  const found = new Set<string>();
+  const asked = new Set(dirs);
+  for (const absPath of asked) {
+    const root = workspaceRootOf(absPath);
+    const declared = root === undefined ? undefined : readPackageJson(absPath);
+    if (root === undefined || declared === undefined) continue;
+    const names = allDependencies(declared);
+    for (const { name, dir } of workspacePackages(root)) {
+      if (!Object.hasOwn(names, name) || dirs.has(dir) || isOfTools(name, dir)) continue;
+      found.add(name);
+      asked.add(dir);
+    }
+  }
+  return [...found].sort();
+};
+
 const buildConfig = (candidates: readonly Candidate[]): FlowatlasConfig =>
   parseConfig({
     services: candidates.map(({ name, repo, type }) => ({ name, repo, type })),
-    sharedPackages: [],
+    sharedPackages: localPackagesOf(candidates),
     adapters: { auto: true, force: {} },
     output: DEFAULT_OUTPUT,
   });
@@ -728,11 +1025,15 @@ const refine = async (candidates: readonly Candidate[]): Promise<Candidate[]> =>
 
 export const runInit = async (options: InitOptions = {}): Promise<InitResult> => {
   const print = options.print ?? ((message: string) => process.stdout.write(`${message}\n`));
-  const asked = resolve(options.out ?? join(process.cwd(), CONFIG_FILENAME));
+  const cwd = trueDir(resolve(options.cwd ?? process.cwd()));
+  const asked = resolve(cwd, options.out ?? CONFIG_FILENAME);
   const configDir = trueDir(resolve(asked, '..'));
   const configPath = join(configDir, basename(asked));
   const chosen = options.dir === undefined ? defaultScanDir(configDir) : undefined;
-  const scanDir = chosen?.dir ?? trueDir(resolve(options.dir ?? configDir));
+  const scanDir = chosen?.dir ?? trueDir(resolve(cwd, options.dir ?? configDir));
+  // Every other command looks for the configuration in the folder it is run in.
+  const found = join(cwd, CONFIG_FILENAME) === configPath;
+  const here: Here = { cwd, config: found ? '' : ` --config ${shellPath(relative(cwd, configPath).split(sep).join('/'))}` };
 
   if (existsSync(configPath) && options.force !== true) {
     throw new FlowatlasError(
@@ -744,9 +1045,19 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
 
   // Which folder it read with no --dir, before anything that may fail (R196).
   if (chosen !== undefined) print(chosen.line);
+  if (chosen?.dir === configDir) {
+    const parent = resolve(configDir, '..');
+    const beside = besideRepositoryLine(parent, foldersIn(parent).filter((folder) => join(parent, folder) !== configDir));
+    if (beside !== undefined) print(beside);
+  }
 
-  const { candidates, asRepository, notes } = scanDirectory(scanDir, configDir);
-  if (candidates.length === 0 && options.force !== true) throw foundNothing(scanDir, isRepositoryRoot(scanDir));
+  const { candidates, asRepository, notes, superproject, missing, pythonNotes, python } = scanDirectory(scanDir, configDir, here);
+  if (superproject !== undefined) print(superproject);
+  const unreadPython = (taken: Set<string>): string[] =>
+    unreadPythonLines(python, (dir) => repoPathFor(configDir, dir), { all: options.listUnknown === true, most: NAMED_AT_MOST, taken });
+  if (candidates.length === 0 && options.force !== true) {
+    throw foundNothing(scanDir, isRepositoryRoot(scanDir), { missing, notes: notes.filter((line) => !missing.includes(line)), unreadPython: unreadPython(new Set()) });
+  }
   if (options.yes !== true && candidates.length > 0 && process.stdin.isTTY !== true) {
     throw new FlowatlasError(
       'not-interactive',
@@ -775,7 +1086,10 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
     }
     if (!named) print(`  and ${unread.length} that nothing here reads:`);
   }
-  for (const note of notes) print(note);
+  // A name suggested here is one no service written above has (P437).
+  const taken = new Set(selected.map(({ name }) => name));
+  // A folder's scan may name what is missing in a child as well: said once.
+  for (const line of new Set([...missing, ...notes, ...pythonNotesSaid(pythonNotes, taken), ...unreadPython(taken)])) print(line);
   for (const line of unreadSummary(unread, { readable: READABLE_TYPES, named })) print(line);
 
   // The repositories are known now, and the point of the tool is that a session
@@ -787,7 +1101,7 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
       installMcp({ config: configPath, print });
     } catch (cause) {
       print(`Could not register it: ${cause instanceof Error ? cause.message : String(cause)}`);
-      print('Run `flowatlas mcp --install` once the repositories are in place.');
+      print(`Run \`flowatlas mcp --install${here.config}\` once the repositories are in place.`);
     }
   }
 
@@ -802,13 +1116,17 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
           ...(options.instructions === true ? { instructions: true } : {}),
           ...(options.hook === true ? { hook: true } : {}),
           ...(options.shared === true ? { shared: true } : {}),
+          ...(options.reviewSkill === true ? { reviewSkill: true } : {}),
         });
-        for (const change of run.changes) print(`  ${change.state}: ${change.file}`);
+        for (const change of run.changes) {
+          const help = howToMend(change.state);
+          print(`  ${change.state}: ${change.file}${help === undefined ? '' : `; not changed: ${help}`}`);
+        }
       } catch (cause) {
         print(`Could not write them: ${cause instanceof Error ? cause.message : String(cause)}`);
       }
     } else {
-      print('To tell each assistant when to ask the graph: flowatlas agents install');
+      print(`To tell each assistant when to ask the graph: flowatlas agents install${here.config}`);
     }
   }
 
@@ -823,7 +1141,7 @@ export const runInit = async (options: InitOptions = {}): Promise<InitResult> =>
         print(`Could not install them: ${cause instanceof Error ? cause.message : String(cause)}`);
       }
     } else {
-      print('To rebuild in the background after every checkout and merge: flowatlas hook install');
+      print(`To rebuild in the background after every checkout and merge: flowatlas hook install${here.config}`);
     }
   }
 
@@ -834,7 +1152,7 @@ export const registerInit = (program: Command): void => {
   program
     .command('init')
     .description('create flowatlas.config.json by looking for repositories next to this one')
-    .option('--dir <path>', 'the folder holding the repositories, or one repository or workspace root (default: parent of the output, or the output’s folder when it is a repository or workspace root alone in its parent)')
+    .option('--dir <path>', 'the folder holding the repositories, or one repository or workspace root (default: parent of the output, or the output’s folder when it is a repository or workspace root alone in its parent, or the superproject it is in)')
     .option('--out <file>', `where to write the configuration (default: ./${CONFIG_FILENAME})`)
     .option('-y, --yes', 'accept every suggestion without asking')
     .option('--force', 'overwrite an existing configuration; write an empty one when nothing was found')
@@ -845,6 +1163,7 @@ export const registerInit = (program: Command): void => {
     .option('--instructions', 'with --agents, also a marked block in AGENTS.md, CLAUDE.md and Copilot instructions')
     .option('--hook', 'with --agents, also the Claude Code hooks: what a search could not see, who uses a name an edit took out, and the graph’s answer for what a prompt names')
     .option('--shared', 'with --hook, in the committed .claude/settings.json')
+    .option('--review-skill', 'with --agents, also the flowatlas-review-change skill a person starts')
     .action(async (opts: InitOptions) => {
       await runInit(opts);
     });

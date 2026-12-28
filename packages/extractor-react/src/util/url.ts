@@ -1,4 +1,5 @@
 import {
+  addressWithoutCredentials,
   constantPropertyValue,
   continuesHost,
   endsAtHost,
@@ -389,7 +390,10 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
         : 'const';
 
   const guessed = resolved.guessed === true;
-  const absolute = ABSOLUTE.exec(resolved.value);
+  // The user name and the password first, while what they end at can be told (R247).
+  const address = addressWithoutCredentials(resolved.value);
+  if (address === undefined) return EMPTY;
+  const absolute = ABSOLUTE.exec(address);
   if (absolute !== null) {
     const authority = absolute[2] ?? '';
     // `'https://shop.example' + path`, `` `https://shop.example${path}` ``
@@ -409,7 +413,7 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
     const hostOnly = before !== undefined && (rest === '' || !hostWrittenAfterHost(node, bindings, resolveSpan)) ? before : undefined;
     const noColon = gluedAt();
     return {
-      url: resolved.value,
+      url: address,
       path: hostOnly === undefined ? routePathOf(rest) : rest === '' ? UNREAD_SPAN : routePathOf(`/${UNREAD_SPAN}${rest}`),
       baseUrlEnv: null,
       host: (hostOnly ?? authority).toLowerCase(),
@@ -420,8 +424,8 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
   }
 
   return {
-    url: baseUrlEnv === undefined ? resolved.value : `\${${baseUrlEnv}}${resolved.value}`,
-    path: routePathOf(resolved.value),
+    url: baseUrlEnv === undefined ? address : `\${${baseUrlEnv}}${address}`,
+    path: routePathOf(address),
     baseUrlEnv: baseUrlEnv ?? null,
     ...(baseUrlEnv === undefined ? {} : fallbackOf({ otherwise: resolved.fallback, otherwiseFile: resolved.fallbackFile, also: resolved.also, either: resolved.either, alsoTiers: resolved.alsoTiers })),
     host: null,
@@ -480,8 +484,9 @@ export const analyzeClientBase = (node: TsNode, options: ReadAddressOptions = {}
       guessed: behind.guessed === true,
     };
   }
-  const literal = constantPropertyValue(node, { allowHost: true });
-  if (literal === null) return EMPTY;
+  const constant = constantPropertyValue(node, { allowHost: true });
+  const literal = constant === null ? undefined : addressWithoutCredentials(constant);
+  if (literal === undefined) return EMPTY;
   const absolute = ABSOLUTE.exec(literal);
   return {
     url: literal,

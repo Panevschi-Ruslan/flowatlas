@@ -43,6 +43,7 @@ import {
   routePatternOf,
   SELECTOR_KEYS,
   shapeOfRule,
+  withoutCredentials,
   type AcceptedGap,
   type Confidence,
   type GapLike,
@@ -185,8 +186,10 @@ const KEY_TESTS: Readonly<Record<string, (pattern: string, index: Index) => (nod
     return (node) => node.type === 'table' && glob.test(node.label);
   },
   channel: (pattern) => {
-    const glob = globOf(pattern);
-    return (node) => node.type === 'channel' && glob.test(channelName(node));
+    // One whose address was left out is named after what uses it too, `… of shop#src/a.ts:Orders.send`;
+    // and a graph built before addresses were cleaned names it with the secret the pattern is read without (R249).
+    const globs = pattern.includes('…') ? [globOf(pattern), globOf(`${pattern} of *`)] : [globOf(pattern)];
+    return (node) => node.type === 'channel' && [channelName(node), withoutCredentials(channelName(node))].some((name) => globs.some((glob) => glob.test(name)));
   },
   route: (pattern) => {
     const route = routePatternOf(pattern);
@@ -674,10 +677,11 @@ const SHAPES: Readonly<Record<string, ShapeRule>> = {
  * A node as a key can hold it without a line (D5): a call, a request, a
  * publish or a query is a place in a file, and its id ends `:line:column`, so
  * it is named by its file and what it says instead (`…/orders-api.ts~GET
- * /orders/:param`). Everything else is named by its id, which has no line.
+ * /orders/:param`). A statement's second query has `@2` after its place (R253).
+ * Everything else is named by its id, which has no line.
  */
 export const stableNodeKey = (id: string, label?: string): string => {
-  const cut = id.replace(/:\d+:\d+$/, '');
+  const cut = id.replace(/:\d+:\d+(?:@\d+)?$/, '');
   return cut === id || label === undefined ? cut : `${cut}~${label.replace(/\s+/g, ' ').trim()}`;
 };
 

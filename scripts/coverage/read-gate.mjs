@@ -69,7 +69,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isSourceFile, measureSites } from './counting-rule.mjs';
+import { isCounted, measureSites } from './counting-rule.mjs';
+import { extentOfTarget } from './extent.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FIXTURES = join(ROOT, 'fixtures');
@@ -128,6 +129,9 @@ const GATED = {
       'route-verb-unread',
       'route-mount-unread',
       'route-registry-unread',
+      // A router nothing includes, and a way in of a kind that is not drawn, in a Python service (P436).
+      'router-not-included',
+      'route-kind-unread',
       // An MCP server's tool, prompt or resource registered under a computed name (P270).
       'mcp-name-dynamic',
       // A gRPC service registered and not named, or named with no contract to say its methods (P274).
@@ -343,6 +347,15 @@ export const EXEMPT = [
       'by `variants/linked`, which configures it and whose graph the CLI snapshots ' +
       'build on their own. Reading it here would be the very configuration the ' +
       'fixture exists to be without.',
+  },
+  {
+    where: 'python-routers',
+    path: 'orders/app/routers/reports.py',
+    family: 'routes',
+    why:
+      'Its router is included under a prefix a call returns, so no address is known and ' +
+      'none is drawn (P436). The row that says so, and names the route, is at the place of ' +
+      'the inclusion, in `app/main.py`: that is the line somebody has to change.',
   },
   {
     where: 'next-hollow',
@@ -824,7 +837,7 @@ export const readGate = ({
 };
 
 /** `[path, text]` pairs for every source file under a directory, by the rule. */
-const sourceUnder = (dir) => {
+const sourceUnder = (dir, services = { python: [], others: [] }) => {
   const files = [];
   const visit = (at) => {
     let entries;
@@ -839,7 +852,7 @@ const sourceUnder = (dir) => {
         if (!entry.name.startsWith('.')) visit(path);
         continue;
       }
-      if (!isSourceFile(path)) continue;
+      if (!isCounted(path, services.python, services.others)) continue;
       try {
         files.push([path, readFileSync(join(dir, path), 'utf8')]);
       } catch {
@@ -867,12 +880,22 @@ const EXPECTED_GRAPHS = [
   ['expected.project-graph.json', (graph) => clonePaths(graph.services ?? [])],
 ];
 
+/** Whose reader opens each directory of a fixture, by the types its configuration gives them; none where it keeps no configuration. */
+const servicesOf = (dir) => {
+  const config = join(dir, 'flowatlas.config.json');
+  if (!existsSync(config)) return undefined;
+  const read = JSON.parse(readFileSync(config, 'utf8')).services.filter(({ repo }) => typeof repo === 'string');
+  const pathOf = ({ repo }) => repo.replace(/^\.\//, '').replace(/\/+$/, '') || '.';
+  const { python, others } = extentOfTarget(dir, read.map(pathOf), Object.fromEntries(read.map((service) => [pathOf(service), service.type ?? ''])));
+  return { python, others };
+};
+
 /** The gate over one fixture: one result per expected graph it keeps. */
 const overFixture = (name, fixtures = FIXTURES) => {
   const dir = join(fixtures, name);
   const kept = EXPECTED_GRAPHS.filter(([file]) => existsSync(join(dir, file)));
   if (kept.length === 0) return [];
-  const { perFile } = measureSites(sourceUnder(dir));
+  const { perFile } = measureSites(sourceUnder(dir, servicesOf(dir)));
   return kept.map(([file, pathsOf]) => {
     const graph = JSON.parse(readFileSync(join(dir, file), 'utf8'));
     return { ...readGate({ where: name, perFile, graph, toPath: pathsOf(graph) }), graph: file };

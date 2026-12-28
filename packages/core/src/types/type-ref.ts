@@ -385,6 +385,16 @@ export const formatTypeRef = (ast: TypeRefAst): TypeRef => {
   }
 };
 
+/**
+ * The shape that is known of an open one: `{name:string}`, of `{name:string}&object` (R239).
+ * For who asks which fields there are; who asks which there are not has to look at the whole.
+ */
+export const knownPartOf = (ast: TypeRefAst): TypeRefAst => {
+  if (ast.kind !== 'intersection') return ast;
+  const known = ast.members.filter((member) => member.kind !== 'primitive' || (member.name !== 'object' && member.name !== 'unknown'));
+  return known.length === 1 ? (known[0] as TypeRefAst) : ast;
+};
+
 /** Every registry id a reference mentions, at any depth. */
 export const idsOfTypeRef = (ast: TypeRefAst, out: string[] = []): string[] => {
   switch (ast.kind) {

@@ -2,6 +2,11 @@
   "diffFormatVersion": 5,
   "schemaVersion": 8,
   "generatedAt": "1970-01-01T00:00:00.000Z",
+  "config": "sha1:fb3178c3ec239ac70b2f78d4be992b353283f0a3",
+  "inputs": {
+    "settings": "sha1:bf21a9e8fbc5a3846fb05b4fa0859e0917b2202f",
+    "documents": {}
+  },
   "base": {
     "ref": "HEAD~1",
     "services": {
@@ -1016,7 +1021,344 @@
     "existing": [],
     "excused": []
   },
-  "spec": null,
+  "spec": {
+    "specDiffFormatVersion": 2,
+    "documents": {
+      "base": 4,
+      "head": 4
+    },
+    "changes": [
+      {
+        "kind": "endpoint-removed",
+        "level": "error",
+        "document": "orders",
+        "format": "openapi",
+        "service": "orders",
+        "operation": "GET /shipments/{id}",
+        "field": null,
+        "base": "GET /shipments/{id}",
+        "head": null,
+        "message": "GET /shipments/{id}: the route is gone",
+        "place": {
+          "side": "base",
+          "file": "src/shipments/shipments.controller.ts",
+          "line": 16
+        },
+        "callers": [
+          {
+            "id": "http_out:gateway#src/clients/orders.client.ts:26:12",
+            "service": "gateway",
+            "file": "src/clients/orders.client.ts",
+            "line": 26,
+            "confidence": "static",
+            "via": "http_calls"
+          }
+        ],
+        "public": null,
+        "note": null,
+        "confidence": "static",
+        "key": "endpoint-removed|orders|GET /shipments/{id}|",
+        "use": {
+          "direction": "breaking",
+          "why": "the route is gone: every request to it fails",
+          "level": "error",
+          "verdict": "1 of 1 caller: requests it",
+          "among": 1,
+          "readers": [
+            {
+              "id": "http_out:gateway#src/clients/orders.client.ts:26:12",
+              "service": "gateway",
+              "file": "src/clients/orders.client.ts",
+              "line": 26,
+              "how": "joined",
+              "said": "requests it",
+              "level": "error"
+            }
+          ],
+          "flows": [
+            [
+              {
+                "id": "entry:gateway:http:GET:/orders/:param/shipment",
+                "step": "way in",
+                "label": "GET /orders/:param/shipment",
+                "service": "gateway",
+                "file": "src/orders/gateway.controller.ts",
+                "line": 17
+              },
+              {
+                "id": "gateway#src/orders/gateway.controller.ts:GatewayController.shipment",
+                "step": "handler",
+                "label": "GatewayController.shipment",
+                "service": "gateway",
+                "file": "src/orders/gateway.controller.ts",
+                "line": 17
+              },
+              {
+                "id": "gateway#src/clients/orders.client.ts:OrdersClient.shipment",
+                "step": "code",
+                "label": "OrdersClient.shipment",
+                "service": "gateway",
+                "file": "src/clients/orders.client.ts",
+                "line": 25
+              },
+              {
+                "id": "http_out:gateway#src/clients/orders.client.ts:26:12",
+                "step": "request",
+                "label": "GET /shipments/:param",
+                "service": "gateway",
+                "file": "src/clients/orders.client.ts",
+                "line": 26
+              },
+              {
+                "id": "entry:orders:http:GET:/shipments/:param",
+                "step": "route",
+                "label": "GET /shipments/:param",
+                "service": "orders",
+                "file": "src/shipments/shipments.controller.ts",
+                "line": 16
+              },
+              {
+                "id": "orders#src/shipments/shipments.controller.ts:ShipmentsController.track",
+                "step": "handler",
+                "label": "ShipmentsController.track",
+                "service": "orders",
+                "file": "src/shipments/shipments.controller.ts",
+                "line": 17
+              }
+            ]
+          ],
+          "deployOrder": {
+            "first": "callers",
+            "said": "callers first: move them off it, then orders"
+          },
+          "anchor": {
+            "how": "nearest",
+            "file": "src/shipments/shipments.controller.ts",
+            "line": 17,
+            "from": {
+              "file": "src/shipments/shipments.controller.ts",
+              "line": 16
+            }
+          }
+        }
+      },
+      {
+        "kind": "request-property-added-required",
+        "level": "error",
+        "document": "orders",
+        "format": "openapi",
+        "service": "orders",
+        "operation": "POST /orders",
+        "field": "body.channel",
+        "base": null,
+        "head": "string",
+        "message": "POST /orders: head has `body.channel` as `string` and requires it; base did not",
+        "place": {
+          "side": "base",
+          "file": "src/orders/orders.controller.ts",
+          "line": 19
+        },
+        "callers": [
+          {
+            "id": "http_out:gateway#src/clients/orders.client.ts:21:12",
+            "service": "gateway",
+            "file": "src/clients/orders.client.ts",
+            "line": 21,
+            "confidence": "static",
+            "via": "http_calls"
+          }
+        ],
+        "public": null,
+        "note": null,
+        "confidence": "static",
+        "key": "request-property-added-required|orders|POST /orders|body.channel",
+        "use": {
+          "direction": "breaking",
+          "why": "narrows the request: a caller must now send it",
+          "level": "error",
+          "verdict": "1 of 1 caller: sends customerId, note; no `channel`",
+          "among": 1,
+          "readers": [
+            {
+              "id": "http_out:gateway#src/clients/orders.client.ts:21:12",
+              "service": "gateway",
+              "file": "src/clients/orders.client.ts",
+              "line": 21,
+              "how": "omits",
+              "said": "sends customerId, note; no `channel`",
+              "level": "error"
+            }
+          ],
+          "flows": [
+            [
+              {
+                "id": "entry:gateway:http:POST:/orders",
+                "step": "way in",
+                "label": "POST /orders",
+                "service": "gateway",
+                "file": "src/orders/gateway.controller.ts",
+                "line": 11
+              },
+              {
+                "id": "gateway#src/orders/gateway.controller.ts:GatewayController.create",
+                "step": "handler",
+                "label": "GatewayController.create",
+                "service": "gateway",
+                "file": "src/orders/gateway.controller.ts",
+                "line": 11
+              },
+              {
+                "id": "gateway#src/clients/orders.client.ts:OrdersClient.create",
+                "step": "code",
+                "label": "OrdersClient.create",
+                "service": "gateway",
+                "file": "src/clients/orders.client.ts",
+                "line": 20
+              },
+              {
+                "id": "http_out:gateway#src/clients/orders.client.ts:21:12",
+                "step": "request",
+                "label": "POST /orders",
+                "service": "gateway",
+                "file": "src/clients/orders.client.ts",
+                "line": 21
+              },
+              {
+                "id": "entry:orders:http:POST:/orders",
+                "step": "route",
+                "label": "POST /orders",
+                "service": "orders",
+                "file": "src/orders/orders.controller.ts",
+                "line": 23
+              },
+              {
+                "id": "orders#src/orders/orders.controller.ts:OrdersController.create",
+                "step": "handler",
+                "label": "OrdersController.create",
+                "service": "orders",
+                "file": "src/orders/orders.controller.ts",
+                "line": 23
+              }
+            ]
+          ],
+          "deployOrder": {
+            "first": "callers",
+            "said": "callers first: send `channel`, then orders"
+          },
+          "anchor": {
+            "how": "same",
+            "file": "src/orders/orders.controller.ts",
+            "line": 23
+          }
+        }
+      },
+      {
+        "kind": "endpoint-added",
+        "level": "info",
+        "document": "billing",
+        "format": "asyncapi",
+        "service": "billing",
+        "operation": "receive order.gift-wrapped",
+        "field": null,
+        "base": null,
+        "head": "receive order.gift-wrapped",
+        "message": "receive order.gift-wrapped: added on the head side",
+        "place": {
+          "side": "head",
+          "file": "src/invoices/gift-wrap.consumer.ts",
+          "line": 15
+        },
+        "callers": [],
+        "public": null,
+        "note": null,
+        "confidence": "static",
+        "key": "endpoint-added|billing|receive order.gift-wrapped|",
+        "use": {
+          "direction": "compatible",
+          "why": "added: nothing that worked before can rely on it",
+          "level": "info",
+          "verdict": "no publisher on the base side",
+          "among": 0,
+          "readers": [],
+          "flows": []
+        }
+      },
+      {
+        "kind": "endpoint-added",
+        "level": "info",
+        "document": "orders",
+        "format": "openapi",
+        "service": "orders",
+        "operation": "GET /shipments/{id}/status",
+        "field": null,
+        "base": null,
+        "head": "GET /shipments/{id}/status",
+        "message": "GET /shipments/{id}/status: added on the head side",
+        "place": {
+          "side": "head",
+          "file": "src/shipments/shipments.controller.ts",
+          "line": 17
+        },
+        "callers": [],
+        "public": null,
+        "note": null,
+        "confidence": "static",
+        "key": "endpoint-added|orders|GET /shipments/{id}/status|",
+        "use": {
+          "direction": "compatible",
+          "why": "added: nothing that worked before can rely on it",
+          "level": "info",
+          "verdict": "no caller on the base side",
+          "among": 0,
+          "readers": [],
+          "flows": []
+        }
+      },
+      {
+        "kind": "endpoint-added",
+        "level": "info",
+        "document": "orders",
+        "format": "asyncapi",
+        "service": "orders",
+        "operation": "send order.gift-wrapped",
+        "field": null,
+        "base": null,
+        "head": "send order.gift-wrapped",
+        "message": "send order.gift-wrapped: added on the head side",
+        "place": {
+          "side": "head",
+          "file": "src/orders/orders.service.ts",
+          "line": 23
+        },
+        "callers": [],
+        "public": null,
+        "note": null,
+        "confidence": "static",
+        "key": "endpoint-added|orders|send order.gift-wrapped|",
+        "use": {
+          "direction": "compatible",
+          "why": "added: nothing that worked before can rely on it",
+          "level": "info",
+          "verdict": "no consumer on the base side",
+          "among": 0,
+          "readers": [],
+          "flows": []
+        }
+      }
+    ],
+    "summary": {
+      "errors": 2,
+      "warnings": 0,
+      "infos": 3,
+      "breaking": 2,
+      "uncalled": 0
+    },
+    "coverage": {
+      "consumers": 2,
+      "repositories": 3,
+      "said": "2 consumers in 3 repositories; consumers outside them unknown"
+    }
+  },
   "warnings": [
     {
       "reason": "ref-not-found",

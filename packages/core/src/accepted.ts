@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
+import { valueWithoutCredentials } from './address-credentials.js';
 import { compileGlob, isGlob } from './glob.js';
 
 /**
@@ -385,7 +386,8 @@ export const readAccepted = (dbPath: string): AcceptedRead => {
     const at = issue === undefined || issue.path.length === 0 ? '(root)' : issue.path.join('.');
     return problemOf(path, 'invalid', `${at}: ${issue?.message ?? 'does not match the format'}`);
   }
-  return { gaps: result.data.gaps as AcceptedGap[] };
+  // A route or a note written before the graph was cleaned names what it named, without the secret in it (R249).
+  return { gaps: valueWithoutCredentials(result.data.gaps as AcceptedGap[]) };
 };
 
 /** One sentence for a surface that reads the file: what is wrong, and what it means. */

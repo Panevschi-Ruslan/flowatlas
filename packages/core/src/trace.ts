@@ -26,6 +26,7 @@ import {
   parametersOf,
   type ClassMethod,
 } from './di/member-call.js';
+import { quotedCode } from './address-credentials.js';
 import { classOfListing, injectedInto } from './di/injected.js';
 import { HTTP_METHODS, holeIn, UNREAD_SPAN } from './ids.js';
 import type { Unresolved } from './model/graph.js';
@@ -2941,9 +2942,10 @@ const AUTHORITY_ONLY = /^[a-z][a-z0-9+.-]*:\/\/[^/?#$]+$/i;
 /**
  * Whether text is an address's host and nothing after it, ending where a
  * value written next could only follow it (P312): not at a `:` (a port's
- * place) nor in the middle of a name (`.`, `-`: `https://calendar.example.${region}`).
+ * place) nor in the middle of a name (`.`, `-`: `https://calendar.example.${region}`),
+ * nor at the `@` of a user name, after which the host is still to come (R247).
  */
-export const endsAtHost = (text: string): boolean => AUTHORITY_ONLY.test(text) && !/[:.-]$/.test(text);
+export const endsAtHost = (text: string): boolean => AUTHORITY_ONLY.test(text) && !/[:.@-]$/.test(text);
 
 /** A port as it is written after a host, `:3000`, or the rest of a host's name, `.example`. */
 const HOST_TEXT = /^(:\d*|[.-][a-z0-9.-]*)$/i;
@@ -3008,7 +3010,7 @@ export const portWithoutColonRow = (glued: Pick<NumberAfterHost, 'number' | 'hos
     ...(meant ? {} : { level: 'info' as const }),
     message: `The address writes ${glued.number} straight after the host ${glued.host} with no colon before it: it is read as spelled, the host ${glued.host}${glued.number}, which is no port.`,
     hint: `Write a colon before the port, ${glued.host}:${glued.number}, or hand the port with its colon (':${glued.number}'). If ${glued.host}${glued.number} is the host's name, nothing is wrong.`,
-    symbol: symbol.slice(0, 80),
+    symbol: quotedCode(symbol, 80),
     meta: { number: glued.number, host: glued.host },
   };
 };

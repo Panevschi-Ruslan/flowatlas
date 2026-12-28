@@ -18,6 +18,7 @@
  * is left out, counted.
  */
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { fileIn } from '../shell-path.js';
 import { atLeast, levelRank } from './levels.js';
 import { fingerprintOf, partialFingerprints } from './fingerprints.js';
 import type {
@@ -64,7 +65,7 @@ const posix = (path: string): string => path.split(sep).join('/');
 /** The path a place has relative to the configuration's directory, before any `--sarif-root`. */
 const fromConfig = (place: SarifPlace, paths: SarifPaths): string => {
   const dir = place.service === undefined ? undefined : paths.repoDirs.get(place.service);
-  return dir === undefined || dir === '' ? place.file : `${dir}/${place.file}`;
+  return dir === undefined || dir === '' ? place.file : fileIn(dir, place.file);
 };
 
 /**

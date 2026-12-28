@@ -5,10 +5,14 @@ import {
   conventionFiles,
   fileOf,
   hasDecorator,
+  inSubmoduleBelow,
   installedFiles,
   normalizeFilePath,
+  openReachedSubmoduleFiles,
+  outsideFilesRead,
   standInFiles,
   standInWants,
+  submoduleFilesRead,
   type RepoGraph,
   type StandInsOfBuild,
 } from '@flowatlas/core';
@@ -73,11 +77,18 @@ export const useStandIns = (repo: WarmRepo, standInsOfBuild: StandInsOfBuild): v
 /** The package names the open program wanted something to stand in for (P83). */
 export const standInWantsOf = (repo: WarmRepo): string[] => standInWants(repo.project);
 
-/** Source files of the repository itself, repo-relative and sorted. */
-export const repoFiles = (repo: WarmRepo): string[] =>
-  sourceFilesOf(repo)
+/**
+ * Source files of the repository itself, repo-relative and sorted: less the
+ * ones an import reached in an application kept as a submodule below it, which no listing of the
+ * repository holds and {@link packageFiles} records (R233).
+ */
+export const repoFiles = (repo: WarmRepo): string[] => {
+  const inSubmodule = inSubmoduleBelow(repo.options.rootDir);
+  return sourceFilesOf(repo)
+    .filter((sourceFile) => !inSubmodule(sourceFile.getFilePath()))
     .map((sourceFile) => fileOf(sourceFile, repo.options.rootDir))
     .sort();
+};
 
 const sourceFilesOf = (repo: WarmRepo): SourceFile[] =>
   repo.project
@@ -87,9 +98,13 @@ const sourceFilesOf = (repo: WarmRepo): SourceFile[] =>
 /** Files out of installed packages the open program read; see {@link installedFiles}. */
 export const packageFiles = (repo: WarmRepo): string[] => [
   ...installedFiles(repo.project, repo.options.rootDir),
+  // And what an import reached in a submodule below the repository (R233).
+  ...submoduleFilesRead(repo.project, repo.options.rootDir),
   // And what stood in for a package that is not installed (P78): a package
   // source read in its place, its manifest, and the shape files listed.
   ...standInFiles(repo.project, repo.options.rootDir),
+  // And what an import reached outside the folder and its packages' code (R235).
+  ...outsideFilesRead(repo.project, repo.options.rootDir),
   // And a framework's configuration the aliases and implicit imports were
   // read from (P240), which need not be a source file at all.
   ...conventionFiles(repo.project),
@@ -193,4 +208,6 @@ const refreshFiles = (repo: WarmRepo, files: readonly string[]): void => {
     // The disk has none of the imports a framework adds (P240): added again.
     addImplicitImports(repo.project, refreshed);
   }
+  // An import written or taken out since may reach another file of a library in a submodule (R233).
+  openReachedSubmoduleFiles(repo.project);
 };

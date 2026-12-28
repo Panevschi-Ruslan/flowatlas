@@ -34,6 +34,47 @@ const facts = (node: GraphNode): Record<string, unknown> => {
   return { ...rest, ...(entityTypeId === undefined ? {} : { entityTypeId: 'a document' }) };
 };
 
+describe('a statement that writes one table and reads another (R253)', () => {
+  const REPORTS = 'multi-repo-tables-read-by-writes/reports';
+  /** `<place in the file> <what it says>`, with the tables its edges name. */
+  const drawn = (graph: RepoGraph, file: string): string[] =>
+    queriesIn(graph, file).map((node) => {
+      const tables = graph.edges.filter((edge) => edge.from === node.id).map((edge) => graph.nodes.find((each) => each.id === edge.to)?.label);
+      return `${node.id.slice(node.id.indexOf(file) + file.length + 1)} ${node.meta?.['op']} ${tables.join(',')}`;
+    });
+
+  it('is a query for each, the second under the first one’s id with @2 after it', async () => {
+    const graph = await graphOf(REPORTS);
+    const said = drawn(graph, 'src/archive/archive.service.ts');
+    // One that only reads, one that only writes: the id each always had.
+    expect(said.slice(0, 2)).toEqual(['10:12 read orders', '14:12 write archive']);
+    expect(said).toEqual(expect.arrayContaining(['18:12 write archive', '18:12@2 read orders']));
+    expect(said).toEqual(expect.arrayContaining(['76:12 write archive', '76:12@2 read archive']));
+    expect(said).toEqual(expect.arrayContaining(['80:12 delete archive', '80:12@2 write archive_copy', '80:12@3 read orders']));
+    expect(said.filter((each) => /(?:write|delete) .*orders/.test(each))).toEqual([]);
+  });
+
+  it('is told to its loop once: one statement is sent for each turn', async () => {
+    const graph = await graphOf(REPORTS);
+    const marked = graph.edges.filter((edge) => edge.type === 'calls' && edge.to.startsWith('db_query:') && edge.meta?.['inLoop'] !== undefined);
+    expect(marked.map((edge) => edge.to.slice(-5))).toEqual(['24:13']);
+  });
+
+  it('is two calls to a query builder, and the write of each names the table it writes', async () => {
+    const graph = await graphOf(REPORTS);
+    expect(drawn(graph, 'src/archive/builders.service.ts')).toEqual([
+      '23:12 write archive',
+      '23:40 read orders',
+      '27:12 write archive',
+      '30:27 read orders',
+      '35:12 write archive',
+      '35:48 read orders',
+      '39:12 write archive',
+      '44:12 write ',
+    ]);
+  });
+});
+
 describe('a data layer written as a module of functions', () => {
   it('records the same queries as the same data layer written as a class', async () => {
     const graph = await graphOf('fn-data-layer');
@@ -594,7 +635,8 @@ describe('tables named where they are set (P88)', () => {
     const rows = graph.unresolved.filter((row) => row.reason === 'dynamic-table-name' && row.level === 'info');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ file: 'src/db/base.repository.ts', sites: 3 });
-    expect(rows[0]?.hint).toContain('BaseRepository declares this query for every class that extends it');
+    // What to do names the base, and there are two: neither stands for the other (R255).
+    expect(rows[0]?.hint).toBe('What to do differs from place to place, and no place is listed here.');
   });
 
   it('reads the collection a helper method and a getter hand out', async () => {

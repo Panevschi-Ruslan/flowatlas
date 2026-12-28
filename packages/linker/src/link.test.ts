@@ -72,6 +72,12 @@ const type = (over: Partial<TypeEntry> = {}): TypeEntry => ({
   ...over,
 });
 
+interface ServiceOf {
+  name: string;
+  repo: string;
+  type: string;
+}
+
 const link = (graphs: RepoGraph[], cfg = config()) =>
   linkGraphs(graphs, cfg, { builtAt: FIXED });
 
@@ -181,6 +187,151 @@ describe('types from a shared package', () => {
       'versions'
     ] as TypeVersion[];
     expect(versions.map((item) => item.structuralHash)).toEqual(['aaa', 'bbb']);
+  });
+
+  describe('of which one service reads the annotations (R235)', () => {
+    const id = 'type:@fx/contracts#OrderDto';
+    const fields = (isOptional: boolean): TypeEntry['fields'] => [{ name: 'coupon', type: 'string', optional: isOptional }];
+    const annotated = type({ structuralHash: 'read', fields: fields(true), meta: { declared: { shape: 's', text: 't', annotated: true } } });
+    const plain = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's', text: 't' } } });
+    const merged = (...entries: TypeEntry[]): TypeEntry | undefined => link(entries.map((entry, at) => graph(`service-${at}`, { types: { [id]: entry } }))).project.types[id];
+
+    it('is what that one says, with what the others have beside it, in whichever order they come', () => {
+      for (const [entries, others] of [
+        [[annotated, plain], ['service-1']],
+        [[plain, annotated], ['service-0']],
+        [[plain, plain, annotated], ['service-0', 'service-1']],
+      ] as const) {
+        const found = merged(...entries);
+        expect([found?.structuralHash, found?.fields]).toEqual(['read', fields(true)]);
+        expect(found?.meta).toEqual({ sharedPackage: '@fx/contracts', plain: { in: others, fields: fields(false), structuralHash: 'plain' } });
+      }
+    });
+
+    it('is the same as its declaration file', () => {
+      const file = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's' } } });
+      expect(merged(annotated, file)?.meta?.['versions']).toBeUndefined();
+    });
+
+    it('is another copy where its text or its shape is another, or was not read to the end', () => {
+      const text = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's', text: 'other' } } });
+      const file = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 'other' } } });
+      const leads = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 'other', text: 't' } } });
+      const open = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's', text: 't', open: true } } });
+      for (const other of [text, file, leads]) {
+        for (const entries of [[annotated, other], [plain, annotated, other], [other, annotated]]) {
+          expect(merged(...entries)?.meta?.['versions']).toHaveLength(2);
+        }
+      }
+      expect(merged(annotated, open)?.meta?.['versions']).toHaveLength(2);
+      // A declaration file that fits two copies does not make one of them.
+      const fits = type({ structuralHash: 'plain', fields: fields(false), meta: { declared: { shape: 's' } } });
+      expect(merged(fits, annotated, text)?.meta?.['versions']).toHaveLength(2);
+    });
+  });
+
+  describe('that services read out of one file (R235)', () => {
+    const id = 'type:@fx/contracts#OrderDto';
+    const place = ['..', '..', 'packages/order.ts'].join('/');
+    const away = ['..', '..', 'packages/money.ts'].join('/');
+    const beside = ['..', '..', 'packages/beside.ts'].join('/');
+    const [web, api, jobs] = ['web', 'api', 'jobs'].map((name) => ({ name, repo: `./apps/${name}`, type: 'nestjs' })) as [ServiceOf, ServiceOf, ServiceOf];
+    /** `place` leads to every other file but those that say they are beside it. */
+    const filesOf = (states: Record<string, string>): object => {
+      const leads = Object.fromEntries(Object.keys(states).filter((each) => each !== place && each !== beside).map((each) => [each, each]));
+      return Object.fromEntries(Object.entries(states).map(([each, state]) => [each, each === place ? [state, leads] : [state]]));
+    };
+    const readingOf = (service: ServiceOf, shape: string, declaredFiles: object, declared: object = {}): RepoGraph =>
+      graph(service.name, { meta: { declaredFiles }, types: { [id]: type({ structuralHash: shape, meta: { declared: { shape, text: shape, file: place, ...declared } } }) } });
+    const reading = (service: ServiceOf, shape: string, states: Record<string, string>, declared: object = {}): RepoGraph => readingOf(service, shape, filesOf(states), declared);
+    const versions = (services: ServiceOf[], ...graphs: RepoGraph[]): unknown => linkGraphs(graphs, config({ services })).project.types[id]?.meta?.['versions'];
+
+    it('is one type in one state, whatever each made of it', () => {
+      expect(versions([web, api], reading(web, 'strict', { [place]: '1', [away]: '1' }), reading(api, 'loose', { [place]: '1', [away]: '1' }, { open: true, annotated: true }))).toBeUndefined();
+      // A file only one of them could follow is no other state.
+      expect(versions([web, api], reading(web, 'strict', { [place]: '1' }), reading(api, 'loose', { [place]: '1', [away]: '1' }))).toBeUndefined();
+      // Nor is a file this one does not lead to.
+      expect(versions([web, api], reading(web, 'strict', { [place]: '1', [beside]: '1' }), reading(api, 'loose', { [place]: '1', [beside]: '2' }))).toBeUndefined();
+    });
+
+    it('is two where the file, or one it leads to, had something else in it', () => {
+      for (const states of [{ [place]: '2', [away]: '1' }, { [place]: '1', [away]: '2' }]) {
+        expect(versions([web, api], reading(web, 'one', { [place]: '1', [away]: '1' }), reading(api, 'other', states))).toHaveLength(2);
+      }
+      expect(versions([web, api], reading(web, 'one', { [place]: '1' }), reading(api, 'other', {}))).toHaveLength(2);
+    });
+
+    it('is two where an import led each to another file or another version, and one where it led only one of them anywhere', () => {
+      const found = (one: object, other: object): unknown => versions([web, api], readingOf(web, 'one', one), readingOf(api, 'other', other));
+      const importing = (to: unknown, rest: object = {}): object => ({ [place]: ['1', { './line': beside, ...(to === undefined ? {} : { '@lib/money': to }) }], [beside]: ['1'], ...rest });
+      const [first, second] = [importing(away, { [away]: ['1'] }), importing(`${away}x`, { [`${away}x`]: ['2'] })];
+      expect(found(first, second)).toHaveLength(2);
+      expect(found(first, first)).toBeUndefined();
+      expect(found(first, importing(undefined))).toBeUndefined();
+      expect(found(importing(['v1']), importing(['v2']))).toHaveLength(2);
+      expect(found(importing(['v1']), first)).toHaveLength(2);
+      // One version of a package, wherever each has it; its files are compared where both entered them.
+      expect(found(importing(['v1', away], { [away]: ['1'] }), importing(['v1', `${away}x`], { [`${away}x`]: ['1'] }))).toBeUndefined();
+      expect(found(importing(['v1', away], { [away]: ['1'] }), importing(['v1', away], { [away]: ['2'] }))).toHaveLength(2);
+      // One place, from services at two depths.
+      const deep = ['..', '..', '..', 'packages/order.ts'].join('/');
+      const jobsAt = { ...jobs, repo: './apps/back/jobs' };
+      const deeper = (to: string): RepoGraph => readingOf(jobsAt, 'other', { [deep]: ['1', { '@lib/money': `../${to}` }] }, { file: deep });
+      expect(versions([web, jobsAt], readingOf(web, 'one', first), deeper(away))).toBeUndefined();
+      expect(versions([web, jobsAt], readingOf(web, 'one', first), deeper(`${away}x`))).toHaveLength(2);
+    });
+
+    it('is two where both reached what differs, also each on a way of its own', () => {
+      const [left, right] = [`${beside}l`, `${beside}r`];
+      const through = (by: string, specifier: string, state: string, isJoined = true): object => ({ [place]: ['1', { [specifier]: by }], [by]: ['1', isJoined ? { './money': away } : {}], [away]: [state] });
+      const found = (one: object, other: object): unknown => versions([web, api], readingOf(web, 'one', one), readingOf(api, 'other', other));
+      expect(found(through(left, 'l', '1'), through(right, 'r', '2'))).toHaveLength(2);
+      expect(found(through(left, 'l', '1'), through(right, 'r', '1'))).toBeUndefined();
+      expect(found(through(left, 'l', '1'), through(right, 'r', '2', false))).toBeUndefined();
+      // Each reached one file that differs, and neither the one the other did.
+      const crossed = (mine: string, others: string, state: string): object => ({ [place]: ['1', { [mine]: mine }], [beside]: ['1', { [others]: others }], [mine]: [state], [others]: [state] });
+      expect(found(crossed(left, right, '1'), crossed(right, left, '2'))).toBeUndefined();
+      // Behind a circle of files.
+      const circle = (state: string): object => ({ [place]: ['1', { l: left }], [left]: ['1', { o: place, m: away }], [away]: [state] });
+      expect(found(circle('1'), circle('2'))).toHaveLength(2);
+      expect(found(circle('1'), circle('1'))).toBeUndefined();
+    });
+
+    it('has a third service in the state it fits, and in one of its own where it fits none', () => {
+      const states = (...each: Array<Record<string, string>>): unknown => versions([web, api, jobs], ...[web, api, jobs].map((service, at) => reading(service, `${at}`, each[at] as Record<string, string>)));
+      const [one, two] = [{ [place]: '1', [away]: '1' }, { [place]: '1', [away]: '2' }];
+      expect(states(one, two, two)).toHaveLength(2);
+      expect(states(one, two, { [place]: '1', [away]: '3' })).toHaveLength(3);
+      // The first could not follow what the other two differ in.
+      expect(states({ [place]: '1' }, one, two)).toHaveLength(2);
+    });
+
+    it('is compared as before with one of a graph from before there were states', () => {
+      const before = (service: ServiceOf, shape: string): RepoGraph => graph(service.name, { types: { [id]: type({ structuralHash: shape }) } });
+      const now = (service: ServiceOf, shape: string): RepoGraph => reading(service, shape, { [place]: '1' });
+      for (const [one, other] of [[before(web, 'a'), now(api, 'b')], [now(web, 'a'), before(api, 'b')], [before(web, 'a'), before(api, 'b')]] as const) {
+        expect(versions([web, api], one, other)).toEqual([{ repo: 'web', structuralHash: 'a' }, { repo: 'api', structuralHash: 'b' }].map((each) => expect.objectContaining({ structuralHash: each.structuralHash })));
+      }
+      for (const [one, other] of [[before(web, 'a'), now(api, 'a')], [now(web, 'a'), before(api, 'a')]] as const) expect(versions([web, api], one, other)).toBeUndefined();
+    });
+
+    it('is two in two repositories that have the file at one place', () => {
+      const apart = [{ ...web, repo: './one/apps/web' }, { ...api, repo: './two/apps/api' }];
+      expect(versions(apart, reading(web, 'one', { [place]: '1' }), reading(api, 'other', { [place]: '1' }))).toHaveLength(2);
+    });
+
+    it('is a copy of what either reading of the file is a copy of', () => {
+      const there = { ...jobs, repo: './other/apps/jobs' };
+      const graphs = [reading(web, 'strict', { [place]: '1' }), reading(api, 'loose', { [place]: '1' }), reading(there, 'loose', { [place]: '1' })];
+      expect(versions([web, api, there], ...graphs)).toBeUndefined();
+      expect(versions([web, api, there], ...[...graphs].reverse())).toBeUndefined();
+    });
+
+    it('leaves no path in the joined graph', () => {
+      const own = { 'type:web#Item': type({ name: 'Item', meta: { declared: { shape: 's', at: 'libs/item.ts', file: place } } }) };
+      const { project } = linkGraphs([graph('web', { meta: { declaredFiles: { [place]: ['1'] } }, types: own })], config({ services: [web] }));
+      expect(project.types['type:web#Item']?.meta?.['declared']).toEqual({ shape: 's', at: 'libs/item.ts', reading: expect.stringMatching(/^[0-9a-f]{16}$/) });
+    });
   });
 
   it('leaves a type each repository declares for itself alone', () => {
@@ -503,6 +654,39 @@ describe('a graph from an older version of the tool', () => {
     expect(() => link([stale])).toThrow(
       `graph.json of orders: the graph was built by an older flowatlas (schema ${SCHEMA_VERSION - 1}); this one reads schema ${SCHEMA_VERSION}`,
     );
+  });
+});
+
+/**
+ * A repository's graph an earlier version wrote, pulled or left where its
+ * repository could not be read again, holds what that version kept of an
+ * address (R247).
+ */
+describe('an address with a user name and a password in a graph an earlier version wrote (R247)', () => {
+  const ADDRESS = 'http://user:secret@orders.example.test/orders/7';
+  const old = () => {
+    const gateway = callerGraph({ meta: { url: ADDRESS, host: 'user:secret@orders.example.test', baseUrlDefault: ADDRESS } });
+    return {
+      ...gateway,
+      nodes: [...gateway.nodes, call('gateway', 'http_out:gateway#client.ts:20:1', { method: 'GET', url: 'http://user:secret@away.example.test/x', path: '/x', host: 'user:secret@away.example.test', baseUrlEnv: null }), node('external_api:user:secret@away.example.test', 'gateway', { type: 'external_api', label: 'user:secret@away.example.test' }), node('channel:redis:redis://user:secret@cache.example.test/orders', 'gateway', { type: 'channel', label: 'redis://user:secret@cache.example.test/orders' })],
+      edges: [...gateway.edges, edge('gateway#client.ts:Client.fetch', 'http_out:gateway#client.ts:20:1', 'calls'), edge('http_out:gateway#client.ts:20:1', 'external_api:user:secret@away.example.test', 'calls'), edge('gateway#client.ts:Client.fetch', 'channel:redis:redis://user:secret@cache.example.test/orders', 'emits')],
+      unresolved: [{ file: 'client.ts', line: 30, reason: 'dynamic-http-url' as const, symbol: `fetch(pick('${ADDRESS}'))`, message: `not read: ${ADDRESS}` }],
+    };
+  };
+
+  it('is in neither the project graph nor the report', () => {
+    const linked = link([old(), ordersGraph()]);
+    expect(JSON.stringify(linked.project)).toContain('orders.example.test/orders/7');
+    expect(JSON.stringify(linked.report)).toContain('redis://cache.example.test/orders');
+    expect(JSON.stringify(linked)).not.toMatch(/user|secret/);
+  });
+
+  it('joins what the same graph without them joins, and names the same third party', () => {
+    const plain = JSON.parse(JSON.stringify(old()).replaceAll('user:secret@', '')) as RepoGraph;
+    const { project, report } = link([old(), ordersGraph()]);
+    expect(project.edges.filter((item) => item.type === 'http_calls')).toHaveLength(1);
+    expect(project.nodes.map((item) => item.id)).toContain('external_api:away.example.test');
+    expect({ project, report }).toEqual(link([plain, ordersGraph()]));
   });
 });
 

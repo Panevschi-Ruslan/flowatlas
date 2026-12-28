@@ -8,6 +8,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
+import { valueWithoutCredentials } from '@flowatlas/core';
 import type { Command } from 'commander';
 import { cannotRun } from '../exit.js';
 import type { QueryIo } from '../query/answer.js';
@@ -54,10 +55,12 @@ export const sarifSaid = (log: SarifLog, file: string): string => {
 
 /**
  * Writes the log where the flags say, and returns what was printed: the log
- * itself, or the line about the file it went to.
+ * itself, or the line about the file it went to. It goes to a host for others
+ * to read, and its messages name nodes of the database: cleaned here too, for
+ * a graph an earlier version built (R249).
  */
 export const deliverSarif = (log: SarifLog, flags: SarifFlags, io: QueryIo): string => {
-  const text = renderSarif(log);
+  const text = renderSarif(valueWithoutCredentials(log));
   if (flags.output === undefined) {
     io.out(text);
     return text;

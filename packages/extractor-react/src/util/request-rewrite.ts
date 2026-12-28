@@ -1,4 +1,4 @@
-import { addressSidesOf, asksAbsolute, conditionsAround, declarationOf, joinedTests, prefixSidesOfRewrite, rewriteTestOf, underBase, UNREAD_SPAN, type AddressTest } from '@flowatlas/core';
+import { addressSidesOf, asksAbsolute, conditionsAround, declarationOf, joinedTests, prefixSidesOfRewrite, quotedCode, rewriteTestOf, underBase, UNREAD_SPAN, type AddressTest } from '@flowatlas/core';
 import type { ArrowFunction, FunctionDeclaration, FunctionExpression, MethodDeclaration, Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import type { ClientFactory, RequestRewrites } from '../clients.js';
@@ -366,7 +366,7 @@ const originOf = (written: TsNode, handed: Handed, read: BaseReader): { base: Ap
 };
 
 /** How much of a written expression a row quotes. */
-const quoted = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 60);
+const quoted = (node: TsNode): string => quotedCode(node.getText().replace(/\s+/g, ' '), 60);
 
 /**
  * What one function a client runs before every request does to the address,

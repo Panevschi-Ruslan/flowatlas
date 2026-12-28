@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:19:32.144Z",
+  "builtAt": "2026-12-28T06:05:00.258Z",
   "services": [
     {
       "name": "ledger",
@@ -1249,7 +1249,7 @@
       "level": "info",
       "sites": 2,
       "message": "the table named by the parameter LedgerTableName is named by where the parameter is declared, Parameters.LedgerTableName, because the files give the parameter no value; what this deployment points at it by, or hands the parameter's value to, joins to it, and nothing outside it can",
-      "hint": "Give the parameter LedgerTableName a Default, a value in samconfig.toml's parameter_overrides, or one under services[].infra.options, and it is named by that value.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "Parameters.LedgerTableName",
       "adapter": "aws-lambda",
       "service": "ledger"

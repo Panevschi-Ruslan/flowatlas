@@ -1,8 +1,10 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { allDependencies, devOnlyDependencies, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
+import { allDependencies, devOnlyDependencies, ownEntriesOf, importableByName, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
+import './framework-starts.js';
+import { PYTHON_SERVICE_TYPE, pythonLooksLike, pythonProjectAt } from './python-projects.js';
 import { halfOf, LAST_RESORT_TYPES, READERS, rowsInHalf, type ReaderRow } from './readers.js';
 
 /**
@@ -92,26 +94,6 @@ const otherHalf = (pkg: PackageJson, type: string): string | undefined => {
   if (half === undefined) return undefined;
   // A broker client is no half of its own beside a framework (P415).
   return firstMatch(pkg, rowsInHalf(half === 'server' ? 'browser' : 'server').filter(([type]) => !LAST_RESORT_TYPES.has(type)));
-};
-
-/** Keys by which a package offers itself to be imported under its name. */
-const ENTRY_POINT_KEYS = ['main', 'module', 'browser', 'bin'] as const;
-
-/**
- * Whether a package is something other packages import by name.
- *
- * The one distinction in a workspace that is written down rather than inferred:
- * a library says how to enter it, and an application does not, because nothing
- * imports an application. A `"."` export is the modern spelling of `main` and
- * counts the same; an export map of subpaths only — `{"./*": …}`, which is how a
- * server that is compiled in place but never imported as a whole is spelled —
- * does not, because there is no whole to import.
- */
-export const importableByName = (pkg: PackageJson): boolean => {
-  if (ENTRY_POINT_KEYS.some((key) => pkg[key] !== undefined)) return true;
-  const exported = pkg['exports'];
-  if (typeof exported === 'string') return true;
-  return typeof exported === 'object' && exported !== null && '.' in exported;
 };
 
 /**
@@ -228,7 +210,7 @@ export const nestedManifests = (dir: string, depth = 4): PackageJson[] => {
     if (level > depth) return;
     let entries;
     try {
-      entries = readdirSync(at, { withFileTypes: true });
+      entries = ownEntriesOf(at);
     } catch {
       return;
     }
@@ -306,6 +288,13 @@ export const guessDirectoryType = (
   return declaresDeployment(dir) ? DEPLOYED_TYPE : UNKNOWN_TYPE;
 };
 
+/** {@link guessDirectoryType} of one directory alone, and its Python manifest after all of that (P437), so nothing it says changes. */
+export const typeOfDirectory = (dir: string, pkg: PackageJson | undefined): string => {
+  const type = guessDirectoryType(dir, pkg, undefined);
+  if (type !== UNKNOWN_TYPE || guessUnreadIn(dir, pkg) !== undefined) return type;
+  return pythonProjectAt(dir)?.isRead === true ? PYTHON_SERVICE_TYPE : UNKNOWN_TYPE;
+};
+
 /** The type of a directory of plain browser code (P284), as the reader's row names it. */
 export const PLAIN_BROWSER_TYPE = 'browser';
 
@@ -372,6 +361,7 @@ interface Seen {
  * claim the repository's own files make, and a new one is a row here.
  */
 const DESCRIPTIONS: ReadonlyArray<(seen: Seen) => string | undefined> = Object.freeze([
+  ({ dir, type }) => (type === PYTHON_SERVICE_TYPE ? pythonLooksLike(dir) : undefined),
   ({ dir }) => {
     const tool = unreadDeploymentOf(dir);
     return tool === undefined ? undefined : `its functions are declared for ${tool}, which nothing here reads yet`;
@@ -381,7 +371,7 @@ const DESCRIPTIONS: ReadonlyArray<(seen: Seen) => string | undefined> = Object.f
     return framework === undefined ? undefined : `it is built on ${framework}, which nothing here reads yet`;
   },
   ({ dir, pkg, type }) => {
-    const guessed = guessDirectoryType(dir, pkg, undefined);
+    const guessed = typeOfDirectory(dir, pkg);
     return guessed === UNKNOWN_TYPE || guessed === type
       ? undefined
       : `it looks like ${guessed} rather than ${type}; set its type to "${guessed}"`;

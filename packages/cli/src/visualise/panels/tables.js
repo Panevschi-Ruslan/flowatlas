@@ -219,7 +219,13 @@ export function createTables(page) {
       `${c.nodesChanged} changed</span><span><b>+${c.edgesAdded}</b> &minus;${c.edgesRemoved} edges</span>` +
       `<span>not joined ${changes.unresolved.base} &rarr; <b>${changes.unresolved.head}</b>${delta > 0 ? ' (+' + delta + ')' : ''}</span></p>` +
       '<p class="hint">Read by <code>flowatlas diff</code>, which wrote the whole answer to <code>diff.json</code>.</p></div>';
+    /* Above the lists, whose "No route was removed" is not known of these. */
+    const unread = changes.notCompared || [];
+    const team = changes.fromTeam || [];
+    const saidHtml = (row) => `<li><span class="tag is-warn">${esc(row.service)}</span> ${esc(row.message)} <span class="hint">${esc(row.hint)}</span></li>`;
     sheetEl.innerHTML = head +
+      (unread.length === 0 ? '' : changeList('Not compared', unread, '', saidHtml)) +
+      (team.length === 0 ? '' : changeList('Taken from the team\'s graph', team, '', saidHtml)) +
       changeList('Removed but still called', changes.stillCalled,
         'No route this branch removed is still called on the head side.',
         (route) => changeRouteHtml(route, 'called from ' + route.callers.map(esc).join(', ')).replace('<li>', '<li class="is-bad">')) +

@@ -1,5 +1,6 @@
 import { Node, SyntaxKind, type Node as TsNode } from 'ts-morph';
 import type { DefinitionPosition as Position } from './adapters/deployment.js';
+import { withoutCredentials } from './address-credentials.js';
 import { lineAndColumnAt } from './line-numbers.js';
 import type { PathStep, PositionedDocument } from './positioned-document.js';
 import { declarationOf, evaluateExpression } from './static-value.js';
@@ -33,7 +34,7 @@ const MAX_DEPTH = 16;
 const keyOf = (path: readonly PathStep[]): string => JSON.stringify(path);
 
 const shorten = (text: string): string => {
-  const flat = text.replace(/\s+/g, ' ');
+  const flat = withoutCredentials(text.replace(/\s+/g, ' '));
   return flat.length > 80 ? `${flat.slice(0, 77)}...` : flat;
 };
 

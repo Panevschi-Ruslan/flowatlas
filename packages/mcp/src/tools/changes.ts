@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { DetailLevel } from '@flowatlas/core';
+import { hashConfig, loadConfig, type DetailLevel } from '@flowatlas/core';
 import {
   findingKindOf,
   flowChanged,
@@ -16,6 +16,7 @@ import {
   type DiffSide,
   type GapRef,
   type GraphDb,
+  type LinkInputs,
   type LostJoin,
   type SpecChange,
   type SpecChangeLevel,
@@ -23,6 +24,7 @@ import {
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { REVERSE_EDGES } from '../query/flow.js';
+import { movedAfter } from '../query/fresh.js';
 import { MAX_NEXT, withNext } from '../query/next.js';
 import { loadObservedCounts, nodeSeen, type ObservedCounts } from '../query/observed.js';
 import { truncationMessage } from '../query/types.js';
@@ -235,6 +237,8 @@ export interface NewFinding {
 export interface Verdict {
   verdict: VerdictWord;
   because: string[];
+  /** What could not be read at all, whatever the verdict, beside `newGaps` and the document's `spec.uncompared`: what `check --env` cannot decide past (R241). */
+  open: string[];
   newGaps: NewGap[];
   vanishedTargets: VanishedTarget[];
   retest: RetestEntry[];
@@ -247,6 +251,16 @@ export interface VerdictOptions {
   /** The current graph. Without it a gap is on a changed path only when it is in a changed node or its file. */
   db?: GraphDb;
   observed?: ObservedCounts;
+  /** Which side each service that was not compared could not be read on, when the run that compared them says. */
+  notRead?: NotRead;
+  /** What the comparison rests on that is not as it is now, each a sentence (R236). */
+  notNow?: readonly string[];
+}
+
+/** The services one side of a comparison could not give, so that one graph stands on both (R233). */
+export interface NotRead {
+  head: string[];
+  base: string[];
 }
 
 /** Warnings that mean a service was read from its working tree on both sides, or not read at all. */
@@ -421,6 +435,14 @@ const plural = (count: number, one: string, many: string = `${one}s`): string =>
 
 const firstOf = <T>(rows: readonly T[], say: (row: T) => string): string => (rows.length === 0 ? '' : `: ${say(rows[0]!)}${rows.length > 1 ? ', …' : ''}`);
 
+const CROSSING = /^(?:entry|http_out|producer|consumer|channel):/;
+
+/** Whether a change could have moved a field another service reads or sends: one of a crossing, or of any type. */
+const mayMoveFields = ({ nodes, edges, types }: DiffReport): boolean =>
+  types.added.length + types.removed.length + types.changed.length > 0 ||
+  [...nodes.added, ...nodes.removed, ...nodes.changed.map(({ id }) => id)].some((id) => CROSSING.test(id)) ||
+  [...edges.added, ...edges.removed, ...edges.changed].some(({ from, to }) => CROSSING.test(from) || CROSSING.test(to));
+
 /**
  * Safe, unsafe or unknown, each for a reason written down (D1).
  *
@@ -428,8 +450,9 @@ const firstOf = <T>(rows: readonly T[], say: (row: T) => string): string => (row
  * `error` along edges that are not guesses (P114); a call whose target went, or a channel end
  * left with nothing at the other end; a removed way in another service still
  * calls. Unknown: a service read from its working tree on both sides (or not
- * read), a new gap on a path from a change to a way in, or a `diff.json` too
- * old to hold gaps, lost joins and rule violations. Safe otherwise. Every reason is a sentence
+ * read), a new gap on a path from a change to a way in, code that moved since
+ * it was compared (R236), or a `diff.json` too old to hold gaps, lost joins and
+ * rule violations. Safe otherwise. Every reason is a sentence
  * under `because`, unsafe ones first, so a reviewer disagrees with a reason
  * rather than with a score. Findings are listed and never decide it.
  */
@@ -482,6 +505,14 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
   if (missing.length > 0) {
     unknown.push(`diff.json is format ${report.diffFormatVersion}, which holds no ${missing.join(' or ')}; rerun flowatlas diff for new gaps, lost joins and rule violations`);
   }
+  // The one section missing by choice, not by age (R240): written without `--spec` before it was always compared.
+  if ((report.spec ?? null) === null && missing.length === 0 && mayMoveFields(report)) {
+    unknown.push('the fields of bodies, answers and events were not compared, and a crossing or a type changed; rerun flowatlas diff, which compares them');
+  }
+  // Read before and not now: whatever happened to those fields is in what was not read (R240).
+  const lost = (report.spec?.uncompared ?? []).filter((each) => each.side === 'head' && (service === undefined || each.service === service || each.users.includes(service)));
+  const typesLost = `the fields of ${plural(lost.length, 'crossing')} could not be compared, since a type is no longer read${firstOf(lost, (each) => `${quoted(`${each.operation} ${each.field}`)} in ${each.service}${each.file === undefined ? '' : ` ${each.file}${each.line === undefined ? '' : `:${each.line}`}`}`)}`;
+  if (lost.length > 0) unknown.push(typesLost);
   const unread = [
     ...new Set(
       report.warnings
@@ -489,9 +520,20 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
         .map((warning) => warning.service as string),
     ),
   ].sort();
-  if (unread.length > 0) {
-    unknown.push(`${unread.join(', ')} ${unread.length === 1 ? 'was' : 'were'} not read at the base ref, so ${unread.length === 1 ? 'it is' : 'they are'} reported unchanged without being compared`);
+  // What a service reaches in the repository and is not read is the same on both sides, whatever changed in it (R235).
+  const partly = [...new Set(report.warnings.flatMap(({ reason, service: name }) => (reason === 'package-not-read' && name !== null && (service === undefined || name === service) ? [name] : [])))].sort();
+  if (partly.length > 0) unknown.push(`${partly.join(', ')} ${partly.length === 1 ? 'imports' : 'import'} code or types that changed and are not read, so that part was not compared; the package-not-read warning says which, and what would have it read`);
+  const { notRead } = options;
+  const inTree = unread.filter((name) => notRead?.head.includes(name) === true);
+  for (const [names, where] of [
+    [unread.filter((name) => !inTree.includes(name)), 'at the base ref'],
+    [inTree, report.head.ref === null ? 'in the working tree' : `at ${report.head.ref}`],
+  ] as const) {
+    if (names.length === 0) continue;
+    unknown.push(`${names.join(', ')} ${names.length === 1 ? 'was' : 'were'} not read ${where}, so ${names.length === 1 ? 'it is' : 'they are'} reported unchanged without being compared`);
   }
+
+  const open = unknown.filter((said) => said !== typesLost);
 
   const paths = changedPaths(report, db);
   const files = changedFilesOf(report);
@@ -523,6 +565,7 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
       `${plural(hidden.length, 'new gap')} on a path from a change to a way in, which the reading cannot see past${firstOf(hidden, (gap) => `${gap.reason} in ${quoted(gap.node ?? `${gap.service} ${gap.file}`)}`)}`,
     );
   }
+  unknown.push(...(options.notNow ?? []));
   if (!scoped.known) unknown.push(`no such service in the diff: ${quoted(service ?? '')}`);
 
   const newFindings: NewFinding[] = [
@@ -571,6 +614,7 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
   return {
     verdict,
     because,
+    open,
     newGaps,
     vanishedTargets: scoped.lost.map((join) => ({ caller: join.caller, target: join.target, now: join.now })),
     retest,
@@ -813,6 +857,57 @@ export const diffState = (dbPath: string): { state: 'missing' | 'older' | 'fresh
   }
 };
 
+/**
+ * What moved since the document was written, where its head side is the
+ * working tree (R236): `diff.json` stays while the code goes on, and `safe` of
+ * code nobody compared would be a guess. Counted from when the run began, so
+ * an edit made while it read is one it may not have seen. A head that is a ref
+ * is what was compared, whatever the working tree holds - but any side is read
+ * with the configuration, so another one now (`configPath`) is another reading,
+ * as it is for `check-change`. A document that does not say which it was read
+ * with is dated against the file. Both sides are joined with today's compose
+ * files, charts and declared documents too, so other ones (`inputsNow`) are
+ * another reading as well (R241); one that does not say which it was joined
+ * with cannot be told from another.
+ */
+export const movedSinceCompared = (dbPath: string, report: DiffReport, file: string = DIFF_FILE, configPath?: string, inputsNow?: () => LinkInputs | undefined): string[] => {
+  let began: number;
+  try {
+    began = statSync(join(dirname(dbPath), file)).mtimeMs - report.timing.totalMs;
+  } catch {
+    return [];
+  }
+  const inTree = Object.entries(report.head.services).flatMap(([name, source]) => (source.sha === null ? [name] : []));
+  const again = file === DIFF_FILE ? 'flowatlas diff' : 'flowatlas check';
+  const isReconfigured = configPath !== undefined && isOtherConfig(configPath, report.config, began);
+  return [
+    ...(isReconfigured ? [`the configuration changed since this was compared, so it is not what a comparison reads now: run ${again} again`] : otherInputs(report.inputs, inputsNow).map((what) => `${what}: run ${again} again`)),
+    ...movedAfter(dbPath, began, inTree).map(({ service, file: moved }) => `${service} changed since it was compared (${moved}), so this is not about the code as it is now: run ${again} again`),
+  ];
+};
+
+/** Whether the configuration is another than the one a comparison was made with; one that cannot be read any more is. */
+const isOtherConfig = (configPath: string, then: string | undefined, began: number): boolean => {
+  try {
+    return then === undefined ? statSync(configPath).mtimeMs > began : hashConfig(loadConfig(configPath).config) !== then;
+  } catch {
+    return true;
+  }
+};
+
+/** What the services are joined with beside their code that is another now than when they were compared (R241). */
+const otherInputs = (then: LinkInputs | undefined, inputsNow: (() => LinkInputs | undefined) | undefined): string[] => {
+  if (inputsNow === undefined) return [];
+  if (then === undefined) return ['an earlier flowatlas compared this and did not keep which compose files and charts it read, so whether they changed since is not known'];
+  const now = inputsNow();
+  if (now === undefined) return ['the compose files, charts and documents this was compared with cannot be read now'];
+  const documents = [...new Set([...Object.keys(then.documents), ...Object.keys(now.documents)])].filter((name) => then.documents[name] !== now.documents[name]).sort();
+  return [
+    ...(then.settings === now.settings ? [] : ['a compose file, a chart or another file the services are joined by changed since this was compared']),
+    ...documents.map((name) => `the document ${name} is read from changed since this was compared`),
+  ];
+};
+
 /* ── check_change (P387) ── */
 
 /** What `check_change` is asked: compare with a base ref in place of the built graph, read only these services, stop after this long. */
@@ -833,6 +928,12 @@ export interface ChangeCheck {
   read: string[];
   /** What was not checked, each a sentence: a service not read, a file the build has no stamp for, a timeout. */
   unchecked: string[];
+  /** The services that were not compared, by the side that could not be read. */
+  notRead?: NotRead;
+  /** Services read again that did not change, since the build read an older one: as they are now, on both sides (R236). */
+  readAsNow?: string[];
+  /** What the comparison rests on that is not as it is now, each a sentence: with one the verdict is never `safe` (R236). */
+  notNow?: string[];
   ms: number;
 }
 
@@ -865,15 +966,17 @@ export const checkChangeAnswer = (
     maxNodes: options.maxNodes,
     ...(options.offset === undefined ? {} : { offset: options.offset }),
     ...(options.detail === undefined ? {} : { detail: options.detail }),
-    verdict: db === undefined ? {} : { db },
+    verdict: { ...(db === undefined ? {} : { db }), ...(check.notRead === undefined ? {} : { notRead: check.notRead }), ...(check.notNow === undefined ? {} : { notNow: check.notNow }) },
   });
-  const { base, head, generatedAt: _generatedAt, verdict, because, truncated, nextOffset, warnings, ...rest } = changes;
-  const unchecked = [...check.unchecked, ...warnings];
+  const { base, head, generatedAt: _generatedAt, verdict, because, truncated, nextOffset, warnings: _warnings, ...rest } = changes;
+  // Each with what to do about it: the command that brings what is not here (R233).
+  const unchecked = [...check.unchecked, ...(check.notNow ?? []), ...check.report.warnings.map(({ message, hint }) => (hint === '' ? message : `${message}. ${hint}`))];
   return {
     verdict,
     because,
     compared: `${head.label} against ${base.label}`,
     read: check.read,
+    ...(check.readAsNow === undefined ? {} : { readAsNow: check.readAsNow }),
     ms: check.ms,
     ...rest,
     ...(truncated === undefined ? {} : { truncated }),
@@ -915,7 +1018,7 @@ export const registerChanges = (server: McpServer, ctx: ToolContext): void => {
         offset: input.offset,
         detail,
         ...(input.verdict === true
-          ? { verdict: { ...(db === undefined ? {} : { db }), ...(observed === undefined ? {} : { observed }) } }
+          ? { verdict: { ...(db === undefined ? {} : { db }), ...(observed === undefined ? {} : { observed }), notNow: movedSinceCompared(ctx.handle.path, read.report, input.file, ctx.handle.configPath, ctx.linkInputs) } }
           : {}),
       });
       const args = { service: input.service, file: input.file, verdict: input.verdict, detail: input.detail, maxNodes };

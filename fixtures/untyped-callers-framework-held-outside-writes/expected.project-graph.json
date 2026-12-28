@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:15:57.521Z",
+  "builtAt": "2026-12-26T20:48:11.401Z",
   "services": [
     {
       "name": "web",
@@ -2841,7 +2841,7 @@
         "declKind": "class",
         "exported": false,
         "extends": [
-          "HTMLElement<this>"
+          "HTMLElement<unknown&this>"
         ]
       }
     },
@@ -4088,7 +4088,7 @@
         "declKind": "class",
         "exported": false,
         "extends": [
-          "HTMLElement<this>"
+          "HTMLElement<unknown&this>"
         ]
       }
     }

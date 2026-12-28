@@ -41,6 +41,16 @@ export interface DiffSide {
  * uncommitted work was left out on purpose; `impact-truncated` says the diff
  * below is complete and the table of who would notice is not;
  * `flows-truncated` says some ways in were not walked for `flows` (P116).
+ * Two are about a git submodule (R233): `own-ref-used` says the superproject has
+ * no such ref and the submodule's own was read, `service-absent` that the
+ * superproject has no such submodule at the ref, so one side alone has the service.
+ * For a service that is a folder of a repository (R235) `service-absent` says the
+ * folder is new or was removed, and `service-moved` that it was read where it then was.
+ * `package-not-read` says that something a service imports from outside its folder changed
+ * and is not read - types of a package `sharedPackages` does not list, code no manifest declares, a build older than its source, a copy, a
+ * package that does not resolve or moved to another version - so it was not compared (R235).
+ * `pulled-graph-used` says a service is not checked out here and the team's
+ * pulled graph stands for it, the same on both sides, with its age (R236).
  */
 export const DIFF_WARNINGS = [
   'ref-not-found',
@@ -51,6 +61,11 @@ export const DIFF_WARNINGS = [
   'dirty-working-tree',
   'impact-truncated',
   'flows-truncated',
+  'own-ref-used',
+  'service-absent',
+  'service-moved',
+  'package-not-read',
+  'pulled-graph-used',
 ] as const;
 
 export type DiffWarningReason = (typeof DIFF_WARNINGS)[number];
@@ -97,6 +112,13 @@ export interface DiffTiming {
   totalMs: number;
 }
 
+/** What a link reads beside the services' graphs, each as a hash. */
+export interface LinkInputs {
+  settings: string;
+  /** By declared service. */
+  documents: Record<string, string>;
+}
+
 export interface DiffReport {
   /**
    * The format the document was written in. A document of an older format is
@@ -107,6 +129,10 @@ export interface DiffReport {
   schemaVersion: number;
   /** ISO-8601. Stripped before any comparison, like every other artefact's. */
   generatedAt: string;
+  /** Hash of the configuration both sides were read with (R236), as the build's cache keeps it; absent in a document written before. */
+  config?: string;
+  /** Hashes of what both sides were joined with beside the code (R241): the settings compose files, charts and the like give, and the documents of declared services. */
+  inputs?: LinkInputs;
   base: DiffSide;
   head: DiffSide;
   nodes: GraphDiff['nodes'];
@@ -130,7 +156,8 @@ export interface DiffReport {
   rules: DiffRules;
   /**
    * The API documents' changes by kind, with the callers each breaks (format
-   * 5, P118); `null` when `--spec` was not asked for.
+   * 5, P118). Always compared (R240); `null` in a document an earlier
+   * flowatlas wrote without `--spec`, where nothing says what the fields did.
    */
   spec: SpecDiffReport | null;
   warnings: DiffWarning[];
@@ -150,12 +177,12 @@ export const CHECK_FORMAT_VERSION = 1;
 export const CHECK_VERDICTS = ['deployable', 'not deployable', 'undecided'] as const;
 export type CheckVerdictWord = (typeof CHECK_VERDICTS)[number];
 
-/** What a reason is about: a contract finding, an architecture rule, a join deploying would lose. */
-export const CHECK_REASON_KINDS = ['contract', 'rule', 'join'] as const;
+/** What a reason is about: a contract finding, an architecture rule, a join deploying would lose, a field the other end needs (R241). */
+export const CHECK_REASON_KINDS = ['contract', 'rule', 'join', 'field'] as const;
 export type CheckReasonKind = (typeof CHECK_REASON_KINDS)[number];
 
 /** Why a check could not decide, by the words the refusal is made of. */
-export const CHECK_REFUSALS = ['unknown-environment', 'ref-not-found', 'not-a-git-repo', 'head-not-found'] as const;
+export const CHECK_REFUSALS = ['unknown-environment', 'ref-not-found', 'not-a-git-repo', 'head-not-found', 'not-compared'] as const;
 export type CheckRefusalReason = (typeof CHECK_REFUSALS)[number];
 
 /** A file and line inside a service's repository. */
@@ -181,6 +208,10 @@ export interface CheckReason {
   /** Whose: the sender, the rule's `from` service, the caller's service. */
   service: string | null;
   at?: CheckPlace;
+  /** The other end of a contract or a field (R241): the receiver, or what reads or sends the field. */
+  other?: CheckPlace;
+  /** What to deploy first so that neither end meets what it cannot take (R241); absent where both ends ship at once. */
+  order?: string;
   confidence: Confidence;
   heuristic: boolean;
 }
@@ -204,7 +235,7 @@ export interface CheckMove {
   to: { ref: string | null; sha: string | null; dirty: boolean };
 }
 
-/** Why there is no verdict: the environment, or a ref that names nothing to read. */
+/** Why there is no verdict: the environment, a ref that names nothing to read, or something the comparison could not see (`not-compared`, R241). */
 export interface CheckRefusal {
   reason: CheckRefusalReason;
   service: string | null;
@@ -238,6 +269,6 @@ export interface CheckReport {
   /** `--head`, or null for the working tree. */
   head: string | null;
   verdict: CheckVerdict;
-  /** Deployed as base, candidate as head; null when there was nothing to compare. */
+  /** Deployed as base, candidate as head; null when a side could not be read. Undecided with a comparison, `verdict.undecided` says what it could not see. */
   diff: DiffReport | null;
 }

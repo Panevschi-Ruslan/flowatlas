@@ -1,8 +1,10 @@
 import {
+  addressWithoutCredentials,
   forEachCall,
   hasAnyDependency,
   normalizePath,
   providerIndex,
+  quotedCode,
   UNREAD_SPAN,
   sameToken,
   type WrittenProvider,
@@ -499,7 +501,9 @@ const piecewise = (url: TsNode, provided: ProvidedValue, addressOf: (url: TsNode
     const root = addressOf(first as TsNode);
     return root.path === null ? root : { ...root, path: normalizePath(`${root.path}${routeOf(after)}`) };
   }
-  const whole = `${opening}${after}`;
+  // The user name and the password first, while what they end at can be told (R247).
+  const whole = addressWithoutCredentials(`${opening}${after}`);
+  if (whole === undefined) return unread;
   const absolute = ABSOLUTE.exec(whole);
   return absolute === null
     ? { path: normalizePath(routeOf(whole)), baseUrlEnv: null, host: null }
@@ -1079,14 +1083,14 @@ export const readProcedureCalls = (holders: Iterable<ProcedureCallHolder>, readi
       line: at.line,
     });
 
-    const symbol = asked.factory === undefined ? named : asked.factory.getText().slice(0, 80);
+    const symbol = asked.factory === undefined ? named : quotedCode(asked.factory.getText(), 80);
     if (!known) {
       reading.report({
         file,
         line: at.line,
         reason: 'procedure-path-dynamic',
         hint: client.dynamicHint ?? 'A step of the path is computed, so the procedure it reaches cannot be named. Write each step as a name.',
-        symbol: call.getText().slice(0, 80),
+        symbol: quotedCode(call.getText(), 80),
       });
     }
     if (link?.kind === 'dynamic') {

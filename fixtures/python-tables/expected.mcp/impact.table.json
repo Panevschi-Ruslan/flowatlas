@@ -1,0 +1,92 @@
+{
+  "target": {
+    "id": "table:catalog#order_items",
+    "type": "table",
+    "label": "order_items",
+    "service": "catalog"
+  },
+  "entries": [
+    {
+      "id": "entry:catalog:http:DELETE:/orders/:param",
+      "type": "entry",
+      "label": "DELETE /orders/:param",
+      "loc": "app/main.py:25",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "alive",
+      "by": "catalog#app/orders.py:OrderRepository.cancel"
+    },
+    {
+      "id": "entry:catalog:http:GET:/orders/:param",
+      "type": "entry",
+      "label": "GET /orders/:param",
+      "loc": "app/main.py:15",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "alive",
+      "by": "catalog#app/orders.py:OrderRepository.find"
+    },
+    {
+      "id": "entry:catalog:http:GET:/paid",
+      "type": "entry",
+      "label": "GET /paid",
+      "loc": "app/main.py:45",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "dead",
+      "by": "catalog#app/orders.py:OrderRepository.paid"
+    },
+    {
+      "id": "entry:catalog:http:GET:/reports/totals",
+      "type": "entry",
+      "label": "GET /reports/totals",
+      "loc": "app/main.py:50",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "alive",
+      "by": "catalog#app/reports.py:totals"
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders/:param/items",
+      "type": "entry",
+      "label": "POST /orders/:param/items",
+      "loc": "app/main.py:35",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "dead",
+      "by": "catalog#app/orders.py:OrderRepository.copy_items"
+    }
+  ],
+  "total": 5,
+  "byKind": {
+    "routes": {
+      "catalog": [
+        "app/orders.py",
+        "app/reports.py"
+      ]
+    }
+  },
+  "components": {
+    "shop-web": [
+      "src/screens/Order.tsx"
+    ]
+  },
+  "reached": 33,
+  "entriesByService": {
+    "catalog": 5
+  },
+  "reachedByService": {
+    "catalog": 22,
+    "shop-web": 11
+  },
+  "servicesWithoutEntry": [
+    "shop-web"
+  ],
+  "channels": [],
+  "complete": true,
+  "next": [
+    "get_flow({entry: \"entry:catalog:http:DELETE:/orders/:param\"})",
+    "describe_for_prompt({id: \"entry:catalog:http:DELETE:/orders/:param\"})",
+    "impact({symbol: \"entry:catalog:http:DELETE:/orders/:param\"})"
+  ]
+}

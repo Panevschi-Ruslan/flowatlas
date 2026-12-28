@@ -1,4 +1,5 @@
-import { CAUSE_META, CAUSES_META, CauseTally, PACKAGE_META } from './cant-follow.js';
+import { CAUSE_META, CAUSES_META, CauseTally, HINTS_DIFFER_UNLISTED, PACKAGE_META } from './cant-follow.js';
+import { writtenWithoutCredentials } from './address-credentials.js';
 import { attachNotes, type SourceText } from './notes.js';
 import { DanglingEdgeError, DuplicateTypeError } from './errors.js';
 import type { GraphEdge } from './model/edges.js';
@@ -63,6 +64,10 @@ const unresolvedKey = (row: Unresolved): string =>
  * site buries everything worth acting on. The row kept is the first by file and
  * line, so it still points at somewhere real, and `sites` says how many there
  * were. A row that already says how many sites it stands for is not folded.
+ *
+ * What to do about it is said where every row folded says the same; one row's
+ * sentence may name what only that row is about, so where they differ none of
+ * them stands for the others (R255).
  */
 const foldBelowAction = (rows: readonly Unresolved[]): Unresolved[] => {
   const out: Unresolved[] = [];
@@ -95,6 +100,7 @@ const foldBelowAction = (rows: readonly Unresolved[]): Unresolved[] => {
       continue;
     }
     first.sites = (first.sites ?? 1) + 1;
+    if (row.hint !== first.hint) first.hint = HINTS_DIFFER_UNLISTED;
     tallies.get(first)?.add(row);
     disagreeing(first, row);
   }
@@ -146,7 +152,7 @@ export class GraphBuilder {
   readonly #types = new Map<string, TypeEntry>();
   readonly #unresolved = new Map<string, Unresolved>();
   readonly #generatedAt: string | undefined;
-  readonly #meta: Record<string, unknown> | undefined;
+  #meta: Record<string, unknown> | undefined;
   readonly #notesFrom: GraphBuilderOptions['notesFrom'];
   readonly #dangling: 'row' | 'throw';
 
@@ -156,6 +162,11 @@ export class GraphBuilder {
     this.#meta = options.meta;
     this.#notesFrom = options.notesFrom;
     this.#dangling = options.dangling ?? 'row';
+  }
+
+  /** Adds to what the graph itself says under a key; two halves of one reading each add their own. */
+  addMeta(key: string, value: Record<string, unknown>): void {
+    this.#meta = { ...this.#meta, [key]: { ...(this.#meta?.[key] as Record<string, unknown> | undefined), ...value } };
   }
 
   /**
@@ -365,6 +376,7 @@ export class GraphBuilder {
       unresolved: this.#rows(),
     };
     if (this.#meta !== undefined) graph.meta = this.#meta;
-    return graph;
+    // Last, over everything a reader wrote: no address keeps its user name or password (R247).
+    return writtenWithoutCredentials(graph);
   }
 }

@@ -1,0 +1,1549 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T22:57:35.183Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs"
+    },
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python"
+    },
+    {
+      "name": "pricing",
+      "repo": "./pricing",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#app/config.py:get_settings",
+      "type": "function",
+      "label": "get_settings",
+      "repo": "catalog",
+      "file": "app/config.py",
+      "line": 14
+    },
+    {
+      "id": "catalog#app/main.py:cancel",
+      "type": "function",
+      "label": "cancel",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 25
+    },
+    {
+      "id": "catalog#app/main.py:hooks",
+      "type": "function",
+      "label": "hooks",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 31
+    },
+    {
+      "id": "catalog#app/main.py:order",
+      "type": "function",
+      "label": "order",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 20
+    },
+    {
+      "id": "catalog#app/main.py:read_item",
+      "type": "function",
+      "label": "read_item",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 10
+    },
+    {
+      "id": "catalog#app/main.py:read_lines",
+      "type": "function",
+      "label": "read_lines",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 15
+    },
+    {
+      "id": "catalog#app/orders_client.py:OrdersClient.__init__",
+      "type": "method",
+      "label": "OrdersClient.__init__",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 20
+    },
+    {
+      "id": "catalog#app/orders_client.py:OrdersClient._request",
+      "type": "method",
+      "label": "OrdersClient._request",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 23
+    },
+    {
+      "id": "catalog#app/orders_client.py:OrdersClient.all",
+      "type": "method",
+      "label": "OrdersClient.all",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 31
+    },
+    {
+      "id": "catalog#app/orders_client.py:OrdersClient.cancel",
+      "type": "method",
+      "label": "OrdersClient.cancel",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 28
+    },
+    {
+      "id": "catalog#app/orders_client.py:lines_of",
+      "type": "function",
+      "label": "lines_of",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 35
+    },
+    {
+      "id": "catalog#app/orders_client.py:orders_client",
+      "type": "function",
+      "label": "orders_client",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 47
+    },
+    {
+      "id": "catalog#app/orders_client.py:place",
+      "type": "function",
+      "label": "place",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 42
+    },
+    {
+      "id": "catalog#app/pricing.py:announce",
+      "type": "function",
+      "label": "announce",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 27
+    },
+    {
+      "id": "catalog#app/pricing.py:discounts",
+      "type": "function",
+      "label": "discounts",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 18
+    },
+    {
+      "id": "catalog#app/pricing.py:price_of",
+      "type": "function",
+      "label": "price_of",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 9
+    },
+    {
+      "id": "catalog#app/pricing.py:rate",
+      "type": "function",
+      "label": "rate",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 23
+    },
+    {
+      "id": "catalog#app/pricing.py:rules",
+      "type": "function",
+      "label": "rules",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 13
+    },
+    {
+      "id": "config_key:catalog#PRICING_URL",
+      "type": "config_key",
+      "label": "PRICING_URL",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 6,
+      "meta": {
+        "key": "PRICING_URL",
+        "source": "os.environ",
+        "moduleLevel": true
+      }
+    },
+    {
+      "id": "config_key:catalog#SHOP_ORDERS_URL",
+      "type": "config_key",
+      "label": "SHOP_ORDERS_URL",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 37,
+      "meta": {
+        "key": "SHOP_ORDERS_URL",
+        "source": "settings"
+      }
+    },
+    {
+      "id": "entry:catalog:http:DELETE:/orders/:param",
+      "type": "entry",
+      "label": "DELETE /orders/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 24,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/orders/:param",
+        "rawPath": "/orders/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.delete",
+        "middlewareRead": false
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/items/:param",
+      "type": "entry",
+      "label": "GET /items/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/items/:param",
+        "rawPath": "/items/{sku}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/orders/:param/lines",
+      "type": "entry",
+      "label": "GET /orders/:param/lines",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders/:param/lines",
+        "rawPath": "/orders/{order_id}/lines",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/hooks",
+      "type": "entry",
+      "label": "POST /hooks",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 30,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/hooks",
+        "rawPath": "/hooks",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 19,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:orders:http:DELETE:/orders/:param",
+      "type": "entry",
+      "label": "DELETE /orders/:param",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/orders/:param",
+        "rawPath": "/orders/:id",
+        "adapter": "express-routes",
+        "registration": "ordersRouter.delete",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/orders",
+      "type": "entry",
+      "label": "GET /orders",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "express-routes",
+        "registration": "ordersRouter.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:orders:http:GET:/orders/:param/lines",
+      "type": "entry",
+      "label": "GET /orders/:param/lines",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders/:param/lines",
+        "rawPath": "/orders/:id/lines",
+        "adapter": "express-routes",
+        "registration": "ordersRouter.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "express-routes",
+        "registration": "ordersRouter.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:pricing:http:GET:/api/discounts",
+      "type": "entry",
+      "label": "GET /api/discounts",
+      "repo": "pricing",
+      "file": "main.py",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/discounts",
+        "rawPath": "/api/discounts",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:pricing:http:GET:/prices/:param",
+      "type": "entry",
+      "label": "GET /prices/:param",
+      "repo": "pricing",
+      "file": "main.py",
+      "line": 6,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/prices/:param",
+        "rawPath": "/prices/{sku}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:pricing:http:GET:/rules",
+      "type": "entry",
+      "label": "GET /rules",
+      "repo": "pricing",
+      "file": "main.py",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/rules",
+        "rawPath": "/rules",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "external_api:rates.example.com",
+      "type": "external_api",
+      "label": "rates.example.com",
+      "repo": "catalog",
+      "meta": {
+        "host": "rates.example.com"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/orders_client.py:29:15",
+      "type": "http_out",
+      "label": "DELETE /orders/:param",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 29,
+      "meta": {
+        "method": "DELETE",
+        "url": "${SHOP_ORDERS_URL}/orders/${…}",
+        "path": "/orders/:param",
+        "baseUrlEnv": "SHOP_ORDERS_URL",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/orders_client.py:32:22",
+      "type": "http_out",
+      "label": "GET /orders",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 32,
+      "meta": {
+        "method": "GET",
+        "url": "${SHOP_ORDERS_URL}/orders",
+        "path": "/orders",
+        "baseUrlEnv": "SHOP_ORDERS_URL",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/orders_client.py:38:26",
+      "type": "http_out",
+      "label": "GET /orders/:param/lines",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 38,
+      "meta": {
+        "method": "GET",
+        "url": "${SHOP_ORDERS_URL}/orders/${…}/lines",
+        "path": "/orders/:param/lines",
+        "baseUrlEnv": "SHOP_ORDERS_URL",
+        "responseType": "type:catalog#Line[]",
+        "bodyType": null,
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/orders_client.py:44:15",
+      "type": "http_out",
+      "label": "POST /orders",
+      "repo": "catalog",
+      "file": "app/orders_client.py",
+      "line": 44,
+      "meta": {
+        "method": "POST",
+        "url": "${SHOP_ORDERS_URL}/orders",
+        "path": "/orders",
+        "baseUrlEnv": "SHOP_ORDERS_URL",
+        "responseType": null,
+        "bodyType": "{sku:unknown}&object",
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)",
+        "targetService": "orders"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/pricing.py:10:12",
+      "type": "http_out",
+      "label": "GET /prices/:param",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 10,
+      "meta": {
+        "method": "GET",
+        "url": "${PRICING_URL}/prices/${…}",
+        "path": "/prices/:param",
+        "baseUrlEnv": "PRICING_URL",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://localhost:8001",
+        "baseUrlFrom": ".env.example",
+        "targetService": "pricing"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/pricing.py:15:12",
+      "type": "http_out",
+      "label": "GET /rules",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 15,
+      "meta": {
+        "method": "GET",
+        "url": "http://localhost:8001/rules",
+        "path": "/rules",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "localhost:8001",
+        "targetService": "pricing"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/pricing.py:20:12",
+      "type": "http_out",
+      "label": "GET /api/discounts",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 20,
+      "meta": {
+        "method": "GET",
+        "url": "http://localhost:8001/api/discounts",
+        "path": "/api/discounts",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "localhost:8001",
+        "targetService": "pricing"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/pricing.py:24:12",
+      "type": "http_out",
+      "label": "GET /v1/rates/EUR",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 24,
+      "meta": {
+        "method": "GET",
+        "url": "https://rates.example.com/v1/rates/EUR",
+        "path": "/v1/rates/EUR",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "rates.example.com"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/pricing.py:29:5",
+      "type": "http_out",
+      "label": "POST ?",
+      "repo": "catalog",
+      "file": "app/pricing.py",
+      "line": 29,
+      "meta": {
+        "method": "POST",
+        "url": null,
+        "path": null,
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{event:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "event"
+        ]
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:8:26",
+      "type": "http_out",
+      "label": "GET /items/:param",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 8,
+      "meta": {
+        "method": "GET",
+        "url": "http://catalog:80/items/${…}",
+        "path": "/items/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "host": "catalog:80",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "orders#src/app.ts:express.json()",
+      "type": "middleware",
+      "label": "express.json()",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 6,
+      "kind": "function"
+    },
+    {
+      "id": "orders#src/catalog.client.ts:itemOf",
+      "type": "function",
+      "label": "itemOf",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "type:orders#Item"
+        }
+      }
+    },
+    {
+      "id": "orders#src/orders.routes.ts:DELETE /:id@16",
+      "type": "function",
+      "label": "DELETE /:id@16",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.routes.ts:GET /:id/lines@7",
+      "type": "function",
+      "label": "GET /:id/lines@7",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.routes.ts:GET /@14",
+      "type": "function",
+      "label": "GET /@14",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/orders.routes.ts:POST /@9",
+      "type": "function",
+      "label": "POST /@9",
+      "repo": "orders",
+      "file": "src/orders.routes.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "pricing#main.py:read_discounts",
+      "type": "function",
+      "label": "read_discounts",
+      "repo": "pricing",
+      "file": "main.py",
+      "line": 17
+    },
+    {
+      "id": "pricing#main.py:read_price",
+      "type": "function",
+      "label": "read_price",
+      "repo": "pricing",
+      "file": "main.py",
+      "line": 7
+    },
+    {
+      "id": "pricing#main.py:read_rules",
+      "type": "function",
+      "label": "read_rules",
+      "repo": "pricing",
+      "file": "main.py",
+      "line": 12
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 5,
+          "filesRead": 5,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "httpx": 5,
+            "requests": 9,
+            "urllib": 2
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 80,
+            "file": "Dockerfile",
+            "line": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/app.ts",
+            "line": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:pricing",
+      "type": "repo",
+      "label": "pricing",
+      "repo": "pricing",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 8001,
+            "file": "../compose.yaml",
+            "line": 16
+          }
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "catalog#app/main.py:cancel",
+      "to": "catalog#app/orders_client.py:OrdersClient.all",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 26
+    },
+    {
+      "from": "catalog#app/main.py:cancel",
+      "to": "catalog#app/orders_client.py:OrdersClient.cancel",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 27
+    },
+    {
+      "from": "catalog#app/main.py:cancel",
+      "to": "catalog#app/orders_client.py:orders_client",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 25,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:hooks",
+      "to": "catalog#app/pricing.py:announce",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 32
+    },
+    {
+      "from": "catalog#app/main.py:order",
+      "to": "catalog#app/orders_client.py:place",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 21
+    },
+    {
+      "from": "catalog#app/main.py:read_item",
+      "to": "catalog#app/pricing.py:discounts",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11
+    },
+    {
+      "from": "catalog#app/main.py:read_item",
+      "to": "catalog#app/pricing.py:price_of",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11
+    },
+    {
+      "from": "catalog#app/main.py:read_item",
+      "to": "catalog#app/pricing.py:rate",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11
+    },
+    {
+      "from": "catalog#app/main.py:read_item",
+      "to": "catalog#app/pricing.py:rules",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11
+    },
+    {
+      "from": "catalog#app/main.py:read_lines",
+      "to": "catalog#app/orders_client.py:lines_of",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 16
+    },
+    {
+      "from": "catalog#app/orders_client.py:OrdersClient.all",
+      "to": "catalog#app/orders_client.py:OrdersClient._request",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 32
+    },
+    {
+      "from": "catalog#app/orders_client.py:OrdersClient.all",
+      "to": "http_out:catalog#app/orders_client.py:32:22",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/orders_client.py",
+      "line": 32
+    },
+    {
+      "from": "catalog#app/orders_client.py:OrdersClient.cancel",
+      "to": "catalog#app/orders_client.py:OrdersClient._request",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 29
+    },
+    {
+      "from": "catalog#app/orders_client.py:OrdersClient.cancel",
+      "to": "http_out:catalog#app/orders_client.py:29:15",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/orders_client.py",
+      "line": 29
+    },
+    {
+      "from": "catalog#app/orders_client.py:lines_of",
+      "to": "catalog#app/config.py:get_settings",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 36
+    },
+    {
+      "from": "catalog#app/orders_client.py:lines_of",
+      "to": "config_key:catalog#SHOP_ORDERS_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 37
+    },
+    {
+      "from": "catalog#app/orders_client.py:lines_of",
+      "to": "http_out:catalog#app/orders_client.py:38:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 38
+    },
+    {
+      "from": "catalog#app/orders_client.py:orders_client",
+      "to": "catalog#app/config.py:get_settings",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 48
+    },
+    {
+      "from": "catalog#app/orders_client.py:orders_client",
+      "to": "catalog#app/orders_client.py:OrdersClient.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 48
+    },
+    {
+      "from": "catalog#app/orders_client.py:orders_client",
+      "to": "config_key:catalog#SHOP_ORDERS_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 48
+    },
+    {
+      "from": "catalog#app/orders_client.py:place",
+      "to": "catalog#app/config.py:get_settings",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 43
+    },
+    {
+      "from": "catalog#app/orders_client.py:place",
+      "to": "config_key:catalog#SHOP_ORDERS_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 43
+    },
+    {
+      "from": "catalog#app/orders_client.py:place",
+      "to": "http_out:catalog#app/orders_client.py:44:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders_client.py",
+      "line": 44
+    },
+    {
+      "from": "catalog#app/pricing.py:announce",
+      "to": "http_out:catalog#app/pricing.py:29:5",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/pricing.py",
+      "line": 29
+    },
+    {
+      "from": "catalog#app/pricing.py:discounts",
+      "to": "http_out:catalog#app/pricing.py:20:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 20
+    },
+    {
+      "from": "catalog#app/pricing.py:price_of",
+      "to": "http_out:catalog#app/pricing.py:10:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 10
+    },
+    {
+      "from": "catalog#app/pricing.py:rate",
+      "to": "http_out:catalog#app/pricing.py:24:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 24
+    },
+    {
+      "from": "catalog#app/pricing.py:rules",
+      "to": "http_out:catalog#app/pricing.py:15:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 15
+    },
+    {
+      "from": "entry:catalog:http:DELETE:/orders/:param",
+      "to": "catalog#app/main.py:cancel",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 25,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/items/:param",
+      "to": "catalog#app/main.py:read_item",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 10,
+      "meta": {
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/orders/:param/lines",
+      "to": "catalog#app/main.py:read_lines",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 15,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/hooks",
+      "to": "catalog#app/main.py:hooks",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 31,
+      "meta": {
+        "query": "{hook:unknown}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/orders",
+      "to": "catalog#app/main.py:order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 20,
+      "meta": {
+        "body": "type:catalog#NewOrder",
+        "wireShape": true
+      }
+    },
+    {
+      "from": "entry:orders:http:DELETE:/orders/:param",
+      "to": "orders#src/app.ts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 6,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:orders:http:DELETE:/orders/:param",
+      "to": "orders#src/orders.routes.ts:DELETE /:id@16",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/orders.routes.ts",
+      "line": 16,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders",
+      "to": "orders#src/app.ts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 6,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders",
+      "to": "orders#src/orders.routes.ts:GET /@14",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/orders.routes.ts",
+      "line": 14,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders/:param/lines",
+      "to": "orders#src/app.ts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 6,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:orders:http:GET:/orders/:param/lines",
+      "to": "orders#src/orders.routes.ts:GET /:id/lines@7",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{sku:string;qty:number;order:any}[]",
+      "file": "src/orders.routes.ts",
+      "line": 7,
+      "meta": {
+        "requestRead": true,
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/app.ts:express.json()",
+      "type": "guarded_by",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 6,
+      "meta": {
+        "order": 0,
+        "scope": "global",
+        "layer": "middleware",
+        "source": "app.use"
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/orders.routes.ts:POST /@9",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{id:number;item:type:orders#Item}",
+      "file": "src/orders.routes.ts",
+      "line": 9,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:pricing:http:GET:/api/discounts",
+      "to": "pricing#main.py:read_discounts",
+      "type": "handles",
+      "confidence": "static",
+      "file": "main.py",
+      "line": 17
+    },
+    {
+      "from": "entry:pricing:http:GET:/prices/:param",
+      "to": "pricing#main.py:read_price",
+      "type": "handles",
+      "confidence": "static",
+      "file": "main.py",
+      "line": 7,
+      "meta": {
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:pricing:http:GET:/rules",
+      "to": "pricing#main.py:read_rules",
+      "type": "handles",
+      "confidence": "static",
+      "file": "main.py",
+      "line": 12
+    },
+    {
+      "from": "http_out:catalog#app/orders_client.py:29:15",
+      "to": "entry:orders:http:DELETE:/orders/:param",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "app/orders_client.py",
+      "line": 29,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "orders",
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/orders_client.py:32:22",
+      "to": "entry:orders:http:GET:/orders",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "app/orders_client.py",
+      "line": 32,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "orders",
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/orders_client.py:38:26",
+      "to": "entry:orders:http:GET:/orders/:param/lines",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "app/orders_client.py",
+      "line": 38,
+      "returns": "type:catalog#Line[]",
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "orders",
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/orders_client.py:44:15",
+      "to": "entry:orders:http:POST:/orders",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "app/orders_client.py",
+      "line": 44,
+      "params": [
+        "{sku:unknown}&object"
+      ],
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "orders",
+        "baseUrl": "http://orders:3000",
+        "baseUrlFrom": "compose.yaml (catalog)"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/pricing.py:10:12",
+      "to": "entry:pricing:http:GET:/prices/:param",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "app/pricing.py",
+      "line": 10,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "pricing",
+        "baseUrl": "http://localhost:8001",
+        "baseUrlFrom": ".env.example"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/pricing.py:15:12",
+      "to": "entry:pricing:http:GET:/rules",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 15,
+      "meta": {
+        "via": "host",
+        "targetService": "pricing",
+        "listensAt": "../compose.yaml:16"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/pricing.py:20:12",
+      "to": "entry:pricing:http:GET:/api/discounts",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 20,
+      "meta": {
+        "via": "host",
+        "targetService": "pricing",
+        "listensAt": "../compose.yaml:16"
+      }
+    },
+    {
+      "from": "http_out:catalog#app/pricing.py:24:12",
+      "to": "external_api:rates.example.com",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/pricing.py",
+      "line": 24
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:8:26",
+      "to": "entry:catalog:http:GET:/items/:param",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 8,
+      "meta": {
+        "via": "host",
+        "targetService": "catalog",
+        "listensAt": "Dockerfile:5, in the container catalog (compose.yaml)"
+      }
+    },
+    {
+      "from": "orders#src/catalog.client.ts:itemOf",
+      "to": "http_out:orders#src/catalog.client.ts:8:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 8
+    },
+    {
+      "from": "orders#src/orders.routes.ts:POST /@9",
+      "to": "orders#src/catalog.client.ts:itemOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "type:orders#Item",
+      "file": "src/orders.routes.ts",
+      "line": 10
+    }
+  ],
+  "types": {
+    "type:catalog#Line": {
+      "name": "Line",
+      "kind": "object",
+      "declaredIn": "catalog#app/orders_client.py",
+      "structuralHash": "f8a8acd9ba59406f",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "qty",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    },
+    "type:catalog#NewOrder": {
+      "name": "NewOrder",
+      "kind": "object",
+      "declaredIn": "catalog#app/orders_client.py",
+      "structuralHash": "d1111cf1593b5b6b",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "qty",
+          "type": "number",
+          "optional": true,
+          "meta": {
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    },
+    "type:orders#Item": {
+      "name": "Item",
+      "kind": "object",
+      "declaredIn": "orders#src/catalog.client.ts",
+      "structuralHash": "05a666aabd34e867",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "service": "catalog",
+      "file": "app/orders_client.py",
+      "line": 29,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "SHOP_ORDERS_URL is http://orders:3000 in compose.yaml (catalog), which is taken as orders",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add SHOP_ORDERS_URL to services[].baseUrlEnv of orders to say so outright.",
+      "symbol": "http_out:catalog#app/orders_client.py:29:15",
+      "meta": {
+        "variable": "SHOP_ORDERS_URL",
+        "value": "http://orders:3000",
+        "from": "compose.yaml (catalog)"
+      },
+      "sites": 4
+    },
+    {
+      "service": "catalog",
+      "file": "app/pricing.py",
+      "line": 10,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "PRICING_URL is http://localhost:8001 in .env.example, which is taken as pricing",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add PRICING_URL to services[].baseUrlEnv of pricing to say so outright.",
+      "symbol": "http_out:catalog#app/pricing.py:10:12",
+      "meta": {
+        "variable": "PRICING_URL",
+        "value": "http://localhost:8001",
+        "from": ".env.example"
+      }
+    },
+    {
+      "file": "app/pricing.py",
+      "line": 29,
+      "reason": "dynamic-http-url",
+      "message": "The address requests.post(…) asks for was not read: it is handed to announce, and its callers are handed that too, and only one step is followed.",
+      "hint": "Write the address from text and settings where the request is made, or give the client a base_url read from one setting. A request whose address is not read joins no route.",
+      "symbol": "requests.post(…)",
+      "service": "catalog"
+    },
+    {
+      "file": "src/orders.routes.ts",
+      "line": 7,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 6,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "GET /:id/lines@7 -> res.json",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 6,
+            "samples": [
+              {
+                "file": "src/orders.routes.ts",
+                "line": 7,
+                "symbol": "GET /:id/lines@7 -> res.json"
+              },
+              {
+                "file": "src/orders.routes.ts",
+                "line": 11,
+                "symbol": "POST /@9 -> res.status(201).json"
+              },
+              {
+                "file": "src/orders.routes.ts",
+                "line": 11,
+                "symbol": "POST /@9 -> res.status"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "orders"
+    }
+  ]
+}

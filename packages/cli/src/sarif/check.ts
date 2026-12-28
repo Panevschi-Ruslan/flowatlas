@@ -7,12 +7,13 @@
  * the end that is left behind, and every new request no deployed route serves. Each is said with its environment, and keyed
  * with it, so the same break against two environments is two alerts.
  */
-import type { CheckReport, LostJoin } from '@flowatlas/linker';
+import type { CheckReport, LostJoin, SpecChangeKind } from '@flowatlas/linker';
 import { joinRule } from './catalogue.js';
 import { diffFindings } from './diff.js';
 import { KEYS } from './fingerprints.js';
 import { sarifLevelOf } from './levels.js';
 import { nodePlace, type NodeLookup } from './places.js';
+import { specRule } from './spec.js';
 import type { SarifFinding } from './types.js';
 
 /** One environment's check, and both sides' graphs to place its findings on. */
@@ -44,7 +45,8 @@ export const checkFindings = (checks: readonly CheckSarifInput[]): SarifFinding[
     if (report.diff === null) return [];
     const environment = report.environment;
     const messages = new Map(report.verdict.reasons.filter((reason) => reason.kind === 'join').map((reason) => [reason.key, reason.message]));
-    const found = diffFindings(report.diff, {
+    // What decides `deployable`: of the API changes the diff also holds (R240) only the reasons below are (R241).
+    const found = diffFindings({ contracts: report.diff.contracts, rules: report.diff.rules }, {
       ...(candidate === undefined ? {} : { head: candidate }),
       ...(deployed === undefined ? {} : { base: deployed }),
     }).map((finding) => ({
@@ -69,5 +71,19 @@ export const checkFindings = (checks: readonly CheckSarifInput[]): SarifFinding[
         baselineState: 'new',
         properties: { environment },
       }));
-    return [...found, ...joins, ...unjoined];
+    // A field the other end needs (R241), placed at the end that changed, with the other one beside it.
+    const fields = report.verdict.reasons
+      .filter((reason) => reason.kind === 'field')
+      .map((reason): SarifFinding => ({
+        rule: specRule(reason.code as SpecChangeKind),
+        level: sarifLevelOf({ from: 'spec', level: 'error' }),
+        message: `${environment}: ${reason.message}${reason.order === undefined ? '' : `. Deploy ${reason.order}`}`,
+        at: reason.at,
+        ...(reason.service === null ? {} : { fallbackService: reason.service }),
+        ...(reason.other === undefined ? {} : { related: [{ place: reason.other, message: `the other end, in ${reason.other.service}` }] }),
+        key: { kind: 'spec', value: `${environment}|${reason.key}` },
+        baselineState: 'new',
+        properties: { environment },
+      }));
+    return [...found, ...joins, ...unjoined, ...fields];
   });

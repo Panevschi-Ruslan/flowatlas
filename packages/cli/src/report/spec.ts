@@ -58,7 +58,7 @@ export const renderInventoryMarkdown = (rows: readonly InventoryRow[], options: 
         code(item.application === undefined ? item.service : `${item.service}@${item.application}`),
         item.kind === 'procedure' ? 'procedure' : item.verb,
         code(item.path),
-        item.guarded ? 'yes' : 'no',
+        item.guardedProbably === true ? 'probable' : item.guarded ? 'yes' : 'no',
         item.public === undefined ? '—' : escape(item.public),
         callersSaid(item.callers),
         item.tables.length === 0 ? '—' : item.tables.map(code).join(', '),

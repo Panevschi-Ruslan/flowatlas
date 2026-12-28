@@ -1,6 +1,6 @@
 import { closeSync, openSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
-import { observedPathFor, readObserved, type Observed, type ObservedRead } from '@flowatlas/core';
+import { observedPathFor, readObserved, writtenWithoutCredentials, type Observed, type ObservedRead } from '@flowatlas/core';
 
 export { OBSERVED_FILE, observedPathFor } from '@flowatlas/core';
 
@@ -22,7 +22,7 @@ export const saveObserved = (dbPath: string, observed: Observed): string => {
   const path = observedPathFor(dbPath);
   const temporary = `${path}.${process.pid}.tmp`;
   try {
-    writeFileSync(temporary, `${JSON.stringify(observed, null, 2)}\n`, 'utf8');
+    writeFileSync(temporary, `${JSON.stringify(writtenWithoutCredentials(observed), null, 2)}\n`, 'utf8');
     renameSync(temporary, path);
   } catch (cause) {
     rmSync(temporary, { force: true });

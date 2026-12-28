@@ -1,9 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync, existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, agentQuestionsLine, DEAD_IS_ONE_CALL, REQUESTS_ARE_ONE_CALL, TEXT_IS_A_GREP, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { join, relative, resolve } from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, agentQuestionsLine, DEAD_IS_ONE_CALL, REQUESTS_ARE_ONE_CALL, REVIEW_LIMITS, REVIEW_STEPS, REVIEW_TOOLS, TEXT_IS_A_GREP, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { INSTRUCTIONS } from '@flowatlas/mcp';
 import { afterAll, describe, expect, it } from 'vitest';
+import { createProgram } from '../index.js';
 import { agentsStatus, installAgents, registeredServer, removeAgents, serverKeyIn, withSearchHook, withoutSearchHook } from '../commands/agents.js';
 import { namesOf, NAMES_FORMAT_VERSION, type NamesIndex } from './names.js';
 import { contextFor, hookOutput, longestLiteral, patternsOf, runSearchHook, shellWords } from './search-hook.js';
@@ -15,12 +19,13 @@ import {
   guideDescription,
   ownedFile,
   ownedState,
+  REVIEW_MAX_LINES,
+  reviewBody,
   SHARED_MAX_CHARS,
   sharedBlock,
   toolSearchQuery,
-  withGuideBlock,
-  withoutGuideBlock,
 } from './template.js';
+import { sharedState, withGuideBlock, withoutGuideBlock } from './shared-block.js';
 
 const scratch = mkdtempSync(join(tmpdir(), 'flowatlas-agents-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -62,9 +67,9 @@ describe('the guide every assistant is given (P227)', () => {
     const skill = ownedFile('claude-skill', GUIDE);
     expect(skill).toMatch(/^---\nname: flowatlas\ndescription: "Use for questions that cross this project's repositories/);
     expect(ownedFile('cursor-rule', GUIDE)).toMatch(/\nalwaysApply: false\n---\n/);
-    expect(ownedState(skill)).toBe('ours');
-    expect(ownedState(skill.replace('One call per question', 'Read'))).toBe('edited');
-    expect(ownedState('# my own skill\n')).toBe('foreign');
+    expect(ownedState(skill, 'claude-skill')).toBe('ours');
+    expect(ownedState(skill.replace('One call per question', 'Read'), 'claude-skill')).toBe('edited');
+    expect(ownedState('# my own skill\n', 'claude-skill')).toBe('foreign');
   });
 
   /**
@@ -481,6 +486,278 @@ describe('flowatlas agents install, status and remove', () => {
   it('merges and unmerges settings without losing a key', () => {
     const merged = withSearchHook({ model: 'x' }, 'node dist/search-hook.js --names x');
     expect(withoutSearchHook(merged)).toEqual({ model: 'x' });
+  });
+});
+
+/** Every file under a directory with its text, by its path there. */
+const filesIn = (root: string): Record<string, string> =>
+  Object.fromEntries(
+    readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => join(entry.parentPath, entry.name))
+      .sort()
+      .map((path) => [relative(root, path).replaceAll('\\', '/'), readFileSync(path, 'utf8')]),
+  );
+
+/** What Markdown writes as code, in a line. */
+const codeIn = (text: string): string[] => [...text.matchAll(/`([^`\n]+)`/g)].map((match) => match[1] as string);
+
+describe('the review skill, written when asked (P431)', () => {
+  const FILE = '.claude/skills/flowatlas-review-change/SKILL.md';
+  const TERMINAL = { ...GUIDE, via: 'terminal' as const };
+  const statesOf = (run: { changes: Array<{ file: string; state: string }> }): string[] =>
+    run.changes.filter((change) => change.file.replaceAll('\\', '/').endsWith(FILE)).map((change) => change.state);
+
+  it('is a skill only a person starts, with its mark, every step and limit, inside its ceiling', () => {
+    for (const guide of [GUIDE, TERMINAL]) {
+      const skill = ownedFile('claude-review-skill', guide);
+      expect(skill).toMatch(/^---\nname: flowatlas-review-change\ndescription: "[^\n]+"\ndisable-model-invocation: true\n---\n<!-- flowatlas:agents hash=[0-9a-f]{12} -->\n# /);
+      expect(ownedState(skill, 'claude-review-skill')).toBe('ours');
+      expect(ownedState(skill.replace('`cleared`', '`fine`'), 'claude-review-skill')).toBe('edited');
+      expect(skill.trimEnd().split('\n').length).toBeLessThanOrEqual(REVIEW_MAX_LINES);
+      const at = REVIEW_STEPS.map((step, index) => skill.indexOf(`\n## ${index + 1}. ${step.title}\n`));
+      expect(at).not.toContain(-1);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+      for (const limit of REVIEW_LIMITS) expect(skill).toContain(`- ${limit}\n`);
+      for (const word of ['breaks', 'check', 'cleared', 'proved', 'read', 'unproven']) expect(skill).toContain(`- \`${word}\`: `);
+      // What a person typed after the skill's name.
+      expect(skill).toContain('$ARGUMENTS');
+    }
+    // The guide says nothing of it: a session that does not start it pays nothing.
+    expect(guideBody(GUIDE)).not.toContain('review-change');
+  });
+
+  it('names only tools, inputs, commands and flags that exist, as the server and the command line list them', async () => {
+    const root = resolve(import.meta.dirname, '../../../..');
+    const client = new Client({ name: 'review-skill-test', version: '0' });
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [join(root, 'packages', 'cli', 'bin', 'flowatlas.js'), 'mcp', '--all-tools', '--config', join(root, 'fixtures', 'multi-repo', 'flowatlas.config.json')],
+      }),
+    );
+    const inputs = new Map<string, string[]>();
+    try {
+      for (const tool of (await client.listTools()).tools) inputs.set(tool.name, Object.keys(tool.inputSchema.properties ?? {}));
+    } finally {
+      await client.close();
+    }
+    const commands = new Map(createProgram().commands.map((command) => [command.name(), command.options.map((option) => option.long)]));
+
+    const body = reviewBody(GUIDE);
+    const called = new Set<string>();
+    for (const code of codeIn(body)) {
+      const call = /^(\w+)\((.*)\)$/.exec(code);
+      if (call === null) continue;
+      const tool = call[1] as string;
+      called.add(tool);
+      expect([...inputs.keys()], code).toContain(tool);
+      for (const key of (call[2] as string).matchAll(/[{,]\s*(\w+)/g)) expect(inputs.get(tool), code).toContain(key[1]);
+    }
+    // The one ToolSearch call loads the tools the text calls, no more and no fewer.
+    expect([...called].sort()).toEqual([...REVIEW_TOOLS].sort());
+    expect(body).toContain(`\`${toolSearchQuery('flowatlas', REVIEW_TOOLS)}\``);
+    expect(reviewBody({ ...GUIDE, server: 'graph' })).toContain('select:mcp__graph__check_change,');
+    // Keys the text names outside a call.
+    expect(inputs.get('impact')).toEqual(expect.arrayContaining(['symbols', 'offset']));
+
+    for (const text of [body, reviewBody(TERMINAL)]) {
+      const run = codeIn(text).filter((code) => code.startsWith('flowatlas '));
+      expect(run.length).toBeGreaterThan(1);
+      for (const code of run) {
+        const [, name, ...rest] = code.split(' ');
+        expect([...commands.keys()], code).toContain(name);
+        for (const flag of rest.filter((word) => word.startsWith('--'))) expect(commands.get(name as string), code).toContain(flag);
+      }
+    }
+    // Flags the terminal's text names apart from their command.
+    expect(commands.get('impact')).toEqual(expect.arrayContaining(['--offset', '--format']));
+    expect(commands.get('check-change')).toEqual(expect.arrayContaining(['--max-nodes', '--format']));
+
+    // In a terminal: no tool, no ToolSearch.
+    const terminal = reviewBody(TERMINAL);
+    expect(terminal).not.toContain('ToolSearch');
+    expect(terminal).not.toContain('mcp__');
+    // `impact` is a command's name too, and `findings`, `dead` and `search` words: a tool is named by a call or by an underscore.
+    for (const tool of inputs.keys()) expect(terminal, tool).not.toMatch(new RegExp(tool.includes('_') ? `\\b${tool}\\b` : `\\b${tool}\\(`));
+    for (const command of ['check-change', 'diff <base>', 'impact <symbol>']) expect(terminal).toContain(`\`flowatlas ${command}\``);
+  }, 60000);
+
+  it('is written only with the flag, which changes no other file', () => {
+    const everything = { instructions: true, hook: true, shared: true };
+    const without = project('review-without');
+    const run = installAgents({ config: without.config, ...everything });
+    expect(statesOf(run)).toEqual([]);
+    expect(statesOf(agentsStatus({ config: without.config }))).toEqual([]);
+    const asked = project('review-with');
+    expect(statesOf(installAgents({ config: asked.config, ...everything, reviewSkill: true }))).toEqual(['installed', 'installed']);
+    for (const service of ['gateway', 'web']) {
+      const before = filesIn(without.dir(service));
+      const { [FILE]: skill, ...others } = filesIn(asked.dir(service));
+      expect(Object.keys(before)).toContain('.claude/skills/flowatlas/SKILL.md');
+      expect(before).not.toHaveProperty([FILE]);
+      expect(skill).toContain('disable-model-invocation: true');
+      expect(others).toEqual(before);
+    }
+  });
+
+  it('is unchanged by a second install, and one of ours written before is brought up to date with the flag and without', () => {
+    const { config, dir } = project('review-again');
+    const path = join(dir('web'), FILE);
+    const only = { config, repo: 'web' };
+    installAgents({ ...only, reviewSkill: true });
+    // `--repo` writes to that repository alone.
+    expect(existsSync(join(dir('gateway'), FILE))).toBe(false);
+    const written = readFileSync(path, 'utf8');
+    expect(statesOf(installAgents({ ...only, reviewSkill: true }))).toEqual(['unchanged']);
+    expect(statesOf(installAgents(only))).toEqual(['unchanged']);
+    expect(statesOf(agentsStatus(only))).toEqual(['installed']);
+    // An older text of ours: the terminal's stands in for one, whole and with its own hash.
+    for (const reviewSkill of [true, false]) {
+      writeFileSync(path, ownedFile('claude-review-skill', TERMINAL));
+      expect(statesOf(agentsStatus(only))).toEqual(['out of date']);
+      expect(statesOf(installAgents({ ...only, reviewSkill, dryRun: true }))).toEqual(['updated']);
+      expect(readFileSync(path, 'utf8')).toBe(ownedFile('claude-review-skill', TERMINAL));
+      expect(statesOf(installAgents({ ...only, reviewSkill }))).toEqual(['updated']);
+      expect(readFileSync(path, 'utf8')).toBe(written);
+    }
+    installAgents({ ...only, terminal: true });
+    expect(readFileSync(path, 'utf8')).toContain('`flowatlas check-change`');
+    expect(statesOf(agentsStatus({ ...only, terminal: true }))).toEqual(['installed']);
+  });
+
+  it('is kept where edited by hand, and replaced with --force', () => {
+    const { config, dir } = project('review-edited');
+    const path = join(dir('web'), FILE);
+    const only = { config, repo: 'web' };
+    installAgents({ ...only, reviewSkill: true });
+    const written = readFileSync(path, 'utf8');
+    const edited = `${written}- Ours: say it in French.\n`;
+    writeFileSync(path, edited);
+    expect(statesOf(agentsStatus(only))).toEqual(['edited by hand']);
+    expect(statesOf(installAgents(only))).toEqual(['edited by hand']);
+    expect(statesOf(installAgents({ ...only, reviewSkill: true }))).toEqual(['edited by hand']);
+    expect(statesOf(removeAgents(only))).toEqual(['kept']);
+    expect(readFileSync(path, 'utf8')).toBe(edited);
+    expect(statesOf(installAgents({ ...only, reviewSkill: true, force: true }))).toEqual(['updated']);
+    expect(readFileSync(path, 'utf8')).toBe(written);
+    writeFileSync(path, edited);
+    expect(statesOf(removeAgents({ ...only, force: true }))).toEqual(['removed']);
+    expect(existsSync(path)).toBe(false);
+  });
+
+  it('leaves a file of that name that is not ours alone, and --force replaces it only where the skill is asked for', () => {
+    const { config, dir } = project('review-foreign');
+    const path = join(dir('web'), FILE);
+    const only = { config, repo: 'web' };
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, '# our own review\n');
+    expect(statesOf(agentsStatus(only))).toEqual(['not flowatlas']);
+    expect(statesOf(installAgents({ ...only, reviewSkill: true }))).toEqual(['not flowatlas']);
+    expect(statesOf(installAgents({ ...only, force: true }))).toEqual([]);
+    expect(statesOf(removeAgents({ ...only, force: true }))).toEqual([]);
+    expect(readFileSync(path, 'utf8')).toBe('# our own review\n');
+    expect(statesOf(installAgents({ ...only, reviewSkill: true, force: true }))).toEqual(['updated']);
+    expect(ownedState(readFileSync(path, 'utf8'), 'claude-review-skill')).toBe('ours');
+  });
+
+  it('is taken out by remove, which leaves a skill beside it, and --dry-run writes and removes nothing', () => {
+    const { config, dir } = project('review-remove');
+    const path = join(dir('web'), FILE);
+    const only = { config, repo: 'web' };
+    const beside = join(dir('web'), '.claude', 'skills', 'review', 'SKILL.md');
+    mkdirSync(join(beside, '..'), { recursive: true });
+    writeFileSync(beside, '# the team’s\n');
+    const before = filesIn(dir('web'));
+    expect(statesOf(installAgents({ ...only, reviewSkill: true, dryRun: true }))).toEqual(['installed']);
+    expect(filesIn(dir('web'))).toEqual(before);
+    installAgents({ ...only, reviewSkill: true });
+    expect(statesOf(removeAgents({ ...only, dryRun: true }))).toEqual(['removed']);
+    expect(existsSync(path)).toBe(true);
+    expect(statesOf(removeAgents(only))).toEqual(['removed']);
+    expect(filesIn(dir('web'))).toEqual(before);
+  });
+});
+
+describe('a file flowatlas owns, edited anywhere in it', () => {
+  type Owned = 'claude-skill' | 'cursor-rule' | 'claude-review-skill';
+  const FILES: Record<Owned, string> = {
+    'claude-skill': '.claude/skills/flowatlas/SKILL.md',
+    'cursor-rule': '.cursor/rules/flowatlas.mdc',
+    'claude-review-skill': '.claude/skills/flowatlas-review-change/SKILL.md',
+  };
+  const targets = Object.keys(FILES) as Owned[];
+
+  /** What a run of each command says of `text` where the target's file is, and what `install` leaves there. */
+  const saidOf = (name: string, target: Owned, text: string) => {
+    const { config, dir } = project(name);
+    const path = join(dir('web'), FILES[target]);
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, text);
+    const only = { config, repo: 'web' };
+    const stateIn = (run: { changes: Array<{ file: string; state: string }> }) => run.changes.find((change) => change.file === path)?.state;
+    const status = stateIn(agentsStatus(only));
+    const removed = stateIn(removeAgents({ ...only, dryRun: true }));
+    // Plainly, as anyone runs it: no `--force`, and no flag for the review skill.
+    const installed = stateIn(installAgents(only));
+    const left = readFileSync(path, 'utf8');
+    return { status, removed, installed, left, again: stateIn(installAgents(only)) };
+  };
+  const kept = (text: string) => ({ status: 'edited by hand', removed: 'kept', installed: 'edited by hand', left: text, again: 'edited by hand' });
+
+  /** The frontmatter edits the mark did not see: its last line taken out (`disable-model-invocation: true`), one added, and the description said another way. */
+  const frontEdits = (text: string): string[] => [
+    text.replace(/\n[^\n]*\n---\n/, '\n---\n'),
+    text.replace('\n---\n', '\nallowed-tools: Read\n---\n'),
+    text.replace(/\ndescription: "/, '\ndescription: "Ours. '),
+  ];
+
+  it.each(targets)('%s: untouched is brought up to date; an edit to its body or to its frontmatter is kept', (target) => {
+    const old = ownedFile(target, { ...GUIDE, via: 'terminal' });
+    const said = saidOf(`new-${target}`, target, old);
+    expect(said).toMatchObject({ status: 'out of date', removed: 'removed', installed: 'updated', again: 'unchanged' });
+    expect(said.left).not.toBe(old);
+    for (const [index, edited] of [`${old}- Ours.\n`, ...frontEdits(old), `# Ours\n${old}`].entries()) {
+      expect(edited).not.toBe(old);
+      expect(saidOf(`new-${target}-${index}`, target, edited)).toEqual(kept(edited));
+    }
+  });
+
+  /** A file as a release up to 0.8.1 wrote it: its own description, and a mark that hashes the body alone. */
+  const asWritten = (target: Owned, description: string, body = guideBody(GUIDE)): string => {
+    const said = `description: ${JSON.stringify(description)}`;
+    const mark = `<!-- flowatlas:agents hash=${createHash('sha256').update(body).digest('hex').slice(0, 12)} -->\n`;
+    return target === 'cursor-rule' ? `---\n${said}\nalwaysApply: false\n---\n${mark}${body}` : `---\nname: flowatlas\n${said}\n---\n${mark}${body}`;
+  };
+  const RELEASED = {
+    '0.7.0':
+      "Use for questions that cross this project's repositories (gateway, orders, web): who calls this, what breaks if it changes, who handles a message, how a request flows, is it dead. A search of one checkout cannot see the others. A constant's value is a grep; who sends or handles it is not.",
+    '0.8.1':
+      "Use for questions that cross this project's repositories: who calls this, what breaks if it changes, who handles a message, how a request flows, what is dead or unused. A search of one checkout cannot see the others.",
+  };
+
+  it.each((['claude-skill', 'cursor-rule'] as const).flatMap((target) => (['0.7.0', '0.8.1'] as const).map((release) => [target, release] as const)))(
+    '%s written by %s: untouched is brought up to date; an edit to its body or to its frontmatter is kept',
+    (target, release) => {
+      const name = `${release}-${target}`;
+      const old = asWritten(target, RELEASED[release]);
+      expect(saidOf(name, target, old)).toMatchObject({ status: 'out of date', removed: 'removed', installed: 'updated', again: 'unchanged' });
+      for (const [index, edited] of [`${old}- Ours.\n`, ...frontEdits(old)].entries()) {
+        expect(edited).not.toBe(old);
+        expect(saidOf(`${name}-${index}`, target, edited)).toEqual(kept(edited));
+      }
+    },
+  );
+
+  it('takes no frontmatter for a release’s but the one it wrote with that body, into that file', () => {
+    // 0.7.0 named the services its body names; other names are somebody's edit.
+    expect(ownedState(asWritten('claude-skill', RELEASED['0.7.0'].replace('gateway, orders, web', 'gateway, orders')), 'claude-skill')).toBe('edited');
+    expect(ownedState(asWritten('claude-skill', RELEASED['0.8.1']), 'cursor-rule')).toBe('edited');
+    // No release wrote the review skill with a mark over its body alone, so one that has it was edited.
+    const review = ownedFile('claude-review-skill', GUIDE);
+    const body = reviewBody(GUIDE);
+    const bodyHashed = review.replace(/hash=[0-9a-f]{12}/, `hash=${createHash('sha256').update(body).digest('hex').slice(0, 12)}`);
+    expect(ownedState(bodyHashed, 'claude-review-skill')).toBe('edited');
   });
 });
 

@@ -1,6 +1,6 @@
 import { readdirSync, statSync } from 'node:fs';
 import { basename, dirname, extname, join, relative } from 'node:path';
-import { ConfigPath, NotLiteral, configValueAt, toPosixPath, type PackageJson, type Unresolved } from '@flowatlas/core';
+import { ConfigPath, NotLiteral, configValueAt, ownEntriesOf, toPosixPath, type PackageJson, type Unresolved } from '@flowatlas/core';
 import {
   keptByLayer,
   nuxtApplicationOf,
@@ -193,7 +193,7 @@ const filesIn = (root: string, dir: string, nested: boolean, accept: RegExp): st
   const walk = (at: string, depth: number): void => {
     let entries: string[];
     try {
-      entries = readdirSync(at).sort();
+      entries = ownEntriesOf(at).map((entry) => entry.name).sort();
     } catch {
       return;
     }

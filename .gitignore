@@ -55,6 +55,9 @@ fixtures/multi-repo/.build-lock/
 /flowmap-plan.md
 /flowatlas.config.json
 
+# The copy of the action the check workflow writes and runs (scripts/action-mirror.mjs).
+/.action-mirror/
+
 # Terminal recordings the demo driver keeps; the GIFs it renders are committed.
 .demo-casts/
 

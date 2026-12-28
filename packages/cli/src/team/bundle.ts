@@ -7,10 +7,14 @@ import {
   readFreshness,
   SCHEMA_VERSION,
   serviceOutputDir,
+  writtenWithoutCredentials,
   type Freshness,
   type LoadedConfig,
+  type ProjectGraph,
+  type SettingNames,
 } from '@flowatlas/core';
-import { DOCS_FILE, openGraphDb } from '@flowatlas/linker';
+import { DOCS_FILE, openGraphDb, writeGraphDb, type LinkReport } from '@flowatlas/linker';
+import '../address-schemes.js';
 import { CARD_NAMES_FILE } from '../agents/card-names.js';
 import { EDITS_FILE } from '../agents/edit-match.js';
 import { NAMES_FILE } from '../agents/names.js';
@@ -49,11 +53,15 @@ export interface BundleManifest {
 const sha256 = (data: Buffer): string => createHash('sha256').update(data).digest('hex');
 
 /** The files beside the graph a pulled graph is asked with, where a build wrote them. */
-const BESIDE = ['project-graph.json', 'link-report.json', DOCS_FILE, FRESHNESS_FILE, NAMES_FILE, CARD_NAMES_FILE, EDITS_FILE, OBSERVED_FILE];
+const GRAPH_DB = 'graph.db';
+const PROJECT_GRAPH = 'project-graph.json';
+const LINK_REPORT = 'link-report.json';
+const BESIDE = [PROJECT_GRAPH, LINK_REPORT, DOCS_FILE, FRESHNESS_FILE, NAMES_FILE, CARD_NAMES_FILE, EDITS_FILE, OBSERVED_FILE];
 
 /** The database whole, write-ahead log folded in: a copy of the file alone can miss its last writes. */
 const databaseCopy = (dbPath: string, scratch: string): Buffer => {
-  const copy = join(scratch, 'graph.db');
+  mkdirSync(scratch, { recursive: true });
+  const copy = join(scratch, GRAPH_DB);
   rmSync(copy, { force: true });
   const db = openGraphDb(dbPath);
   try {
@@ -65,6 +73,71 @@ const databaseCopy = (dbPath: string, scratch: string): Buffer => {
   rmSync(copy, { force: true });
   return data;
 };
+
+/**
+ * The files of a bundle without the user name and password of any address in
+ * them and the default of any setting named as a secret, and whether there was
+ * one (R247). A graph an earlier version built has
+ * them where the code had, and a bundle goes to a whole team: it is cleaned on
+ * its way out, for a build not run again since, and on its way in, for one
+ * packed by that version. The database is written again from the project graph
+ * beside it, which is what it was written from.
+ */
+export const filesWithoutCredentials = (files: readonly ArchiveFile[], scratch: string): { files: ArchiveFile[]; found: boolean } => {
+  const values = new Map<string, unknown>();
+  const cleaned = files.map((file) => {
+    if (!file.name.endsWith('.json')) return file;
+    const value = jsonOf(file.data);
+    const clean = writtenWithoutCredentials(value);
+    if (clean === value) return file;
+    values.set(file.name, clean);
+    return { ...file, data: Buffer.from(`${JSON.stringify(clean, null, 2)}\n`) };
+  });
+  if (values.size === 0) return { files: [...files], found: false };
+  if (!values.has(PROJECT_GRAPH) && !values.has(LINK_REPORT)) return { files: cleaned, found: true };
+  const held = (name: string): unknown => values.get(name) ?? JSON.parse(cleaned.find((file) => file.name === name)?.data.toString('utf8') ?? 'null');
+  const [project, report] = [held(PROJECT_GRAPH), held(LINK_REPORT)];
+  if (project === null || report === null) throw new Error(`the graph holds a password, and ${project === null ? PROJECT_GRAPH : LINK_REPORT} is not there to write it again from`);
+  return { files: cleaned.map((file) => (file.name === GRAPH_DB ? { ...file, data: databaseOf(project as ProjectGraph, report as LinkReport, file.data, scratch) } : file)), found: true };
+};
+
+/** What a file holds, or nothing for one that is not JSON, which whoever reads it says. */
+const jsonOf = (data: Buffer): unknown => {
+  try {
+    return JSON.parse(data.toString('utf8'));
+  } catch {
+    return undefined;
+  }
+};
+
+/** The database of a graph, with what the one it replaces says beside it. */
+const databaseOf = (project: ProjectGraph, report: LinkReport, old: Buffer, scratch: string): Buffer => {
+  const path = join(scratch, GRAPH_DB);
+  mkdirSync(scratch, { recursive: true });
+  try {
+    writeFileSync(path, old);
+    const db = openGraphDb(path);
+    let beside: { flowatlasVersion?: string; settingNames?: Record<string, SettingNames> };
+    try {
+      const settingNames = db.settingNames();
+      const flowatlasVersion = db.flowatlasVersion();
+      beside = { ...(flowatlasVersion === undefined ? {} : { flowatlasVersion }), ...(settingNames === undefined ? {} : { settingNames }) };
+    } finally {
+      db.close();
+    }
+    writeGraphDb(project, report, path, beside);
+    // Folded into one file: the write-ahead log beside it is not packed.
+    return databaseCopy(path, join(scratch, 'whole'));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+};
+
+/** The checksum of every file, one a line. */
+const sumsOf = (files: readonly ArchiveFile[]): ArchiveFile => ({
+  name: SUMS_FILE,
+  data: Buffer.from(`${files.map((file) => `${sha256(file.data)}  ${file.name}`).join('\n')}\n`),
+});
 
 /** The bundle of the graph a build wrote for `loaded`, as bytes, and its manifest. */
 export const packBundle = (loaded: LoadedConfig, outputDir: string): { archive: Buffer; manifest: BundleManifest } => {
@@ -100,9 +173,8 @@ export const packBundle = (loaded: LoadedConfig, outputDir: string): { archive: 
     }),
   };
   files.push({ name: MANIFEST_FILE, data: Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`) });
-  const sums = files.map((file) => `${sha256(file.data)}  ${file.name}`).join('\n');
-  files.push({ name: SUMS_FILE, data: Buffer.from(`${sums}\n`) });
-  return { archive: writeTarGz(files), manifest };
+  const { files: clean } = filesWithoutCredentials(files, scratch);
+  return { archive: writeTarGz([...clean, sumsOf(clean)]), manifest };
 };
 
 /** Why a bundle was refused; nothing has been written when one is thrown. */
@@ -126,16 +198,7 @@ export const openBundle = (archive: Buffer): { files: ArchiveFile[]; manifest: B
   }
   const sums = files.find((file) => file.name === SUMS_FILE);
   if (sums === undefined) throw new BundleError(`not a flowatlas bundle: it has no ${SUMS_FILE}`);
-  const expected = new Map(
-    sums.data
-      .toString('utf8')
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .map((line) => {
-        const [hash, ...name] = line.split('  ');
-        return [name.join('  '), hash] as const;
-      }),
-  );
+  const expected = sumsIn(sums.data.toString('utf8'));
   for (const file of files) {
     if (file.name === SUMS_FILE) continue;
     const want = expected.get(file.name);
@@ -156,6 +219,40 @@ export const openBundle = (archive: Buffer): { files: ArchiveFile[]; manifest: B
   return { files, manifest };
 };
 
+/** The checksums a bundle carries, by file. */
+const sumsIn = (text: string): Map<string, string> =>
+  new Map(
+    text
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => {
+        const [hash, ...name] = line.split('  ');
+        return [name.join('  '), hash as string] as const;
+      }),
+  );
+
+/**
+ * Whether the graph pulled last is still what was installed (R236): every
+ * file against the checksum it came with, and the freshness file, which is
+ * rewritten for this machine, by whether it can be read. A source that says
+ * nothing changed speaks of what it holds, not of the copy here.
+ */
+export const isInstalledWhole = (outputDir: string): boolean => {
+  const dir = join(outputDir, PULLED_DIR);
+  try {
+    const sums = sumsIn(readFileSync(join(dir, SUMS_FILE), 'utf8'));
+    return (
+      sums.size > 0 &&
+      [...sums].every(([name, hash]) => {
+        const data = readFileSync(join(dir, name));
+        return name === FRESHNESS_FILE ? typeof JSON.parse(data.toString('utf8')) === 'object' : sha256(data) === hash;
+      })
+    );
+  } catch {
+    return false;
+  }
+};
+
 export interface PulledSource {
   source: string;
   etag?: string;
@@ -168,19 +265,25 @@ export interface PulledSource {
  * directory beside it and moved into place, so no question is ever asked of
  * half a graph (D2). Its freshness names this machine's directories, so a
  * checkout here is compared with the commit CI built.
+ *
+ * Whether it held a password is said back, for `pull` to say:
+ * what is installed is without it, the file it came from is not (R247).
  */
 export const installBundle = (
   outputDir: string,
   bundle: { files: ArchiveFile[]; manifest: BundleManifest },
   source: Omit<PulledSource, 'manifest' | 'pulledAt'>,
   dirOf: (service: string) => string | undefined,
-): string => {
+): { heldPassword: boolean } => {
   const target = join(outputDir, PULLED_DIR);
   const staging = `${target}.incoming`;
   rmSync(staging, { recursive: true, force: true });
+  let heldPassword = false;
   try {
     mkdirSync(join(staging, 'services'), { recursive: true });
-    for (const file of bundle.files) {
+    const clean = filesWithoutCredentials(bundle.files.filter((file) => file.name !== SUMS_FILE), join(staging, '.rewritten'));
+    heldPassword = clean.found;
+    for (const file of heldPassword ? [...clean.files, sumsOf(clean.files)] : bundle.files) {
       if (file.name.includes('..') || file.name.startsWith('/')) throw new BundleError(`the bundle names a path outside itself: ${file.name}`);
       const path = join(staging, file.name);
       mkdirSync(dirname(path), { recursive: true });
@@ -216,7 +319,7 @@ export const installBundle = (
     throw cause;
   }
   rmSync(old, { recursive: true, force: true });
-  return target;
+  return { heldPassword };
 };
 
 /** What `pull` last installed, or undefined. */

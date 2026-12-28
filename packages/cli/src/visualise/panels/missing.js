@@ -140,10 +140,10 @@ export function createMissing(page) {
      doctor --unresolved` prints. Only gaps are in it (core's
      `groupCantFollow`), so no risk is listed a second time here. */
   const cantFollow = data.cantFollow || null;
-  const cfPlace = ([service, file, line, symbol, node]) =>
+  const cfPlace = ([service, file, line, symbol, node, hint]) =>
     `<li>${service ? esc(service) + ' &middot; ' : ''}${esc(file)}${line ? ':' + line : ''}` +
     (symbol ? ` <span class="hint">${esc(symbol.length > 110 ? symbol.slice(0, 109) + '…' : symbol)}</span>` : '') +
-    (node >= 0 ? ' ' + graphLink(node) : '') + '</li>';
+    (node >= 0 ? ' ' + graphLink(node) : '') + (hint ? `<p class="hint">${esc(hint)}</p>` : '') + '</li>';
   const cantFollowHtml = () => {
     if (cantFollow === null) return '';
     const top = cantFollow.causes[0] ? cantFollow.causes[0].s : 1;

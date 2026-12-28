@@ -6,13 +6,15 @@
  * to fail on.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { canComment, docsCheck, docsNote, exitOf, markerOf, nothingChanged, outputLines, readJsonOrStop, saysSomething, upsertComment } from './lib.mjs';
+import { annotation, canComment, docsCheck, docsNote, exitOf, markerOf, namingBase, nothingChanged, oldNote, outputLines, readJsonOrStop, saysSomething, unseenNote, upsertComment } from './lib.mjs';
 
 const input = (name) => process.env[`INPUT_${name.toUpperCase().replace(/-/g, '_')}`] ?? '';
 const configPath = process.env.FLOWATLAS_CONFIG ?? resolve(input('config') || 'flowatlas.config.json');
 const base = process.env.FLOWATLAS_BASE ?? input('base');
+// The name prepare.mjs gave each repository's own base (R234); everything written for a person says `base` instead.
+const baseRef = process.env.FLOWATLAS_BASE_REF || base;
 const failOn = new Set(input('fail-on').split(',').map((item) => item.trim()).filter((item) => item !== ''));
 const event = readJsonOrStop(process.env.GITHUB_EVENT_PATH ?? '', 'the event file', {});
 const config = readJsonOrStop(configPath, 'the configuration');
@@ -25,7 +27,7 @@ const flowatlas = (args) => spawnSync('flowatlas', args, { stdio: ['ignore', 'in
 
 const diffArgs = [
   'diff',
-  base,
+  baseRef,
   '--config',
   configPath,
   '--format',
@@ -51,15 +53,25 @@ if (diffExit === 2 || !existsSync(commentFile)) {
 
 // SARIF for code scanning, when asked: the new and fixed findings, beside the comment.
 if (input('sarif') === 'true') {
-  flowatlas(['diff', base, '--config', configPath, '--format', 'sarif', '--output', join(outputDir, 'flowatlas.sarif'), ...(input('api') === 'false' ? [] : ['--spec'])]);
+  flowatlas(['diff', baseRef, '--config', configPath, '--format', 'sarif', '--output', join(outputDir, 'flowatlas.sarif'), ...(input('api') === 'false' ? [] : ['--spec'])]);
 }
+/** Rewrites a file diff wrote so that it names the base as the workflow does. */
+const nameBaseIn = (file, said) => {
+  if (baseRef !== base && existsSync(file)) writeFileSync(file, namingBase(readFileSync(file, 'utf8'), baseRef, said));
+};
+nameBaseIn(commentFile, base);
+for (const file of ['diff.json', 'flowatlas.sarif']) nameBaseIn(join(outputDir, file), JSON.stringify(base).slice(1, -1));
+
 const docs = docsCheck({ wanted: input('docs-check') === 'true', configPath, headDb, run: flowatlas });
-if (docs.skipped !== undefined) console.log(`::warning::the docs check did not run: ${docs.skipped}`);
+if (docs.skipped !== undefined) console.log(annotation('warning', `the docs check did not run: ${docs.skipped}`));
 
 const facts = readJsonOrStop(join(outputDir, 'diff-comment.json'), 'the diff summary flowatlas wrote');
 const written = readFileSync(commentFile, 'utf8');
 const quiet = input('comment-when') !== 'always' && !saysSomething(facts);
-const body = `${quiet ? nothingChanged(markerOf(written), base) : written}${docs.skipped === undefined ? '' : docsNote(docs.skipped)}`;
+const old = process.env.FLOWATLAS_OLD_CLONES ?? '';
+const unseen = process.env.FLOWATLAS_UNSEEN ?? '';
+const report = unseen === '' ? written : unseenNote(written, unseen);
+const body = `${quiet ? nothingChanged(markerOf(written), base) : report}${old === '' ? '' : oldNote(old)}${docs.skipped === undefined ? '' : docsNote(docs.skipped)}`;
 
 // The job summary, every time: the one place a fork's pull request can be told.
 appendFileSync(process.env.GITHUB_STEP_SUMMARY ?? '/dev/null', `${body}\n`);
@@ -75,7 +87,7 @@ if (mode !== 'off') {
       url = done.url;
       console.log(`comment ${done.action}${url === undefined ? '' : `: ${url}`}`);
     } catch (error) {
-      console.log(`::warning::could not comment (${error.message}); give the job pull-requests: write. The report is in the job summary`);
+      console.log(annotation('warning', `could not comment (${error.message}); give the job pull-requests: write. The report is in the job summary`));
     }
   }
 }

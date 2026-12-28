@@ -13,11 +13,13 @@ import {
   workspaceApplicationOf,
 } from '@flowatlas/core';
 import type { Command } from 'commander';
+import { isNotUtf8 } from '../not-utf8.js';
 import { CliError, EXIT } from '../exit.js';
-import { declaresDeployment, guessDirectoryType, guessType, isPlainBrowserCode, PLAIN_BROWSER_TYPE, UNKNOWN_TYPE } from '../stacks.js';
+import { declaresDeployment, guessType, isPlainBrowserCode, PLAIN_BROWSER_TYPE, typeOfDirectory, UNKNOWN_TYPE } from '../stacks.js';
 import { describedProject } from '../workspace-projects.js';
 import { runMissingCommand } from './doctor.js';
 import { repoPathFor, suggestName } from './init.js';
+import { PYTHON_SERVICE_TYPE, pythonLinesOf, pythonProjectAt, unreadPythonRefusal } from '../python-projects.js';
 import { installMcp, MCP_FILE, SERVER_KEY } from './mcp.js';
 
 export interface LinkOptions {
@@ -52,6 +54,8 @@ const emptyConfig = (): FlowatlasConfig =>
  */
 const openProject = (configPath: string): { config: FlowatlasConfig; existed: boolean } => {
   if (!existsSync(configPath)) return { config: emptyConfig(), existed: false };
+  // It is written back whole (R238).
+  if (isNotUtf8(configPath)) throw new FlowatlasError('config-invalid', `${configPath} is not UTF-8`, 'Save it as UTF-8 and run this again.');
   const loaded = loadConfig(configPath, { checkRepos: false });
   return { config: loaded.config, existed: true };
 };
@@ -90,7 +94,7 @@ const describeApplication = (dir: string): { name: string; type: string } | unde
  * in its tooling, while a leaf manifest that is a name and a version says
  * nothing at all and the workspace is the only thing left to ask.
  */
-const describe = (dir: string): { name: string; type: string } => {
+const describe = (dir: string, names: Iterable<string>): { name: string; type: string } => {
   const application = describeApplication(dir);
   if (application !== undefined) return application;
   const pkg = readPackageJson(dir) ?? (declaresDeployment(dir) ? {} : undefined);
@@ -98,15 +102,21 @@ const describe = (dir: string): { name: string; type: string } => {
   // front end of its own, read for the requests its scripts send.
   if (pkg === undefined && isPlainBrowserCode(dir)) return { name: basename(dir), type: PLAIN_BROWSER_TYPE };
   if (pkg === undefined) {
+    const python = pythonProjectAt(dir);
+    if (python?.isRead === true) return { name: python.name, type: PYTHON_SERVICE_TYPE };
+    if (python !== undefined) {
+      const { message, hint } = unreadPythonRefusal(python, names);
+      throw new FlowatlasError('not-a-repository', message, hint);
+    }
     throw new FlowatlasError(
       'not-a-repository',
-      `${dir} has no package.json, is no application of a workspace, has no Terraform that declares a function or a route, and is no directory of pages and the scripts they load`,
-      'Point at the root of a repository (the directory holding its package.json, or its Terraform), at an application of a workspace: a directory with a tsconfig of its own that extends the root\'s, or at a directory of plain browser code: .html pages and .js scripts.',
+      `${dir} has no package.json and no Python manifest, is no application of a workspace, has no Terraform that declares a function or a route, and is no directory of pages and the scripts they load`,
+      'Point at the root of a repository (the directory holding its package.json, its pyproject.toml or requirements.txt, or its Terraform), at an application of a workspace: a directory with a tsconfig of its own that extends the root\'s, or at a directory of plain browser code: .html pages and .js scripts.',
     );
   }
   const declared = guessType(pkg);
   const widened = declared === UNKNOWN_TYPE ? guessType(readResolvedPackageJson(dir) ?? pkg) : declared;
-  const type = widened === UNKNOWN_TYPE ? guessDirectoryType(dir, pkg, undefined) : widened;
+  const type = widened === UNKNOWN_TYPE ? typeOfDirectory(dir, pkg) : widened;
   return { name: suggestName(pkg, dir), type };
 };
 
@@ -147,16 +157,18 @@ export const linkRepos = (paths: readonly string[], options: LinkOptions = {}): 
       continue;
     }
 
-    const { name: suggested, type } = describe(dir);
-    // Two repositories can share a package name; the directory settles it.
-    const name = byName.has(suggested) ? `${suggested}-${basename(dir)}` : suggested;
+    const { name: suggested, type } = describe(dir, byName.keys());
+    // Two repositories can share a package name; the directory settles it, and a number where that is taken too (P437).
+    let name = byName.has(suggested) ? `${suggested}-${basename(dir)}` : suggested;
+    for (let nth = 2; byName.has(name); nth += 1) name = `${suggested}-${basename(dir)}-${nth}`;
     const service: ServiceConfig = { name, repo: repoPathFor(configDir, dir), type };
     byName.set(name, service);
     byPath.set(dir, service);
     added.push(service);
   }
 
-  const services = [...byPath.values()].sort((a, b) => cmp(a.name, b.name));
+  // One directory may be two services, each under its own name (P437), so not the values of `byPath`.
+  const services = [...config.services, ...added].sort((a, b) => cmp(a.name, b.name));
   const next = parseConfig({ ...config, services });
 
   if (options.dryRun !== true) {
@@ -168,6 +180,9 @@ export const linkRepos = (paths: readonly string[], options: LinkOptions = {}): 
   else print(`${verb} ${added.length} repositor${added.length === 1 ? 'y' : 'ies'}:`);
   for (const service of added) print(`  ${service.name.padEnd(16)} ${service.repo}  ${service.type}`);
   for (const service of already) print(`  ${service.name.padEnd(16)} already in the project`);
+
+  const taken = new Set(byName.keys());
+  for (const line of added.flatMap((service) => pythonLinesOf(resolve(configDir, service.repo), service.repo, service.type, UNKNOWN_TYPE, taken))) print(line);
 
   const unknown = added.filter((service) => service.type === UNKNOWN_TYPE);
   if (unknown.length > 0) {
@@ -235,11 +250,12 @@ export const linkSuggested = (options: SuggestedOptions = {}): SuggestedResult =
   const chosen: string[] = [];
   const undecided: string[] = [];
   for (const entry of missing) {
-    const [only, ...others] = entry.candidates;
+    // One that nothing reads is named above with its way in, and is no choice of a repository to link (P437).
+    const [only, ...others] = entry.candidates.filter(({ unread }) => unread === undefined);
     if (only === undefined) continue;
     if (others.length > 0) {
       undecided.push(entry.token);
-      print(`"${entry.token}": ${entry.candidates.length} directories fit, so none is linked; link the one it is, or narrow the search with --scan.`);
+      print(`"${entry.token}": ${others.length + 1} directories fit, so none is linked; link the one it is, or narrow the search with --scan.`);
       continue;
     }
     const dir = resolve(configDir, only.path);
@@ -261,7 +277,7 @@ export interface UnlinkResult {
 /** Takes the flowatlas entry out of a repository, leaving any others alone. */
 const forgetServer = (repoDir: string): boolean => {
   const path = join(repoDir, MCP_FILE);
-  if (!existsSync(path)) return false;
+  if (!existsSync(path) || isNotUtf8(path)) return false;
   let file: { mcpServers?: Record<string, unknown> };
   try {
     file = JSON.parse(readFileSync(path, 'utf8')) as { mcpServers?: Record<string, unknown> };
@@ -307,9 +323,14 @@ export const unlinkRepos = (names: readonly string[], options: LinkOptions = {})
 
   if (options.dryRun !== true) {
     writeFileSync(configPath, `${JSON.stringify(next, null, 2)}\n`, 'utf8');
+    const dirOf = (service: ServiceConfig): string => (isAbsolute(service.repo) ? service.repo : resolve(configDir, service.repo));
+    // A directory another service still is keeps its server (P437).
+    const kept = new Set(next.services.filter((service) => service.repo !== undefined).map(dirOf));
     for (const service of removed) {
-      const dir = isAbsolute(service.repo) ? service.repo : resolve(configDir, service.repo);
+      const dir = dirOf(service);
+      if (kept.has(dir)) continue;
       if (forgetServer(dir)) print(`  unregistered  ${join(dir, MCP_FILE)}`);
+      else if (isNotUtf8(join(dir, MCP_FILE))) print(`  not UTF-8, so not changed  ${join(dir, MCP_FILE)}`);
     }
   }
 

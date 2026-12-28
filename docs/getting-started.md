@@ -86,6 +86,13 @@ flowatlas init --dir .    # look under this directory instead
 > does hold others, it looks at them, as before. Its first line says which
 > it chose and the `--dir` for the other.
 
+**Services kept as git submodules.** Run `flowatlas init` at the superproject's
+root, or inside any of its submodules. It reads `.gitmodules` and proposes each
+submodule that is an application, however deep it is kept. One that is not
+checked out is named with the `git submodule update --init -- <path>` that brings
+it: run that, then run `init --force` to write the configuration again, or
+`flowatlas link <path>` to add that one.
+
 Over a copy of `fixtures/multi-repo`, with its configuration deleted, it
 proposes this:
 
@@ -145,6 +152,43 @@ configuration, and nothing declares `ORDERS_UPSTREAM_URL`.
 `flowatlas link ../gateway ../orders ../web` is the same thing with the
 repositories named rather than discovered, for when they are not all in one
 place. Adding one later is one more `link`.
+
+### A project with a Python service in it
+
+A FastAPI service is found as the others are, by its manifest
+(`pyproject.toml`, `requirements.txt`, `Pipfile` or `setup.cfg`). Over a copy
+of `fixtures/python-setup` with its configuration deleted, a React shop beside
+three Python directories:
+
+```sh
+flowatlas init --dir . --yes
+flowatlas build
+flowatlas doctor
+flowatlas flow 'DELETE /items/:item_id' --detail 3
+```
+
+`init` writes `catalog` and `stock` as `fastapi` and `shop-web` as `react`. The
+fourth, `reports`, is written with Flask, which nothing here reads. It is named
+and not added:
+
+```
+Not read: reports  ./reports  (flask, by its requirements.txt).
+```
+
+To join what it serves, give it a service with its OpenAPI document, as the
+line goes on to say: `"document": { "kind": "openapi", "path": "…" }`.
+
+`build` parses the Python and runs none of it. Nothing has to be installed for
+those two services, neither Python nor what they depend on; the shop is still
+better read after its `npm install`. The shop's three requests join the
+functions that answer them, and `flow --detail 3` shows each function whole,
+decorators included.
+
+`maybe_token`, in front of the `DELETE`, is marked `~heuristic`. A guard means
+that the code was recognised as a check in front of the route that turns away a
+caller without a credential, and is no proof that nobody gets past it. This one
+was not recognised as such for certain: read it. `doctor` lists every guard like
+it under `guards:`.
 
 ## 3. Read and join them: `build`
 
@@ -468,6 +512,7 @@ to look for.
 | [`key-reads-places-webpack-plugins`](../fixtures/key-reads-places-webpack-plugins) | routes written over `Object.keys(...)` and over lists put together, objects a registry keeps per call, and Strapi plugins shipped as webpack bundles or not installed at all |
 | [`bundled-plugins-unread-dependencies-whole-controllers`](../fixtures/bundled-plugins-unread-dependencies-whole-controllers) | Strapi plugins shipped as rollup and esbuild bundles, dependencies a fresh clone has not installed, and extensions writing a controller whole |
 | [`script-modes-workspace-make-fields`](../fixtures/script-modes-workspace-make-fields) | a Makefile's included file, a script run in another package of the workspace, and Bun's mode however the environment gives it |
+| [`address-credentials`](../fixtures/address-credentials) | addresses written with a user name and a password in them, none of which reaches the graph |
 
 A fixture with a `flowatlas.config.json` is a project:
 

@@ -6,6 +6,7 @@ import {
   joinedTests,
   PLATFORM_HEADERS,
   prefixSidesOfRewrite,
+  quotedCode,
   rewriteTestOf,
   UNREAD_SPAN,
   writtenHeaderNames,
@@ -123,7 +124,7 @@ const baseOfRewrite = (written: TsNode, request: TsNode, sharedPackages: readonl
   prefixSidesOfRewrite(written, (node) => isRequestUrl(node, request), (node) => analyzeBaseUrl(node, sharedPackages));
 
 /** How much of a written expression a row quotes. */
-const quoted = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 60);
+const quoted = (node: TsNode): string => quotedCode(node.getText().replace(/\s+/g, ' '), 60);
 
 /** Whether the repository registers an interceptor of this name. */
 const registered = (name: string, texts: readonly string[]): boolean => {

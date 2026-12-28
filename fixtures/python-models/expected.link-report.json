@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T10:29:22.540Z",
+  "configHash": "546849573b05",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 95,
+      "edges": 47,
+      "types": 44,
+      "unresolved": 2,
+      "durationMs": 897
+    },
+    {
+      "name": "shop-api",
+      "repo": "./shop-api",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 231,
+      "edges": 171,
+      "types": 47,
+      "unresolved": 1,
+      "durationMs": 1501,
+      "packages": {
+        "name": "python-models-api",
+        "runtime": [
+          "axios",
+          "express"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 116,
+      "edges": 57,
+      "types": 11,
+      "unresolved": 58,
+      "durationMs": 1261,
+      "packages": {
+        "name": "python-models-web",
+        "runtime": [
+          "axios",
+          "react"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 21,
+      "edges": 10,
+      "types": 13,
+      "unresolved": 0,
+      "durationMs": 797
+    }
+  ],
+  "httpOut": {
+    "total": 57,
+    "linked": 57,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 57,
+    "resolved": 57,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 114,
+    "called": 57,
+    "uncalled": [
+      "entry:shop-api:http:POST:/catalog-answers-made",
+      "entry:shop-api:http:POST:/catalog-answers-model",
+      "entry:shop-api:http:POST:/catalog-answers-no-model",
+      "entry:shop-api:http:POST:/catalog-answers-only",
+      "entry:shop-api:http:POST:/catalog-answers-response",
+      "entry:shop-api:http:POST:/catalog-answers-unset",
+      "entry:shop-api:http:POST:/catalog-answers-without",
+      "entry:shop-api:http:POST:/catalog-answers-without-none",
+      "entry:shop-api:http:POST:/catalog-bodies-beside",
+      "entry:shop-api:http:POST:/catalog-bodies-embedded",
+      "entry:shop-api:http:POST:/catalog-bodies-form",
+      "entry:shop-api:http:POST:/catalog-bodies-two",
+      "entry:shop-api:http:POST:/catalog-classes-computed",
+      "entry:shop-api:http:POST:/catalog-classes-dataclass",
+      "entry:shop-api:http:POST:/catalog-classes-generic",
+      "entry:shop-api:http:POST:/catalog-classes-inherited",
+      "entry:shop-api:http:POST:/catalog-classes-namesake",
+      "entry:shop-api:http:POST:/catalog-classes-root",
+      "entry:shop-api:http:POST:/catalog-classes-table",
+      "entry:shop-api:http:POST:/catalog-classes-typed-dict",
+      "entry:shop-api:http:POST:/catalog-names-alias",
+      "entry:shop-api:http:POST:/catalog-names-camel",
+      "entry:shop-api:http:POST:/catalog-names-computed",
+      "entry:shop-api:http:POST:/catalog-names-either",
+      "entry:shop-api:http:POST:/catalog-names-excluded",
+      "entry:shop-api:http:POST:/catalog-names-inside",
+      "entry:shop-api:http:POST:/catalog-names-serialization",
+      "entry:shop-api:http:POST:/catalog-names-several",
+      "entry:shop-api:http:POST:/catalog-names-source",
+      "entry:shop-api:http:POST:/catalog-names-validation",
+      "entry:shop-api:http:POST:/catalog-needs-closed",
+      "entry:shop-api:http:POST:/catalog-needs-nullable",
+      "entry:shop-api:http:POST:/catalog-needs-with-default",
+      "entry:shop-api:http:POST:/catalog-values-choice",
+      "entry:shop-api:http:POST:/catalog-values-counts",
+      "entry:shop-api:http:POST:/catalog-values-exact",
+      "entry:shop-api:http:POST:/catalog-values-many",
+      "entry:shop-api:http:POST:/catalog-values-moment",
+      "entry:shop-api:http:POST:/catalog-values-number",
+      "entry:shop-api:http:POST:/catalog-values-open",
+      "entry:shop-api:http:POST:/catalog-values-prepared",
+      "entry:shop-api:http:POST:/catalog-values-price",
+      "entry:shop-api:http:POST:/catalog-values-span",
+      "entry:shop-api:http:POST:/catalog-values-switch",
+      "entry:shop-api:http:POST:/catalog-values-text",
+      "entry:shop-api:http:POST:/catalog-values-union",
+      "entry:shop-api:http:POST:/catalog-values-written",
+      "entry:shop-api:http:POST:/stock-camel",
+      "entry:shop-api:http:POST:/stock-closed",
+      "entry:shop-api:http:POST:/stock-either",
+      "entry:shop-api:http:POST:/stock-generic",
+      "entry:shop-api:http:POST:/stock-needed",
+      "entry:shop-api:http:POST:/stock-nullable",
+      "entry:shop-api:http:POST:/stock-offer",
+      "entry:shop-api:http:POST:/stock-pascal",
+      "entry:shop-api:http:POST:/stock-prepared",
+      "entry:shop-api:http:POST:/stock-text"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 115,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "shop-api",
+      "file": "src/catalog.ts",
+      "line": 100,
+      "reason": "base-url-from-name",
+      "level": "info",
+      "message": "no service declares CATALOG_URL and nothing read gives it a value, so it is taken as catalog, the one service it is named after",
+      "hint": "Only the setting's name chose the service. Add CATALOG_URL to services[].baseUrlEnv of catalog to say so outright, or of the service it really is.",
+      "symbol": "http_out:shop-api#src/catalog.ts:100:34",
+      "meta": {
+        "variable": "CATALOG_URL",
+        "from": "its name"
+      },
+      "sites": 47
+    },
+    {
+      "service": "shop-api",
+      "file": "src/stock.ts",
+      "line": 11,
+      "reason": "base-url-from-name",
+      "level": "info",
+      "message": "no service declares STOCK_URL and nothing read gives it a value, so it is taken as stock, the one service it is named after",
+      "hint": "Only the setting's name chose the service. Add STOCK_URL to services[].baseUrlEnv of stock to say so outright, or of the service it really is.",
+      "symbol": "http_out:shop-api#src/stock.ts:11:61",
+      "meta": {
+        "variable": "STOCK_URL",
+        "from": "its name"
+      },
+      "sites": 10
+    }
+  ],
+  "totals": {
+    "nodes": 463,
+    "edges": 399,
+    "types": 115,
+    "missed": 61,
+    "sites": 117,
+    "notes": 2,
+    "findings": 0,
+    "unresolved": 61
+  }
+}

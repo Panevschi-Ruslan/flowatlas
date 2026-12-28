@@ -6,6 +6,7 @@
  * the core only through the registry.
  */
 
+export { hashConfig } from './config-hash.js';
 export { EDGE_END_MISSING_REASON, GraphBuilder } from './builder.js';
 export type { GraphBuilderOptions, GraphCounts } from './builder.js';
 
@@ -60,6 +61,7 @@ export {
   makeEntryReference,
   makeExternalApiId,
   makeLeafId,
+  makeRepoId,
   makeTableId,
   makeHttpEntryKey,
   makeFunctionUrlEntryKey,
@@ -389,6 +391,18 @@ export type {
   SubscriptionPattern,
 } from './subscription-pattern.js';
 export {
+  addressWithoutCredentials,
+  codeWithoutCredentials,
+  graphWithoutCredentials,
+  idWithoutCredentials,
+  quotedCode,
+  rememberServerSchemes,
+  valueWithoutCredentials,
+  withoutCredentials,
+  writtenWithoutCredentials,
+} from './address-credentials.js';
+export { namesKey } from './held-keys.js';
+export {
   addressOnly,
   hostOf,
   innerServiceName,
@@ -478,6 +492,7 @@ export type {
   MethodHandler,
 } from './adapters/entry.js';
 export { classifyDbCall, isUniversalMethod, operationOf } from './adapters/db.js';
+export { isValuePosition, SQL_VALUE_HOLE, sqlIsBatch, sqlIsConditional, sqlOperation, sqlQueries, sqlTables, type SqlQuery } from './sql.js';
 export type {
   DataNameHints,
   DbAdapter,
@@ -576,11 +591,48 @@ export {
   readingCeilingOf,
 } from './workspace.js';
 export { addScanRoot, checkoutTopOf, forgetCheckouts, isNoRepositoryDir, mayClimbTo, pathsOf, scanRootOf, sharedTopOf, upwardCeilingOf } from './upward-walk.js';
+export {
+  ownEntriesOf,
+  absentSubmodulesBelow,
+  deploymentEntriesOf,
+  giveStarts,
+  GITMODULES,
+  inSubmoduleService,
+  isAbsent,
+  isPutApart,
+  putApartInstead,
+  isApartSubmodule,
+  isSubmoduleDir,
+  parseGitmodules,
+  refusedSubmodulesOf,
+  rememberServices,
+  submodulesApartBelow,
+  submodulesFoundApart,
+  submodulesSetApartBelow,
+  submoduleStartsBelow,
+  submodulePath,
+  submoduleRefusal,
+  submodulesOf,
+  superprojectOf,
+  takeAsParts,
+  uninitialisedIn,
+  withServices,
+  type AbsentSubmodule,
+  type RefusedSubmodule,
+  type Submodule,
+  type SubmoduleRole,
+} from './submodules.js';
+export { hasStartingEntry, hasStartScript, importableByName, rememberStartCommands, rememberStarts, type StartingCommands } from './starts.js';
+export { oneLine, shellPath } from './shell-path.js';
 export { boundedInstalls } from './bounded-installs.js';
 export { boundedConfigHost, installsHiddenAbove } from './installs-above.js';
 export { extendedPackageConfig, tsconfigReachOf, type TsconfigReach } from './tsconfig-reach.js';
 export type { PathExists } from './upward-walk.js';
 export type { ExtentPackage, WorkspacePackage } from './workspace.js';
+export { leaveOutBuilds } from './installs-above.js';
+export { OUTSIDE_META, outsideFilesRead, outsideOf, outsideRows, sharingLine } from './outside-files.js';
+export type { OutsideRead } from './outside-files.js';
+
 export { applicationLibraryDirs, readServiceManifest, whyNoWorkspaceApplication, workspaceApplicationOf } from './workspace-application.js';
 export type { WorkspaceApplication } from './workspace-application.js';
 
@@ -589,19 +641,26 @@ export {
   createProject,
   findTsconfig,
   forgetPackageAliases,
+  inSubmoduleBelow,
   installedFiles,
+  listLanguageSources,
   listRepoSources,
   reportSkippedTestDirectories,
+  reportSubmodules,
   reportTsconfigReach,
   reportUnreadableSources,
   SKIPPED_TEST_DIRECTORY_REASON,
+  SUBMODULE_ABSENT_REASON,
   TSCONFIG_EXTENDS_ABOVE_REASON,
   TSCONFIG_NOT_READ_ABOVE_REASON,
   TSCONFIG_READ_ABOVE_REASON,
   skippedTestDirectories,
+  skippedTestDirectoryRows,
   nestedServiceDirs,
   nestedServicesOf,
   sourceRootsOf,
+  openReachedSubmoduleFiles,
+  submoduleFilesRead,
   SOURCE_EXTENSIONS,
   TSCONFIG_CANDIDATES,
   UNREADABLE_FILE_REASON,
@@ -610,6 +669,7 @@ export {
 } from './project.js';
 export type {
   CreateProjectOptions,
+  LanguageSources,
   RepoStats,
   SourceCounts,
   SourceRootOptions,
@@ -822,6 +882,9 @@ export { switchedOver, switchOf } from './switch-cases.js';
 export type { SwitchDefault, SwitchedOver } from './switch-cases.js';
 export type { AnswerComes, AnswerReadOptions, AnswerStart, AnswerMemberUse } from './answer-reads.js';
 export type { FunctionLike, RecordedSignature, StatedPart, StatedSignature, StatedType } from './types/signatures.js';
+export { DECLARED_META, declaredOf, isOneFile, isSameDeclaration, PLAIN_META, plainOf, reachIn, withoutDeclared } from './types/declared.js';
+export { DECLARED_FILES_META, ELSEWHERE, type FileState } from './types/declared-files.js';
+export type { Declared, PlainReading } from './types/declared.js';
 export { mergeFieldMeta } from './types/field-meta.js';
 export type { FieldDeclaration, FieldMetaReader, FieldMetaResult, UnreadAnnotation } from './types/field-meta.js';
 export { DEFAULT_HASH_DEPTH, normalizeStructure, structuralHash } from './types/structural-hash.js';
@@ -832,6 +895,7 @@ export {
   formatTypeRef,
   idsOfTypeRef,
   isPrimitiveName,
+  knownPartOf,
   parseTypeRef,
   typeIdPattern,
 } from './types/type-ref.js';
@@ -939,7 +1003,7 @@ export { loopOver, loopVariableOf, recordEntriesOf } from './loop-elements.js';
 export { addScreenEntry, isScreenEntry, SCREENS_META } from './screens.js';
 export type { ScreenEntry } from './screens.js';
 export type { RecordEntries, LoopElement, LoopReading, TakenElement } from './loop-elements.js';
-export { rankByReach, waysInOf } from './model/row-reach.js';
+export { rankByReach, sharedWaysOf, waysInOf } from './model/row-reach.js';
 export type { BoundedBy, BoundedLoop, BoundedLoopOptions, MigrationMarks } from './bounded-loop.js';
 export { lineAndColumnAt, startLineOf } from './line-numbers.js';
 export type { CallIndex, CallShape, ConcurrentShape, LoopShape } from './call-shape.js';
@@ -980,7 +1044,9 @@ export {
   soundsLikeOptOut,
   soundsPublic,
 } from './access.js';
-export type { AccessGuard, AccessOptOut, AccessWhere, RouteAccess } from './access.js';
+export type { AccessGuard, AccessOptOut, AccessReason, AccessUnread, AccessWhere, RouteAccess } from './access.js';
+export { doubtsOf, guardDoubts, guardNamed, isProbableGuard, NO_REASON, PROBABLE, reasonSaid, unreadSaid } from './guard-doubts.js';
+export type { GuardDoubts, ProbableGuard, UnreadFront } from './guard-doubts.js';
 export type {
   AcceptedFile,
   AcceptedGap,
@@ -1181,6 +1247,8 @@ export {
   recordsFollowCause,
   groupCantFollow,
   hintForCause,
+  HINTS_DIFFER,
+  HINTS_DIFFER_UNLISTED,
   isKnownCause,
   knownCauses,
   placeIdOf,
@@ -1284,11 +1352,13 @@ export {
   unreadIn,
   unreadLine,
 } from './freshness.js';
+export { absentLine, bringingAll } from './freshness.js';
 export type { Checkout, CheckoutMoved, CitedFile, FileSelection, Freshness, FreshnessService, Stale, Unread, UnreadService } from './freshness.js';
 export { agoOf, behindLine, checkoutsBehind, UPSTREAM_ENV, upstreamOf } from './upstream.js';
 export type { CheckoutBehind, GitRunner, Upstream } from './upstream.js';
 export { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES, agentQuestionsLine, DEAD_IS_ONE_CALL, REQUESTS_ARE_ONE_CALL, TEXT_IS_A_GREP } from './agent-guide.js';
-export type { AgentQuestion } from './agent-guide.js';
+export { REVIEW_LIMITS, REVIEW_PURPOSE, REVIEW_STEPS, REVIEW_TERMINAL_CALLS, REVIEW_TOOL_CALLS, REVIEW_TOOLS } from './agent-guide.js';
+export type { AgentQuestion, ReviewCalls, ReviewStep } from './agent-guide.js';
 export { attachNotes, DEFAULT_NOTE_TAGS, leadingNotes, MAX_NOTE_CHARS, MAX_NOTES, NOTES_META, projectText } from './notes.js';
 export type { SourceText } from './notes.js';
 export { addEmbeddedScripts, blankOutside } from './embedded.js';
@@ -1417,3 +1487,5 @@ export {
   type RequestFactsHost,
   type StatusCheck,
 } from './request-facts.js';
+
+export { readToml, TomlUnreadable } from './toml.js';

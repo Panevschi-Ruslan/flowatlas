@@ -10,19 +10,24 @@
  * incident (D1): listed under `already`, never failing the run.
  */
 import { findingKey, type ContractFinding } from '@flowatlas/contracts';
-import type { Confidence, GraphEdge, GraphNode } from '@flowatlas/core';
+import type { Confidence, GraphEdge, GraphNode, Unresolved } from '@flowatlas/core';
 import {
   edgeKeyOf,
   NEVER_PRODUCED,
   ruleFailures,
   type CheckPlace,
   type CheckReason,
+  type CheckRefusal,
   type DiffReport,
   type LostJoin,
   type RuleViolation,
+  type SpecChange,
+  type SpecChangeKind,
+  type SpecUseReader,
 } from '@flowatlas/linker';
 import { KEYS } from '../sarif/fingerprints.js';
 import { partyPlace } from '../sarif/contracts.js';
+import { bare, checkPlace, excusedBy, NO_TARGET_REASONS, openOf, placeSaid, type FieldUse, type OpenOptions } from './check-open.js';
 import { contractBreaks } from './contract-delta.js';
 import { ruleBreaks } from './rule-delta.js';
 
@@ -30,6 +35,7 @@ import { ruleBreaks } from './rule-delta.js';
 export interface CheckGraph {
   nodes: readonly GraphNode[];
   edges: readonly GraphEdge[];
+  unresolved?: readonly Unresolved[];
 }
 
 /** A graph looked up by node id and by edge key. */
@@ -55,11 +61,12 @@ const heuristic = (confidence: Confidence): boolean => confidence === 'heuristic
 /** A contract finding as a reason: placed at the sender, weighed by the edge it was checked along. */
 const contractReason = (finding: ContractFinding, graph: Indexed): CheckReason => {
   const confidence = graph.edge(finding.edge.from, finding.edge.type, finding.edge.to)?.confidence ?? 'static';
-  const placed = partyPlace(finding.sender, graph);
-  const at: CheckPlace | undefined =
-    placed === undefined || placed.file === ''
-      ? undefined
-      : { service: placed.service ?? finding.sender.service, file: placed.file, ...(placed.line === undefined || placed.line === 0 ? {} : { line: placed.line }) };
+  const placeOfParty = (party: ContractFinding['sender']): CheckPlace | undefined => {
+    const placed = partyPlace(party, graph);
+    return checkPlace(placed?.service ?? party.service, placed?.file, placed?.line);
+  };
+  const at = placeOfParty(finding.sender);
+  const other = placeOfParty(finding.receiver);
   return {
     kind: 'contract',
     code: finding.kind,
@@ -67,6 +74,7 @@ const contractReason = (finding: ContractFinding, graph: Indexed): CheckReason =
     key: findingKey(finding),
     service: finding.sender.service,
     ...(at === undefined ? {} : { at }),
+    ...(other === undefined ? {} : { other }),
     confidence,
     heuristic: heuristic(confidence),
   };
@@ -123,9 +131,6 @@ const joinReason = (join: LostJoin, deployed: Indexed, candidate: Indexed): Chec
   };
 };
 
-/** The gap reasons of a request that joins no route: what a new call to nothing deployed is written as. */
-export const NO_TARGET_REASONS: ReadonlySet<string> = new Set(['target-route-not-found', 'marker-route-not-found']);
-
 /**
  * A request the candidate side added that joins no route anything deployed
  * serves: a join never made rather than one lost, read off the gap ids the
@@ -151,10 +156,84 @@ const noTargetReasons = (report: DiffReport, candidate: Indexed): CheckReason[] 
     });
 };
 
-/** The reasons and the problems already running, and notes on what was listed and not counted. */
+/* ── fields (R241) ── */
+
+/** Changes said of a field that are of no field: a status, a guard. Listed by the diff, and no question of a field. */
+const NOT_A_FIELD: ReadonlySet<SpecChangeKind> = new Set(['response-status-removed', 'response-status-added', 'security-added']);
+
+/** Each use once: a publish is written for its channel and again for its type of message, each with a consumer of its own for one line of code. */
+const fieldUses = (report: DiffReport): FieldUse[] => {
+  const uses = new Map<string, FieldUse>();
+  for (const change of report.spec?.changes ?? []) {
+    if (change.field === null || NOT_A_FIELD.has(change.kind)) continue;
+    for (const reader of change.use?.readers ?? []) {
+      const at = checkPlace(reader.service, reader.file, reader.line);
+      const key = `${change.kind}|${change.service}|${change.operation.split('#')[0]}|${change.field}|${at?.line === undefined ? reader.id : placeSaid(at)}`;
+      const held = uses.get(key);
+      // The louder of the two, where one of them was read further.
+      if (held === undefined || (held.reader.level !== 'error' && reader.level === 'error')) uses.set(key, { change, reader });
+    }
+  }
+  return [...uses.values()];
+};
+
+const fieldKey = (change: SpecChange, reader: SpecUseReader): string => `field|${change.kind}|${change.service}|${change.format}|${change.field}|${reader.id}`;
+
+/** Whether one of the findings is of this field between these two ends. */
+const isCovered = ({ change, reader }: FieldUse, findings: readonly ContractFinding[]): boolean =>
+  findings.some((finding) => (finding.edge.from === reader.id || finding.edge.to === reader.id) && [finding.sender.service, finding.receiver.service].includes(change.service) && bare(finding.field) === bare(change.field ?? ''));
+
+/** Where the operation is in what ships, or where it was. */
+const operationPlace = (change: SpecChange): CheckPlace | undefined => {
+  const anchor = change.use?.anchor;
+  return checkPlace(change.service, anchor?.file ?? change.place?.file, anchor?.file === undefined ? change.place?.line : anchor.line);
+};
+
+/** A field the other end needs, placed at the end that changed. */
+const fieldReason = ({ change, reader }: FieldUse, moved: ReadonlySet<string>): CheckReason => {
+  const isTakers = change.kind.endsWith('-read-unsent');
+  const operation = operationPlace(change);
+  const user = checkPlace(reader.service, reader.file, reader.line);
+  const [at, other] = isTakers ? [user, operation] : [operation, user];
+  // Both ends at once: no order helps, since what is about to run together does not fit.
+  const order = moved.has(change.service) && moved.has(reader.service) ? undefined : change.use?.deployOrder?.said;
+  const isGuess = heuristic(change.confidence);
+  return {
+    kind: 'field',
+    code: change.kind,
+    message: `${change.service} ${change.message}${isTakers ? '' : `; ${reader.service} ${reader.said}`}${isGuess ? ' (along a guessed edge)' : ''}`,
+    key: fieldKey(change, reader),
+    service: isTakers ? reader.service : change.service,
+    ...(at === undefined ? {} : { at }),
+    ...(other === undefined ? {} : { other }),
+    ...(order === undefined ? {} : { order }),
+    confidence: change.confidence,
+    heuristic: isGuess,
+  };
+};
+
+/** Which end of a contract goes first: the one that is not shipping, since the one that ships needs it changed. */
+const contractOrder = (finding: ContractFinding, moved: ReadonlySet<string>): string | undefined => {
+  const sender = finding.sender.service;
+  const receiver = finding.receiver.service;
+  if (moved.has(sender) === moved.has(receiver)) return undefined;
+  const what = finding.field === '' ? 'it' : `\`${finding.field}\``;
+  if (!moved.has(sender)) return `${sender} first: send ${what} as ${receiver} will need it, then ${receiver}`;
+  return `${receiver} first: ${finding.kind === 'missing_required' ? `stop needing ${what}` : `take ${what} as ${sender} will send it`}, then ${sender}`;
+};
+
+/** What the comparison of the fields is asked beside the document. */
+export interface FieldOptions extends OpenOptions {
+  /** The services that ship. */
+  moved?: readonly string[];
+}
+
+/** The reasons and the problems already running, what could not be compared, and notes on what was listed and not counted. */
 export interface CheckReasons {
   reasons: CheckReason[];
   already: CheckReason[];
+  /** What was known of what runs and is not of what ships, where nothing else says it is not deployable (R241). */
+  undecided: CheckRefusal[];
   notes: string[];
 }
 
@@ -162,25 +241,37 @@ export interface CheckReasons {
  * What deploying the candidate introduces, and what already runs.
  *
  * New contract errors, new rule violations at `error` (a guessed one only with
- * `failOnHeuristic`, as `diff --fail-on-rule-break`), every lost join, and
- * every new request that joins no deployed route: a
+ * `failOnHeuristic`, as `diff --fail-on-rule-break`), every lost join,
+ * every new request that joins no deployed route, and every field of a body,
+ * an answer or an event that the other end needs and that no contract error
+ * is about already (R241): a
  * join along a guessed edge still counts and says so (I4), because the
  * alternative is a green tick resting on a guess nobody looked at.
  */
 export const checkReasonsOf = (
   report: DiffReport,
   graphs: { deployed: CheckGraph; candidate: CheckGraph },
-  options: { failOnHeuristic?: boolean } = {},
+  options: { failOnHeuristic?: boolean } & FieldOptions = {},
 ): CheckReasons => {
+  const moved = new Set(options.moved ?? []);
   const deployed = indexOf(graphs.deployed);
   const candidate = indexOf(graphs.candidate);
+  const nodes = { deployed: deployed.node, candidate: candidate.node };
+  const excused = excusedBy(options.crossings, nodes);
+  // Excused stays excused, and what runs wrong already is listed as that.
+  const said = [...contractBreaks(report.contracts), ...report.contracts.ignored, ...report.contracts.preexisting.filter((finding) => finding.severity === 'error')];
+  const uses = fieldUses(report).filter((use) => !isCovered(use, said) && !excused.use(use));
   const failOnHeuristic = options.failOnHeuristic === true;
   const newRules = ruleBreaks(report.rules, failOnHeuristic);
   const reasons = [
-    ...contractBreaks(report.contracts).map((finding) => contractReason(finding, candidate)),
+    ...contractBreaks(report.contracts).map((finding) => {
+      const order = contractOrder(finding, moved);
+      return { ...contractReason(finding, candidate), ...(order === undefined ? {} : { order }) };
+    }),
     ...newRules.map(ruleReason),
     ...report.joins.lost.map((join) => joinReason(join, deployed, candidate)),
     ...noTargetReasons(report, candidate),
+    ...uses.filter((use) => use.reader.level === 'error').map((use) => fieldReason(use, moved)),
   ];
   const already = [
     ...report.contracts.preexisting.filter((finding) => finding.severity === 'error').map((finding) => contractReason(finding, deployed)),
@@ -193,5 +284,9 @@ export const checkReasonsOf = (
   if (guessed > 0) {
     notes.push(`${guessed} new rule violation${guessed === 1 ? '' : 's'} along a guessed edge, not counted without rulesSettings.failOnHeuristic`);
   }
-  return { reasons, already, notes };
+  const open = openOf(report, uses, nodes, graphs, options);
+  notes.push(...open.notes);
+  // One reason is enough for no: what was not compared is then said beside it.
+  if (reasons.length > 0) notes.push(...open.refusals.map((refusal) => `not compared: ${refusal.message}`));
+  return { reasons, already, undecided: reasons.length > 0 ? [] : open.refusals, notes };
 };

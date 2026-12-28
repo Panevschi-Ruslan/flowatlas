@@ -19,6 +19,7 @@ import {
   closeStandIns,
   withoutOtherServicesWaysIn,
   reportSkippedTestDirectories,
+  reportSubmodules,
   reportTsconfigReach,
   reportPatterns,
   readPatterns,
@@ -131,6 +132,7 @@ export const openProject = (options: ExtractRepoOptions): Project => {
       ? {}
       : { readTestDirectories: service.readTestDirectories }),
     ...(standIns === undefined ? {} : { standIns }),
+    sharedPackages: options.config?.sharedPackages ?? [],
   });
 };
 
@@ -319,6 +321,7 @@ export const extractRepo = async (options: ExtractRepoOptions): Promise<RepoGrap
   reportUnreadableSources(base);
   reportSkippedTestDirectories(base);
   reportTsconfigReach(base);
+  reportSubmodules(base, nestedServicesOf(options.rootDir, options.config, options.configDir));
   reportStandIns(base);
   reportPatterns(base, patterns);
 

@@ -1,6 +1,6 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, posix, relative } from 'node:path';
-import { toPosixPath } from '@flowatlas/core';
+import { deploymentEntriesOf, toPosixPath } from '@flowatlas/core';
 import { isRecord, readServiceFile, serverlessReader, serviceFiles, textOf } from '@flowatlas/serverless';
 import { CONFIG_FILES, deployConfigOf, TEMPLATE_FILES } from './config.js';
 import { JINJA_TEMPLATE, jinjaFileRole } from './deployers.js';
@@ -102,7 +102,7 @@ const walk = (repoDir: string): Found[] => {
   const step = (dir: string, depth: number): void => {
     let entries;
     try {
-      entries = readdirSync(dir, { withFileTypes: true });
+      entries = deploymentEntriesOf(dir);
     } catch {
       return;
     }

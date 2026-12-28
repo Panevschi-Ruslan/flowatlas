@@ -2,6 +2,7 @@ import {
   DISCRIMINATOR_FIELDS,
   FIELDS_READ_META,
   FIELDS_UNREAD_META,
+  isProbableGuard,
   makeMessageTypeId,
   READS_NOTHING_META,
   parseTypeRef,
@@ -244,6 +245,8 @@ export interface OnPath {
   id: string;
   /** `handler`, or the layer it runs in: guard, interceptor, pipe, middleware. */
   layer: string;
+  /** A check that is only probable (P437); absent for every other step. */
+  confidence?: 'heuristic';
   reading: Reading;
 }
 
@@ -253,7 +256,7 @@ export const requestPath = (db: GraphDb, entry: string): OnPath[] => {
     .edgesFrom(entry, ['guarded_by'])
     .map((edge) => ({ edge, order: typeof edge.meta?.['order'] === 'number' ? (edge.meta['order'] as number) : 0 }))
     .sort((a, b) => a.order - b.order)
-    .map(({ edge }) => ({ id: edge.to, layer: String(edge.meta?.['layer'] ?? db.node(edge.to)?.type ?? 'middleware'), reading: readingOf(db, edge.to) }));
+    .map(({ edge }) => ({ id: edge.to, layer: String(edge.meta?.['layer'] ?? db.node(edge.to)?.type ?? 'middleware'), ...(isProbableGuard(edge) ? { confidence: 'heuristic' as const } : {}), reading: readingOf(db, edge.to) }));
   const handler = handlerOf(db, entry);
   return [...front, ...(handler === undefined ? [] : [{ id: handler, layer: 'handler', reading: readingOf(db, handler) }])];
 };

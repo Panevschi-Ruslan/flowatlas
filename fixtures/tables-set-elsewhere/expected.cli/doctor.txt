@@ -29,7 +29,7 @@ unresolved: 16 to act on · missed: 8 over 12 sites · notes: 0 · findings: 10
     this.reviewsRepository is typed as ReviewsRepositoryPort, declared in this repository. Name its base class under adapters.db.localBaseClasses if it is a data layer.
       ratings-api/src/ratings/ratings.service.ts:27  this.reviewsRepository.recent
   dynamic-table-name (info): 1 row over 3 places
-    BaseRepository declares this query for every class that extends it; the table is each class's own, and is recorded at each call made through one of them.
+    What to do differs from place to place, and no place is listed here.
       recipes-api/src/db/base.repository.ts:16  this.mongo.database().collection<T>(this.collectionName).find
   type-generic-uninstantiated (info): 1 row over 3 places
     The type argument is not known here, so the reference names the parameter.

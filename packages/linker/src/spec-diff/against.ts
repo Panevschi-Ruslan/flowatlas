@@ -308,6 +308,8 @@ const AGAINST_SAID: Readonly<Record<SpecChangeKind, (change: SpecChange) => stri
   'message-property-removed': (change) => `the document promises ${fieldSaid(change)} in the message; the code does not send it`,
   'message-property-type-changed': (change) => `${fieldSaid(change)} is sent as ${change.head ?? 'unknown'}; the document promises ${change.base ?? 'unknown'}`,
   'message-property-became-optional': (change) => `the document promises ${fieldSaid(change)} in the message; the code may leave it out`,
+  'response-property-read-unsent': () => 'what callers read is not compared with a document',
+  'message-property-read-unsent': () => 'what consumers read is not compared with a document',
   'request-property-removed': (change) => `the document declares ${fieldSaid(change)}; the code does not read it`,
   'response-status-added': (change) => `the code can fail with ${change.field?.replace(/^status /, '') ?? 'a status'}${change.head === null || change.head === '' ? '' : ` (${change.head})`}, which the document does not declare`,
   'security-added': () => 'guards are not compared with a document',

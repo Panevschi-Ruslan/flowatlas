@@ -11,6 +11,7 @@
 import {
   DEFAULT_HASH_DEPTH,
   formatTypeRef,
+  isPrimitiveName,
   parseTypeRef,
   type TypeEntry,
   type TypeField,
@@ -18,7 +19,24 @@ import {
   type TypeRegistry,
 } from '@flowatlas/core';
 import { describeDiff } from './message.js';
+import {
+  acceptedNamesOf,
+  convertsOf,
+  isChecked,
+  isOpen,
+  isPresenceUnread,
+  recordValueOf,
+  isOfNameCase,
+  refusesUndeclared,
+  sameButCase,
+  sourceNameOf,
+  STATED_RULES,
+  widenedBy,
+  type Converts,
+} from './stated.js';
+import { boundOf, entryNamed, hasUnfilled, isUnfilled } from './type-parameters.js';
 import { DEFAULT_DEPTH, type FieldDiff, type Side } from './types.js';
+import { rename } from './wire/rule.js';
 import { applyWireRules, type FieldView } from './wire/index.js';
 
 export interface CompareOptions {
@@ -55,6 +73,10 @@ export interface CompareOptions {
    * procedure's output does not declare, which something else may still set.
    */
   missingRules?: readonly MissingRule[];
+  /** The kinds of value a receiver makes from others, for a body that is no named type (P438). */
+  converts?: Converts;
+  /** Whether an end checks each value it is handed and its shape was read as JSON (P438). */
+  isWire?: boolean;
 }
 
 /** A rule a `missing_required` takes at some names of one field, with the note that says why. */
@@ -89,6 +111,8 @@ interface Walk {
   rules: Set<string>;
   /** Pairs of types already being compared further up this path. */
   open: Set<string>;
+  /** One end reads its shape as JSON: what only such an end can settle is asked nowhere else (P438). */
+  isWire: boolean;
 }
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -130,7 +154,7 @@ const record = (walk: Walk, diff: Omit<FieldDiff, 'message'>): void => {
 const enumMember = (member: string): string =>
   /^-?\d+(\.\d+)?$/.test(member) || member === 'true' || member === 'false'
     ? member
-    : `'${member}'`;
+    : formatTypeRef({ kind: 'literal', value: member });
 
 /** The members of a union or an enum, written the one way. */
 const membersOf = (entry: TypeEntry): string[] | undefined => {
@@ -144,12 +168,14 @@ const membersOf = (entry: TypeEntry): string[] | undefined => {
  *
  * Comparing one of these against anything is comparing a shape with a shrug.
  * Whatever comes out of it, nobody wrote down that it would, so calling the
- * other side wrong would be inventing a claim neither made (I3).
+ * other side wrong would be inventing a claim neither made (I3). A type
+ * parameter nothing was put in for is one too (R239).
  */
-const NO_CLAIM = new Set(['any', 'unknown', 'object', 'never', 'Object', 'Function']);
+const NO_CLAIM = new Set(['any', 'unknown', 'object', 'never']);
 
 const makesNoClaim = (ast: TypeRefAst): boolean =>
   (ast.kind === 'primitive' && NO_CLAIM.has(ast.name)) ||
+  isUnfilled(ast) ||
   // `{}` is every value that is not null, which is not a claim about a shape.
   (ast.kind === 'object' && ast.fields.length === 0);
 
@@ -179,6 +205,13 @@ const widened = (members: readonly TypeRefAst[]): TypeRefAst[] => {
   return both && !members.some((member) => member.kind === 'primitive' && member.name === 'boolean')
     ? [...kept, { kind: 'primitive', name: 'boolean' } as TypeRefAst]
     : kept;
+};
+
+/** `unknown&T&{count:number}` without the `T`, which says nothing that `unknown` does not; `unknown&T` by itself is left as it is. */
+const withoutParameterNames = (members: readonly TypeRefAst[]): TypeRefAst[] => {
+  const isUnknown = members.some((member) => member.kind === 'primitive' && member.name === 'unknown');
+  if (!isUnknown || isUnfilled({ kind: 'intersection', members: [...members] })) return [...members];
+  return members.filter((member) => member.kind !== 'primitive' || isPrimitiveName(member.name));
 };
 
 /**
@@ -222,7 +255,7 @@ const normalise = (ast: TypeRefAst): TypeRefAst => {
         flat.push(value);
       };
       for (const member of ast.members) add(member);
-      const members = ast.kind === 'union' ? widened(flat) : flat;
+      const members = ast.kind === 'union' ? widened(flat) : withoutParameterNames(flat);
       members.sort((a, b) => cmp(formatTypeRef(a), formatTypeRef(b)));
       return members.length === 1
         ? (members[0] as TypeRefAst)
@@ -235,7 +268,7 @@ const normalise = (ast: TypeRefAst): TypeRefAst => {
 
 /** The registry entry a reference names, when it names one. */
 const entryOfRef = (walk: Walk, ast: TypeRefAst): TypeEntry | undefined =>
-  ast.kind === 'id' ? walk.resolve(ast.id) : undefined;
+  ast.kind === 'id' ? entryNamed(walk.resolve, ast) : undefined;
 
 /**
  * Everything a reference may turn out to be, when it is a set of alternatives.
@@ -257,6 +290,28 @@ const alternativesOf = (walk: Walk, ast: TypeRefAst): TypeRefAst[] | undefined =
   });
 };
 
+/**
+ * A part of an intersection whose fields nobody knows (R239): `object` and
+ * `Record<string, unknown>`, the `unknown` a type parameter is written beside, and
+ * a type of a package that was not read.
+ */
+const isUnknownPart = (walk: Walk, ast: TypeRefAst): boolean => {
+  if (ast.kind === 'primitive') return makesNoClaim(ast);
+  if (ast.kind === 'generic') return true;
+  if (ast.kind !== 'id') return false;
+  const entry = entryNamed(walk.resolve, ast);
+  return entry === undefined || isOpaqueEntry(entry);
+};
+
+/** Whether a shape may have fields that are not among those it names (R239). */
+const isOpenRef = (walk: Walk, ast: TypeRefAst): boolean => {
+  if (ast.kind === 'intersection') return ast.members.some((member) => isUnknownPart(walk, member) || isOpenRef(walk, member));
+  return ast.kind === 'id' && isOpen(entryNamed(walk.resolve, ast)?.meta);
+};
+
+/** What an end says of itself, with whether its shape is open. */
+const aboutOf = (walk: Walk, ast: TypeRefAst): TypeEntry['meta'] => ({ ...entryOfRef(walk, ast)?.meta, ...(isOpenRef(walk, ast) ? { open: true } : {}) });
+
 /** Fields of an entry, of a shape written out in place, or of an intersection. */
 const fieldsOfRef = (walk: Walk, ast: TypeRefAst): TypeField[] | undefined => {
   if (ast.kind === 'object') {
@@ -273,6 +328,7 @@ const fieldsOfRef = (walk: Walk, ast: TypeRefAst): TypeField[] | undefined => {
     const seen = new Set<string>();
     for (const member of ast.members) {
       const fields = fieldsOfRef(walk, member);
+      if (fields === undefined && isUnknownPart(walk, member)) continue;
       if (fields === undefined) return undefined;
       for (const field of fields) {
         if (seen.has(field.name)) continue;
@@ -283,7 +339,7 @@ const fieldsOfRef = (walk: Walk, ast: TypeRefAst): TypeField[] | undefined => {
     return found;
   }
   if (ast.kind !== 'id') return undefined;
-  const entry = walk.resolve(ast.id);
+  const entry = entryNamed(walk.resolve, ast);
   if (entry === undefined) return undefined;
   return entry.kind === 'object' || entry.kind === 'generic' ? entry.fields : undefined;
 };
@@ -350,6 +406,20 @@ const withoutNothing = (ast: TypeRefAst & { kind: 'union' }): TypeRefAst | undef
   return rest.length === 1 ? (rest[0] as TypeRefAst) : { kind: 'union', members: rest };
 };
 
+/** `payload?: T`, or `unknown | null`: beside nothing at all there is only what nobody said anything of (R239). */
+const isUnclaimedOrNothing = (ast: TypeRefAst): boolean =>
+  ast.kind === 'union' && ast.members.some(makesNoClaim) && ast.members.every((member) => makesNoClaim(member) || isNothing(member));
+
+/** The rule by which a type is not compared, where it claims nothing: `T`, `T | null`, `any`, or a name for one of these. */
+const skippedBy = (walk: Walk, ast: TypeRefAst): string | undefined => {
+  const members = alternativesOf(walk, ast) ?? [ast];
+  if (members.some(isUnfilled)) return members.every((member) => makesNoClaim(member) || isNothing(member)) ? STATED_RULES.parameterSkip : undefined;
+  return makesNoClaim(ast) || isUnclaimedOrNothing(ast) ? 'any-unknown-skip' : undefined;
+};
+
+/** Whether a type takes some values of a kind and not all: `'high' | 'low'` of texts. */
+const takesSomeOf = (walk: Walk, ast: TypeRefAst, kind: string): boolean => (alternativesOf(walk, ast) ?? [ast]).some((member) => literalBase(member) === kind);
+
 /** Whether a reference is a shape, or an array of one. */
 const isStructural = (walk: Walk, ast: TypeRefAst): boolean =>
   ast.kind === 'array' ? isStructural(walk, ast.element) : fieldsOfRef(walk, ast) !== undefined;
@@ -363,7 +433,7 @@ const isStructural = (walk: Walk, ast: TypeRefAst): boolean =>
  */
 const expandShapeUnion = (walk: Walk, ast: TypeRefAst): TypeRefAst => {
   if (ast.kind !== 'id') return ast;
-  const entry = walk.resolve(ast.id);
+  const entry = entryNamed(walk.resolve, ast);
   if (entry?.kind !== 'union') return ast;
   const members: TypeRefAst[] = [];
   for (const member of entry.members ?? []) {
@@ -543,6 +613,10 @@ const acceptable = (walk: Walk, want: TypeRefAst, sent: TypeRefAst, depth: numbe
   if (formatTypeRef(want) === formatTypeRef(sent)) return true;
   if (makesNoClaim(want) || makesNoClaim(sent)) return true;
   if (depth <= 0) return false;
+  const sentBound = boundOf(sent);
+  if (sentBound?.kind === 'primitive') return takesSomeOf(walk, want, sentBound.name) || acceptable(walk, want, sentBound, depth - 1);
+  const wantedBound = boundOf(want);
+  if (wantedBound !== undefined) return acceptable(walk, wantedBound, sent, depth - 1);
 
   const sentAlternatives = alternativesOf(walk, sent);
   if (sentAlternatives !== undefined) {
@@ -562,7 +636,7 @@ const acceptable = (walk: Walk, want: TypeRefAst, sent: TypeRefAst, depth: numbe
   const sentEntry = entryOfRef(walk, sent);
   if (isOpaqueEntry(wantEntry) || isOpaqueEntry(sentEntry)) return true;
   if (wantEntry !== undefined && sentEntry !== undefined) {
-    return wantEntry.structuralHash === sentEntry.structuralHash;
+    return wantEntry.structuralHash === sentEntry.structuralHash || hasUnfilled(wantEntry) || hasUnfilled(sentEntry);
   }
   return false;
 };
@@ -613,9 +687,9 @@ const DROPS = new Map<string, string>([
   ['undefined-vanishes', 'the sender declares it as holding nothing, and nothing is ever written'],
 ]);
 
-/** Identity of a pair on the current path, so a shape containing itself stops. */
+/** Identity of a pair on the current path, so a shape containing itself stops. A generic with other arguments is another shape. */
 const pairKey = (sender: TypeEntry, receiver: TypeEntry): string =>
-  `${sender.declaredIn}#${sender.name}|${receiver.declaredIn}#${receiver.name}`;
+  [sender, receiver].map(({ declaredIn, name, meta }) => `${declaredIn}#${name}<${Array.isArray(meta?.['typeArgs']) ? meta['typeArgs'].join(',') : ''}>`).join('|');
 
 /** Values the sender may produce that the receiver does not accept. */
 const notAccepted = (sent: readonly string[], accepted: readonly string[]): string[] => {
@@ -640,8 +714,19 @@ const compareRefs = (
   // and nothing that could be wrong.
   const writtenEmpty =
     (path === '' ? walk.emptyIsWritten : walk.emptyWrittenAt.includes(path)) && senderAst.kind === 'object' && senderAst.fields.length === 0;
-  if ((makesNoClaim(senderAst) && !writtenEmpty) || makesNoClaim(receiverAst)) {
-    walk.rules.add(at('any-unknown-skip', path));
+  const skipped = [...(writtenEmpty ? [] : [skippedBy(walk, senderAst)]), skippedBy(walk, receiverAst)].filter((rule) => rule !== undefined);
+  if (skipped.length > 0) {
+    walk.rules.add(at(skipped.find((rule) => rule === STATED_RULES.parameterSkip) ?? 'any-unknown-skip', path));
+    return;
+  }
+
+  // Of a type parameter that is some number or other, a text is not one, and
+  // whether it is among `1 | 2` nobody knows.
+  const sentBound = boundOf(senderAst);
+  const wantedBound = boundOf(receiverAst);
+  if (sentBound !== undefined || wantedBound !== undefined) {
+    if (sentBound?.kind === 'primitive' && takesSomeOf(walk, receiverAst, sentBound.name)) walk.rules.add(at(STATED_RULES.parameterSkip, path));
+    else compareRefs(walk, sentBound ?? senderAst, wantedBound ?? receiverAst, path, depth);
     return;
   }
 
@@ -680,6 +765,7 @@ const compareRefs = (
     compareRefs(walk, senderAst.element, receiverAst.element, `${path}[]`, depth);
     return;
   }
+  if (walk.isWire && compareRecords(walk, senderAst, receiverAst, path, depth)) return;
 
   const senderShape = soleShape(senderAst, 'sender');
   const receiverShape = soleShape(receiverAst, 'receiver');
@@ -748,7 +834,7 @@ const compareRefs = (
   const senderFields = fieldsOfRef(walk, senderShape);
   const receiverFields = fieldsOfRef(walk, receiverShape);
   if (senderFields !== undefined && receiverFields !== undefined) {
-    compareFields(walk, senderFields, receiverFields, path, depth);
+    compareFields(walk, senderFields, receiverFields, path, depth, { sender: aboutOf(walk, senderShape), receiver: aboutOf(walk, receiverShape) });
     return;
   }
 
@@ -759,11 +845,77 @@ const compareRefs = (
 };
 
 /**
+ * A record keyed by text on either side (P438). Two are compared by their
+ * values, and a shape sent for one by each of its fields. A record sent for a
+ * shape may have any keys, so nothing is found and that is said.
+ *
+ * Answers true when it settled the pair.
+ */
+const compareRecords = (walk: Walk, sender: TypeRefAst, receiver: TypeRefAst, path: string, depth: number): boolean => {
+  const sent = recordValueOf(sender);
+  const wanted = recordValueOf(receiver);
+  if (sent === undefined && wanted === undefined) return false;
+  if (sent !== undefined && wanted !== undefined) {
+    compareRefs(walk, sent, wanted, joinPath(path, '*'), depth);
+    return true;
+  }
+  if (wanted === undefined) {
+    if (fieldsOfRef(walk, soleShape(receiver, 'receiver')) === undefined) return false;
+    walk.rules.add(at(STATED_RULES.openShape, path));
+    return true;
+  }
+  const fields = fieldsOfRef(walk, soleShape(sender, 'sender'));
+  if (fields === undefined) return false;
+  for (const field of fields) {
+    const view = applyWireRules(field, 'sender', { disable: walk.disable });
+    if (!view.dropped && !view.opaque) compareRefs(walk, view.type, wanted, joinPath(path, view.name), depth);
+  }
+  return true;
+};
+
+/**
+ * Two references where the receiver makes some kinds of value from others
+ * (P438). A mismatch that is gone when the receiver is widened by those is one
+ * the receiver would convert, and keeps its place with a rule that says so.
+ */
+const compareConverting = (walk: Walk, sender: TypeRefAst, receiver: TypeRefAst, path: string, depth: number, converts: Converts | undefined): void => {
+  if (converts === undefined) {
+    compareRefs(walk, sender, receiver, path, depth);
+    return;
+  }
+  const trialOf = (wanted: TypeRefAst): Walk => {
+    const trial: Walk = { ...walk, diffs: [], rules: new Set(), open: new Set(walk.open) };
+    compareRefs(trial, sender, wanted, path, depth);
+    return trial;
+  };
+  const strict = trialOf(receiver);
+  for (const rule of strict.rules) walk.rules.add(rule);
+  const isBreak = ({ kind, rule }: FieldDiff): boolean => kind === 'type_mismatch' && rule === null;
+  if (!strict.diffs.some(isBreak)) {
+    walk.diffs.push(...strict.diffs);
+    return;
+  }
+  const isNumbers = (ast: TypeRefAst): boolean => {
+    const members = alternativesOf(walk, ast);
+    return members !== undefined && members.length > 0 && members.every((member) => literalBase(member) === 'number');
+  };
+  const left = new Set(trialOf(widenedBy(receiver, converts, isNumbers)).diffs.filter(isBreak).map((diff) => diff.path));
+  for (const diff of strict.diffs) {
+    if (!isBreak(diff) || left.has(diff.path)) {
+      walk.diffs.push(diff);
+      continue;
+    }
+    record(walk, { ...diff, rule: STATED_RULES.converted, note: 'the receiver converts what it is sent where it can, and refuses the request where it cannot' });
+  }
+};
+
+/**
  * Two lists of fields, as the wire will carry them.
  *
  * The receiver's list is the contract: what it requires has to arrive, and what
  * it does not declare is at worst waste. The sender's list is only evidence of
- * what will actually be there.
+ * what will actually be there. `about` is what the two entries say of
+ * themselves, where the lists are of entries.
  */
 const compareFields = (
   walk: Walk,
@@ -771,6 +923,7 @@ const compareFields = (
   receiverFields: readonly TypeField[],
   path: string,
   depth: number,
+  about: { readonly sender?: TypeEntry['meta']; readonly receiver?: TypeEntry['meta'] } = {},
 ): void => {
   const sent = new Map<string, FieldView>();
   for (const field of senderFields) {
@@ -789,21 +942,56 @@ const compareFields = (
 
   const declared = new Set<string>();
   const droppedByReceiver = new Set<string>();
-  for (const field of receiverFields) {
+  const wantedNames = receiverFields.map((field) => applyWireRules(field, 'receiver', { disable: walk.disable })).filter((view) => !view.dropped && !acceptedNamesOf(view.meta).some((name) => sent.has(name)));
+  const sentNames = [...sent.values()].filter((view) => !view.dropped).map((view) => view.name);
+  const known = new Set(wantedNames.map((view) => view.name));
+  const inAnotherCase = sameButCase(
+    [...known].filter((name) => !sent.has(name)),
+    sentNames.filter((name) => !known.has(name)),
+  );
+  const isCaseApart = walk.isWire && inAnotherCase.size > 1;
+  if (isCaseApart) {
+    const missing = wantedNames.filter((view) => inAnotherCase.has(view.name));
+    const names = new Set(inAnotherCase.values());
+    // A name that may be left out is refused only when it is sent.
+    const isRefused = refusesUndeclared(about.receiver) && !isOpen(about.receiver) && [...sent.values()].some((view) => names.has(view.name) && !view.optional);
+    record(walk, {
+      kind: missing.some((view) => !view.optional) ? 'missing_required' : 'extra_field',
+      path,
+      expected: [...inAnotherCase.keys()].join(', '),
+      actual: [...inAnotherCase.values()].join(', '),
+      ...(isRefused ? { rule: STATED_RULES.nameCaseRefused, note: 'the receiver refuses a request with a field it does not declare' } : { rule: STATED_RULES.nameCase }),
+    });
+  }
+  const seenApart = new Set(isCaseApart ? inAnotherCase.values() : []);
+
+  const compareField = (field: TypeField): void => {
     const want = applyWireRules(field, 'receiver', { disable: walk.disable });
     for (const id of want.rules) walk.rules.add(`${id}:${joinPath(path, want.declaredName)}`);
     // The receiver drops it on the way in, so nothing about its shape can be
     // wrong; anything sent under that name lands nowhere and is reported below.
     if (want.dropped) {
       droppedByReceiver.add(want.name);
-      continue;
+      return;
     }
     declared.add(want.name);
 
     const here = joinPath(path, want.name);
-    const have = sent.get(want.name);
+    const other = sent.has(want.name) ? undefined : acceptedNamesOf(want.meta).find((name) => sent.has(name));
+    const have = sent.get(other ?? want.name);
+    for (const name of acceptedNamesOf(want.meta)) declared.add(name);
+    if (other !== undefined) walk.rules.add(`${STATED_RULES.acceptedName}:${here}`);
+    if (isCaseApart && inAnotherCase.has(want.name)) return;
     if (have === undefined || have.dropped) {
-      if (want.optional) continue;
+      if (want.optional) return;
+      if (isPresenceUnread(have?.meta) || isPresenceUnread(want.meta)) {
+        walk.rules.add(`${STATED_RULES.presenceUnread}:${here}`);
+        return;
+      }
+      if (have === undefined && isOpen(about.sender)) {
+        walk.rules.add(at(STATED_RULES.openShape, path));
+        return;
+      }
       // A field the sender has and never sends is a different story from one it
       // does not have, and which rule took it off the wire is the story.
       const took = have?.rules.find((rule) => DROPS.has(rule));
@@ -817,7 +1005,7 @@ const compareFields = (
         rule: took ?? ruled?.rule ?? null,
         ...(took === undefined ? (ruled === undefined ? {} : { note: ruled.note }) : { note: DROPS.get(took) as string }),
       });
-      continue;
+      return;
     }
 
     if (stripping && validatorsOf(want.meta).length === 0) {
@@ -831,15 +1019,17 @@ const compareFields = (
           ? 'the receiver declares it without a validation decorator, and its validation pipe forbids what it does not whitelist, so a request sending it is refused with 400'
           : 'the receiver declares it without a validation decorator, so its whitelisting validation pipe removes it before the handler reads it',
       });
-      continue;
+      return;
     }
 
     // Neither declaration says what is in there, so only its presence is known,
     // and its presence was never in question.
-    if (have.opaque || want.opaque) continue;
+    if (have.opaque || want.opaque) return;
 
     // A gRPC field may always be left out (P287): its optionality is no question.
-    if (have.optional !== want.optional && !want.rules.includes('proto-presence')) {
+    const isUnsure = isPresenceUnread(have.meta) || isPresenceUnread(want.meta);
+    if (isUnsure) walk.rules.add(`${STATED_RULES.presenceUnread}:${here}`);
+    if (have.optional !== want.optional && !isUnsure && !want.rules.includes('proto-presence')) {
       record(walk, {
         kind: 'optionality_mismatch',
         path: here,
@@ -862,7 +1052,7 @@ const compareFields = (
       (want.rules.includes('objectid-string') && isShapeRef(walk, have.type, 'sender'))
     ) {
       walk.rules.add(`objectid-string:referenced:${here}`);
-      continue;
+      return;
     }
 
     if (have.rules.includes('set-map-json') || want.rules.includes('set-map-json')) {
@@ -875,21 +1065,34 @@ const compareFields = (
         actual: formatTypeRef(have.type),
         rule: 'set-map-json',
       });
-      continue;
+      return;
     }
-    if (nullOnlyForOptional(walk, have, want, here, depth)) continue;
-    compareRefs(walk, have.type, want.type, here, depth);
+    if (nullOnlyForOptional(walk, have, want, here, depth, isChecked(about.receiver))) return;
+    compareConverting(walk, have.type, want.type, here, depth, convertsOf(want.meta['converts']));
+  };
+  for (const field of receiverFields) {
+    const begin = walk.diffs.length;
+    compareField(field);
+    sayInSource(walk, begin, field, 'receiver');
+    const have = [field.name, ...acceptedNamesOf(field.meta)].map((name) => sent.get(name)).find((view) => view !== undefined);
+    if (have !== undefined) sayInSource(walk, begin, { name: field.name, meta: have.meta }, 'sender');
   }
 
   for (const [name, view] of sent) {
-    if (declared.has(name) || view.dropped) continue;
+    if (declared.has(name) || view.dropped || seenApart.has(name)) continue;
+    if (isOpen(about.receiver)) {
+      walk.rules.add(at(STATED_RULES.openShape, path));
+      continue;
+    }
+    const begin = walk.diffs.length;
+    const refused = refusesUndeclared(about.receiver);
     const excluded = droppedByReceiver.has(name);
     record(walk, {
       kind: 'extra_field',
       path: joinPath(path, name),
       expected: null,
       actual: formatTypeRef(view.type),
-      rule: excluded ? 'class-transformer' : stripping ? (walk.forbid ? 'whitelist-reject' : 'whitelist-strip') : null,
+      rule: excluded ? 'class-transformer' : stripping ? (walk.forbid ? 'whitelist-reject' : 'whitelist-strip') : refused ? (view.optional ? STATED_RULES.mayBeRefused : STATED_RULES.refused) : null,
       ...(excluded
         ? { note: 'the receiver excludes it, so what arrives is thrown away' }
         : stripping
@@ -898,8 +1101,24 @@ const compareFields = (
                 ? 'the receiver does not declare it, and its validation pipe forbids what it does not whitelist, so a request sending it is refused with 400'
                 : 'the receiver does not declare it, so its whitelisting validation pipe removes it before the handler reads it',
             }
-          : {}),
+          : refused
+            ? { note: 'the receiver refuses a request with a field it does not declare' }
+            : {}),
     });
+    sayInSource(walk, begin, { name, meta: view.meta }, 'sender');
+  }
+};
+
+/** Adds a field's name in the source to what was just found on it, where JSON has another (P438). */
+const sayInSource = (walk: Walk, begin: number, field: Pick<TypeField, 'name' | 'meta'>, whose: Side): void => {
+  const source = sourceNameOf(field.meta);
+  if (source === undefined) return;
+  for (let i = begin; i < walk.diffs.length; i += 1) {
+    const diff = walk.diffs[i];
+    if (diff === undefined || (diff.path !== field.name && !diff.path.endsWith(`.${field.name}`))) continue;
+    const note = `it is \`${source}\` in the source of the ${whose}`;
+    const said = { ...diff, note: diff.note === null || diff.note === undefined ? note : `${diff.note}; ${note}` };
+    walk.diffs[i] = { ...said, message: describeDiff({ ...said, message: '' }) };
   }
 };
 
@@ -921,6 +1140,7 @@ const nullOnlyForOptional = (
   want: FieldView,
   path: string,
   depth: number,
+  isCheckedByReceiver: boolean,
 ): boolean => {
   if (!want.optional) return false;
   const sentAst = normalise(have.type);
@@ -935,7 +1155,7 @@ const nullOnlyForOptional = (
   compareRefs(inner, withoutNull, want.type, path, depth);
   if (inner.diffs.length > 0) return false;
   for (const rule of inner.rules) walk.rules.add(rule);
-  const validated = Array.isArray(want.meta['validators']) && want.meta['validators'].length > 0;
+  const validated = isCheckedByReceiver || (Array.isArray(want.meta['validators']) && want.meta['validators'].length > 0);
   record(walk, {
     kind: 'type_mismatch',
     path,
@@ -989,7 +1209,12 @@ const compareEntries = (
     // A gRPC message's hash can never equal a language's type for it - a
     // 64-bit integer is `number | string` to the one and `number` to the
     // other - so below the cut it says nothing either way (P287).
-    if (sameShape || isProtobufEntry(senderEntry) || isProtobufEntry(receiverEntry)) return;
+    // Nor does one of a shape with a type parameter in it (R239).
+    if (!sameShape && (hasUnfilled(senderEntry) || hasUnfilled(receiverEntry))) {
+      walk.rules.add(at(STATED_RULES.parameterSkip, path));
+      return;
+    }
+    if (sameShape || isProtobufEntry(senderEntry) || isProtobufEntry(receiverEntry) || walk.isWire) return;
     record(walk, {
       kind: 'type_mismatch',
       path,
@@ -1043,7 +1268,7 @@ const compareEntries = (
     return;
   }
 
-  compareFields(walk, senderEntry.fields, receiverEntry.fields, path, depth - 1);
+  compareFields(walk, senderEntry.fields, receiverEntry.fields, path, depth - 1, { ...(senderEntry.meta === undefined ? {} : { sender: senderEntry.meta }), ...(receiverEntry.meta === undefined ? {} : { receiver: receiverEntry.meta }) });
   walk.open.delete(key);
 };
 
@@ -1077,9 +1302,39 @@ export const diffTypes = (
     diffs: [],
     rules: new Set(),
     open: new Set(),
+    isWire: options.isWire === true || isChecked(senderEntry.meta) || isChecked(receiverEntry.meta),
   };
   compareEntries(walk, senderEntry, receiverEntry, '', Math.max(1, options.depth ?? DEFAULT_DEPTH));
-  return { diffs: [...walk.diffs].sort(order), rulesApplied: [...walk.rules].sort() };
+  return { diffs: inOneSentence(walk.diffs).sort(order), rulesApplied: [...walk.rules].sort() };
+};
+
+/** Whether what a reference names says it was read as JSON. */
+const isCheckedRef = (ref: TypeRefAst, resolve: (id: string) => TypeEntry | undefined): boolean => {
+  if (ref.kind === 'array') return isCheckedRef(ref.element, resolve);
+  if (ref.kind === 'union') return ref.members.some((member) => isCheckedRef(member, resolve));
+  return ref.kind === 'id' && isChecked(entryNamed(resolve, ref)?.meta);
+};
+
+/**
+ * One finding for all names that differ by their case, however many shapes
+ * inside each other they are in: a client that writes every name in another
+ * case has one thing to change (P438).
+ */
+const inOneSentence = (diffs: readonly FieldDiff[]): FieldDiff[] => {
+  const apart = diffs.filter(({ rule }) => isOfNameCase(rule));
+  // The one that is refused speaks for all of them, since the request fails by it.
+  const first = apart.find(({ rule }) => rule === STATED_RULES.nameCaseRefused) ?? apart[0];
+  if (first === undefined || apart.length === 1) return [...diffs];
+  const namesOf = (part: 'expected' | 'actual'): string =>
+    apart.flatMap((diff) => (diff[part] ?? '').split(', ').map((name) => joinPath(diff.path, name))).join(', ');
+  const one: FieldDiff = {
+    ...first,
+    kind: apart.some(({ kind }) => kind === 'missing_required') ? 'missing_required' : 'extra_field',
+    path: '',
+    expected: namesOf('expected'),
+    actual: namesOf('actual'),
+  };
+  return [...diffs.filter((diff) => !apart.includes(diff)), { ...one, message: describeDiff({ ...one, message: '' }) }];
 };
 
 /**
@@ -1107,9 +1362,11 @@ export const diffRefs = (
     diffs: [],
     rules: new Set(),
     open: new Set(),
+    isWire: options.isWire === true || isCheckedRef(senderRef, resolve) || isCheckedRef(receiverRef, resolve),
   };
-  compareRefs(walk, senderRef, receiverRef, '', Math.max(1, options.depth ?? DEFAULT_DEPTH));
-  return { diffs: [...walk.diffs].sort(order), rulesApplied: [...walk.rules].sort() };
+  const onWire = (ref: TypeRefAst): TypeRefAst => (!walk.isWire || walk.disable.includes('date-string') ? ref : rename(ref, 'Date', 'string'));
+  compareConverting(walk, onWire(senderRef), onWire(receiverRef), '', Math.max(1, options.depth ?? DEFAULT_DEPTH), options.converts);
+  return { diffs: inOneSentence(walk.diffs).sort(order), rulesApplied: [...walk.rules].sort() };
 };
 
 /**

@@ -32,6 +32,13 @@ describe('writeOpenapiDocument (P118)', () => {
     ]);
   });
 
+  it('writes the headers it knows of where there may be more (R239)', () => {
+    const graph = specGraph();
+    for (const edge of graph.edges) if (edge.meta?.['headers'] === '{x-shop:string}') edge.meta = { ...edge.meta, headers: '{x-shop:string}&object' };
+    const open = writeOpenapiDocument(lookupOf(graph), 'orders', { publicRoutes: [] })!.document as typeof doc;
+    expect(open.paths['/orders/{id}']!['get']!['parameters']).toEqual(doc.paths['/orders/{id}']!['get']!['parameters']);
+  });
+
   it('writes the body as it goes over the wire, through the contract check\'s wire rules (D1)', () => {
     const body = doc.components.schemas['CreateOrder']!;
     const properties = body['properties'] as Record<string, unknown>;

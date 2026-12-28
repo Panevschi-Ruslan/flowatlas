@@ -1,0 +1,3 @@
+# What a run leaves beside its results: its lock, after a kill -9, and a line cut short (P432).
+results/*/run.lock*
+results/*/*.torn

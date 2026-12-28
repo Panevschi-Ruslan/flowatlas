@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { codeWithoutCredentials } from '@flowatlas/core';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { projectDetail } from '../query/detail.js';
 import { isResolved, resolveSymbol } from '../query/entry-ref.js';
+import { declaresClass, endOfIndented, indentedSkeleton, isIndented, startOfIndented } from '../query/indented.js';
 import { nearNames } from '../query/names.js';
 import { MAX_NEXT, nextFor, withNext } from '../query/next.js';
 import { requestsOf } from '../query/requests.js';
@@ -51,7 +53,9 @@ export const lastWithinChars = (lines: readonly string[], from: number, to: numb
  */
 const DECORATOR_ENDS = /\)\s*$|^\s*@[\w.$]+\s*$/;
 
-export const endOfDeclaration = (lines: readonly string[], startIndex: number, limit = MAX_LINES): number => {
+export const endOfDeclaration = (lines: readonly string[], startIndex: number, limit = MAX_LINES, file?: string): number => {
+  // A file written by indentation has no braces to count (P437).
+  if (isIndented(file)) return Math.min(endOfIndented(lines, startIndex), startIndex + limit);
   let depth = 0;
   let seen = false;
   let parens = 0;
@@ -104,9 +108,9 @@ export const endOfDeclaration = (lines: readonly string[], startIndex: number, l
 export const sourceWindow = (
   lines: readonly string[],
   start: number,
-  options: { fromLine?: number; maxLines: number; context: number },
+  options: { fromLine?: number; maxLines: number; context: number; file?: string },
 ): { from: number; to: number; end: number; continues: boolean } => {
-  const end = endOfDeclaration(lines, start, Number.POSITIVE_INFINITY);
+  const end = endOfDeclaration(lines, start, Number.POSITIVE_INFINITY, options.file);
   const first = options.fromLine === undefined ? start : Math.max(options.fromLine - 1, start);
   // Asked from past the end: nothing more to give, and where it ended.
   if (first > end) return { from: first, to: first - 1, end, continues: false };
@@ -116,6 +120,16 @@ export const sourceWindow = (
   const continues = last < end;
   const to = continues ? last : Math.min(end + options.context, lines.length - 1);
   return { from, to, end, continues };
+};
+
+/**
+ * The 0-based line a node's code is shown from: the one the graph records, or
+ * in a file written by indentation the first decorator above it, since the
+ * graph records the declaration itself there (P437).
+ */
+export const declarationStart = (lines: readonly string[], node: { file?: string; line?: number }): number => {
+  const recorded = Math.max((node.line ?? 1) - 1, 0);
+  return isIndented(node.file) ? startOfIndented(lines, recorded) : recorded;
 };
 
 /** Where a member's body is folded in a skeleton: its first line, this, and the line that closes it. */
@@ -242,16 +256,24 @@ export const registerSource = (server: McpServer, ctx: ToolContext): void => {
 
         // A file checked out with CRLF, as Windows does by default, is read
         // by the same lines and answers no `\r` (P199).
-        const lines = readFileSync(path, 'utf8').split(/\r?\n/);
-        const start = Math.max((node.line ?? 1) - 1, 0);
+        const read = readFileSync(path, 'utf8');
+        const lines = read.split(/\r?\n/);
+        // What is shown is without the password of an address, taken out of the
+        // whole file since one may be put together over two lines (R247). It
+        // has as many lines; where a declaration ends is asked of the file's own.
+        const shown = codeWithoutCredentials(read).split(/\r?\n/);
+        const start = declarationStart(lines, node);
         const window = sourceWindow(lines, start, {
           ...(input.fromLine === undefined ? {} : { fromLine: input.fromLine }),
           maxLines: input.maxLines,
           context: input.context,
+          file: node.file,
         });
         const past = window.from > window.end;
+        const indented = isIndented(node.file);
+        const isClass = indented ? declaresClass(lines, start) : CLASS_TYPES.has(node.type);
         // A class read from its start answers its skeleton, unless asked whole (P382): members, bodies folded.
-        const skeleton = CLASS_TYPES.has(node.type) && input.whole !== true && input.fromLine === undefined && !past;
+        const skeleton = isClass && input.whole !== true && input.fromLine === undefined && !past;
         if (skeleton) {
           return withNext(
             {
@@ -259,7 +281,7 @@ export const registerSource = (server: McpServer, ctx: ToolContext): void => {
               file: node.file,
               line: start + 1,
               endLine: window.end + 1,
-              code: classSkeleton(lines, start, window.end),
+              code: (indented ? indentedSkeleton : classSkeleton)(shown, start, window.end),
               skeleton: true,
               ...requestsOf(db, node),
             },
@@ -277,7 +299,7 @@ export const registerSource = (server: McpServer, ctx: ToolContext): void => {
             file: node.file,
             line: window.from + 1,
             endLine: past ? window.end + 1 : to + 1,
-            code: lines.slice(window.from, to + 1).join('\n'),
+            code: shown.slice(window.from, to + 1).join('\n'),
             ...(continues
               ? {
                   truncated: cut

@@ -178,7 +178,10 @@ export interface PromptRuleBreak {
 
 /** What stands in front of a way in (P76). */
 export interface PromptAccess {
-  guards: Array<{ name: string; where: string; via: string; skippedBy?: string }>;
+  /** `probable`: why the check is not certain to turn a caller away, where it is not (P437). */
+  guards: Array<{ name: string; where: string; via: string; skippedBy?: string; probable?: string }>;
+  /** What stands there and was not read, with where and why (P437). */
+  unread?: string[];
   /** `skips`: the checks that read the opt-out's flag, comma-separated. */
   optOuts?: Array<{ decorator: string; where: string; public: boolean; skips: string }>;
 }

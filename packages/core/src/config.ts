@@ -2,6 +2,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { isUniversalMethod } from './adapters/db.js';
+import { idWithoutCredentials, valueWithoutCredentials } from './address-credentials.js';
 import { ConfigInvalidError, ConfigNotFoundError } from './errors.js';
 import { expandGlob } from './glob.js';
 import { isWithinDir } from './ids.js';
@@ -9,6 +10,7 @@ import { checkoutTopOf } from './upward-walk.js';
 import { ENTRY_KINDS } from './model/nodes.js';
 import { requestReadingSchema } from './request.js';
 import { ruleSchema, rulesSettingsSchema } from './rule-config.js';
+import { rememberServices } from './submodules.js';
 import { boundWalksAt } from './workspace.js';
 
 export const CONFIG_FILENAME = 'flowatlas.config.json';
@@ -183,6 +185,15 @@ const serviceEntrySchema = z.strictObject({
    * is left out, and reported as `test-directory-skipped`.
    */
   readTestDirectories: z.array(z.string().min(1)).optional(),
+  /**
+   * Which git submodules below the service are part of it (R233), by path
+   * relative to the service's directory: `part` reads one as a plain folder of
+   * the service, `apart` leaves it out. One not named here is part of the
+   * service unless it is certainly an application of its own, and a row says so
+   * of each left out. A submodule that is a service of the configuration is
+   * read as that service, whatever is said here.
+   */
+  submodules: z.record(z.string().min(1), z.enum(['part', 'apart'])).optional(),
   /**
    * Whether a reader's built-in declaration shapes stand in for packages this
    * service does not have installed. Overrides the project-wide setting of the
@@ -1943,6 +1954,19 @@ const isDirectory = (path: string): boolean => {
 };
 
 /**
+ * A configuration whose rules and excused edges name what the graph holds: a
+ * channel is named by its address where that is its name, and one written with
+ * the password in it, as an earlier version showed it, names the same channel
+ * without it (R249). Addresses that are read for what they are, a service's
+ * hosts, are left to whoever reads them.
+ */
+const withoutCredentialsInNames = (config: FlowatlasConfig): FlowatlasConfig => ({
+  ...config,
+  rules: valueWithoutCredentials(config.rules),
+  contracts: { ...config.contracts, ignoreEdges: config.contracts.ignoreEdges.map(idWithoutCredentials) },
+});
+
+/**
  * Finds, reads and validates the configuration.
  *
  * `from` may be the configuration file itself or any directory below it.
@@ -1971,7 +1995,7 @@ export const loadConfig = (
     );
   }
 
-  const config = parseConfig(raw, configPath);
+  const config = withoutCredentialsInNames(parseConfig(raw, configPath));
   const rootDir = dirname(configPath);
   const repoDirOf = (service: ServiceConfig | string): string => {
     const found =
@@ -2024,6 +2048,14 @@ export const loadConfig = (
   // at the configuration's directory or the service's, each widened to the
   // workspace declaring it, inside a checkout as outside one.
   boundWalksAt([rootDir, ...config.services.map((service) => repoDirOf(service))]);
+  // And no reading enters a submodule that is a service of its own (R233). A
+  // service that is a document has its document's folder here, not code.
+  const withCode = config.services.filter((service) => service.document === undefined);
+  rememberServices(
+    configPath,
+    withCode.map((service) => repoDirOf(service)),
+    withCode.flatMap((service) => Object.entries(service.submodules ?? {}).map(([path, role]) => [resolve(repoDirOf(service), path), role] as const)),
+  );
 
   return {
     config,

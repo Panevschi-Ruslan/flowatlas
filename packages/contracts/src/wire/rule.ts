@@ -91,10 +91,8 @@ export const rename = (ast: TypeRefAst, from: string, to: string): TypeRefAst =>
         kind: 'object',
         fields: ast.fields.map((field) => ({ ...field, type: rename(field.type, from, to) })),
       };
-    case 'id':
-      return ast.args === undefined
-        ? ast
-        : { kind: 'id', id: ast.id, args: ast.args.map((arg) => rename(arg, from, to)) };
+    // A named type is looked up by its arguments as they were written, and its
+    // own fields go through the rules when they are read (R239).
     default:
       return ast;
   }

@@ -1,8 +1,9 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
 import type { CallExpression, Project, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import {
+  ownEntriesOf,
   decoratorArgs,
   evaluateExpression,
   isBelowDir,
@@ -926,7 +927,7 @@ const envFilesUnder = (rootDir: string): string[] => {
     if (depth > ENV_FILE_DEPTH) return;
     let entries;
     try {
-      entries = readdirSync(join(rootDir, at), { withFileTypes: true });
+      entries = ownEntriesOf(join(rootDir, at));
     } catch {
       return;
     }

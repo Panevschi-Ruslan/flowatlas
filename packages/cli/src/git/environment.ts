@@ -21,9 +21,12 @@ import {
   type Pin,
 } from '@flowatlas/core';
 import type { CheckMove, CheckPin, CheckRefusal } from '@flowatlas/linker';
+import { isDeclared } from '../build/declared.js';
 import { cannotRun } from '../exit.js';
+import { shellPath } from '../shell-path.js';
 import { buildAtRef, UnreadableAtRef, type BuildAtRefOptions, type BuildAtRefResult } from './build-at-ref.js';
-import { isDirty, isGitRepo, resolveSha } from './worktree.js';
+import { initialiseCommand } from './superproject.js';
+import { isDirty, isGitRepo, real, resolveSha } from './worktree.js';
 
 /** What an environment may be called: the pins file's own rule. */
 export const ENVIRONMENT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -90,6 +93,7 @@ const resolvePins = async (loaded: LoadedConfig, pins: readonly Pin[]): Promise<
     const service = loaded.config.services.find((entry) => entry.name === pin.service);
     if (service === undefined) continue;
     const repo = loaded.repoDir(service);
+    const initialise = initialiseCommand(repo, real(loaded.rootDir));
     const sha = (await isGitRepo(repo)) ? await resolveSha(repo, pin.ref) : null;
     resolved.push({ service: pin.service, ref: pin.ref, from: pin.from, sha, ...(pin.replaced === undefined ? {} : { replaced: pin.replaced }) });
     if (sha !== null) continue;
@@ -99,13 +103,13 @@ const resolvePins = async (loaded: LoadedConfig, pins: readonly Pin[]): Promise<
             reason: 'ref-not-found',
             service: pin.service,
             message: `${pin.service}: ${pin.ref} (from ${FROM_SAID[pin.from]}) does not resolve in ${service.repo}`,
-            hint: `Fetch it first: git -C ${service.repo} fetch --tags (in CI, check out with fetch-depth: 0).`,
+            hint: `Fetch it first: git -C ${shellPath(service.repo)} fetch --tags (in CI, check out with fetch-depth: 0).`,
           }
         : {
             reason: 'not-a-git-repo',
             service: pin.service,
             message: `${pin.service}: ${service.repo} is not a git repository root, so it cannot be read at ${pin.ref}`,
-            hint: 'Every deployed service is read at its ref; point the service at the root of its repository.',
+            hint: initialise === undefined ? 'Every deployed service is read at its ref; point the service at the root of its repository.' : `It is a git submodule with no checkout. Check it out first: ${initialise}`,
           },
     );
   }
@@ -131,6 +135,7 @@ const movesOf = async (
   const refusals: CheckRefusal[] = [];
   const notes: string[] = [];
   const byService = new Map(pins.map((pin) => [pin.service, pin]));
+  let found = 0;
   const candidates = shipped ?? pins.map((pin) => pin.service);
   for (const name of candidates) {
     const service = loaded.config.services.find((entry) => entry.name === name);
@@ -145,7 +150,7 @@ const movesOf = async (
           reason: 'head-not-found',
           service: name,
           message: `${name}: --head ${head} does not resolve in ${service.repo}`,
-          hint: `Fetch it first (git -C ${service.repo} fetch), or name the ref that holds what ships.`,
+          hint: `Fetch it first (git -C ${shellPath(service.repo)} fetch), or name the ref that holds what ships.`,
         });
       } else {
         notes.push(`${name} has no ${head}: read as deployed on both sides`);
@@ -155,11 +160,33 @@ const movesOf = async (
     const dirty = head === null && git ? await isDirty(repo) : false;
     const from = { ref: pin?.ref ?? null, sha: pin?.sha ?? null };
     if (pin !== undefined && sha !== null && sha === pin.sha && !dirty) {
+      found += 1;
       if (shipped !== undefined) notes.push(`nothing to deploy for ${name}: ${head ?? 'its working tree'} is ${pin.ref} (${short(pin.sha)})`);
       continue;
     }
     if (pin === undefined) notes.push(`${name} is not deployed here yet: read on the candidate side only`);
     moved.push({ service: name, from, to: { ref: head, sha: head === null && dirty ? null : sha, dirty } });
+    found += 1;
+  }
+  if (head === null || found > 0 || shipped !== undefined) return { moved, refusals, notes };
+
+  // Nothing that runs there has it: a service that does not run yet may, and that is a first deployment (R241).
+  const others = loaded.config.services.filter((service) => !byService.has(service.name) && !isDeclared(service));
+  for (const service of others) {
+    const repo = loaded.repoDir(service);
+    const sha = (await isGitRepo(repo)) ? await resolveSha(repo, head) : null;
+    if (sha === null) continue;
+    notes.push(`no service that runs here has ${head}; ${service.name}, which is not deployed here yet, has: a first deployment, read on the candidate side only`);
+    moved.push({ service: service.name, from: { ref: null, sha: null }, to: { ref: head, sha, dirty: false } });
+  }
+  // A head no service has is a wrong name, not a deployment that changes nothing.
+  if (moved.length === 0) {
+    refusals.push({
+      reason: 'head-not-found',
+      service: null,
+      message: `--head ${head} does not resolve in any service: ${[...candidates, ...others.map((service) => service.name)].join(', ')}`,
+      hint: 'Fetch it first, or name the ref that holds what ships.',
+    });
   }
   return { moved, refusals, notes };
 };
@@ -262,11 +289,11 @@ export const readEnvironment = async (environment: string, ctx: EnvironmentConte
     });
     return { ...described, refusals: [], sides: { deployed, candidate } };
   } catch (error) {
-    // A ref that moved between resolving it and reading it: still never the working tree.
+    // A ref that moved between resolving it and reading it, or a library it needs that is not here (R233): still never the working tree.
     if (!(error instanceof UnreadableAtRef)) throw error;
     return {
       ...described,
-      refusals: [{ reason: error.reason, service: error.service, message: error.message, hint: `Fetch it first: git -C ${error.repo} fetch --tags.` }],
+      refusals: [{ reason: error.reason, service: error.service, message: error.message, hint: error.hint ?? `Fetch it first: git -C ${shellPath(error.repo)} fetch --tags` }],
       sides: null,
     };
   }

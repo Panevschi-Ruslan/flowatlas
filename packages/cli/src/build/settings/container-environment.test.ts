@@ -141,6 +141,19 @@ describe("a container's environment, the image's under its env files under its o
     expect(container?.environmentFiles).toEqual({ PORT: 'docker/run.env', METRICS_PORT: 'Dockerfile' });
   });
 
+  it('gives each of two services in one directory the container named after it (P437)', () => {
+    const dir = project({
+      'docker-compose.yml': lines('services:', '  shop:', '    build: ./shop', '    ports:', '      - "3000:3000"', '  shop-api:', '    build: ./shop', '    ports:', '      - "8000:8000"'),
+      'shop/package.json': '{ "name": "shop" }',
+    });
+    const services = ['shop', 'shop-api'].map((name) => ({ name, dir: join(dir, 'shop') }));
+    for (const order of [services, [...services].reverse()]) {
+      const read = readProjectSettings({ services: order, rootDir: dir });
+      expect(read['shop']?.containers?.map(({ name }) => name)).toEqual(['shop']);
+      expect(read['shop-api']?.containers?.map(({ name }) => name)).toEqual(['shop-api']);
+    }
+  });
+
   it("does not take the service's own .env into a container nothing starts with it", () => {
     const dir = project({
       'docker-compose.yml': lines('services:', '  orders:', '    build: ./orders', '    ports:', '      - "8080:3000"'),

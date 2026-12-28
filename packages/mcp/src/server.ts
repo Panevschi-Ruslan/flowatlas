@@ -1,4 +1,5 @@
 import { agentQuestionsLine, TEXT_IS_A_GREP } from '@flowatlas/core';
+import type { LinkInputs } from '@flowatlas/linker';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerPrompts } from './prompts.js';
@@ -151,6 +152,8 @@ export interface ServerOptions extends DbHandleOptions {
   rebuild?: () => void;
   /** Compares the working tree with the built graph, from the command line, which builds (P387): `check_change`. */
   changeChecker?: ChangeChecker;
+  /** Hashes of the compose files, charts and declared documents as they are now, from the command line, which reads them (R241): `what_changed`. */
+  linkInputs?: () => LinkInputs | undefined;
 }
 
 /**
@@ -227,6 +230,7 @@ export const createFlowatlasServer = (options: ServerOptions = {}): McpServer =>
     ...(options.missingCandidates === undefined ? {} : { missingCandidates: options.missingCandidates }),
     ...(options.trafficChecker === undefined ? {} : { trafficChecker: options.trafficChecker }),
     ...(options.changeChecker === undefined ? {} : { changeChecker: options.changeChecker }),
+    ...(options.linkInputs === undefined ? {} : { linkInputs: options.linkInputs }),
   };
 
   listing.capture(() => registerTools(server, context));

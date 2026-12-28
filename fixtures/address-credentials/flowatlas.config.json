@@ -1,0 +1,29 @@
+{
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "hosts": [
+        "orders.example.test",
+        "http://user-config:secret-config@orders-old.example.test"
+      ]
+    },
+    {
+      "name": "gateway",
+      "repo": "./gateway",
+      "type": "nestjs"
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "react"
+    },
+    {
+      "name": "console",
+      "repo": "./console",
+      "type": "angular"
+    }
+  ],
+  "output": ".flowatlas"
+}

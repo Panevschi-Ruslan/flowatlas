@@ -1004,6 +1004,59 @@ const databaseAloneCopy = () => {
 };
 
 /**
+ * A Python service (P437): `fixtures/python-setup`. The source of a function
+ * and of a method is cut by indentation, decorators and description included,
+ * a class, which has no node of its own, is answered by its methods,
+ * and get_flow says of a check that it is only probable where it is.
+ */
+const pythonSetup = join(root, 'fixtures', 'python-setup');
+const PYTHON_CASES = [
+  ['get_source.function', '#callText', { name: 'get_source', arguments: { symbol: 'prices' } }],
+  ['get_source.last-of-the-file', '#callText', { name: 'get_source', arguments: { symbol: 'last_of' } }],
+  ['get_source.class-members', '#callText', { name: 'get_source', arguments: { symbol: 'Shelf' } }],
+  ['get_source.method', '#callText', { name: 'get_source', arguments: { symbol: 'Shelf.remove' } }],
+  ['get_flow.probable-guard', 'get_flow', { route: 'DELETE /items/:item_id' }],
+  ['get_flow.certain-guard', 'get_flow', { route: 'GET /exports/prices' }],
+  ['describe_for_prompt.probable-guard', '#callText', { name: 'describe_for_prompt', arguments: { id: 'DELETE /items/:item_id' } }],
+];
+
+/**
+ * The requests of a Python service (P439): `fixtures/python-requests`. A route
+ * of the Express service only Python asks for is called, by the function that
+ * asks, and is offered to nobody as dead; a request no caller of which can be
+ * read says so.
+ */
+const pythonRequests = join(root, 'fixtures', 'python-requests');
+const PYTHON_REQUEST_CASES = [
+  ['who_calls.asked-by-python-alone', 'who_calls', { symbol: 'entry:orders:http:GET:/orders/:param/lines' }],
+  ['who_calls.python-by-python', 'who_calls', { symbol: 'GET /prices/:sku' }],
+  ['dead.all', 'dead', {}],
+];
+
+/**
+ * The tables of a Python service (P441): `fixtures/python-tables`. A flow that
+ * begins in the shop ends at what the service behind it reads and deletes, and
+ * a table says which routes and screens would notice a change of it.
+ */
+const pythonTables = join(root, 'fixtures', 'python-tables');
+const PYTHON_TABLE_CASES = [
+  ['get_flow.client-to-table', 'get_flow', { route: 'DELETE /orders/:order_id' }],
+  ['impact.table', 'impact', { symbol: 'table:catalog#order_items' }],
+];
+
+/**
+ * The channels and tasks of Python services (P440): `fixtures/python-events`.
+ * A topic a NestJS service publishes is consumed by a Python function that
+ * names it and by one that subscribes by a pattern, and a task sent by its
+ * name alone is called by the other service that sends it.
+ */
+const pythonEvents = join(root, 'fixtures', 'python-events');
+const PYTHON_EVENT_CASES = [
+  ['who_consumes.by-name-and-pattern', 'who_consumes', { channel: 'orders.placed' }],
+  ['who_calls.task-by-name', 'who_calls', { symbol: 'entry:stock:task:stock.recount' }],
+];
+
+/**
  * Events emitted in one process (P408): `fixtures/nest-event-emitter`, three
  * services each with an emitter of its own. A channel asked by the name the
  * code writes is the one service's, or each one's where two services emit
@@ -1590,6 +1643,10 @@ const SUITES = [
     noConfig: true,
   },
   { fixture: inProcessEvents, outDir: join(inProcessEvents, 'expected.mcp'), cases: IN_PROCESS_CASES },
+  { fixture: pythonSetup, outDir: join(pythonSetup, 'expected.mcp'), cases: PYTHON_CASES },
+  { fixture: pythonRequests, outDir: join(pythonRequests, 'expected.mcp'), cases: PYTHON_REQUEST_CASES },
+  { fixture: pythonTables, outDir: join(pythonTables, 'expected.mcp'), cases: PYTHON_TABLE_CASES },
+  { fixture: pythonEvents, outDir: join(pythonEvents, 'expected.mcp'), cases: PYTHON_EVENT_CASES },
   {
     outDir: join(root, 'fixtures', 'multi-repo-deployed', 'expected.mcp'),
     cases: DEPLOYED_CASES,

@@ -23,7 +23,7 @@ jobs:
   graph:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Panevschi-Ruslan/flowatlas/action@v0.8.1
         with:
           publish: true
@@ -79,7 +79,13 @@ flowatlas diff --pulled         # what this branch does to the project as main h
 does, and takes every other one's own graph from the bundle, so a request from
 your `web` joins the `orders` route CI read. `diff --pulled` compares your
 working tree with the pulled graph: the base is read, not built, so the
-comparison costs one build of what you have.
+comparison costs one build of what you have. `check-change`, `diff <ref>` and the
+graph server's `check_change` hold a service that is not checked out the same way,
+one graph on both sides, and say how old it is: what your branch breaks in it is
+reported, and nothing else of it. A directory with no source of the service in it
+counts as not checked out. A pulled graph that is damaged stops the command, which
+names the file and `flowatlas pull`; that fetches it again even where the source has
+nothing new, since the copy here no longer matches its checksums.
 
 A checkout here that is on another commit than CI built says so, as any
 checkout does (`checkout-moved`), and an answer citing a file of yours that

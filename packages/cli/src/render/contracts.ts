@@ -118,6 +118,22 @@ const trafficSaid = (traffic: TrafficReport): string => {
   return `traffic over ${over}: bodies of ${routes} route(s) read for their shape, ${differing} differing from the code; never an error on its own`;
 };
 
+/** Most crossings compared in part that are printed; the rest are counted. */
+const MOST_UNSETTLED = 10;
+
+/** The rules that kept a field from being a finding, for want of knowing (R239, P438). */
+const UNSETTLED = /^(?:open-shape|presence-unread|type-parameter-skip):(.*)$/;
+
+/** The crossings where a field could not be compared, with where in the shape. */
+const unsettledCrossings = (report: ContractReport): Array<{ edge: ContractReport['edges'][number]; at: string[] }> =>
+  report.edges.flatMap((edge) => {
+    const at = edge.rulesApplied.flatMap((rule) => {
+      const path = UNSETTLED.exec(rule)?.[1];
+      return path === undefined ? [] : [path === '.' ? '(whole type)' : path];
+    });
+    return at.length === 0 ? [] : [{ edge, at }];
+  });
+
 export const renderContractsText = (
   report: ContractReport,
   options: ContractRenderOptions & { file?: string } = {},
@@ -194,6 +210,24 @@ export const renderContractsText = (
         ]),
       ),
       ...(rest.dropped > 0 ? [`  ${truncationNote(rest.dropped, options.file)}`] : []),
+    );
+  }
+
+  const unsettled = unsettledCrossings(report);
+  if (unsettled.length > 0) {
+    const open = rows(unsettled, Math.min(MOST_UNSETTLED, settings.maxNodes));
+    lines.push(
+      ...section(
+        'compared in part',
+        renderTable(open.rows, [
+          { header: 'between', value: (row) => `${row.edge.sender.service} → ${row.edge.receiver.service}` },
+          { header: 'direction', value: (row) => row.edge.direction },
+          { header: 'where', value: (row) => row.edge.edge.to },
+          { header: 'at', value: (row) => row.at.join(', ') },
+        ]),
+      ),
+      '  a shape there may have more fields than were read, or nothing told whether one may be left out, or what a type parameter stands for: that could not be compared',
+      ...(open.dropped > 0 ? [`  … ${open.dropped} more of these${options.file === undefined ? '' : `; the whole list is in ${options.file}, under rulesApplied`}`] : []),
     );
   }
 

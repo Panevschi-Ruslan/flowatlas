@@ -9,6 +9,7 @@ import {
   makeLeafId,
   methodBodies,
   methodNamedOn,
+  quotedCode,
   recordStreamConsumer,
   recordSubjectSubscribers,
   siteOf,
@@ -134,7 +135,7 @@ export const ssePass = definePass('sse', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the method with /** @flowatlas-calls GET /path */.',
-        symbol: site.getText().slice(0, 80),
+        symbol: quotedCode(site.getText(), 80),
       });
     }
     if (
@@ -147,7 +148,7 @@ export const ssePass = definePass('sse', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-base-unknown',
         hint: `Add ${address.baseUrlEnv} to services[].apiBaseEnv, and services[].apiTarget to say which service answers it.`,
-        symbol: site.getText().slice(0, 80),
+        symbol: quotedCode(site.getText(), 80),
       });
     }
     return id;

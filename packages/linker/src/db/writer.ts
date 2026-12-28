@@ -11,6 +11,7 @@ import {
   type TypeEntry,
   type Unresolved,
   whenFree,
+  writtenWithoutCredentials,
 } from '@flowatlas/core';
 import type { LinkReport } from '../report.js';
 import { GRAPH_DB_FORMAT_VERSION, SCHEMA_SQL } from './schema.js';
@@ -144,11 +145,14 @@ const renameOver = (from: string, to: string, attempts = 20): void => {
 let built = 0;
 
 export const writeGraphDb = (
-  project: ProjectGraph,
-  report: LinkReport,
+  given: ProjectGraph,
+  givenReport: LinkReport,
   dbPath: string,
   options: WriteOptions = {},
 ): void => {
+  // Without the password of any address in it, whoever made the graph (R247).
+  const project = writtenWithoutCredentials(given);
+  const report = writtenWithoutCredentials(givenReport);
   // Named after the process building it. Two runs over one project each used to
   // take `<db>.building`, and the second would find the first had renamed it
   // away underneath.
@@ -208,8 +212,9 @@ export const writeGraphDb = (
 export const replaceService = (
   db: Database.Database,
   service: string,
-  graph: RepoGraph,
+  given: RepoGraph,
 ): void => {
+  const graph = writtenWithoutCredentials(given);
   const statements = statementsOf(db);
   db.transaction(() => {
     db.prepare('DELETE FROM edges WHERE from_id IN (SELECT id FROM nodes WHERE service = ?)').run(

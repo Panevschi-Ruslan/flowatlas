@@ -108,14 +108,16 @@ export const cantFollowFor = (
 /**
  * A place as it goes out (P93): `loc` and the id of what it is in. `file` and
  * `line` are what `loc` says, `symbol` is said only where it is not the id (a
- * call text, or a symbol the graph draws no node for), and `service` only
- * where the cause spans more than one.
+ * call text, or a symbol the graph draws no node for), `service` only where
+ * the cause spans more than one, and `hint` only where the places of the cause
+ * do not all say the same.
  */
 export interface WirePlace {
   loc: string;
   id?: string;
   symbol?: string;
   service?: string;
+  hint?: string;
 }
 
 /** A cause's package as it goes out: its places, and what covers it once for all of them. */
@@ -138,6 +140,7 @@ const wirePlace = (place: CantFollowPlace, oneService: boolean): WirePlace => ({
   ...(place.id === undefined ? {} : { id: place.id }),
   ...(place.symbol === undefined || place.symbol === place.id ? {} : { symbol: place.symbol }),
   ...(place.service === undefined || oneService ? {} : { service: place.service }),
+  ...(place.hint === undefined ? {} : { hint: place.hint }),
 });
 
 /**
@@ -171,6 +174,7 @@ const placeOutput = z.object({
   id: z.string().optional(),
   symbol: z.string().optional(),
   service: z.string().optional(),
+  hint: z.string().optional(),
 });
 
 /** What cant_follow answers: causes, one page at a time, then the packages they point into. */

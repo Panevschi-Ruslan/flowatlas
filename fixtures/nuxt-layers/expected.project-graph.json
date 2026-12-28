@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:19:28.709Z",
+  "builtAt": "2026-12-28T06:01:58.847Z",
   "services": [
     {
       "name": "shop",
@@ -1032,7 +1032,7 @@
       "level": "info",
       "sites": 2,
       "message": "../tokens/server/routes/health.get.ts would serve GET /health, and Nuxt serves server/routes/health.get.ts there instead: the application ranks above ../tokens among its layers",
-      "hint": "Nothing to do. Rename or remove the route of the lower layer to have it served.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "GET /health",
       "adapter": "nitro-routes",
       "meta": {

@@ -1,0 +1,4 @@
+{
+  "text": "// catalog#app/exports.py:prices app/exports.py:17-43\n@logged(\n    \"prices\",\n)\n@functools.lru_cache\ndef prices(\n    titles: tuple[str, ...],\n    *,\n    currency: str = \"EUR\",\n) -> str:\n    \"\"\"The price list of the titles asked for.\n\n    One line for each, under a heading.\n    \"\"\"\n    signs = {\n\"EUR\": \"euro\",\n\"USD\": \"dollar\",\n}\n    heading = \"\"\"\ndef not_a_function():\n  title ( price\n\"\"\"\n\n    def line(title: str) -> str:\n        return f\"{title} {signs[currency]}\"\n\n# A comment at the margin ends nothing.\n    return heading + \"\\n\".join(line(title) for title in titles)\n\n// next: who_calls({symbol: \"catalog#app/exports.py:prices\"}) · impact({symbol: \"catalog#app/exports.py:prices\"})",
+  "structuredContent": false
+}

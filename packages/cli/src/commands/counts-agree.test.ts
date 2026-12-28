@@ -44,6 +44,14 @@ interface Said {
   findings: number;
 }
 
+/**
+ * The notes `doctor` asks for as it runs, of what a service takes from elsewhere
+ * in its repository (R235): in no database, as a checkout that moved is not, and
+ * so said by no other surface.
+ */
+const askedNow = (groups: ReadonlyArray<{ reason: string; count: number }>): number =>
+  groups.filter(({ reason }) => reason === 'outside-code-unread' || reason === 'shared-package-unlisted').reduce((sum, { count }) => sum + count, 0);
+
 const surfaces = (fixture: string): Record<'build' | 'line' | 'doctor' | 'page' | 'mcp', Said> =>
   withDb(fixture, (db) => {
     const report = db.report();
@@ -58,7 +66,7 @@ const surfaces = (fixture: string): Record<'build' | 'line' | 'doctor' | 'page' 
     return {
       build: { missed: report.totals.missed, notes: report.totals.notes, findings: report.totals.findings },
       line: { missed: Number(line?.[1]), notes: Number(line?.[2]), findings: Number(line?.[3]) },
-      doctor: { missed: doctor.rows, notes: doctor.notes, findings: doctor.findings },
+      doctor: { missed: doctor.rows, notes: doctor.notes - askedNow(doctor.byReason), findings: doctor.findings },
       page: { missed: page.totals.missed, notes: page.totals.notes, findings: page.totals.findings },
       mcp: { missed: mcp.gaps, notes: mcp.notes, findings: mcp.findings },
     };

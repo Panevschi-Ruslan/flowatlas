@@ -10,6 +10,7 @@
  * simply knows of no docs.
  */
 import { readFileSync } from 'node:fs';
+import { valueWithoutCredentials } from '@flowatlas/core';
 import { z } from 'zod';
 import { DOC_KINDS, DOC_STATES, DOC_VIEWS } from './blocks.js';
 
@@ -88,7 +89,7 @@ export const readDocsIndex = (path: string): { index?: DocsIndex; problem?: stri
     return {};
   }
   try {
-    const parsed = docsIndexSchema.safeParse(JSON.parse(text));
+    const parsed = docsIndexSchema.safeParse(valueWithoutCredentials(JSON.parse(text) as unknown));
     return parsed.success ? { index: parsed.data } : { problem: `${path} is not a docs index this flowatlas reads (docsFormatVersion ${DOCS_FORMAT_VERSION})` };
   } catch (cause) {
     return { problem: `${path} cannot be read: ${cause instanceof Error ? cause.message : String(cause)}` };

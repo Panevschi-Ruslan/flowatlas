@@ -1,4 +1,4 @@
-import { isMessageTypeNode, makeMessageTypeId, SELECTION_DIFFERS_META, SELECTS_OTHERS_META, selectionsOf, type GraphNode } from '@flowatlas/core';
+import { guardNamed, isMessageTypeNode, makeMessageTypeId, SELECTION_DIFFERS_META, SELECTS_OTHERS_META, selectionsOf, type GraphNode } from '@flowatlas/core';
 import { messageTypeFacts, messageTypesOn, patternSelection, type GraphDb } from '@flowatlas/linker';
 import { resolveChannelRef } from '../query/channel-ref.js';
 import { projectDetail } from '../query/detail.js';
@@ -377,6 +377,8 @@ interface BodyRead {
   id: string;
   line: number;
   layer: string;
+  /** The check that reads it is only probable (P437). */
+  confidence?: 'heuristic';
   sureness?: string;
 }
 
@@ -389,19 +391,20 @@ export const bodyReadsOf = (db: GraphDb, entry: string, field: string | undefine
   const left: string[] = [];
   const all: Reading = { known: true, reads: [], unread: [] };
   for (const step of requestPath(db, entry)) {
-    const label = db.node(step.id)?.label ?? step.id;
+    const isProbable = step.confidence !== undefined;
+    const label = guardNamed(db.node(step.id)?.label ?? step.id, isProbable);
     if (!step.reading.known) {
       left.push(`unread: ${step.layer} ${label} was not read for the fields it reads`);
       all.known = false;
       continue;
     }
     // The method the use is in, not only the class a guard's rows are written on (P374).
-    for (const use of step.reading.unread) left.push(`unsure: ${step.layer} ${unreadIn(db, use)}: ${use.why}, line ${use.line}`);
+    for (const use of step.reading.unread) left.push(`unsure: ${step.layer} ${guardNamed(unreadIn(db, use), isProbable)}: ${use.why}, line ${use.line}`);
     all.reads.push(...step.reading.reads);
     all.unread.push(...step.reading.unread);
     for (const site of step.reading.reads) {
       if (field !== undefined && !readsField(site.field, field)) continue;
-      reads.push({ field: site.field, id: site.id, line: site.line, layer: step.layer, ...(site.sureness === undefined ? {} : { sureness: site.sureness }) });
+      reads.push({ field: site.field, id: site.id, line: site.line, layer: step.layer, ...(step.confidence === undefined ? {} : { confidence: step.confidence }), ...(site.sureness === undefined ? {} : { sureness: site.sureness }) });
     }
   }
   return { reads, names: fieldNames(all), left, reading: all };
@@ -413,6 +416,7 @@ export interface SentRead {
   id: string;
   line: number;
   layer?: string;
+  confidence?: 'heuristic';
   sureness?: string;
 }
 
@@ -439,7 +443,7 @@ export const requestFields = (
     const name = topField(site.field);
     if (!sends.includes(name) || (field !== undefined && name !== field) || said.has(`${name}|${site.id}|${site.line}`)) continue;
     said.add(`${name}|${site.id}|${site.line}`);
-    read.push({ field: name, id: site.id, line: site.line, ...(site.layer === undefined ? {} : { layer: site.layer }), ...(site.sureness === undefined ? {} : { sureness: site.sureness }) });
+    read.push({ field: name, id: site.id, line: site.line, ...(site.layer === undefined ? {} : { layer: site.layer }), ...(site.confidence === undefined ? {} : { confidence: site.confidence }), ...(site.sureness === undefined ? {} : { sureness: site.sureness }) });
   }
   return { ...compared, read, left: [...new Set([...compared.left, ...path.left])] };
 };

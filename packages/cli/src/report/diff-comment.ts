@@ -41,7 +41,7 @@ export interface CommentFacts {
   staleDocs: number;
   verdict: string;
   /**
-   * With the API documents compared (`--spec`, P390): the changes a consumer
+   * The API documents compared (P390), asked for or not (R240): the changes a consumer
    * in the project feels (an error from use), the ones to check (a warning),
    * and what the verdicts could see.
    */

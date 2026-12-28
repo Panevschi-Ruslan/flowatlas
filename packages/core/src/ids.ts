@@ -246,6 +246,9 @@ export const normalizeFilePath = (file: string, repoDir?: string): string => {
   return out;
 };
 
+/** `repo:<repo>`: the one node standing for a repository as a whole. */
+export const makeRepoId = (repo: string): string => `repo:${required('repo', repo)}`;
+
 /**
  * `<repo>#<file>:<symbol>`, plus `.<member>` for a method.
  *

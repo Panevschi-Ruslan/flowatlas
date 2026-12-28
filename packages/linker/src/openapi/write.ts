@@ -18,10 +18,12 @@
 import type { GraphLookup } from '@flowatlas/contracts';
 import {
   accessOf,
+  isProbableGuard,
   CLAIMED_META,
   failuresOf,
   formatTypeRef,
   groupFailures,
+  knownPartOf,
   parseTypeRef,
   PARAM_PLACEHOLDER,
   REQUEST_READ_META,
@@ -117,7 +119,7 @@ const fieldsOfRef = (lookup: GraphLookup, ref: string | undefined): TypeField[] 
   if (ref === undefined) return undefined;
   let ast;
   try {
-    ast = parseTypeRef(ref);
+    ast = knownPartOf(parseTypeRef(ref));
   } catch {
     return undefined;
   }
@@ -284,6 +286,7 @@ const guardsOf = (lookup: GraphLookup, entry: GraphNode): Array<Record<string, u
       where: guard.where,
       via: guard.via,
       ...(guard.skippedBy === undefined ? {} : { skippedBy: guard.skippedBy }),
+      ...(guard.confidence === undefined ? {} : { confidence: guard.confidence }),
     }));
   }
   // A reading that drew the chain but wrote no answer: the chain is still what
@@ -291,7 +294,7 @@ const guardsOf = (lookup: GraphLookup, entry: GraphNode): Array<Record<string, u
   return lookup
     .edgesFrom(entry.id, ['guarded_by'])
     .sort((a, b) => (Number(a.meta?.['order'] ?? 0) - Number(b.meta?.['order'] ?? 0)) || cmp(a.to, b.to))
-    .map((edge) => ({ name: lookup.node(edge.to)?.label ?? edge.to, layer: text(edge.meta?.['layer']) ?? 'guard' }));
+    .map((edge) => ({ name: lookup.node(edge.to)?.label ?? edge.to, layer: text(edge.meta?.['layer']) ?? 'guard', ...(isProbableGuard(edge) ? { confidence: edge.confidence } : {}) }));
 };
 
 /** An operation's id: the handler's name, made unique in its document. */

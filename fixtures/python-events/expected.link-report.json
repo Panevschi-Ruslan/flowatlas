@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-27T22:31:17.718Z",
+  "configHash": "556d48f34681",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 48,
+      "edges": 39,
+      "types": 4,
+      "unresolved": 5,
+      "durationMs": 4419,
+      "packages": {
+        "name": "python-events-orders",
+        "runtime": [
+          "@nestjs/common",
+          "@nestjs/core",
+          "amqplib",
+          "kafkajs",
+          "redis"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "receipts",
+      "repo": "./receipts",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 41,
+      "edges": 36,
+      "types": 3,
+      "unresolved": 2,
+      "durationMs": 1643
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 35,
+      "edges": 26,
+      "types": 1,
+      "unresolved": 3,
+      "durationMs": 1638
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 15,
+    "linked": 13,
+    "byPattern": 7,
+    "noConsumers": [],
+    "noProducers": [
+      "channel:orders.shelves",
+      "channel:stock.parcels"
+    ]
+  },
+  "routes": {
+    "total": 9,
+    "called": 0,
+    "uncalled": [
+      "entry:orders:http:DELETE:/orders/:param",
+      "entry:orders:http:POST:/orders",
+      "entry:orders:http:POST:/orders/:param/return",
+      "entry:receipts:http:DELETE:/receipts",
+      "entry:receipts:http:POST:/receipts/:param",
+      "entry:receipts:http:POST:/receipts/:param/refund",
+      "entry:stock:http:DELETE:/shelves",
+      "entry:stock:http:POST:/shelves/:param",
+      "entry:stock:http:POST:/tenants/:param"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 8,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "orders",
+      "file": "src/warehouse.service.ts",
+      "line": 21,
+      "level": "info",
+      "symbol": "WarehouseService.onShelf",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "WarehouseService.onShelf is bound on the exchange shelves, which orders declares nowhere; it is read as topic, as stock declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "shelves",
+        "type": "topic",
+        "declaredIn": [
+          "stock"
+        ]
+      }
+    },
+    {
+      "service": "stock",
+      "file": "stock/shelves.py",
+      "line": 25,
+      "level": "info",
+      "symbol": "on_parcel",
+      "adapter": "nestjs-rabbitmq",
+      "reason": "exchange-type-in-another-service",
+      "message": "on_parcel is bound on the exchange parcels, which stock declares nowhere; it is read as topic, as orders declares it, the same broker assumed",
+      "hint": "An exchange is the broker's, so its type is taken from the service that declares it. Declare the exchange in this service too, with the same type, if the two may run against different brokers.",
+      "meta": {
+        "exchange": "parcels",
+        "type": "topic",
+        "declaredIn": [
+          "orders"
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "nodes": 118,
+    "edges": 107,
+    "types": 8,
+    "missed": 10,
+    "sites": 16,
+    "notes": 4,
+    "findings": 0,
+    "unresolved": 10
+  }
+}

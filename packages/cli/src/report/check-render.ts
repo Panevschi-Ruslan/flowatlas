@@ -4,7 +4,7 @@
  * Markdown carries `diff`'s whole body under it - the same sections, the
  * deployed side as base - so a reviewer reads one document either way.
  */
-import type { CheckReason, CheckReport } from '@flowatlas/linker';
+import type { CheckPlace, CheckReason, CheckReport } from '@flowatlas/linker';
 import type { EnvironmentSaid } from '../git/environment.js';
 import { renderDiffMarkdown, type DiffMarkdownOptions } from './diff-markdown.js';
 
@@ -17,8 +17,10 @@ const escape = (text: string): string => text.replace(/\|/g, '\\|');
 
 const code = (text: string): string => `\`${escape(text)}\``;
 
-const placeSaid = (reason: CheckReason): string =>
-  reason.at === undefined ? '' : `${reason.at.service} ${reason.at.file}${reason.at.line === undefined ? '' : `:${reason.at.line}`}`;
+const onePlace = ({ service, file, line }: CheckPlace): string => `${service} ${file}${line === undefined ? '' : `:${line}`}`;
+
+/** Both ends, the one that changed first (R241). */
+const placesSaid = (reason: CheckReason): string[] => [reason.at, reason.other].flatMap((place) => (place === undefined ? [] : [onePlace(place)]));
 
 const cut = <T>(rows: readonly T[], max: number): { rows: T[]; dropped: number } => ({
   rows: rows.slice(0, max),
@@ -45,8 +47,8 @@ const headline = (report: CheckReport): string => {
 /* ── text ── */
 
 const reasonLine = (reason: CheckReason): string => {
-  const where = placeSaid(reason);
-  return `  - [${reason.kind}] ${reason.message}${where === '' ? '' : `  (${where})`}`;
+  const where = placesSaid(reason).join(' ↔ ');
+  return `  - [${reason.kind}] ${reason.message}${where === '' ? '' : `  (${where})`}${reason.order === undefined ? '' : `\n    deploy ${reason.order}`}`;
 };
 
 const listed = (title: string, reasons: readonly CheckReason[], file: string): string[] => {
@@ -61,7 +63,8 @@ export const renderCheckText = (report: CheckReport, file: string): string => {
   const lines = [`check ${report.environment}: ${verdict.verdict} — ${headline(report)}`];
   if (verdict.verdict === 'undecided') {
     lines.push(...verdict.undecided.map((refusal) => `  - ${refusal.message}. ${refusal.hint}`));
-  } else {
+  }
+  if (report.diff !== null) {
     if (report.pins.length > 0) lines.push(`deployed: ${report.pins.map(pinSaid).join(' · ')}`);
     if (report.moved.length > 0) lines.push(`moving: ${report.moved.map(moveSaid).join(' · ')}`);
     lines.push(...listed('not deployable, because deploying introduces:', verdict.reasons, file));
@@ -81,8 +84,8 @@ const reasonRows = (reasons: readonly CheckReason[], file: string): string[] => 
     '| kind | what | where | confidence |',
     '| --- | --- | --- | --- |',
     ...shown.rows.map((reason) => {
-      const where = placeSaid(reason);
-      return `| ${reason.kind} | ${escape(reason.message)} | ${where === '' ? '—' : code(where)} | ${reason.confidence}${reason.heuristic ? ' (guess)' : ''} |`;
+      const where = placesSaid(reason).map(code).join(' ↔ ');
+      return `| ${reason.kind} | ${escape(reason.message)}${reason.order === undefined ? '' : `. Deploy ${escape(reason.order)}`} | ${where === '' ? '—' : where} | ${reason.confidence}${reason.heuristic ? ' (guess)' : ''} |`;
     }),
     '',
     ...(shown.dropped === 0 ? [] : [`… ${shown.dropped} more; the whole list is in ${file}`, '']),

@@ -6,6 +6,7 @@ import { lookupOf } from '@flowatlas/contracts';
 import type { LoadedConfig, ProjectGraph } from '@flowatlas/core';
 import { diffSpecs, specOptionsOf, writeSpecs, type SpecDiffReport, type WrittenSpec } from '@flowatlas/linker';
 import { coverageOf, usageOf, type UseGraphs } from './api-use.js';
+import { newUseOf } from './new-use.js';
 
 /** Every document of the services named (all of them by default) on one side. */
 export const specsOfGraph = (
@@ -33,7 +34,7 @@ export const specBetween = (
   const repositories = loaded.config.services.length;
   const report = diffSpecs(specsOfGraph(loaded, base, options), specsOfGraph(loaded, head, options), {
     ...(options.depth === undefined ? {} : { depth: options.depth }),
-    ...(options.use === undefined ? {} : { useOf: usageOf(options.use, repositories) }),
+    ...(options.use === undefined ? {} : { useOf: usageOf(options.use, repositories), newUseOf: newUseOf(options.use) }),
   });
   return options.use === undefined ? report : { ...report, coverage: coverageOf(report, repositories) };
 };

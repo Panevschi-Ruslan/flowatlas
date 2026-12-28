@@ -14,17 +14,19 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { checkoutsBehind, checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
+import { checkoutsBehind, checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, valueWithoutCredentials, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
 import type { RulesReport } from '@flowatlas/linker';
 import type { CheckOptions } from '@flowatlas/contracts';
 import { acceptedSplitOf, withAnsweredDemoted, type GraphDb, type KindOfStoredRow, type MissingService } from '@flowatlas/linker';
 import type { Command } from 'commander';
 import { openProjectDb } from '../analysis/open.js';
+import { DOCTOR_FILE } from '../build/output-files.js';
 import { dbPathFor } from '../db.js';
 import { CliError, EXIT } from '../exit.js';
 import { documentAgeRows, gitAgeReader, type DeclaredDocument } from '../doctor/age.js';
-import { behindRows, checkoutRows, unreadRows } from '../doctor/checkout.js';
+import { behindRows, checkoutRows, goneRows, unreadRows } from '../doctor/checkout.js';
 import { editIndexRows } from '../doctor/edit-index.js';
+import { outsideCodeRows } from '../doctor/outside.js';
 import { sharedStoreRows } from '../doctor/shared-store.js';
 import { expandReasons, isKnownReason, KNOWN_REASONS, nearestReasons } from '../doctor/hints.js';
 import { runtimeFailureRows } from '../doctor/runtime.js';
@@ -77,8 +79,7 @@ import { PULLED_DIR, questionsByGap, readQuestions } from '@flowatlas/mcp';
 export const FORMATS = ['text', 'json', 'github', 'sarif'] as const;
 export type DoctorFormat = (typeof FORMATS)[number];
 
-/** The file every run leaves behind, whatever it printed. */
-export const DOCTOR_FILE = 'doctor.json';
+export { DOCTOR_FILE };
 
 /** What `--accept` writes, and where `--strict` looks for it. */
 export const BASELINE_FILE = 'flowatlas.baseline.json';
@@ -235,6 +236,8 @@ interface FromConfig {
   readableDirs: string[];
   /** The same, by service name, for describing a repository (R170). */
   serviceDirs: Map<string, string>;
+  /** Each service's type, by its name (P437). */
+  types: Map<string, string>;
   /**
    * Where each service is written in the configuration, for an annotation
    * about the service as a whole: the file relative to the directory it is in,
@@ -271,6 +274,7 @@ const fromConfig = (options: DoctorOptions): FromConfig => {
     declared: [],
     readableDirs: [],
     serviceDirs: new Map(),
+    types: new Map(),
     serviceAt: new Map(),
     missingServices: [],
   };
@@ -330,6 +334,7 @@ const fromConfig = (options: DoctorOptions): FromConfig => {
       declared,
       readableDirs,
       serviceDirs,
+      types: new Map(services.map((service) => [service.name, service.type])),
       serviceAt,
       configPath: loaded.configPath,
       missingServices: services.map((service) => ({
@@ -376,6 +381,7 @@ const missingSettingsOf = (
 /** How a text report spells places and the command that links a candidate. */
 const textOptionsOf = (settings: FromConfig) => ({
   repoDirs: settings.repoDirs,
+  types: settings.types,
   ...(settings.rootDir === undefined ? {} : { rootDir: settings.rootDir }),
   ...(settings.configPath === undefined ? {} : { configPath: settings.configPath }),
   cwd: process.cwd(),
@@ -455,7 +461,8 @@ const rowsFor = (db: GraphDb, outputDir: string | undefined): { rows: Array<Unre
       };
     }
     if (!Array.isArray(parsed.unresolved)) return fallback();
-    return { rows: withStoredKinds(parsed.unresolved, db) };
+    // A build of an earlier version left the secrets in the code its rows quote (R249).
+    return { rows: withStoredKinds(valueWithoutCredentials(parsed.unresolved), db) };
   } catch (cause) {
     return {
       ...fallback(),
@@ -608,10 +615,14 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
     const moved = checkoutRows(checkoutsMoved(freshness));
     // Source files added since the build that it never read (P413), asked now as above.
     moved.push(...unreadRows(unreadByService(freshness)));
+    // A submodule of a service that went since the build (R233): asked now, where the configuration says which are services.
+    if (settings.rootDir !== undefined) moved.push(...goneRows(freshness));
     // A checkout behind its upstream as of the last fetch (P414): asked of git now, never fetched; not of a pulled graph.
     if (basename(dirname(dbPathFor(options))) !== PULLED_DIR) moved.push(...behindRows(checkoutsBehind(freshness)));
     // The edit hook's index beside the graph, missing or recorded as not written (P396): asked now, as above.
     moved.push(...editIndexRows(dirname(dbPathFor(options)), db.report()?.builtAt));
+    // What a service takes from elsewhere in its repository and is not read (R235): asked of what the build wrote down.
+    moved.push(...outsideCodeRows(dirname(dbPathFor(options)), (service) => freshness?.services[service]?.dir));
     // A store more than one service writes (P228): a note, asked of the graph now.
     const shared = sharedStoreRows(db);
     const observed = readObservedBeside(dbPathFor(options)).observed;
@@ -634,7 +645,8 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
     }
 
     // Every row kept, for the file (P192); the cut one below is what is printed.
-    const complete = runDoctorComplete(
+    // Cleaned: a graph an earlier version built has the secrets in what it names (R249).
+    const complete = valueWithoutCredentials(runDoctorComplete(
       { db, unresolved: rows, ...(note === undefined ? {} : { note }) },
       {
         strict,
@@ -658,7 +670,7 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
         declared: settings.declared.map((document) => document.service),
         ...missingSettingsOf(options, settings),
       },
-    );
+    ));
 
     const accepted = acceptedCountOf(split);
     if (accepted !== undefined) complete.unresolved.accepted = accepted;

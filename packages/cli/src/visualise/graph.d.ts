@@ -29,6 +29,8 @@ export declare const ROW: Readonly<{
 
 export declare const serviceOfRow: (repos: readonly string[], row: readonly unknown[]) => string;
 
+export declare const rowsAbout: (model: GraphModel, i: number) => number[];
+
 export interface GraphModel {
   data: Pick<PackedGraph, 'nodes' | 'edges' | 'dicts'> & Partial<Pick<PackedGraph, 'rows' | 'steps' | 'shapes' | 'fails'>>;
   nodes: unknown[][];
@@ -36,6 +38,8 @@ export interface GraphModel {
   outgoing: number[][];
   incoming: number[][];
   rowsOn: Map<number, number[]>;
+  /** The rows about several ways in, by each of those (P436). */
+  rowsShared: Map<number, number[]>;
   rowsInFile: Map<string, number[]>;
   /** What each way in can fail with, by entry position, expanded from the pack (P84). */
   fails: ReadonlyMap<number, readonly PackedFail[]>;

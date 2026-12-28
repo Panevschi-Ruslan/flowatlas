@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "angular-lazy-routes",
-  "generatedAt": "2026-11-23T14:32:10.958Z",
+  "generatedAt": "2026-12-28T05:46:35.848Z",
   "nodes": [
     {
       "id": "angular-lazy-routes#src/app/admin/admin-shell.component.ts:AdminShellComponent",
@@ -432,7 +432,7 @@
       "line": 19,
       "reason": "handler-not-a-method",
       "level": "nothing",
-      "hint": "hide is bound by the template itself - a let- context field, a #ref, a @for item, an @if alias or an @let - so no method of ShellComponent answers it.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "ShellComponent (click)=\"hide()\"",
       "sites": 2
     },

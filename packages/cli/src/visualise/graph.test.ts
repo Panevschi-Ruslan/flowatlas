@@ -10,6 +10,7 @@ import {
   LOOK,
   middle,
   neighbourhood,
+  rowsAbout,
   search,
   step,
   trace,
@@ -95,6 +96,13 @@ group('the model', () => {
   it('indexes rows by the node they name and by the file they sit in', () => {
     expect(model.rowsOn.get(3)).toEqual([0]);
     expect(model.rowsInFile.get('0:4')).toEqual([0, 1]);
+  });
+
+  it('finds a row about several ways in from each of them, and has it on none (P436)', () => {
+    const data = packed();
+    const shared = createModel({ ...data, rows: [...(data.rows ?? []), [-1, 0, -1, 0, 0, 1, 2, 'rests on a setting', -1, null, [2, 3]]] });
+    expect([1, 2, 3].map((i) => rowsAbout(shared, i))).toEqual([[], [3], [0, 3]]);
+    expect(shared.rowsOn.get(2)).toBeUndefined();
   });
 });
 
