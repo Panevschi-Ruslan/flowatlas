@@ -22,6 +22,8 @@ import { commentFacts } from '../report/diff-comment.js';
  * `shop` is a workspace: `gateway` posts an item to `orders` and to `catalog`,
  * whose bodies are one type of the local package `@shop/contracts`.
  */
+vi.setConfig({ testTimeout: 240_000 });
+
 const quiet = { out(): void {}, err(): void {}, tty: false };
 const BIN = ownBin(import.meta.url);
 const posixOnly = process.platform === 'win32';
@@ -49,9 +51,6 @@ const taker = (name: string): Files => ({
   'src/app.module.ts': appModule,
   'src/items.controller.ts': `import { Body, Controller, Get, Post } from '@nestjs/common';
 import type { NewItem } from '@shop/contracts';
-
-// Each compares whole repositories, several times over: a slow machine needs more than the usual minute.
-vi.setConfig({ testTimeout: 240_000 });
 @Controller('${name}')
 export class ItemsController {
   @Get('list')

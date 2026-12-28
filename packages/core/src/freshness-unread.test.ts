@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { bringingAll, contentHash, dirStamps, FRESHNESS_FORMAT_VERSION, freshnessSchema, unreadByService, unreadIn, unreadLine, type Freshness } from './freshness.js';
 import { listRepoSources } from './project.js';
+import { shellPath } from './shell-path.js';
 
 const scratch = mkdtempSync(join(tmpdir(), 'flowatlas-unread-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -79,10 +80,10 @@ describe('source files added since the build (P413)', () => {
     expect(unreadIn(freshness, found)).toMatchObject({
       files: 0,
       absent: ['shop/libs/a', 'shop/libs/b', 'shop/libs/lost', 'site/layer'],
-      bring: `cd ${shop.dir} && bring a && bring b && cd ${site.dir} && bring layer`,
+      bring: `cd ${shellPath(shop.dir)} && bring a && bring b && cd ${shellPath(site.dir)} && bring layer`,
     });
-    expect(unreadIn(freshness, found, new Set(['site']))?.bring).toBe(`cd ${site.dir} && bring layer`);
-    expect(unreadLine(found[0]!)).toBe(`shop: a part of it was not here when the graph was built: libs/a, libs/b, libs/lost, git submodules not checked out: cd ${shop.dir} && bring a && bring b, then run flowatlas build. ${lost}`);
+    expect(unreadIn(freshness, found, new Set(['site']))?.bring).toBe(`cd ${shellPath(site.dir)} && bring layer`);
+    expect(unreadLine(found[0]!)).toBe(`shop: a part of it was not here when the graph was built: libs/a, libs/b, libs/lost, git submodules not checked out: cd ${shellPath(shop.dir)} && bring a && bring b, then run flowatlas build. ${lost}`);
     // Where no command brings one, a build alone would find no more of it than the last.
     const alone = unreadByService({ ...freshness, services: { shop: { ...services.shop, absent: { 'libs/lost': '' } } } });
     expect(unreadIn(freshness, alone)).toMatchObject({ absent: ['shop/libs/lost'], unnamed: lost });

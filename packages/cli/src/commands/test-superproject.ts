@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { devNull } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 /**
@@ -14,6 +14,9 @@ import { dirname, join } from 'node:path';
 /** A repository's files, by path: text as written, anything else as JSON. */
 export type Files = Readonly<Record<string, unknown>>;
 
+/** A file that is not there: git on Windows cannot open the null device as its settings. */
+const NO_SETTINGS = join(tmpdir(), 'flowatlas-no-gitconfig');
+
 /** Git with an author and no configuration but its own, so a test depends on no machine's. */
 export const git = (cwd: string, ...args: string[]): string =>
   execFileSync(
@@ -22,7 +25,7 @@ export const git = (cwd: string, ...args: string[]): string =>
       ...['user.name=Test', 'user.email=test@example.com', 'init.defaultBranch=main', 'commit.gpgsign=false', 'protocol.file.allow=always'].flatMap((setting) => ['-c', setting]),
       ...args,
     ],
-    { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' } },
+    { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_CONFIG_GLOBAL: NO_SETTINGS, GIT_CONFIG_NOSYSTEM: '1' } },
   );
 
 export const writeFiles = (dir: string, files: Files): void => {

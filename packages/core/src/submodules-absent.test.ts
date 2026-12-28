@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
-import { devNull, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { absentSubmodulesBelow, deploymentEntriesOf, ownEntriesOf, rememberServices } from './submodules.js';
@@ -31,7 +31,7 @@ const git = (cwd: string, ...args: string[]): string =>
     cwd,
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, GIT_CONFIG_GLOBAL: devNull, GIT_CONFIG_NOSYSTEM: '1' },
+    env: { ...process.env, GIT_CONFIG_GLOBAL: join(scratch, 'no-gitconfig'), GIT_CONFIG_NOSYSTEM: '1' },
   });
 
 const repository = (name: string, files: Record<string, string>, submodules: Record<string, string> = {}): string => {
