@@ -1,7 +1,7 @@
 {
   "schemaVersion": 8,
   "repo": "nest-types",
-  "generatedAt": "2026-12-28T08:16:04.583Z",
+  "generatedAt": "2026-12-28T13:29:15.799Z",
   "nodes": [
     {
       "id": "entry:nest-types:http:GET:/catalog/categories",
@@ -1230,10 +1230,10 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "fe1facfc23710e30",
-          "text": "fd0c005a9c7cfe34",
-          "source": "bc5d31dbfc17c29c",
-          "annotated": true
+          "shape": "0cc18b13ef9b656a",
+          "text": "e84b94df095a1c55",
+          "annotated": true,
+          "file": "../shared/contracts/src/index.ts"
         }
       }
     },
@@ -1273,10 +1273,10 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "f8fbae774cfbe7bc",
-          "text": "04f85b26257b4638",
-          "source": "bc5d31dbfc17c29c",
-          "annotated": true
+          "shape": "366559d543025991",
+          "text": "a232ee1cf36702c8",
+          "annotated": true,
+          "file": "../shared/contracts/src/index.ts"
         }
       }
     },
@@ -1294,10 +1294,10 @@
         "declKind": "alias",
         "exported": true,
         "declared": {
-          "shape": "3961cde6eaf5d2f0",
-          "text": "73a6d306cbe61d42",
-          "source": "bc5d31dbfc17c29c",
-          "annotated": true
+          "shape": "6edb739b7bccf482",
+          "text": "a804b41924756338",
+          "annotated": true,
+          "file": "../shared/contracts/src/index.ts"
         }
       }
     },
@@ -1882,5 +1882,12 @@
       "symbol": "{ c: string; }",
       "level": "info"
     }
-  ]
+  ],
+  "meta": {
+    "declaredFiles": {
+      "../shared/contracts/src/index.ts": [
+        "bc5d31dbfc17c29c"
+      ]
+    }
+  }
 }

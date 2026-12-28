@@ -94,7 +94,7 @@ import {
   isFrontend,
   sourceRootOptionsOf,
 } from '../build/extractor.js';
-import { pythonManifestsAmong } from '@flowatlas/extractor-python/sources';
+import { pythonEnvironmentFiles, pythonManifestsAmong } from '@flowatlas/extractor-python/sources';
 import { PYTHON_EXTRACTOR } from '../readers.js';
 import { pythonReaderNote } from '../python-projects.js';
 import { noReaderNote } from '../stacks.js';
@@ -507,6 +507,10 @@ const manifestsOf = (extractor: string | null, repoDir: string): readonly string
   return pythonManifestsAmong(readdirSync(repoDir));
 };
 
+/** What a service's dependencies are now, asked one way: a build and a look at what changed since it have to agree. */
+const dependenciesNow = (service: ServiceConfig, repoDir: string): RepoSurvey['dependencies'] =>
+  surveyDependencies(repoDir, manifestsOf(EXTRACTORS.get(service.type) ?? null, repoDir));
+
 /** Everything planning needs to know about one repository, read from disk. */
 const surveyService = (options: SurveyOptions): RepoSurvey => {
   const { service, repoDir, config, configDir, previous, session, graphPath } = options;
@@ -518,7 +522,9 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
   const roots = sourceRootOptionsOf(service, repoDir, config, configDir);
   const deployed = extractor === null ? [] : deploymentFiles(repoDir, { config, service });
   const sources = listRepoSources(repoDir, service.readTestDirectories, roots);
-  const files = [...sources, ...deployed];
+  // The reader names the environment files among what it read, where there is code to read (P436).
+  const given = extractor === PYTHON_EXTRACTOR && sources.length > 0 ? pythonEnvironmentFiles(repoDir) : [];
+  const files = [...sources, ...given, ...deployed];
   // How the files were chosen and where they are, for an answer to say a file
   // was added since (P413): the directories' times taken now, before anything
   // is read, so a file added during the build is one it did not read.
@@ -553,7 +559,7 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     packageJsonHash: hashFile(join(repoDir, 'package.json')),
     ...(submodules === undefined ? {} : { submodules }),
     ...(absent.length === 0 ? {} : { absent: Object.fromEntries(absent.map(({ path, bring }) => [path, bring ?? ''])) }),
-    dependencies: surveyDependencies(repoDir, manifestsOf(extractor, repoDir)),
+    dependencies: dependenciesNow(service, repoDir),
     packages: stampPackageFiles(repoDir, Object.keys(previous?.packages ?? {}), previous?.packages),
     ...(options.standIns === undefined ? {} : { standIns: options.standIns }),
     globalFiles: [...(session?.globalFiles() ?? []), ...deployed],
@@ -630,7 +636,7 @@ export const sinceBuild = (loaded: LoadedConfig): SinceBuild => {
             service: service.name,
             repo: service.repo,
             incremental: isIncremental(service.type),
-            dependencies: surveyDependencies(repoDir),
+            dependencies: dependenciesNow(service, repoDir),
             packages: stampPackageFiles(repoDir, Object.keys(previous.packages ?? {}), previous.packages),
             ...(now === undefined ? {} : { standIns: now }),
             files,

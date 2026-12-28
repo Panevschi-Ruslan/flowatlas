@@ -362,7 +362,9 @@ only one of them moved.
   fields of it, they are compared as before. A type of a package `sharedPackages` does
   not list counts by its package and name. Where `@Expose({ name })` renames a field of such a
   class and the other end has it under its other name, that is a warning, saying that a
-  transform decides; neither name, or another type, is an error.
+  transform decides; neither name, or another type, is an error. Build every service
+  again after the update: a graph of 0.8.1 beside a new one is compared as before, and
+  may differ from it in a type only the new version reads.
 - **A string type with a quote in it no longer stops a build (R235).** `type Quote =
   "'" | '"'` ended the service with `extract-failed: … unexpected trailing text`.
 - **A channel published to at two places of one method is not reported as left (R235).**
@@ -423,9 +425,22 @@ only one of them moved.
   `const { DB_PASS = '…' } = process.env`, `DB_PASS: z.string().default('…')`,
   `DB_PASS: str({ default: '…' })`, `env.get('DB_PASS').default('…')`), and
   `request.auth('user', '…')`. The secret in the path of a webhook's address
-  (`https://hooks.example.com/services/…`) is left out too. The graph server no
-  longer says a password back that it was asked with. A call of your own named
-  `auth` is read as a request's is: `service.auth('orders', 'read')` is shown as
+  (`https://hooks.example.com/services/…`) is left out too. **Python is read the same
+  way (R258):** the default of a field or a parameter with a type
+  (`db_password: str = "…"`, `= Field(default="…")`, `= SecretStr("…")`),
+  an argument given by its name (`connect(password="…")`, `Client(api_key="…")`,
+  `def connect(password="…")`), `os.getenv("API_KEY", default="…")`,
+  `os.environ.get("API_KEY") or "…"`, the same with `if … else "…"`,
+  `os.environ["API_KEY"] = "…"`, headers, `auth=("user", "…")` and
+  `BasicAuth("user", "…")`, in texts such as `f"…"`, `b"…"` and `"""…"""`, and an
+  address of texts with nothing between them (`"http://user:" "secret@host"`).
+  Still kept in Python: a statement of its own (`password = "…"`,
+  `app.config["SECRET_KEY"] = "…"`), a field of a dictionary that is no header or
+  query (`{"password": "…"}`), an argument given without its name
+  (`connect("orders", "…")`), and one whose name says nothing (`code="…"`) or is
+  `key` alone. A value over several lines that is left out keeps its lines, so the code after it is shown where it is.
+  The graph server no longer says a password back that it was asked with. A call of
+  your own named `auth` is read as a request's is: `service.auth('orders', 'read')` is shown as
   `service.auth('orders', '…')`. One list of words decides for settings, queries
   and headers; it learned `sig`, `sas`, `accesskey`, `secretkey`,
   `privatekey`, `clientsecret`, `accesstoken`,
@@ -433,10 +448,10 @@ only one of them moved.
   the end of a name, and `sasl` without its mechanism, protocol and `enabled`. `key`
   is one of its words, so `?key=orders` is `?key=…`. A name that says something of
   a secret is none, and its value is kept now: one that ends in `path`, `prefix`,
-  `host`, `url`, `ttl`, `expires`, `max_age`, `type`, `algorithm` and the like
+  `host`, `url`, `ttl`, `expires`, `max_age`, `type`, `header`, `algorithm` and the like
   (`ACCESS_TOKEN_MAX_AGE`, `CERT_PATH`, `JWT_ALGORITHM`; the address and the path of
   a webhook stay secrets), and `next_token`, `page_token`, `sort_key`,
-  `partition_key`, `primary_key`, `start_key`, `last_key`, `cache_key`,
+  `partition_key`, `primary_key`, `foreign_key`, `routing_key`, `queue_key`, `start_key`, `last_key`, `cache_key`,
   `idempotency-key` and `webhook-id`. Where the value under such a name reads like a
   secret all the same, twelve letters and digits or more in a row with both in it
   (`TOKEN_PATH ?? 'a1b2c3d4e5f6'`), it is left out; a short one, one of letters
@@ -483,10 +498,6 @@ only one of them moved.
   among them; deployment files follow the same names. The name decides, so the
   default of `ORDER_KEY` is no longer shown either. `publish` and `pull` take such
   a default out of a graph an earlier version made too, and `pull` says so.
-- **A row that stands for several places no longer says what to do about the first
-  alone (R255).** Rows that are no miss are folded to one per reason, and it kept the
-  first one's hint: `create on Orders is a field …`, for places about other classes.
-  Where the hints differ it says so now. Counts and places are as they were.
 - **A SQL statement written as text no longer names words that are no table, and
   names more of the tables it has (R251).** An upsert (`ON CONFLICT … DO UPDATE
   SET`) had a table `set`, so every service that upserts seemed to share one;
@@ -496,7 +507,8 @@ only one of them moved.
   `jsonb_each(…)`) and a quoted name of a `WITH` are no tables either. Missed
   before and read now: the tables after a comma (`FROM a, b`), after `USING` in a
   `DELETE`, in parentheses, and under a schema in brackets (`[dbo].[Orders]`);
-  and a table read inside a `WITH` that has its name. **After the next build a
+  and a table read inside a `WITH` that has its name, or after the statement or
+  the sub-query that `WITH` belongs to. **After the next build a
   table such as `set` is gone, and one that was missed may appear.** A query of
   nothing but such functions is counted, as `SELECT 1` is, and no longer drawn.
   A query that opens with `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` is named by the
@@ -635,6 +647,9 @@ only one of them moved.
   registered once for each argument, and no longer once for all. A generic whose
   parameter is left open, `<T>(payload: Box<T>)`, is still reported as sending
   `T`, as before (R244).
+- **A type looked up by a key that is a type parameter, `Settings[T]`, says when
+  part of it could not be read (R239):** a new `type-unresolved` row where a
+  package that declares it is not installed. It was silently `object` before.
 - **A `URL` is text once it is JSON (R239),** as a `Date` is: `url-string`.
 - **`flowatlas contracts` says in its text what it compared only in part
   (R239):** one line for each crossing whose shape may have more fields than
@@ -651,8 +666,11 @@ only one of them moved.
   graph server registered for the other (P437).
 - `link` gives a third repository of one name a number, where it stopped with
   "Duplicate service name" (P437).
-- **What to do about one place is no longer said of every place with that cause
-  (P441).** `cant_follow`, `doctor --unresolved`, the page and `report` gave a
+- **What to do about one place is no longer said of every place like it (P441,
+  R255).** Rows that are no miss are folded to one per reason, which kept the
+  hint of the first: `create on Orders is a field …`, for places about other
+  classes. Where the hints differ the row says so now; counts and places are as
+  they were. And `cant_follow`, `doctor --unresolved`, the page and `report` gave a
   cause the advice of its first row, which may name a class or a receiver only
   that row is about. Where the rows say different things, each place listed now
   carries its own if its row has one (`hint` on a place, a new optional field),

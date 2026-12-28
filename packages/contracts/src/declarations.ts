@@ -18,7 +18,7 @@ import {
   makeTypeId,
   parseTypeRef,
   plainOf,
-  reachedFrom,
+  reachIn,
   type TypeEntry,
   type TypeRefAst,
 } from '@flowatlas/core';
@@ -40,7 +40,13 @@ export interface Ends {
   readonly services: { readonly sender: string; readonly receiver: string };
 }
 
-const reachedBy = (ref: TypeRefAst, typeOf: TypeOf): Set<string> => new Set(idsOfTypeRef(ref).flatMap((id) => reachedFrom(id, typeOf)));
+/** All the types behind a reference. Made once for a check, so that a type many routes lead to is read once. */
+export type ReachOf = (ref: TypeRefAst) => ReadonlySet<string>;
+
+export const reachOver = (lookup: GraphLookup): ReachOf => {
+  const reachedFrom = reachIn((id) => lookup.type(id));
+  return (ref) => reachedFrom(idsOfTypeRef(ref));
+};
 
 const renamedIds = (ref: TypeRefAst, ids: ReadonlyMap<string, string>): TypeRefAst => {
   const each = (part: TypeRefAst): TypeRefAst => renamedIds(part, ids);
@@ -106,9 +112,9 @@ const sameIds = (sent: ReadonlySet<string>, want: ReadonlySet<string>, typeOf: T
   return ids;
 };
 
-export const endsOf = (lookup: GraphLookup, sender: End, receiver: End): Ends => {
+export const endsOf = (lookup: GraphLookup, reachOf: ReachOf, sender: End, receiver: End): Ends => {
   const read: TypeOf = (id) => lookup.type(id);
-  const [sent, want] = [reachedBy(sender.ref, read), reachedBy(receiver.ref, read)];
+  const [sent, want] = [reachOf(sender.ref), reachOf(receiver.ref)];
   const plain = new Set<string>();
   for (const [end, own, other] of [
     [sender, sent, want],

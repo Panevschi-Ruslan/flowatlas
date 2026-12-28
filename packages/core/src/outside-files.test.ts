@@ -209,6 +209,8 @@ describe('a type written elsewhere in the repository (R235)', () => {
       ['title: string', '/* long */ title: string', true],
       ['title: string', '/**\n * Long.\n * @see Base\n */\n  title: string // or short\n', true],
       ['id: string', '/* short */ id: string', true],
+      // The compiler has this one among the parts of the declaration.
+      ['export interface', '/** An item. */\nexport interface', true],
       ['title: string', 'title: Missing', false],
     ] as const) {
       const text = contracts['packages/contracts/item.ts'].replace(was, is);

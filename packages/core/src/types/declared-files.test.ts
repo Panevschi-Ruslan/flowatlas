@@ -44,7 +44,7 @@ const read = (top = scratch): { place: string | undefined; states: Record<string
   return { place: placeOf(order), states: statesOf([order]) };
 };
 const moved = (was: Record<string, FileState>, is: Record<string, FileState>): string[] =>
-  [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((place) => was[place]?.[0] !== is[place]?.[0]).map((place) => place.replace(/^(?:\.\.\/)+/, ''));
+  [...new Set([...Object.keys(was), ...Object.keys(is)])].filter((place) => JSON.stringify(was[place]) !== JSON.stringify(is[place])).map((place) => place.replace(/^(?:\.\.\/)+/, ''));
 
 describe('the state a declaration was read in (R235)', () => {
   it('is that of its file and of every one it leads to: imported, exported again, or named in place', () => {
@@ -58,18 +58,20 @@ describe('the state a declaration was read in (R235)', () => {
       'packages/contracts/deep.ts',
       'packages/contracts/line.ts',
       'packages/contracts/order.ts',
-      'packages/contracts/order.ts>@shop/money',
-      'packages/contracts/order.ts>@shop/page',
     ]);
-    expect((states[place as string] ?? []).slice(1).map(at)).toEqual(
-      ['node_modules/@shop/money/index.d.ts', 'packages/contracts/line.ts', 'packages/contracts/order.ts>@shop/money', 'packages/contracts/order.ts>@shop/page'],
-    );
+    const hash = expect.stringMatching(/^[0-9a-f]{16}$/);
+    // A listed package is entered, and one that is not listed is its manifest alone.
+    expect(states[place as string]).toEqual([
+      hash,
+      { './line': expect.stringMatching(/packages\/contracts\/line\.ts$/), '@shop/money': [hash, expect.stringMatching(/@shop\/money\/index\.d\.ts$/)], '@shop/page': [hash] },
+    ]);
     expect(read().states).toEqual(states);
     const changes: Array<[string, string, string[]]> = [
       ['packages/contracts/deep.ts', 'export interface Line { id: number }\n', ['packages/contracts/deep.ts']],
       ['node_modules/@shop/money/money.d.ts', 'export interface Money { amount: number }\n', ['node_modules/@shop/money/money.d.ts']],
       // One that is not listed is told by its version.
-      ['node_modules/@shop/page/package.json', manifest('@shop/page', '2.0.0'), ['packages/contracts/order.ts>@shop/page']],
+      ['node_modules/@shop/page/package.json', manifest('@shop/page', '2.0.0'), ['packages/contracts/order.ts']],
+      ['packages/contracts/line.ts', "export * from './beside';\n", ['packages/contracts/deep.ts', 'packages/contracts/line.ts', 'packages/contracts/beside.ts']],
       ['packages/contracts/beside.ts', 'export {};\n', []],
     ];
     for (const [path, text, expected] of changes) {
@@ -84,6 +86,14 @@ describe('the state a declaration was read in (R235)', () => {
     const { place, states } = read(join(scratch, 'tree'));
     expect(place).toMatch(/^#[0-9a-f]{16}$/);
     expect(Object.keys(states)).toContain(place);
-    expect(Object.keys(states).every((each) => /^#[0-9a-f]{16}(?:>@shop\/\w+)?$/.test(each))).toBe(true);
+    expect(Object.keys(states).every((each) => /^#[0-9a-f]{16}$/.test(each))).toBe(true);
+    expect(JSON.stringify(states)).not.toContain('contracts/');
+  });
+
+  it('says of each import, by its name, what it led to, and nothing of one that led nowhere', () => {
+    const text = "import './beside';\nimport money = require('@shop/money');\nimport { Gone } from './gone';\nexport interface Order { total: money.Money; gone: Gone }\n";
+    write({ ...files, 'packages/contracts/order.ts': text });
+    const { place, states } = read();
+    expect(Object.keys(states[place as string]?.[1] ?? {})).toEqual(['./beside', '@shop/money']);
   });
 });

@@ -8,7 +8,7 @@ import type { GraphBuilder } from '../builder.js';
 import { isWithinDir, makeTypeId, normalizeFilePath } from '../ids.js';
 import type { Unresolved } from '../model/graph.js';
 import type { Signature, TypeEntry, TypeField, TypeKind, TypeRegistry } from '../model/types.js';
-import { DECLARED_META, shapesOf, textHash, wordsOf, type Declared } from './declared.js';
+import { DECLARED_META, shapesOf, textsOf, wordsOf, type Declared } from './declared.js';
 import { DECLARED_FILES_META, declaredFiles } from './declared-files.js';
 import { mergeFieldMeta, type FieldDeclaration, type FieldMetaReader } from './field-meta.js';
 import { declaredUnsettled, isOpenShape, isParameterOf, isUnsettled, replaceableFields, rewrittenFields, settledAs, tellingConstraint } from './open-shape.js';
@@ -901,6 +901,7 @@ export class TypeCollector {
             ]),
           );
     const shapeOf = shapesOf(this.#repo, asDeclared, (id) => this.#cut.has(id));
+    const textOf = textsOf(this.#repo, registry, (id) => this.#declared.get(id)?.text);
     const files =
       this.#declared.size === 0 || this.#repoDir === undefined
         ? undefined
@@ -921,7 +922,7 @@ export class TypeCollector {
       if (kept === undefined) return undefined;
       return {
         ...shapeOf(id),
-        ...(kept.text === undefined ? {} : { text: textHash(id, this.#repo, registry, (each) => this.#declared.get(each)?.text) }),
+        ...(kept.text === undefined ? {} : { text: textOf(id) }),
         ...(kept.text === undefined || this.#readers.length === 0 ? {} : { annotated: true as const }),
         ...(kept.at === undefined ? {} : { at: kept.at }),
         ...inFile(kept),

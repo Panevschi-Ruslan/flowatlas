@@ -386,6 +386,10 @@ const NO_SECRET_TOGETHER = new Set([
   'start key',
   'last key',
   'evaluated key',
+  'foreign key',
+  // Where a message goes.
+  'routing key',
+  'queue key',
   'idempotency key',
   'webhook id',
   'expires in',
@@ -397,7 +401,7 @@ const NO_SECRET_TOGETHER = new Set([
  * `TOKEN_SERVICE_HOST`), how it is written (`KEY_PREFIX`), which kind it is
  * (`token_type`, `JWT_ALGORITHM`).
  */
-const OF_A_SECRET = new Set(['age', 'ttl', 'expires', 'expiry', 'expiration', 'file', 'dir', 'prefix', 'suffix', 'name', 'type', 'algorithm']);
+const OF_A_SECRET = new Set(['age', 'ttl', 'expires', 'expiry', 'expiration', 'file', 'dir', 'prefix', 'suffix', 'name', 'header', 'type', 'algorithm']);
 
 /** What is a secret with its place in it: the address of a webhook or its path alone, the address of an error tracker. */
 const SECRET_IN_A_PLACE = new Set(['webhook', 'dsn']);

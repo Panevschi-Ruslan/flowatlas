@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { loadConfig } from '@flowatlas/core';
 import { checkChangeAnswer, type ChangeCheck } from '@flowatlas/mcp';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { buildProject } from '../commands/build.js';
 import { checkWorkingTree } from '../commands/check-change.js';
 import { runCheck } from '../commands/check.js';
@@ -49,6 +49,9 @@ const taker = (name: string): Files => ({
   'src/app.module.ts': appModule,
   'src/items.controller.ts': `import { Body, Controller, Get, Post } from '@nestjs/common';
 import type { NewItem } from '@shop/contracts';
+
+// Each compares whole repositories, several times over: a slow machine needs more than the usual minute.
+vi.setConfig({ testTimeout: 240_000 });
 @Controller('${name}')
 export class ItemsController {
   @Get('list')

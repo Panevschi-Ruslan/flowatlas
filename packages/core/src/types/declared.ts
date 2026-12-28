@@ -13,6 +13,7 @@
 import { createHash } from 'node:crypto';
 import { ts, type Node } from 'ts-morph';
 import type { TypeEntry, TypeField, TypeRegistry } from '../model/types.js';
+import { foldReach } from './reach.js';
 import { normalizeStructure } from './structural-hash.js';
 import { idsOfTypeRef, parseTypeRef } from './type-ref.js';
 
@@ -98,18 +99,30 @@ const namedIn = (entry: TypeEntry): string[] => [...(entry.fields ?? []).map(({ 
 
 const basesOf = (entry: TypeEntry): string[] => (Array.isArray(entry.meta?.['extends']) ? (entry.meta['extends'] as string[]) : []);
 
-const reached = (id: string, typeOf: (id: string) => TypeEntry | undefined, refsOf: (entry: TypeEntry) => string[]): string[] => {
-  const found = new Set([id]);
-  for (const at of found) {
-    const entry = typeOf(at);
-    for (const ref of entry === undefined ? [] : refsOf(entry)) for (const next of idsIn(ref)) found.add(next);
-  }
-  return [...found];
+/** The ids in some references of each type, each type read once. */
+const nextIn = (typeOf: (id: string) => TypeEntry | undefined, refsOf: (entry: TypeEntry) => string[]): ((id: string) => readonly string[]) => {
+  const known = new Map<string, readonly string[]>();
+  return (id) => {
+    const found = known.get(id);
+    if (found !== undefined) return found;
+    const entry = typeOf(id);
+    const next = entry === undefined ? [] : [...new Set(refsOf(entry).flatMap(idsIn))];
+    known.set(id, next);
+    return next;
+  };
 };
 
-/** What an entry refers to and extends, itself first. */
-export const reachedFrom = (id: string, typeOf: (id: string) => TypeEntry | undefined): string[] =>
-  reached(id, typeOf, (entry) => [...namedIn(entry), ...basesOf(entry)]);
+const namedAndExtended = (entry: TypeEntry): string[] => [...namedIn(entry), ...basesOf(entry)];
+
+/** What these types refer to and extend, however far, themselves first. */
+export const reachIn = (typeOf: (id: string) => TypeEntry | undefined): ((ids: Iterable<string>) => Set<string>) => {
+  const nextOf = nextIn(typeOf, namedAndExtended);
+  return (ids) => {
+    const found = new Set(ids);
+    for (const id of found) for (const next of nextOf(id)) found.add(next);
+    return found;
+  };
+};
 
 /** A name without the service's own, which is all that tells two services' readings of one file apart. */
 const withoutRepo = (repo: string): ((name: string) => string) => {
@@ -118,11 +131,11 @@ const withoutRepo = (repo: string): ((name: string) => string) => {
 };
 
 /**
- * The hash of a declaration's text and of the text of every type it leads to.
+ * The hash of each declaration's text and of the text of every type it leads to.
  */
-export const textHash = (id: string, repo: string, registry: TypeRegistry, textOf: (id: string) => string | undefined): string => {
+export const textsOf = (repo: string, registry: TypeRegistry, textOf: (id: string) => string | undefined): ((id: string) => string) => {
   const named = withoutRepo(repo);
-  return hashOf(reachedFrom(id, (each) => registry[each]).map((each) => `${named(each)}\0${textOf(each) ?? ''}`));
+  return foldReach<string>(nextIn((id) => registry[id], namedAndExtended), (circle, ledTo) => hashOf([...circle.map((id) => `${named(id)}\0${textOf(id) ?? ''}`), ...ledTo]));
 };
 
 /**
@@ -135,21 +148,18 @@ export const textHash = (id: string, repo: string, registry: TypeRegistry, textO
  */
 export const shapesOf = (repo: string, registry: TypeRegistry, isCut: (id: string) => boolean): ((id: string) => Pick<Declared, 'shape' | 'open'>) => {
   const named = withoutRepo(repo);
-  const own = new Map<string, string>();
-  const ownShape = (id: string, entry: TypeEntry): string => {
-    const text = own.get(id) ?? `${named(id)}\0${normalizeStructure(entry, registry, { nameOf: named })}`;
-    own.set(id, text);
-    return text;
+  const ownShape = (id: string): string => {
+    const entry = registry[id];
+    return entry === undefined ? named(id) : `${named(id)}\0${normalizeStructure(entry, registry, { nameOf: named })}`;
   };
-  return (id) => {
-    let isOpen = false;
-    const shapes = reached(id, (each) => registry[each], namedIn).map((each) => {
-      const entry = registry[each];
-      if (entry === undefined || entry.kind === 'unknown' || isCut(each)) isOpen = true;
-      return entry === undefined ? named(each) : ownShape(each, entry);
-    });
-    return { shape: hashOf(shapes), ...(isOpen ? { open: true as const } : {}) };
+  const isOpen = (id: string): boolean => {
+    const entry = registry[id];
+    return entry === undefined || entry.kind === 'unknown' || isCut(id);
   };
+  return foldReach<Pick<Declared, 'shape' | 'open'>>(nextIn((id) => registry[id], namedIn), (circle, ledTo) => ({
+    shape: hashOf([...circle.map(ownShape), ...[...ledTo].map(({ shape }) => shape)]),
+    ...(circle.some(isOpen) || [...ledTo].some(({ open }) => open === true) ? { open: true as const } : {}),
+  }));
 };
 
 /** What a declaration says, without its comments and however it is laid out. */

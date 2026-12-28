@@ -182,31 +182,33 @@ const definitionOf = (tokens: readonly string[], index: number): number | undefi
   return tokens[at] === '(' ? at : undefined;
 };
 
-/** For every parenthesis, where it closes or its first `UNION` stands. */
-const firstPartEnds = (tokens: readonly string[]): Map<number, number> => {
-  const ends = new Map<number, number>();
-  const open: number[] = [];
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index]?.toLowerCase();
-    if (token === '(') open.push(index);
-    if (token !== ')' && token !== 'union') continue;
-    const opener = token === ')' ? open.pop() : open.at(-1);
-    if (opener !== undefined && !ends.has(opener)) ends.set(opener, index);
-  }
-  return ends;
-};
-
 const BEFORE_COMMON_TABLE: ReadonlySet<string> = new Set(['with', 'recursive', ',']);
 
-/** A name of a `WITH`: where its definition opens, and from where on it stands for that. */
+/** A name of a `WITH`, and where in the text it stands for its definition. */
 interface CommonTable {
+  name: string;
+  /** The parentheses of the definition. */
   opens: number;
+  closes: number;
   visibleFrom: number;
+  visibleTo: number;
+}
+
+/** What is between two parentheses, or outside all of them. */
+interface Level {
+  /** The name this is the definition of. */
+  defines?: CommonTable | undefined;
+  /** The `WITH` of the statement that is read, and the names it introduced. */
+  clause?: { at: number; isRecursive: boolean } | undefined;
+  names: CommonTable[];
 }
 
 /**
- * Names introduced by a `WITH` clause, each with the place from which it
- * stands for its definition. They are query-local, not tables.
+ * Names introduced by a `WITH` clause, in the order of their definitions. They
+ * are query-local, not tables.
+ *
+ * Each counts for its own statement only: up to the `;` after it, or to the end
+ * of the parentheses its `WITH` stands in.
  *
  * Inside its own definition a name is still the table's: `WITH orders AS
  * (SELECT * FROM orders)` reads `orders` (R251). Unless the definition is
@@ -219,23 +221,78 @@ interface CommonTable {
  * columns - `WITH input_pairs(product_id, option_id) AS (VALUES …)`, as a commerce monorepo
  * writes one - were read as tables (R155).
  */
-const commonTables = (tokens: readonly string[]): Map<string, CommonTable> => {
-  const found = new Map<string, CommonTable>();
+const commonTables = (tokens: readonly string[]): CommonTable[] => {
+  const found: CommonTable[] = [];
   if (!tokens.some((token) => token.toLowerCase() === 'with')) return found;
-  const ends = firstPartEnds(tokens);
-  let recursive = false;
-  for (let index = 1; index < tokens.length; index += 1) {
-    const name = tokens[index];
-    const before = (tokens[index - 1] ?? '').toLowerCase();
-    if (before === 'with') recursive = name?.toLowerCase() === 'recursive';
-    if (!isName(name) || !BEFORE_COMMON_TABLE.has(before)) continue;
-    const definition = definitionOf(tokens, index);
-    if (definition === undefined) continue;
-    const from = recursive ? 0 : (ends.get(definition) ?? tokens.length);
-    const known = found.get(bare(name));
-    found.set(bare(name), { opens: known?.opens ?? definition, visibleFrom: Math.min(known?.visibleFrom ?? from, from) });
+  const definitions = new Map<number, CommonTable>();
+  const outer: Level[] = [];
+  let level: Level = { names: [] };
+  const endStatement = (at: number): void => {
+    for (const each of level.names) each.visibleTo = at;
+    level.names = [];
+    level.clause = undefined;
+  };
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index] ?? '';
+    const word = token.toLowerCase();
+    if (word === '(') {
+      outer.push(level);
+      level = { defines: definitions.get(index), names: [] };
+    } else if (word === ')') {
+      endStatement(index);
+      if (level.defines !== undefined) {
+        level.defines.closes = index;
+        level.defines.visibleFrom = Math.min(level.defines.visibleFrom, index);
+      }
+      level = outer.pop() ?? level;
+    } else if (word === ';') endStatement(index);
+    else if (word === 'union' && level.defines !== undefined) level.defines.visibleFrom = Math.min(level.defines.visibleFrom, index);
+    const { clause } = level;
+    if (clause !== undefined && isName(token) && BEFORE_COMMON_TABLE.has(wordAt(tokens, index - 1))) {
+      const opens = definitionOf(tokens, index);
+      if (opens !== undefined) {
+        const visibleFrom = clause.isRecursive ? clause.at : tokens.length;
+        const table: CommonTable = { name: bare(token), opens, closes: tokens.length, visibleFrom, visibleTo: tokens.length };
+        found.push(table);
+        level.names.push(table);
+        definitions.set(opens, table);
+        continue;
+      }
+    }
+    if (word === 'with') level.clause = { at: index, isRecursive: wordAt(tokens, index + 1) === 'recursive' };
   }
   return found;
+};
+
+/**
+ * What a name stands for at a place, asked from the start of the text to its
+ * end. Where several `WITH` introduce it, that is the last to become visible.
+ */
+const commonTableAt = (tokens: readonly string[]): ((name: string, at: number) => CommonTable | undefined) => {
+  const coming = new Map<string, CommonTable[]>();
+  // The next one to come is the last of its list.
+  for (const table of commonTables(tokens).sort((left, right) => right.visibleFrom - left.visibleFrom)) {
+    const same = coming.get(table.name);
+    if (same === undefined) coming.set(table.name, [table]);
+    else same.push(table);
+  }
+  const visible = new Map<string, CommonTable[]>();
+  return (name, at) => {
+    const next = coming.get(name);
+    if (next === undefined) return undefined;
+    const known = visible.get(name) ?? [];
+    visible.set(name, known);
+    const leave = (to: number): void => {
+      while ((known.at(-1)?.visibleTo ?? Infinity) <= to) known.pop();
+    };
+    for (let table = next.at(-1); table !== undefined && table.visibleFrom < at; table = next.at(-1)) {
+      next.pop();
+      leave(table.visibleFrom);
+      known.push(table);
+    }
+    leave(at);
+    return known.at(-1);
+  };
 };
 
 /** The clauses that name a table, in the order their tables are listed. */
@@ -706,9 +763,9 @@ const aliasEnd = (tokens: readonly string[], index: number): number => {
  */
 const tablesNamed = (tokens: readonly string[]): NamedTable[] => {
   const named: NamedTable[] = [];
-  const local = commonTables(tokens);
-  /** The names of a `WITH` that are changed, by where they are defined. */
-  const through = new Map<number, DbOp>();
+  const commonAt = commonTableAt(tokens);
+  /** The names of a `WITH` that are changed. */
+  const through = new Map<CommonTable, DbOp>();
   let isDescribed = false;
   let isBody = false;
   const opOf = (scope: Scope, clause: Clause): DbOp => {
@@ -734,11 +791,11 @@ const tablesNamed = (tokens: readonly string[]): NamedTable[] => {
     const name = bare(tokens[end - 1] ?? '');
     if (name === '') return;
     const isQualified = end > start + 1;
-    const common = isQualified ? undefined : local.get(name);
+    const common = isQualified || clause === 'insert' ? undefined : commonAt(name, start);
     const op = opOf(scope, clause);
-    if (common !== undefined && start > common.visibleFrom && clause !== 'insert') {
+    if (common !== undefined) {
       // `WITH old AS (SELECT … FROM orders) DELETE FROM old`, of SQL Server, deletes from `orders`.
-      if (op !== 'read' && !isDescribed) through.set(common.opens, op);
+      if (op !== 'read' && !isDescribed) through.set(common, op);
       return;
     }
     const table: NamedTable = { name, clause, op: isDescribed ? null : op, at: start };
@@ -823,10 +880,10 @@ const tablesNamed = (tokens: readonly string[]): NamedTable[] => {
   // The first table read in each of those definitions, found in one pass.
   const read = named.filter((table) => table.op === 'read');
   let at = 0;
-  for (const [opens, op] of [...through].sort(([left], [right]) => left - right)) {
+  for (const [{ opens, closes }, op] of [...through].sort(([left], [right]) => left.opens - right.opens)) {
     while (at < read.length && (read[at]?.at ?? 0) < opens) at += 1;
     const table = read[at];
-    if (table !== undefined) table.op = op;
+    if (table !== undefined && table.at < closes) table.op = op;
   }
   return named;
 };

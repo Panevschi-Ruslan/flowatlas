@@ -30,11 +30,19 @@ const isPlace = (value: string): boolean => value === '' || PLACES.test(value);
 
 const isQuote = (char: string | undefined): boolean => char === "'" || char === '"' || char === '`';
 
-/** What a value written in a type is, `authorization: string`: no value. */
+/** Asked at every letter, so compared and not looked up. */
+const isOpening = (char: string): boolean => char === '(' || char === '[' || char === '{';
+const isClosing = (char: string): boolean => char === ')' || char === ']' || char === '}';
+
+/** What a value written in a type is,`authorization: string`: no value. */
 const TYPE_WORD = /^(?:string|number|boolean|bigint|symbol|undefined|unknown|any|null|never|object|void|true|false)\b/i;
 
+/** How much of the code before a text says what it is there for. */
+const BEFORE_A_TEXT = 60;
 /** The most of a text one value is looked through for its end, and the most pieces joined with `+`. */
 const LOOKED_AT = 4000;
+/** How far before an argument its call is looked for. */
+const A_LONG_CALL = 2000;
 /** How far the code around a name is looked through for what it belongs to. */
 const NEAR = 400;
 const PIECES_JOINED = 32;
@@ -63,7 +71,8 @@ const without = (text: string, left: readonly Left[]): string => {
   let done = 0;
   for (const { from, end } of left) {
     if (from < done) continue;
-    out += text.slice(done, from) + LEFT_OUT;
+    // As many lines as before: an answer shows a part of a file by its lines.
+    out += text.slice(done, from) + LEFT_OUT + text.slice(from, end).replace(/[^\n]+/g, '');
     done = end;
   }
   return left.length === 0 ? text : out + text.slice(done);
@@ -93,11 +102,20 @@ const holeEnd = (text: string, from: number): number => {
 interface Opened {
   readonly quote: string;
   readonly escaped: boolean;
+  /** Whether three of it open the text, `"""`: then three close it, and it goes over lines. */
+  readonly isTriple?: boolean;
 }
 
 /** The end of a quoted text whose content starts at `from`: where its closing quote is (its `\` for an escaped one), or the end of the text. */
 const contentEnd = (text: string, from: number, opened: Opened): number => {
   const most = Math.min(text.length, from + LOOKED_AT);
+  if (opened.isTriple === true) {
+    for (let at = from; at < most; at += 1) {
+      if (text[at] === '\\') at += 1;
+      else if (text[at] === opened.quote && text[at + 1] === opened.quote && text[at + 2] === opened.quote) return at;
+    }
+    return most;
+  }
   for (let at = from; at < most; at += 1) {
     const char = text[at];
     if (char === '$' && opened.quote === '`' && text[at + 1] === '{') at = holeEnd(text, at) - 1;
@@ -110,15 +128,32 @@ const contentEnd = (text: string, from: number, opened: Opened): number => {
   return most;
 };
 
+/** Letters of an expression that say nothing of where it ends, but for the last ones, which may be written before a quote. */
+const PLAIN = /[\w .=]{1,400}(?=[\w .=]{3})/y;
+
+/** What some languages write before a quote to say how the text is read, `f"…"`, `rb'…'`. */
+const HOW_IT_IS_READ = /(?:[bfru]|[bf]r|r[bf])(?=["'])/iy;
+
+/** Just after what is written before a quote to say how the text is read; the place itself where nothing is. */
+export const pastPrefix = (text: string, at: number): number => {
+  // Asked at every letter of an expression: what no quote follows soon is none.
+  if (!isQuote(text[at + 1]) && !isQuote(text[at + 2])) return at;
+  HOW_IT_IS_READ.lastIndex = at;
+  return HOW_IT_IS_READ.test(text) ? HOW_IT_IS_READ.lastIndex : at;
+};
+
 /** The quoted text that opens at a place, or nothing. */
-const quotedAt = (text: string, at: number): { readonly from: number; readonly end: number; readonly after: number; readonly opened: Opened } | undefined => {
+const quotedAt = (text: string, place: number): { readonly from: number; readonly end: number; readonly after: number; readonly opened: Opened } | undefined => {
+  const at = pastPrefix(text, place);
   const escaped = text[at] === '\\';
   const quote = text[escaped ? at + 1 : at];
   if (quote === undefined || !isQuote(quote)) return undefined;
-  const from = at + (escaped ? 2 : 1);
-  const opened = { quote, escaped };
+  const isTriple = !escaped && quote !== '`' && text[at + 1] === quote && text[at + 2] === quote;
+  const size = escaped ? 2 : isTriple ? 3 : 1;
+  const opened = { quote, escaped, isTriple };
+  const from = at + size;
   const end = contentEnd(text, from, opened);
-  return { from, end, after: Math.min(text.length, end + (escaped ? 2 : 1)), opened };
+  return { from, end, after: Math.min(text.length, end + size), opened };
 };
 
 const pastSpace = (text: string, from: number): number => {
@@ -127,8 +162,76 @@ const pastSpace = (text: string, from: number): number => {
   return at;
 };
 
+/** Where the bracket a place stands in opens, looked for no further back than {@link NEAR}. What a text holds is not told from code. */
+const bracketAround = (text: string, at: number): number | undefined => {
+  let depth = 0;
+  for (let back = at - 1; back >= Math.max(0, at - NEAR); back -= 1) {
+    const char = text[back] as string;
+    if (isClosing(char)) depth += 1;
+    else if (isOpening(char) && (depth -= 1) < 0) return back;
+  }
+  return undefined;
+};
+
+/** A place looked at, and the bracket it stands in. */
+type StandsIn = { readonly at: number; readonly by: string | undefined };
+
+/**
+ * The bracket a place stands in, looked for as far back as a long call goes,
+ * without the brackets in the texts on the way. What was found for the place
+ * before it holds here too where nothing was closed in between.
+ */
+const openedAround = (text: string, at: number, last: StandsIn | undefined): string | undefined => {
+  const least = Math.max(0, at - A_LONG_CALL);
+  let depth = 0;
+  for (let back = at - 1; back >= least; back -= 1) {
+    if (last !== undefined && depth === 0 && back === last.at - 1) return last.by;
+    const char = text[back] as string;
+    if (isQuote(char)) {
+      let opens = back - 1;
+      while (opens >= least && text[opens] !== '\n' && (text[opens] !== char || isEscaped(text, opens))) opens -= 1;
+      if (text[opens] === char) back = opens;
+    } else if (isClosing(char)) depth += 1;
+    else if (isOpening(char) && (depth -= 1) < 0) return char;
+  }
+  return undefined;
+};
+
+/** Whether a quote was opened on the line before a place and not closed; it may have been where the line starts too far back to be looked at. */
+const isOpenOnLine = (text: string, at: number, quote: string): boolean => {
+  let isOpen = false;
+  let back = at - 1;
+  for (; back >= 0 && back >= at - NEAR && text[back] !== '\n'; back -= 1) if (text[back] === quote && !isEscaped(text, back)) isOpen = !isOpen;
+  return isOpen || (back >= 0 && text[back] !== '\n');
+};
+
+/** The most white space between two texts that are one. */
+const APART = 200;
+
+/**
+ * Where a text opens that is one with the text that ended at `from`, as some
+ * languages put them together with nothing between, `"a" "b"`; or -1. On
+ * another line only where a bracket is open or a `\` carries the line on:
+ * otherwise it is a statement of its own.
+ */
+export const nextWithNothingBetween = (text: string, from: number): number => {
+  const [space = ''] = /^(?:\s|\\\r?\n)*/.exec(text.slice(from, from + APART)) ?? [];
+  const at = from + space.length;
+  const quote = text[pastPrefix(text, at)];
+  if (quote !== "'" && quote !== '"') return -1;
+  // One that is open since before closes a text around: `'"a"'`, `'"a" '`.
+  if (quote !== text[from - 1] && isOpenOnLine(text, from, quote)) return -1;
+  return !space.includes('\n') || space.includes('\\') || bracketAround(text, from) !== undefined ? at : -1;
+};
+
 /** What a literal in an expression is written after when it stands in for the value, or is made into it. */
-const STANDS_IN = /(?:\?\?|\|\||[?:+]|\b(?:btoa|atob|from|encode\w*)\()\s*$/;
+const STANDS_IN = /(?:\?\?|\|\||[?:+]|\bor|\b(?:btoa|atob|from|b64encode|encode\w*)\()\s*$/;
+/** What it is written after where a call takes it by name, `getenv("API_KEY", default="secret")`. */
+const BY_KEYWORD = /\bdefault\s{0,4}=\s*$/;
+/** What takes the default of a field first, `Field("…")`, `Header("…")`, or makes a secret of it. */
+const TAKES_A_DEFAULT = String.raw`\b(?:\w*(?:Field|Secret|Str|Bytes)|field|str|bytes|Header|Query|Cookie|Form|Body)\(`;
+/** What it is written after in the default of a field whose type is said: `= Secret("…")`, `= Field(default="…")`, `= given or "…"`; a function that makes one is opened by a word and a `:`. */
+const IS_GIVEN = new RegExp(String.raw`(?:${TAKES_A_DEFAULT}|\b(?:default|default_factory)\s{0,4}=(?:\s{0,4}[a-z]{1,10}\s{0,4}:)?|\b(?:or|else))\s*$`);
 /** What it is written after in the schema a setting is held to: `z.string().default('secret')`. */
 const IS_THE_DEFAULT = /\.(?:default|catch)\(\s*$/;
 /** The same where the schema is an object, `API_KEY: str({ default: 'secret' })`; asked of a setting alone, since a field named `rowKey` has a default too. */
@@ -140,7 +243,16 @@ class Values {
   /** The name asked about where it only says something of a secret, `TOKEN_FILE`: a value that reads like one is left out, and no other. */
   doubtful: string | undefined = undefined;
 
+  private lastOpened: StandsIn | undefined = undefined;
+
   constructor(private readonly text: string) {}
+
+  /** The bracket a place stands in; asked from the start of the text to its end. */
+  openedAround(at: number): string | undefined {
+    const by = openedAround(this.text, at, this.lastOpened);
+    this.lastOpened = { at, by };
+    return by;
+  }
 
   private leave(from: number, end: number): void {
     const value = this.text.slice(from, end);
@@ -154,14 +266,17 @@ class Values {
     this.leave(from + (scheme?.length ?? 0), end);
   }
 
-  /** The texts of a value put together with `+`, from just after its first. `isPart` where a `&` ends it. */
+  /** The texts of a value put together with `+`, or with nothing between them, from just after its first. `isPart` where a `&` ends it. */
   joined(from: number, isPart: boolean): number {
     const { text } = this;
     let end = from;
     for (let pieces = 0; pieces < PIECES_JOINED; pieces += 1) {
-      let at = pastSpace(text, end);
-      if (text[at] !== '+' || text[at + 1] === '+' || text[at + 1] === '=') return end;
-      at = pastSpace(text, at + 1);
+      let at = nextWithNothingBetween(text, end);
+      if (at === -1) {
+        at = pastSpace(text, end);
+        if (text[at] !== '+' || text[at + 1] === '+' || text[at + 1] === '=') return end;
+        at = pastSpace(text, at + 1);
+      }
       const quoted = quotedAt(text, at);
       if (quoted === undefined) {
         end = this.expression(at, true);
@@ -176,25 +291,38 @@ class Values {
     return end;
   }
 
-  /** The texts that stand in for a value that is code, `key ?? 'secret'`; where the code ends. */
-  expression(from: number, isPiece = false, standsIn = STANDS_IN): number {
+  /** The texts that stand in for a value that is code, `key ?? 'secret'`; where the code ends. `isList` where a comma does not end it. */
+  expression(from: number, isPiece = false, standsIn = STANDS_IN, isList = false): number {
     const { text } = this;
     const most = Math.min(text.length, from + NEAR);
     let depth = 0;
     let at = from;
     while (at < most) {
-      const char = text[at] as string;
-      const quoted = isQuote(char) ? quotedAt(text, at) : undefined;
-      if (quoted !== undefined) {
-        if (standsIn.test(text.slice(Math.max(from, at - 24), at))) this.leave(quoted.from, quoted.end);
-        at = quoted.after;
+      PLAIN.lastIndex = at;
+      if (PLAIN.test(text)) {
+        at = Math.min(most, PLAIN.lastIndex);
         continue;
       }
-      if ('([{'.includes(char)) depth += 1;
-      else if (')]}'.includes(char)) {
+      const char = text[at] as string;
+      const quoted = isQuote(char) || pastPrefix(text, at) !== at ? quotedAt(text, at) : undefined;
+      if (quoted !== undefined) {
+        const isLeft = standsIn.test(text.slice(Math.max(from, at - BEFORE_A_TEXT), at));
+        at = quoted.after;
+        if (!isLeft) continue;
+        this.leave(quoted.from, quoted.end);
+        for (let next = nextWithNothingBetween(text, at); next !== -1 && at < most; next = nextWithNothingBetween(text, at)) {
+          const more = quotedAt(text, next);
+          if (more === undefined) break;
+          this.leave(more.from, more.end);
+          at = more.after;
+        }
+        continue;
+      }
+      if (isOpening(char)) depth += 1;
+      else if (isClosing(char)) {
         if (depth === 0) break;
         depth -= 1;
-      } else if (depth === 0 && (char === ',' || char === ';' || (isPiece && char === '+'))) break;
+      } else if (depth === 0 && ((char === ',' && !isList) || char === ';' || (isPiece && char === '+'))) break;
       else if (depth === 0 && char === '\n' && !/[?|:+&(]\s*$/.test(text.slice(Math.max(from, at - 24), at)) && !/^\s*[?|:+&.]/.test(text.slice(at, at + 80))) break;
       at += 1;
     }
@@ -215,6 +343,20 @@ class Values {
     if (/^\s*\|(?!\|)/.test(text.slice(quoted.after, quoted.after + 20))) return;
     this.headerValue(name, quoted.from, quoted.end);
     if (!quoted.opened.escaped) this.joined(quoted.after, false);
+  }
+
+  /** The default of a field whose type is said, `= "secret"`, `= Field(default="secret")`. */
+  given(name: string, at: number): void {
+    const { text } = this;
+    const from = at + (/^(?:\s|\\\r?\n|\()*/.exec(text.slice(at, at + APART))?.[0].length ?? 0);
+    const quoted = quotedAt(text, from);
+    if (quoted === undefined) {
+      this.expression(from, false, IS_GIVEN);
+      return;
+    }
+    this.headerValue(name, quoted.from, quoted.end);
+    // `= "secret" if live else "another"`
+    this.expression(this.joined(quoted.after, false), false, IS_GIVEN);
   }
 
   /** The value of a header written as text, `x-api-key: secret`, `Authorization: Bearer secret`. */
@@ -310,10 +452,10 @@ const withoutQueryValues = (text: string): string => {
 const CLOSES = String.raw`(?:\s{0,20}(?:[\])!]|as\s{1,4}[\w.]{1,40})){0,4}\s{0,20}`;
 
 /** A name in code or in a sentence, with what follows it where a value may be written after that. */
-const NAMED = new RegExp(String.raw`(?<![\w$.\\-])(\\?["'\x60]?)([A-Za-z_$][\w$.-]{0,80})(\\?["'\x60]?)(${CLOSES})(:|,|=(?![=>])|\?\?=?|\|\|=?|\?(?![?.:])|(?:\.\w{1,40}\([^()'"\x60]{0,60}\)\s{0,40}){0,4}\.default\()\s{0,40}`, 'g');
+const NAMED = new RegExp(String.raw`(?<![\w$.\\-])(\\?["'\x60]?)([A-Za-z_$][\w$.-]{0,80})(\\?["'\x60]?)(${CLOSES})(:|,|=(?![=>])|\?\?=?|\|\|=?|\?(?![?.:])|(?<![\w$])(?:or|if)(?=[\s("'])|(?:\.\w{1,40}\([^()'"\x60]{0,60}\)\s{0,40}){0,4}\.default\()\s{0,40}`, 'g');
 
 /** What stands in for the answer of a call, after what else it is asked with: `, { infer: true }) ?? 'secret'`. */
-const OR_ELSE = new RegExp(String.raw`^${CLOSES}(?:\?\?|\|\|)\s{0,40}`);
+const OR_ELSE = new RegExp(String.raw`^${CLOSES}(?:\?\?|\|\||\bor\b)\s{0,40}`);
 
 /** The name of a setting as an environment writes it. */
 const IS_SETTING = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/;
@@ -376,8 +518,8 @@ const closeOf = (text: string, from: number): number => {
   for (let at = from; at < most; at += 1) {
     const char = text[at] as string;
     if (isQuote(char)) at = (quotedAt(text, at)?.after ?? at + 1) - 1;
-    else if ('([{'.includes(char)) depth += 1;
-    else if (')]}'.includes(char) && (depth -= 1) < 0) return at;
+    else if (isOpening(char)) depth += 1;
+    else if (isClosing(char) && (depth -= 1) < 0) return at;
   }
   return text.length;
 };
@@ -427,15 +569,44 @@ const afterComma = ({ values, text, written, isQuoted, header, closes, from, at 
   const before = text.slice(Math.max(0, from - 100), from);
   if (!TAKES_A_VALUE.test(before) && !(/\(\s*$/.test(before) && (header || IS_SETTING.test(written)))) return;
   values.code(written, at);
+  // `getenv("API_KEY", default="secret")`, after what else it is asked with too.
+  values.expression(at, false, BY_KEYWORD, true);
   const end = closeOf(text, at);
   const orElse = OR_ELSE.exec(text.slice(end, end + 200));
   if (orElse !== null) values.code(written, end + orElse[0].length);
 };
 
+/** `key` with nothing before it names what something is found by, more often than a secret. */
+const isKeyAlone = (name: string): boolean => /^key$/i.test(name);
+
+/** What stands before an argument of a call: its `(` or a comma, and the remarks on the lines between. */
+const BEFORE_AN_ARGUMENT = /[(,]\s*(?:#[^\n]*\n\s*){0,5}$/;
+/** What stands before a name that opens its line. */
+const OPENS_A_LINE = /(?:^|\n)[^\S\n]*$/;
+
+/**
+ * `connect(password="secret")`, `def connect(password="secret")`: a name and a
+ * text with no space around the `=`, after the `(` or a comma of a call. An
+ * attribute of an element, `(<Input token="…" />)`, stands after neither; a
+ * default of a parameter where a type is said otherwise has the spaces.
+ */
+const isArgument = ({ values, text, written, name, from, at }: Named): boolean =>
+  at === from + written.length + 1 && !isKeyAlone(name) && BEFORE_AN_ARGUMENT.test(text.slice(Math.max(0, from - NEAR), from)) && values.openedAround(from) === '(';
+
+/** `api_key = Field("secret")`: a field whose type is not said, where a call says that it is one. */
+const isFieldOfACall = ({ values, text, from, at }: Named): boolean =>
+  GIVEN_BY_A_CALL.test(text.slice(at, at + APART)) && OPENS_A_LINE.test(text.slice(Math.max(0, from - APART), from)) && values.openedAround(from) === undefined;
+
 /** `headers['x-api-key'] = 'secret'`, `headers.common.token = 'secret'`, `const { API_KEY = 'secret' } = process.env`. */
-const afterEquals = ({ values, text, written, name, isQuoted, isBare, header, closes, from, at }: Named): void => {
+const afterEquals = (named: Named): void => {
+  const { values, text, written, name, isQuoted, isBare, header, closes, from, at } = named;
   if (isQuoted) {
-    if (closes === ']' && (header || BEFORE_A_FIELD.test(text.slice(Math.max(0, from - 60), from)))) values.code(written, at);
+    const before = text.slice(Math.max(0, from - 60), from);
+    if (closes === ']' && (header || BEFORE_A_FIELD.test(before) || /\benviron\[\s*$/.test(before))) values.code(written, at);
+    return;
+  }
+  if (isBare && closes === '' && !written.includes('.') && (isArgument(named) || isFieldOfACall(named))) {
+    values.given(name, at);
     return;
   }
   if (!isBare || closes !== '') return;
@@ -454,6 +625,67 @@ const isAsked = ({ name, isQuoted, isBare, closes }: Named): boolean => (isQuote
 /** `process.env.DB_PASS ?? 'secret'`, `config.get('DB_PASS') || 'secret'`. */
 const afterOr = (named: Named): void => {
   if (isAsked(named)) named.values.code(named.written, named.at);
+};
+
+/** `environ.get("DB_PASS") or "secret"`, `environ["DB_PASS"] or "secret"`. A name nothing asks for may be in a sentence. */
+const afterOrInWords = (named: Named): void => {
+  if (named.isQuoted) afterOr(named);
+};
+
+/** `getenv("DB_PASS") if live else "secret"`. */
+const afterIf = (named: Named): void => {
+  if (named.isQuoted && isAsked(named)) named.values.expression(named.at, false, /\belse\s*$/);
+};
+
+/**
+ * What a type is written with where the name of a field stands before it and
+ * its default after it, `api_key: str = "secret"`: the words of the languages
+ * that write one so and are no words of a type elsewhere.
+ */
+const TYPE_OF_A_TEXT = /\b(?:str|bytes|None|[A-Z]\w*(?:Str|Bytes))\b|\b(?:Optional|Union|Annotated|Final|ClassVar|Literal)\[/;
+/** An object taken apart, `const { key: str = 'id' } =`, `({ key: str = 'id' }) =>`: what stands after the `:` is a name. */
+const TAKES_APART = /(?:\b(?:const|let|var)|[(,])\s*$/;
+/** A default given by one of these, `= Field("…")`, says as much whatever the type, where the field opens its line and no `{` holds it. */
+const GIVEN_BY_A_CALL = new RegExp(String.raw`^\s*(?:\w{1,40}\.){0,4}${TAKES_A_DEFAULT}`);
+/** A type that holds what its field is given, `Annotated[str, Field(default="…")]`. */
+const HOLDS_A_DEFAULT = /^\s*(?:\w{1,40}\.){0,4}Annotated\[/;
+
+/** The type a name is given from just after its `:`, and where the default after it starts; -1 where there is none. */
+const typeAt = (text: string, from: number): { readonly type: string; readonly given: number } => {
+  const most = Math.min(text.length, from + NEAR);
+  let depth = 0;
+  let at = from;
+  for (; at < most; at += 1) {
+    const char = text[at] as string;
+    if (depth > 0 && (isQuote(char) || pastPrefix(text, at) !== at)) at = (quotedAt(text, at)?.after ?? at + 1) - 1;
+    else if (char === '[' || char === '(') depth += 1;
+    else if (char === ']' || char === ')') {
+      if ((depth -= 1) < 0) break;
+    } else if (depth === 0) {
+      if (char === '=') return { type: text.slice(from, at), given: /[=>]/.test(text[at + 1] ?? '') ? -1 : at + 1 };
+      if (/[\n,;:{}'"`]/.test(char)) break;
+    }
+  }
+  return { type: text.slice(from, at), given: -1 };
+};
+
+/**
+ * `api_key: str = "secret"`, `password: Optional[str] = Field(default="secret")`,
+ * in a class or among the parameters of a function.
+ */
+const typedDefault = ({ values, text, name, from, at }: Named): boolean => {
+  if (isKeyAlone(name)) return false;
+  const { type, given } = typeAt(text, at);
+  const holds = HOLDS_A_DEFAULT.test(type);
+  const isOfText = given !== -1 && TYPE_OF_A_TEXT.test(type);
+  const isMade = !isOfText && given !== -1 && GIVEN_BY_A_CALL.test(text.slice(given, given + APART)) && /(?:^|\n)\s*$/.test(text.slice(Math.max(0, from - APART), from));
+  const isGiven = isOfText || isMade;
+  if (!holds && !isGiven) return false;
+  const around = bracketAround(text, from);
+  if (around !== undefined && text[around] === '{' && (isMade || TAKES_APART.test(text.slice(Math.max(0, around - BEFORE_A_TEXT), around)))) return false;
+  if (holds) values.expression(at, false, IS_GIVEN);
+  if (isGiven) values.given(name, given);
+  return true;
 };
 
 /** `process.env.DB_PASS ? process.env.DB_PASS : 'secret'`: the value itself where there is one, and what stands in for it. */
@@ -480,6 +712,8 @@ const BY_SIGN: Readonly<Record<string, (named: Named) => void>> = {
   '??=': afterOr,
   '||': afterOr,
   '||=': afterOr,
+  or: afterOrInWords,
+  if: afterIf,
 };
 
 /** Reads one name with its value, where it says the value is a secret. */
@@ -494,7 +728,7 @@ const readNamed = (values: Values, text: string, match: RegExpExecArray): void =
   if (between.includes('!') && (sign === ':' || sign === '=')) return;
   // `env.get('API_KEY').required().default('secret')`
   const read = sign.endsWith('(') ? afterOr : BY_SIGN[sign];
-  read?.({
+  const named: Named = {
     values,
     text,
     written,
@@ -507,7 +741,9 @@ const readNamed = (values: Values, text: string, match: RegExpExecArray): void =
     from: match.index,
     at: match.index + whole.length,
     isApart: /\s$/.test(whole),
-  });
+  };
+  if (sign === ':' && named.isBare && named.closes === '' && /^\w+$/.test(written) && typedDefault(named)) return;
+  read?.(named);
 };
 
 /** A token written after how it signs in, with no name beside it: `const auth = 'Bearer 1a2b…'`. */
@@ -534,6 +770,25 @@ const withoutCallPasswords = (text: string): string =>
       )
     : text;
 
+/** The same given as a pair, `auth=("user", "secret")`, or to what is made of one, `BasicAuth("user", "secret")`. */
+const SIGNS_IN_AS_A_PAIR =
+  /((?:(?<![\w$])(?:\w{1,40}_)?auth\s{0,4}=\s{0,4}\(|(?<![\w$@])(?:[A-Z]\w{0,40})?(?:Basic|Digest)Auth\()(?:[^,()]|\([^()]{0,80}\)){1,160},\s{0,80}(?:password\s{0,4}=\s{0,4})?(?:[bfruBFRU]{1,2})?)(["'])((?:(?!\2)[^\\\n]|\\[^\n]){1,400})\2/g;
+
+const withoutPairs = (text: string): string =>
+  /auth\s{0,4}=|Auth\(/.test(text)
+    ? text.replace(SIGNS_IN_AS_A_PAIR, (whole, before: string, quote: string, secret: string) => (isPlace(secret) ? whole : `${before}${quote}${LEFT_OUT}${quote}`))
+    : text;
+
+/** `"secret" if testing else getenv("DB_PASS")`: what stands in for a setting that is asked for after it. */
+const BEFORE_IT_IS_ASKED = /(["'])((?:(?!\1)[^\\\n]|\\[^\n]){1,400})\1(\s{1,40}if\s[^;]{1,200}?\selse\s{1,40}[\w.]{1,60}[([]\s{0,20}["']([\w.-]{1,80})["'])/g;
+
+const withoutThoseBefore = (text: string): string =>
+  /\sif\s/.test(text) && /\selse\s/.test(text)
+    ? text.replace(BEFORE_IT_IS_ASKED, (whole, quote: string, secret: string, rest: string, name: string) =>
+        isPlace(secret) || !(looksSecret(name) || isSecretUnder(name, secret)) ? whole : `${quote}${LEFT_OUT}${quote}${rest}`,
+      )
+    : text;
+
 /** The path of a webhook's address after what says it is one, `//hooks.example.com/services/…`, `/api/webhooks/…`. */
 const OF_A_WEBHOOK = /(\/\/[^\s'"`/?#]{0,120}hook[^\s'"`/?#]{0,120}|\/(?:web)?hooks?)((?:\/[^\s'"`/?#]{1,400}){1,8})/gi;
 
@@ -549,13 +804,13 @@ const withoutNamedValues = (text: string): string => {
     // What follows may be the next name: `'x-api-key', 'secret'`.
     NAMED.lastIndex = match.index + (match[1] as string).length + (match[2] as string).length + (match[3] as string).length;
   }
-  const named = withoutCallPasswords(withoutCommandPasswords(without(text, values.left.sort((a, b) => a.from - b.from))));
+  const named = withoutThoseBefore(withoutPairs(withoutCallPasswords(withoutCommandPasswords(without(text, values.left.sort((a, b) => a.from - b.from))))));
   if (!/bearer/i.test(named)) return named;
   return named.replace(BEARS, (whole, bears: string, token: string) => (/\d/.test(token) ? `${bears}${LEFT_OUT}` : whole));
 };
 
 /** What a text with anything to take out has in it: a query, or a word of the list. Nearly none has either. */
-const MAY_NAME = /[?&#;F6][\w.~$[\]%-]{1,80}(?:=|%(?:25){0,3}3D)|secret|token|passw|pass\b|pwd|pw\b|passphrase|private|credential|key|sig|salt|dsn|hook|\.auth\(|cookie|jwt|otp|cert|sas|session|hmac|appid|authorization|x-auth|bearer|\bcurl\b/i;
+const MAY_NAME = /[?&#;F6][\w.~$[\]%-]{1,80}(?:=|%(?:25){0,3}3D)|secret|token|passw|pass\b|pwd|pw\b|passphrase|private|credential|key|sig|salt|dsn|hook|auth\(|auth\s{0,4}=|cookie|jwt|otp|cert|sas|session|hmac|appid|authorization|x-auth|bearer|\bcurl\b/i;
 
 /** Whether a text may hold the value of something named as a secret. */
 export const mayNameSecret = (text: string): boolean => MAY_NAME.test(text);

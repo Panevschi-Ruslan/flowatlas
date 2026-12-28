@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T08:16:23.908Z",
+  "builtAt": "2026-12-28T13:36:10.771Z",
   "services": [
     {
       "name": "reports",
@@ -1324,11 +1324,11 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "9faa823e41cb8606",
-          "text": "7a72e2d325647d38",
-          "source": "27e5941e1742ec6d",
+          "shape": "af5bfbade3e134c5",
+          "text": "58acf636c4701dcd",
           "annotated": true,
-          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts"
+          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts",
+          "reading": "2b6eae1c9ee95f14"
         }
       }
     },
@@ -1353,11 +1353,11 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "9faa823e41cb8606",
-          "text": "7a72e2d325647d38",
-          "source": "27e5941e1742ec6d",
+          "shape": "af5bfbade3e134c5",
+          "text": "58acf636c4701dcd",
           "annotated": true,
-          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts"
+          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts",
+          "reading": "2b6eae1c9ee95f14"
         }
       }
     },
@@ -1382,11 +1382,11 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "9faa823e41cb8606",
-          "text": "7a72e2d325647d38",
-          "source": "27e5941e1742ec6d",
+          "shape": "af5bfbade3e134c5",
+          "text": "58acf636c4701dcd",
           "annotated": true,
-          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts"
+          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts",
+          "reading": "2b6eae1c9ee95f14"
         }
       }
     }

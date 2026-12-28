@@ -6681,9 +6681,12 @@ not `keyword`, and not a name that says something of a secret: one that ends in
 and not the values of a header (`'x-api-key': '…'`, `Authorization: 'Bearer …'`),
 of a field among `headers`, `params`, `query` or `auth`, of `curl -u user:…`, and
 of what stands in for a setting (`process.env.DB_PASS ?? '…'`,
-`DB_PASS: z.string().default('…')`). Such code is otherwise as written: a password in
-a field of another object, or in an address put together with `.concat` or
-`.join`, is in it (R249).
+`DB_PASS: z.string().default('…')`), in Python also of the default of a field or a
+parameter with a type (`db_password: str = "…"`, `= Field(default="…")`), of an
+argument given by its name (`connect(password="…")`) and of
+`auth=("user", "…")` (R258). Such code is otherwise as written: a password in
+a statement of its own (`password = "…"`), in a field of another object, or in an
+address put together with `.concat` or `.join`, is in it (R249).
 
 None of this changes a file already written, and until you build again commands
 show what an old `graph.db` holds. After updating from 0.8.1 or earlier build

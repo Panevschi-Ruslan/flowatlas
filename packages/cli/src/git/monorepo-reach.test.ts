@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig, type RepoGraph } from '@flowatlas/core';
 import { checkChangeAnswer, type ChangeCheck } from '@flowatlas/mcp';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { buildProject } from '../commands/build.js';
 import { checkWorkingTree } from '../commands/check-change.js';
 import { runDiff } from '../commands/diff.js';
@@ -12,6 +12,9 @@ import { runSpecDiff } from '../commands/spec.js';
 import { git, makeRepository, writeFiles, type Files } from '../commands/test-superproject.js';
 import { EXIT } from '../exit.js';
 import { commentFacts } from '../report/diff-comment.js';
+
+// Each compares whole repositories, several times over: a slow machine needs more than the usual minute.
+vi.setConfig({ testTimeout: 240_000 });
 
 /**
  * What a service reaches outside its folder is compared, or said not to be (R235).

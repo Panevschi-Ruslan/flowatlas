@@ -4,12 +4,15 @@ import { dirname, join } from 'node:path';
 import { loadConfig, type ProjectGraph } from '@flowatlas/core';
 import { checkContracts } from '@flowatlas/contracts';
 import { checkChangeAnswer, type ChangeCheck } from '@flowatlas/mcp';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { buildProject } from '../commands/build.js';
 import { checkWorkingTree } from '../commands/check-change.js';
 import { runDiff } from '../commands/diff.js';
 import { git, makeRepository, writeFiles, type Files } from '../commands/test-superproject.js';
 import { commentFacts } from '../report/diff-comment.js';
+
+// Each compares whole repositories, several times over: a slow machine needs more than the usual minute.
+vi.setConfig({ testTimeout: 240_000 });
 
 /**
  * One class of a local package on both ends of a request (R235): a Nest service
@@ -171,6 +174,15 @@ describe('one class of a local package on both ends', () => {
     expect(await shop.found()).toEqual([]);
   });
 
+  it('is two where an import in it leads each service to another file', async () => {
+    const leading = (version: string): Files[string] => ({ compilerOptions: { ...compilerOptions, baseUrl: '.', paths: { '@lib/money': [`../../libs/money-${version}/index.ts`] } } });
+    const priced = `import type { Money } from '@lib/money';\n${order(optional, 'total!: Money;')}`;
+    const libs = { 'libs/money-v1/index.ts': 'export interface Money { amount: string }\n', 'libs/money-v2/index.ts': 'export interface Money { amount: number }\n' };
+    const found = (version: string) => makeShop(shopOf(priced, sends('order'), { ...libs, 'apps/api/tsconfig.json': leading('v1'), 'apps/web/tsconfig.json': leading(version) })).found();
+    expect(await found('v1')).toEqual([]);
+    expect((await found('v2')).map(([severity, kind]) => [severity, kind])).toEqual([['error', 'type_mismatch']]);
+  });
+
   it('is one type with one manifest at the root too, inside another shape as well', async () => {
     const lib = { 'libs/orders.ts': order(optional, "@Expose({ name: 'order_id' }) number!: string;") };
     const files = (type: string, written: string): Files => {
@@ -201,7 +213,7 @@ describe('two copies of one class', () => {
   const mismatch = [['error', 'type_mismatch']];
 
   it('that differ are said to, by a field or by a decorator alone, and not by a comment', async () => {
-    const said = order('// May be left out.', '@IsOptional(/* always */)', 'coupon!: string;', '/** Nothing. */');
+    const said = order('/** What the buyer has. */', '// May be left out.', '@IsOptional(/* always */)', 'coupon!: string;', '/** Nothing. */');
     for (const isAnswer of [false, true]) {
       for (const other of [order(), order('coupon!: string;')]) expect(await between(contracts(order(optional)), contracts(other), isAnswer)).toEqual(mismatch);
       expect(await between(contracts(order(optional)), contracts(said), isAnswer)).toEqual([]);

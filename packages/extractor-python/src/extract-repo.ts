@@ -46,7 +46,7 @@ export interface PythonRepoOptions {
 
 export interface PythonReading {
   readonly graph: RepoGraph;
-  /** Every file the reading opened, relative to the root and sorted. */
+  /** Every file the reading is of, the environment files with the code, relative to the root and sorted. */
   readonly files: readonly string[];
   /** The steps it took to say what values are, so that a test can hold it to them. */
   readonly work: Work;
@@ -203,5 +203,5 @@ export const extractPythonRepo = (options: PythonRepoOptions): PythonReading => 
     repo: service,
     meta: { stats, adapters: { entry: [FASTAPI_ROUTES] }, ...(listen.length === 0 ? {} : { [LISTEN_META]: listen }) },
   });
-  return { graph: builder.build(), files: [...files, ...environment.opened].sort(), work };
+  return { graph: builder.build(), files: [...files, ...environment.files].sort(), work };
 };

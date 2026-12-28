@@ -20,7 +20,7 @@ import {
 } from '@flowatlas/core';
 import { boundaries, namesAShape, TRANSPORT_BODIES, type Exchange } from './boundary.js';
 import { diffRefs } from './compare.js';
-import { endsOf, isUnderOtherName, type Ends } from './declarations.js';
+import { endsOf, isUnderOtherName, reachOver, type Ends, type ReachOf } from './declarations.js';
 import { findingKey } from './key.js';
 import { asLookup } from './lookup.js';
 import { describeDiff } from './message.js';
@@ -161,7 +161,7 @@ export const rejectsUndecorated = (lookup: GraphLookup, entryId: string): boolea
  * step that answers stops the ones after it, which is what keeps a project with
  * a proper shared package cheap to check.
  */
-const judge = (lookup: GraphLookup, exchange: Exchange, options: CheckOptions): Verdict => {
+const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, options: CheckOptions): Verdict => {
   const nothing = { diffs: [], rulesApplied: [] };
   const sentRef = exchange.sender.typeId ?? undefined;
   const wantRef = exchange.receiver.typeId ?? undefined;
@@ -232,7 +232,7 @@ const judge = (lookup: GraphLookup, exchange: Exchange, options: CheckOptions): 
     if (why !== undefined) return { status: 'unchecked', ...nothing, blocked: { reason: 'type-unread', subject: party.symbol, detail: why } };
   }
 
-  const ends = endsOf(lookup, { service: exchange.sender.service, ref: parse(sentRef) }, { service: exchange.receiver.service, ref: parse(wantRef) });
+  const ends = endsOf(lookup, reachOf, { service: exchange.sender.service, ref: parse(sentRef) }, { service: exchange.receiver.service, ref: parse(wantRef) });
   const sentId = idIn(ends.sent);
   const wantId = idIn(ends.want);
   const sentEntry = sentId === undefined ? undefined : ends.typeOf(sentId);
@@ -704,8 +704,9 @@ export const checkContracts = (
     return found;
   };
 
+  const reachOf = reachOver(lookup);
   for (const exchange of boundaries(lookup)) {
-    const verdict = judge(lookup, exchange, options);
+    const verdict = judge(lookup, reachOf, exchange, options);
     if (verdict.blocked !== undefined) {
       const { reason, subject, detail } = verdict.blocked;
       const note = uncheckedNote(reason, subject, exchange.direction, detail, exchange.described === true, exchange.statusUnknown, exchange.procedure === true);

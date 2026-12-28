@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T08:16:16.158Z",
+  "builtAt": "2026-12-28T13:36:03.323Z",
   "services": [
     {
       "name": "orders",
@@ -510,11 +510,11 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "eb2a458e49f8b530",
-          "text": "69dc4b31b99cdbd5",
-          "source": "a0698368733538a5",
+          "shape": "2e5bad5014a68d0b",
+          "text": "fd5f798b1988d64e",
           "annotated": true,
-          "at": "fixtures/workspace-one-manifest/libs/order-events/src/order-events.ts"
+          "at": "fixtures/workspace-one-manifest/libs/order-events/src/order-events.ts",
+          "reading": "222b1a571ab7b9b4"
         }
       }
     },
@@ -539,11 +539,11 @@
         "declKind": "interface",
         "exported": true,
         "declared": {
-          "shape": "eb2a458e49f8b530",
-          "text": "69dc4b31b99cdbd5",
-          "source": "a0698368733538a5",
+          "shape": "2e5bad5014a68d0b",
+          "text": "fd5f798b1988d64e",
           "annotated": true,
-          "at": "fixtures/workspace-one-manifest/libs/order-events/src/order-events.ts"
+          "at": "fixtures/workspace-one-manifest/libs/order-events/src/order-events.ts",
+          "reading": "222b1a571ab7b9b4"
         }
       }
     }

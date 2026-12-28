@@ -238,11 +238,12 @@ describe('types from a shared package', () => {
     const [web, api, jobs] = ['web', 'api', 'jobs'].map((name) => ({ name, repo: `./apps/${name}`, type: 'nestjs' })) as [ServiceOf, ServiceOf, ServiceOf];
     /** `place` leads to every other file but those that say they are beside it. */
     const filesOf = (states: Record<string, string>): object => {
-      const leads = Object.keys(states).filter((each) => each !== place && each !== beside);
-      return Object.fromEntries(Object.entries(states).map(([each, state]) => [each, [state, ...(each === place ? leads : [])]]));
+      const leads = Object.fromEntries(Object.keys(states).filter((each) => each !== place && each !== beside).map((each) => [each, each]));
+      return Object.fromEntries(Object.entries(states).map(([each, state]) => [each, each === place ? [state, leads] : [state]]));
     };
-    const reading = (service: ServiceOf, shape: string, states: Record<string, string>, declared: object = {}): RepoGraph =>
-      graph(service.name, { meta: { declaredFiles: filesOf(states) }, types: { [id]: type({ structuralHash: shape, meta: { declared: { shape, text: shape, file: place, ...declared } } }) } });
+    const readingOf = (service: ServiceOf, shape: string, declaredFiles: object, declared: object = {}): RepoGraph =>
+      graph(service.name, { meta: { declaredFiles }, types: { [id]: type({ structuralHash: shape, meta: { declared: { shape, text: shape, file: place, ...declared } } }) } });
+    const reading = (service: ServiceOf, shape: string, states: Record<string, string>, declared: object = {}): RepoGraph => readingOf(service, shape, filesOf(states), declared);
     const versions = (services: ServiceOf[], ...graphs: RepoGraph[]): unknown => linkGraphs(graphs, config({ services })).project.types[id]?.meta?.['versions'];
 
     it('is one type in one state, whatever each made of it', () => {
@@ -258,6 +259,60 @@ describe('types from a shared package', () => {
         expect(versions([web, api], reading(web, 'one', { [place]: '1', [away]: '1' }), reading(api, 'other', states))).toHaveLength(2);
       }
       expect(versions([web, api], reading(web, 'one', { [place]: '1' }), reading(api, 'other', {}))).toHaveLength(2);
+    });
+
+    it('is two where an import led each to another file or another version, and one where it led only one of them anywhere', () => {
+      const found = (one: object, other: object): unknown => versions([web, api], readingOf(web, 'one', one), readingOf(api, 'other', other));
+      const importing = (to: unknown, rest: object = {}): object => ({ [place]: ['1', { './line': beside, ...(to === undefined ? {} : { '@lib/money': to }) }], [beside]: ['1'], ...rest });
+      const [first, second] = [importing(away, { [away]: ['1'] }), importing(`${away}x`, { [`${away}x`]: ['2'] })];
+      expect(found(first, second)).toHaveLength(2);
+      expect(found(first, first)).toBeUndefined();
+      expect(found(first, importing(undefined))).toBeUndefined();
+      expect(found(importing(['v1']), importing(['v2']))).toHaveLength(2);
+      expect(found(importing(['v1']), first)).toHaveLength(2);
+      // One version of a package, wherever each has it; its files are compared where both entered them.
+      expect(found(importing(['v1', away], { [away]: ['1'] }), importing(['v1', `${away}x`], { [`${away}x`]: ['1'] }))).toBeUndefined();
+      expect(found(importing(['v1', away], { [away]: ['1'] }), importing(['v1', away], { [away]: ['2'] }))).toHaveLength(2);
+      // One place, from services at two depths.
+      const deep = ['..', '..', '..', 'packages/order.ts'].join('/');
+      const jobsAt = { ...jobs, repo: './apps/back/jobs' };
+      const deeper = (to: string): RepoGraph => readingOf(jobsAt, 'other', { [deep]: ['1', { '@lib/money': `../${to}` }] }, { file: deep });
+      expect(versions([web, jobsAt], readingOf(web, 'one', first), deeper(away))).toBeUndefined();
+      expect(versions([web, jobsAt], readingOf(web, 'one', first), deeper(`${away}x`))).toHaveLength(2);
+    });
+
+    it('is two where both reached what differs, also each on a way of its own', () => {
+      const [left, right] = [`${beside}l`, `${beside}r`];
+      const through = (by: string, specifier: string, state: string, isJoined = true): object => ({ [place]: ['1', { [specifier]: by }], [by]: ['1', isJoined ? { './money': away } : {}], [away]: [state] });
+      const found = (one: object, other: object): unknown => versions([web, api], readingOf(web, 'one', one), readingOf(api, 'other', other));
+      expect(found(through(left, 'l', '1'), through(right, 'r', '2'))).toHaveLength(2);
+      expect(found(through(left, 'l', '1'), through(right, 'r', '1'))).toBeUndefined();
+      expect(found(through(left, 'l', '1'), through(right, 'r', '2', false))).toBeUndefined();
+      // Each reached one file that differs, and neither the one the other did.
+      const crossed = (mine: string, others: string, state: string): object => ({ [place]: ['1', { [mine]: mine }], [beside]: ['1', { [others]: others }], [mine]: [state], [others]: [state] });
+      expect(found(crossed(left, right, '1'), crossed(right, left, '2'))).toBeUndefined();
+      // Behind a circle of files.
+      const circle = (state: string): object => ({ [place]: ['1', { l: left }], [left]: ['1', { o: place, m: away }], [away]: [state] });
+      expect(found(circle('1'), circle('2'))).toHaveLength(2);
+      expect(found(circle('1'), circle('1'))).toBeUndefined();
+    });
+
+    it('has a third service in the state it fits, and in one of its own where it fits none', () => {
+      const states = (...each: Array<Record<string, string>>): unknown => versions([web, api, jobs], ...[web, api, jobs].map((service, at) => reading(service, `${at}`, each[at] as Record<string, string>)));
+      const [one, two] = [{ [place]: '1', [away]: '1' }, { [place]: '1', [away]: '2' }];
+      expect(states(one, two, two)).toHaveLength(2);
+      expect(states(one, two, { [place]: '1', [away]: '3' })).toHaveLength(3);
+      // The first could not follow what the other two differ in.
+      expect(states({ [place]: '1' }, one, two)).toHaveLength(2);
+    });
+
+    it('is compared as before with one of a graph from before there were states', () => {
+      const before = (service: ServiceOf, shape: string): RepoGraph => graph(service.name, { types: { [id]: type({ structuralHash: shape }) } });
+      const now = (service: ServiceOf, shape: string): RepoGraph => reading(service, shape, { [place]: '1' });
+      for (const [one, other] of [[before(web, 'a'), now(api, 'b')], [now(web, 'a'), before(api, 'b')], [before(web, 'a'), before(api, 'b')]] as const) {
+        expect(versions([web, api], one, other)).toEqual([{ repo: 'web', structuralHash: 'a' }, { repo: 'api', structuralHash: 'b' }].map((each) => expect.objectContaining({ structuralHash: each.structuralHash })));
+      }
+      for (const [one, other] of [[before(web, 'a'), now(api, 'a')], [now(web, 'a'), before(api, 'a')]] as const) expect(versions([web, api], one, other)).toBeUndefined();
     });
 
     it('is two in two repositories that have the file at one place', () => {

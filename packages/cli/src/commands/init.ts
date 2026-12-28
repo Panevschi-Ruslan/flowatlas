@@ -952,7 +952,7 @@ const TOOL = /(?:^|[/_-])(?:(?:es|style|ox|commit)lint|prettier|biome|tsconfig|(
 
 /** Whether a package is the settings of a tool, which no contract has a type from: by its name, or with no TypeScript but such settings in it. */
 const isOfTools = (name: string, dir: string): boolean =>
-  TOOL.test(name) || !listRepoSources(dir).some((file) => !file.startsWith('../') && /\.[cm]?tsx?$/.test(file) &&!/\.(?:config|setup)\.[cm]?tsx?$/.test(file));
+  TOOL.test(name) || !listRepoSources(dir).some((file) => !file.startsWith('../') && /\.[cm]?tsx?$/.test(file) && !/\.(?:config|setup)\.[cm]?tsx?$/.test(file));
 
 /**
  * The packages of their workspace that services declare, or one of those does,

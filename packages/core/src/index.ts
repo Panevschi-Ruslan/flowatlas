@@ -882,7 +882,7 @@ export { switchedOver, switchOf } from './switch-cases.js';
 export type { SwitchDefault, SwitchedOver } from './switch-cases.js';
 export type { AnswerComes, AnswerReadOptions, AnswerStart, AnswerMemberUse } from './answer-reads.js';
 export type { FunctionLike, RecordedSignature, StatedPart, StatedSignature, StatedType } from './types/signatures.js';
-export { DECLARED_META, declaredOf, isOneFile, isSameDeclaration, PLAIN_META, plainOf, reachedFrom, withoutDeclared } from './types/declared.js';
+export { DECLARED_META, declaredOf, isOneFile, isSameDeclaration, PLAIN_META, plainOf, reachIn, withoutDeclared } from './types/declared.js';
 export { DECLARED_FILES_META, ELSEWHERE, type FileState } from './types/declared-files.js';
 export type { Declared, PlainReading } from './types/declared.js';
 export { mergeFieldMeta } from './types/field-meta.js';

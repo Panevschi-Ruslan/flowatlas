@@ -71,6 +71,10 @@ describe('what a value a file gives a setting may be kept as', () => {
       ['signing_key', 'primaryKey'],
       ['secret_key', 'last_evaluated_key'],
       ['id_token', 'token_type'],
+      ['signing_key', 'routing_key'],
+      ['fernet_key', 'foreign_key'],
+      ['access_key', 'queue_key'],
+      ['api_key', 'api_key_header'],
       ['JWT', 'JWT_ALGORITHM'],
     ];
     expect(PAIRS.map(([secret, none]) => [secret, looksSecret(secret), none, looksSecret(none)])).toEqual(PAIRS.map(([secret, none]) => [secret, true, none, false]));

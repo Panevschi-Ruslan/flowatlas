@@ -14,15 +14,18 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import type { SourceFile } from 'ts-morph';
+import { Node, type SourceFile, type StringLiteral } from 'ts-morph';
 import { isWithinDir, toPosixPath } from '../ids.js';
 import { mountedSourceOf } from '../stand-ins.js';
 
-/** Where a repository's graph keeps the states, by the place of each file, or by a file's place and the package it imports. */
+/** Where a repository's graph keeps the states, by the place of each file. */
 export const DECLARED_FILES_META = 'declaredFiles';
 
-/** A hash of what is in a file, and the places it leads to. */
-export type FileState = readonly [hash: string, ...leadsTo: string[]];
+/** What an import led to: the place of a file, or a hash of an installed package's manifest and, where its types are read, the place of the file. */
+export type Import = string | readonly [manifest: string, place?: string];
+
+/** A hash of what is in a file, and what each of its imports led to. One that led nowhere is not there. */
+export type FileState = readonly [hash: string, imports?: Readonly<Record<string, Import>>];
 
 /** What a place starts with that is not from the service's folder. */
 export const ELSEWHERE = '#';
@@ -35,6 +38,11 @@ const onDisk = (source: SourceFile): string | undefined => {
   const real = mountedSourceOf(source.getProject(), path) ?? path;
   return existsSync(real) ? toPosixPath(realpathSync.native(real)) : undefined;
 };
+
+/** The file an import names, however it is written. */
+const importedBy = (literal: StringLiteral): SourceFile | undefined => literal.getSymbol()?.getDeclarations().find(Node.isSourceFile);
+
+const inOrder = <T>(record: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 export interface DeclaredFilesOptions {
   /** The service's folder, and the top of the repository it is in. */
@@ -73,6 +81,12 @@ export interface DeclaredFiles {
 export const declaredFiles = (options: DeclaredFilesOptions): DeclaredFiles => {
   const place = placesFrom(options);
   const isInstalled = (path: string): boolean => path.includes('/node_modules/');
+  const manifests = new Map<string, string>();
+  const manifestOf = (dir: string): string => {
+    const known = manifests.get(dir) ?? hashOf(readFileSync(join(dir, 'package.json'), 'utf8'));
+    manifests.set(dir, known);
+    return known;
+  };
   return {
     placeOf: (source) => {
       const path = onDisk(source);
@@ -84,24 +98,21 @@ export const declaredFiles = (options: DeclaredFilesOptions): DeclaredFiles => {
       for (const source of reached) {
         const path = onDisk(source);
         if (path === undefined) continue;
-        const from = place(path);
-        const leads = new Set<string>();
-        for (const next of source.getReferencedSourceFiles()) {
-          const to = options.isLib(next.getFilePath()) ? undefined : onDisk(next);
-          if (to === undefined) continue;
+        const imports: Record<string, Import> = {};
+        for (const literal of source.getLiteralsReferencingOtherSourceFiles()) {
+          const next = importedBy(literal);
+          const to = next === undefined || options.isLib(next.getFilePath()) ? undefined : onDisk(next);
+          if (next === undefined || to === undefined) continue;
           const other = isInstalled(to) ? options.packageOf(to) : undefined;
-          if (other !== undefined && other.dir !== options.packageOf(path)?.dir) {
-            const imported = `${from}>${other.name}`;
-            states[imported] = [hashOf(readFileSync(join(other.dir, 'package.json'), 'utf8'))];
-            leads.add(imported);
-            if (!options.isListed(other.name)) continue;
-          }
-          reached.add(next);
-          leads.add(place(to));
+          const isOwn = other === undefined || other.dir === options.packageOf(path)?.dir;
+          const isEntered = isOwn || options.isListed(other.name);
+          if (isEntered) reached.add(next);
+          imports[literal.getLiteralValue()] = isOwn ? place(to) : isEntered ? [manifestOf(other.dir), place(to)] : [manifestOf(other.dir)];
         }
-        states[from] = [hashOf(source.getFullText()), ...[...leads].sort()];
+        const text = hashOf(source.getFullText());
+        states[place(path)] = Object.keys(imports).length === 0 ? [text] : [text, inOrder(imports)];
       }
-      return Object.fromEntries(Object.entries(states).sort(([a], [b]) => (a < b ? -1 : 1)));
+      return inOrder(states);
     },
   };
 };

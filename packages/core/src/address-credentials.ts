@@ -4,7 +4,7 @@ import type { GraphNode } from './model/nodes.js';
 import type { TypeRegistry } from './model/types.js';
 import { cleanedByPart } from './held-keys.js';
 import { normalizePath, PARAM_PLACEHOLDER } from './ids.js';
-import { mayNameSecret, withoutSecretQueries, withoutSecretValues } from './secret-values.js';
+import { mayNameSecret, nextWithNothingBetween, pastPrefix, withoutSecretQueries, withoutSecretValues } from './secret-values.js';
 import { isSecretUnder, looksSecret } from './setting-files.js';
 
 /**
@@ -249,19 +249,26 @@ class Reading {
   }
 
   /**
-   * An address code puts together with `+`, from just after the quote that
+   * An address code puts together with `+`, or of texts with nothing between
+   * them (`"http://user:" "secret@orders"`), from just after the quote that
    * closes its first piece: what the pieces are joined, a piece that is no
-   * text one {@link HOLE}, and where the last one ends. Nothing where no `+`
-   * follows.
+   * text one {@link HOLE}, and where the last one ends. Nothing where no
+   * other piece follows.
    */
   joined(from: number, first: string): { readonly read: string; readonly end: number } | undefined {
     const { text } = this;
     let read = first;
     let end = from;
+    let hasNothingBetween = false;
     for (let pieces = 0; pieces < PIECES_JOINED; pieces += 1) {
-      let index = this.pastSpace(end);
-      if (text[index] !== '+' || text[index + 1] === '+' || text[index + 1] === '=') break;
-      index = this.pastSpace(index + 1);
+      let index = nextWithNothingBetween(text, end);
+      this.steps.taken += NEXT_LOOKED_AT;
+      if (index === -1) {
+        index = this.pastSpace(end);
+        if (text[index] !== '+' || text[index + 1] === '+' || text[index + 1] === '=') break;
+        index = this.pastSpace(index + 1);
+      } else hasNothingBetween = true;
+      index = pastPrefix(text, index);
       const quote = text[index];
       if (quote !== undefined && QUOTES.has(quote)) {
         let close = index + 1;
@@ -279,7 +286,8 @@ class Reading {
         end = close;
       }
     }
-    return end === from ? undefined : { read, end };
+    // Where texts are put together so, `{user}` in one is a value of the code.
+    return end === from ? undefined : { read: hasNothingBetween ? read.replace(/\{[^{}]*\}/g, HOLE) : read, end };
   }
 
   private pastSpace(from: number): number {

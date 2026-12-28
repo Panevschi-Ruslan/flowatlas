@@ -473,7 +473,30 @@ describe('a WITH name and the table of the same name (R251)', () => {
     ['WITH recent AS (SELECT * FROM orders) SELECT * FROM archive.recent', 'orders,recent'],
     ['WITH RECURSIVE a AS (SELECT * FROM b), b AS (SELECT * FROM c) SELECT * FROM a', 'c'],
     ['WITH tree AS (SELECT * FROM roles UNION ALL SELECT * FROM roles r JOIN tree t ON true) SELECT * FROM tree', 'roles'],
+    ['WITH a AS (SELECT * FROM b), b AS (SELECT * FROM c) SELECT * FROM a, b', 'b,c'],
   ]);
+
+  describe('a name counts for its own statement only', () => {
+    readsAs([
+      ['WITH orders AS (SELECT * FROM bills) SELECT * FROM orders; DELETE FROM orders WHERE id = 1', 'bills,orders'],
+      ['WITH RECURSIVE orders AS (SELECT * FROM bills) SELECT * FROM orders; SELECT * FROM orders', 'bills,orders'],
+      ['SELECT * FROM orders; WITH RECURSIVE orders AS (SELECT * FROM bills) SELECT * FROM orders', 'orders,bills'],
+      // The one before does not decide what the next one's name stands for.
+      ['WITH a AS (SELECT * FROM b) SELECT * FROM a; WITH a AS (SELECT * FROM a) SELECT * FROM a', 'b,a'],
+      ['CREATE RULE r AS ON INSERT TO x DO (WITH a AS (SELECT 1) SELECT * FROM a; SELECT * FROM a)', 'a'],
+    ]);
+  });
+
+  describe('a WITH in parentheses counts there only', () => {
+    readsAs([
+      ['SELECT * FROM (WITH a AS (SELECT * FROM b) SELECT * FROM a) x JOIN a ON true', 'b,a'],
+      ['SELECT * FROM a WHERE x IN (WITH RECURSIVE a AS (SELECT * FROM b) SELECT x FROM a)', 'a,b'],
+      ['WITH c AS (WITH a AS (SELECT * FROM b) SELECT * FROM a) SELECT * FROM c, a', 'b,a'],
+      ['WITH a AS (SELECT * FROM b) SELECT * FROM (WITH c AS (SELECT * FROM a) SELECT * FROM c) x, a, c', 'b,c'],
+      // A name in a list of a sub-query is none of the WITH around it.
+      ['WITH c AS (SELECT * FROM b) SELECT * FROM (SELECT x FROM d WINDOW w AS (ORDER BY x), a AS (ORDER BY y) UNION SELECT x FROM a) q', 'b,d,a'],
+    ]);
+  });
 });
 
 describe('what a statement does, around an upsert and a comment (R251)', () => {
@@ -522,6 +545,9 @@ describe('a text that cannot be read (R251)', () => {
     ['changes in WITH', `WITH ${Array.from({ length: 5_000 }, (_, at) => `c${at} AS (DELETE FROM a${at} RETURNING x)`).join(', ')} INSERT INTO z SELECT x FROM c1`],
     ['columns of joined tables', `UPDATE a0${Array.from({ length: 50_000 }, (_, at) => `, a${at + 1}`).join('')} SET a0.x = 1${Array.from({ length: 50_000 }, (_, at) => `, a${at + 1}.x = 1`).join('')}`],
     ['changes through WITH', `WITH ${Array.from({ length: 50_000 }, (_, at) => `c${at} AS (SELECT x FROM a${at})`).join(', ')} ${Array.from({ length: 50_000 }, (_, at) => `DELETE FROM c${at};`).join(' ')}`],
+    ['one name of many WITH', 'WITH a AS (SELECT x FROM b) SELECT x FROM a; '.repeat(30_000)],
+    ['one name many times in one WITH', `WITH ${'a AS (SELECT x FROM b), '.repeat(50_000)}c AS (SELECT 1) SELECT x FROM a`],
+    ['one name of WITH in one another', `${'WITH a AS (SELECT x FROM a UNION '.repeat(50_000)}SELECT x FROM a${') SELECT x FROM a'.repeat(50_000)}`],
     ['merges','MERGE INTO a USING b ON true WHEN MATCHED THEN DELETE; '.repeat(20_000)],
     ['merges with hints that never close', 'BEGIN MERGE a WITH ('.repeat(40_000)],
     ['merges that are none', 'BEGIN MERGE a USING '.repeat(40_000)],
@@ -599,6 +625,14 @@ describe('what a statement does to each of its tables (R253)', () => {
     ['WITH q AS (DELETE FROM a RETURNING x) INSERT INTO b SELECT x FROM q', 'write b | delete a'],
     ['WITH q AS (UPDATE a SET x = 1 RETURNING x) SELECT x FROM q JOIN b ON true', 'read b | write a'],
     ['WITH q AS (SELECT x FROM a) DELETE FROM q', 'delete a'],
+    // The name is the first statement's, and the table the second's.
+    ['WITH a AS (SELECT x FROM b) SELECT x FROM a; DELETE FROM a WHERE x = 1', 'read b | delete a'],
+    ['WITH q AS (SELECT x FROM a) DELETE FROM q; WITH q AS (SELECT x FROM b) SELECT x FROM q', 'delete a | read b'],
+    ['WITH q AS (SELECT x FROM a) SELECT x FROM q; WITH q AS (SELECT x FROM b) DELETE FROM q', 'read a | delete b'],
+    ['WITH q AS (SELECT 1) DELETE FROM q; SELECT x FROM a', 'delete  | read a'],
+    // Two of one name, one in the other.
+    ['WITH RECURSIVE c AS (WITH q AS (SELECT x FROM a) DELETE FROM q), q AS (SELECT x FROM b) SELECT x FROM c, q', 'read b | delete a'],
+    ['WITH q AS (WITH q AS (SELECT x FROM a) SELECT x FROM b UNION DELETE FROM q) SELECT x FROM q', 'read b | delete a'],
     // The same table, written and read.
     ['INSERT INTO a SELECT x FROM a', 'write a | read a'],
     ['UPDATE a SET x = 1 FROM a o WHERE o.id = a.id', 'write a | read a'],
