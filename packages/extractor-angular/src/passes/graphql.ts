@@ -1,4 +1,4 @@
-import { forEachCall, makeLeafId, methodBodies, normalizeFilePath, siteOf } from '@flowatlas/core';
+import { forEachCall, makeLeafId, methodBodies, normalizeFilePath, quoteOfCallee, siteOf } from '@flowatlas/core';
 import {
   clientEndpointIn,
   documentOf,
@@ -63,7 +63,7 @@ export const graphqlPass = definePass('graphql', (ctx: AngularExtractContext) =>
         level: 'action',
         message: reading.why,
         hint: 'Write the document as a gql template or a .graphql file, so the fields it asks for can be joined.',
-        symbol: call.getExpression().getText(),
+        symbol: quoteOfCallee(call.getExpression()),
       });
     }
     const existing = ctx.builder.getNode(id);

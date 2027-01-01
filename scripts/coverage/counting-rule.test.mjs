@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { isTestFile } from '@flowatlas/core';
-import { isSourceFile, measureSites, withoutComments } from './counting-rule.mjs';
+import { isCounted, isPythonSource, isSourceFile, measureSites, withoutComments, withoutPythonComments } from './counting-rule.mjs';
 
 /** The sites one file holds, by family. */
 const sitesIn = (path, text) => measureSites([[path, text]]).perFile.get(path) ?? {};
@@ -359,6 +359,55 @@ describe('where a request is written, and what stands in front of it (P244)', ()
     assert.deepEqual(sitesIn('.github/workflows/deploy.yml', workflow), { listens: 3 });
     assert.deepEqual(sitesIn('.gitlab-ci.yml', 'preview:\n  script:\n    - helm upgrade --install x ./chart\n    - kustomize build overlays/x\n'), { listens: 2 });
     assert.deepEqual(sitesIn('src/deploy.ts', "run('helm upgrade --install x ./chart');"), {});
+  });
+});
+
+describe('a service whose reader is the Python one (P437)', () => {
+  it('has its .py files counted, with the names that reader skips and no others', () => {
+    for (const path of ['main.py', 'app/routers/orders.py', 'examples/shop.py', 'generated/client.py', 'app/latest.py']) {
+      assert.equal(isPythonSource(path), true, path);
+    }
+    for (const path of ['venv/lib/a.py', 'env/a.py', 'a/site-packages/b.py', '__pycache__/a.py', '.tox/a.py', 'build/a.py', 'node_modules/x/a.py']) {
+      assert.equal(isPythonSource(path), false, path);
+    }
+    for (const path of ['tests/a.py', 'app/test_main.py', 'app/main_test.py', 'conftest.py', 'main.ts']) assert.equal(isPythonSource(path), false, path);
+  });
+
+  it('is told by the innermost service a file is in, and a script in it is nobody\'s', () => {
+    assert.equal(isCounted('api/app/main.py', ['api'], ['web']), true);
+    assert.equal(isCounted('api/static/page.js', ['api'], ['web']), false);
+    assert.equal(isCounted('api/template.yaml', ['api'], []), true);
+    assert.equal(isCounted('web/src/a.ts', ['.'], ['web']), true);
+    assert.equal(isCounted('web/tool.py', ['.'], ['web']), false);
+    assert.equal(isCounted('tool.py', ['.'], ['web']), true);
+    // Named by the whole segment: `api` holds nothing of `api-docs`.
+    assert.equal(isCounted('api-docs/a.py', ['api'], []), false);
+    // One directory under two names is counted by both.
+    assert.equal(isCounted('mixed/a.py', ['mixed'], ['mixed']), true);
+    assert.equal(isCounted('mixed/a.ts', ['mixed'], ['mixed']), true);
+  });
+
+  it('leaves every other project as it was: no .py is source of it', () => {
+    assert.equal(isSourceFile('tools/release.py'), false);
+    assert.equal(isCounted('tools/release.py', [], ['.']), false);
+    assert.equal(isCounted('src/a.ts', [], []), true);
+  });
+
+  it('counts a route its decorator declares, and none shown in a comment or a description', () => {
+    const text = [
+      '"""Start it, and then:',
+      '    @app.get("/shown")',
+      '"""',
+      '# @app.get("/commented")',
+      '@app.get("/orders/{id}")  # @app.get("/after")',
+      'def read():',
+      '    """@router.post("/described")"""',
+      '    return "# @app.get(\'/in-a-text\')"',
+      '@router.post("")',
+      'def add(): ...',
+    ].join('\n');
+    assert.deepEqual(sitesIn('app/main.py', text), { routes: 3 });
+    assert.equal(withoutPythonComments(text).split('\n').length, text.split('\n').length);
   });
 });
 

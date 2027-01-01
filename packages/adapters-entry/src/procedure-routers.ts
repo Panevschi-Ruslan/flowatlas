@@ -11,8 +11,11 @@ import {
   hasAnyDependency,
   makeEntryId,
   makeHttpEntryKey,
+  markApart,
   normalizePath,
   placedFunction,
+  quoteOf,
+  quoteOnOneLine,
   suppliedTypes,
   startLineOf,
 } from '@flowatlas/core';
@@ -48,7 +51,16 @@ import {
 const LABEL_LENGTH = 40;
 
 const label = (node: TsNode | undefined): string =>
-  node === undefined ? '<none>' : node.getText().replace(/\s+/g, ' ').slice(0, LABEL_LENGTH);
+  node === undefined ? '<none>' : quoteOnOneLine(node, LABEL_LENGTH);
+
+/** What is under these names in a quoted piece of code. */
+const memberOfQuoted = (quoted: string, names: readonly string[]): string => {
+  const [said, mark] = markApart(quoted);
+  return `${[said, ...names].join('.')}${mark}`;
+};
+
+/** A guard's label is in the id of its node, and what a rule names it by: it is what is written. */
+const writtenLabel = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, LABEL_LENGTH);
 
 /**
  * How a guard is named: a function written in place by where it is, and
@@ -64,7 +76,7 @@ const guardLabel = (argument: TsNode): string => {
   const value = unwrapValue(argument);
   return Node.isArrowFunction(value) || Node.isFunctionExpression(value)
     ? placedFunction(value).name
-    : label(argument);
+    : writtenLabel(argument);
 };
 
 /** Where something was written, kept so a folded row still points somewhere. */
@@ -621,8 +633,8 @@ const procedureOf = (
     ...(handler === undefined ? {} : { handler }),
     handlerVia: via,
     ...(via === 'inline' ? { inlineAt: handlerArg } : {}),
-    ...(input === undefined ? {} : { input: label(input), inputSite: siteOf(input, ctx) }),
-    ...(output === undefined ? {} : { output: label(output) }),
+    ...(input === undefined ? {} : { input: writtenLabel(input), inputSite: siteOf(input, ctx) }),
+    ...(output === undefined ? {} : { output: writtenLabel(output) }),
     signature: procedureSignature(input, handlerArg, output),
     guards: [...guardsBefore(origin, dialect, ctx), ...onChain],
     errors,
@@ -631,7 +643,7 @@ const procedureOf = (
       ? {
           contractUnread: {
             site: siteOf(origin.implemented.call, ctx),
-            named: [label(origin.implemented.call), ...origin.implemented.names].join('.'),
+            named: memberOfQuoted(label(origin.implemented.call), origin.implemented.names),
           },
         }
       : {}),
@@ -686,7 +698,7 @@ const memberOf = (property: TsNode, ctx: ExtractContext): Member | undefined => 
       ? nameNode.getText().replace(/^['"]|['"]$/g, '')
       : undefined;
   return {
-    ...(key === undefined ? { computed: nameNode.getText() } : { key }),
+    ...(key === undefined ? { computed: quoteOf(nameNode, Number.POSITIVE_INFINITY) } : { key }),
     value: initializer,
     site: siteOf(property, ctx),
   };

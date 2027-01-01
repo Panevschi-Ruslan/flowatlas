@@ -1,42 +1,48 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:18:28.850Z",
+  "builtAt": "2026-12-31T03:16:02.097Z",
   "services": [
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shipping",
       "repo": "./shipping",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "ledger",
       "repo": "./ledger",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "reports",
       "repo": "./reports",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "mailer",
       "repo": "./mailer",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -2833,7 +2839,7 @@
       "line": 40,
       "reason": "api-method-dynamic",
       "hint": "The verb is handed in by the caller and is not a literal, a const or an enum member here. Write it as one, or annotate the call with @CallsService.",
-      "symbol": "forward<Note>(this.http, verb, `${this.config.get('ORDERS_URL')}/notes/${id}/fla",
+      "symbol": "forward<Note>(this.http, verb, `${this.config.get('ORDERS_URL')}…${id}…`) …#c7",
       "service": "gateway"
     },
     {

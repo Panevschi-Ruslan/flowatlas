@@ -256,12 +256,13 @@ describe('what the revision does to the API documents (P118)', () => {
     expect((await runSpecDiff('HEAD~1', undefined, { config, failOn: 'none' }, quiet)).exitCode).toBe(EXIT.ok);
   });
 
-  it('adds "API changes" to the document and `spec` to diff.json with --spec, and nothing without it', async () => {
+  it('lists "API changes" with --spec and counts them without it, the same in diff.json (R240)', async () => {
     const withSpec = await runDiff('HEAD~1', undefined, { config, generatedAt: FIXED, spec: true }, quiet);
     expect(withSpec.report.spec?.summary).toMatchObject({ errors: 2, warnings: 0, infos: 3 });
     expect(withSpec.text).toContain('## API changes');
     expect(withSpec.text.indexOf('## API changes')).toBeGreaterThan(withSpec.text.indexOf('## Contract changes'));
-    expect(run.report.spec).toBeNull();
-    expect(run.text).not.toContain('## API changes');
+    expect(run.report.spec).toEqual(withSpec.report.spec);
+    expect(run.text).toContain('## API changes\n\nFields of bodies, answers and events compared: 2 breaking, 0 to check.');
+    expect(run.text).not.toContain('| level | change |');
   });
 });

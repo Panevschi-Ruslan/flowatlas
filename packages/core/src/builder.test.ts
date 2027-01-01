@@ -40,6 +40,7 @@ describe('GraphBuilder', () => {
     const graph = builder().build();
     expect(graph).toEqual({
       schemaVersion: SCHEMA_VERSION,
+      valuesLeftOut: true,
       repo: 'orders',
       generatedAt: FIXED,
       nodes: [],
@@ -243,6 +244,22 @@ describe('GraphBuilder', () => {
     }
     const [none] = quiet.build().unresolved[0]?.meta?.['causes'] as Array<{ readonly differing?: unknown }>;
     expect(none).not.toHaveProperty('differing');
+  });
+
+  it("says in a fold what to do only where every row folded into it says the same (R255)", () => {
+    const hintOf = (...hints: ReadonlyArray<string | undefined>): string | undefined => {
+      const b = new GraphBuilder({ repo: 'shop' });
+      hints.forEach((hint, index) => b.addUnresolved({ file: `src/${index}.ts`, line: 1, reason: 'call-dynamic-receiver', level: 'info', ...(hint === undefined ? {} : { hint }) }));
+      const [folded, ...others] = b.build().unresolved;
+      expect([others.length, folded?.sites]).toEqual([0, hints.length]);
+      return folded?.hint;
+    };
+    const differ = 'What to do differs from place to place, and no place is listed here.';
+    expect(hintOf('inject a class', 'inject a class')).toBe('inject a class');
+    expect(hintOf('declare find on Orders', 'declare create on Stock')).toBe(differ);
+    expect(hintOf('declare find on Orders', 'declare create on Stock', 'declare find on Orders')).toBe(differ);
+    expect(hintOf('declare find on Orders', undefined)).toBe(differ);
+    expect(hintOf(undefined, undefined)).toBeUndefined();
   });
 
   it('keeps a row that counts its own sites, one per thing it describes', () => {

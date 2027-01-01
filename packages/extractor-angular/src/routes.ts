@@ -4,6 +4,7 @@ import {
   lineOf,
   normalizePath,
   packageOfFile,
+  quoteOf,
   resolveClassOfExpression,
   type ClassRef,
 } from '@flowatlas/core';
@@ -500,7 +501,7 @@ export const collectRoutes = (ctx: AngularExtractContext): RouteEntry[] => {
         line: lineOf(written),
         reason: 'route-path-dynamic',
         hint: 'The path is built at run time, so no link can be matched against it.',
-        symbol: written.getText().slice(0, 80),
+        symbol: quoteOf(written, 80),
       });
     }
     const segment = value?.resolved === true && typeof value.value === 'string' ? value.value : '';

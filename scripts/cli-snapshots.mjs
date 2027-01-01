@@ -431,6 +431,21 @@ const IN_PROCESS_CASES = [
   ['doctor.txt', (io) => runDoctorCommand({ config: inProcessConfig }, io)],
 ];
 
+const pythonFixture = join(root, 'fixtures', 'python-setup');
+const pythonConfig = join(pythonFixture, 'flowatlas.config.json');
+
+/**
+ * A Python service (P437): the check in front of a route marked in the tree
+ * where it is only probable, one function cut where its indentation ends, and
+ * the health check saying which checks are probable and telling nobody to
+ * install a package for that service.
+ */
+const PYTHON_CASES = [
+  ['flow.remove-item.tree.txt', (io) => runFlow('DELETE /items/:item_id', { config: pythonConfig, color: false, ascii: true, format: 'tree' }, io)],
+  ['flow.prices.tree.l3.txt', (io) => runFlow('GET /exports/prices', { config: pythonConfig, color: false, ascii: true, format: 'tree', detail: '3' }, io)],
+  ['doctor.txt', (io) => runDoctorCommand({ config: pythonConfig }, io)],
+];
+
 const hollowFixture = join(root, 'fixtures', 'next-hollow');
 const hollowConfig = join(hollowFixture, 'flowatlas.config.json');
 
@@ -1346,6 +1361,7 @@ const SUITES = [
   { dir: doctorFixture, owned: false, cases: DOCTOR_CASES },
   { dir: foldedFixture, owned: false, cases: FOLDED_CASES },
   { dir: join(inProcessFixture, 'expected.cli'), owned: true, cases: IN_PROCESS_CASES },
+  { dir: join(pythonFixture, 'expected.cli'), owned: true, cases: PYTHON_CASES },
   { dir: hollowFixture, owned: false, cases: HOLLOW_CASES },
   { dir: socketFixture, owned: false, cases: SOCKET_CASES },
   { dir: lambdaFixture, owned: false, cases: LAMBDA_CASES },

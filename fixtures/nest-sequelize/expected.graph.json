@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-sequelize",
-  "generatedAt": "2026-11-23T14:44:36.057Z",
+  "generatedAt": "2026-12-31T03:23:29.171Z",
   "nodes": [
     {
       "id": "db_query:nest-sequelize#src/invoices/invoices.service.ts:13:12",

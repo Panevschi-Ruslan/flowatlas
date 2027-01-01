@@ -104,11 +104,23 @@ export interface KeySpelling {
   readonly hiddenFirst?: string;
 }
 
+/**
+ * One exchange bound to another (R254): what is published on `from` may come
+ * onto `to`. Null where the name is written and not read, or where only that
+ * there are such bindings is known. The key it is bound by is not kept.
+ */
+export interface RecordedExchangeBinding {
+  readonly adapter: string;
+  readonly from: string | null;
+  readonly to: string | null;
+}
+
 /** Everything a service's reader keeps of its exchanges and queue bindings. */
 export interface ExchangeFacts {
   readonly exchanges?: readonly DeclaredExchange[];
   readonly bindings?: readonly RecordedQueueBinding[];
   readonly spellings?: readonly KeySpelling[];
+  readonly between?: readonly RecordedExchangeBinding[];
 }
 
 /**

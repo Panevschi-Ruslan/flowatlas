@@ -342,6 +342,10 @@
               "no-extractor",
               "extract-failed"
             ]
+          },
+          "valuesLeftOut": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [

@@ -134,13 +134,15 @@
       "field": "attempt",
       "id": "back-office#src/builds/build-bot.ts:BuildBot.handleBuildRetry",
       "line": 21,
+      "optional": true,
       "unsure": "BuildBot.handleBuildRetry: its parameter's type says BUILD_RETRIED; the code that calls it does so for BUILD_FAILED"
     },
     {
       "type": "JOB_QUEUED",
       "field": "priority",
       "id": "back-office#src/builds/build-bot.ts:BuildBot.handleJobQueued",
-      "line": 15
+      "line": 15,
+      "optional": true
     }
   ],
   "unused": [

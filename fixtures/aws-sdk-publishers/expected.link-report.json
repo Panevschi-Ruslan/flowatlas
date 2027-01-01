@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:32:26.791Z",
+  "builtAt": "2026-12-29T23:35:30.015Z",
   "configHash": "4f646bdd07da",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 51,
       "types": 14,
       "unresolved": 6,
-      "durationMs": 1006,
+      "durationMs": 1233,
       "packages": {
         "name": "library-loans",
         "runtime": [
@@ -72,7 +72,7 @@
   },
   "types": {
     "total": 14,
-    "sharedPackage": 0
+    "sharedPackage": 2
   },
   "unresolved": [],
   "totals": {

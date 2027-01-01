@@ -40,6 +40,22 @@ export interface AccessGuard {
    * their own, each guarded on its own. Absent for a check of the way in.
    */
   for?: string[];
+  /** Said only where the check is probable (`guard-doubts.ts`): it may turn a caller away, and may not. */
+  confidence?: 'heuristic';
+  /** Why it is only probable, with where in the code that was seen. */
+  unsure?: AccessReason[];
+}
+
+/** One reason, and the repo-relative file and line it was seen at. */
+export interface AccessReason {
+  why: string;
+  file?: string;
+  line?: number;
+}
+
+/** Something in front of a way in that was not read: what, as written, and why. */
+export interface AccessUnread extends AccessReason {
+  what: string;
 }
 
 /**
@@ -69,6 +85,8 @@ export interface RouteAccess {
   guards: AccessGuard[];
   /** Opt-outs written on the handler or its class. */
   optOuts?: AccessOptOut[];
+  /** What stands in front of it and was not read, so that more may refuse a request than is listed. */
+  unread?: AccessUnread[];
 }
 
 /** The key on an entry's `meta` that holds its access. */
@@ -83,14 +101,18 @@ const isGuard = (value: unknown): value is AccessGuard =>
 const isOptOut = (value: unknown): value is AccessOptOut =>
   isObject(value) && typeof value['decorator'] === 'string' && Array.isArray(value['skips']);
 
+const isUnread = (value: unknown): value is AccessUnread =>
+  isObject(value) && typeof value['what'] === 'string' && typeof value['why'] === 'string';
+
 /** The access a node's `meta` holds, read defensively; absent when it holds none. */
 export const accessOf = (node: { meta?: Record<string, unknown> } | undefined): RouteAccess | undefined => {
   const value = node?.meta?.[ACCESS_META];
   if (!isObject(value)) return undefined;
   const guards = Array.isArray(value['guards']) ? value['guards'].filter(isGuard) : [];
   const optOuts = Array.isArray(value['optOuts']) ? value['optOuts'].filter(isOptOut) : [];
-  if (guards.length === 0 && optOuts.length === 0) return undefined;
-  return { guards, ...(optOuts.length === 0 ? {} : { optOuts }) };
+  const unread = Array.isArray(value['unread']) ? value['unread'].filter(isUnread) : [];
+  if (guards.length === 0 && optOuts.length === 0 && unread.length === 0) return undefined;
+  return { guards, ...(optOuts.length === 0 ? {} : { optOuts }), ...(unread.length === 0 ? {} : { unread }) };
 };
 
 /**

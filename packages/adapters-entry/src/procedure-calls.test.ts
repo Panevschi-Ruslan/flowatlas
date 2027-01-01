@@ -346,6 +346,8 @@ describe('what a call hands a procedure and reads back (P247)', () => {
           import { createTRPCClient, httpBatchLink } from '@trpc/client';
           const billing = createTRPCClient<any>({ links: [httpBatchLink({ url: 'http://billing.internal/trpc' })] });
           export const invoice = (orderId: string) => billing.invoices.create.mutate({ orderId });
+          export const open = () => billing.invoices.open.query({});
+          export const find = () => billing.invoices.find.query({ where: {} });
         `,
       },
       TRPC,
@@ -353,6 +355,9 @@ describe('what a call hands a procedure and reads back (P247)', () => {
     );
     const request = requestFor(graph, 'invoices.create');
     expect(request?.meta?.['inputType']).toBe('{orderId:string}');
+    // Written with no field, at the top and in a field, which is known to hold none (R243).
+    expect(requestFor(graph, 'invoices.open')?.meta?.['inputType']).toBe('Record<string,never>');
+    expect(requestFor(graph, 'invoices.find')?.meta?.['inputType']).toBe('{where:Record<string,never>}');
     // No client installed here: what the call answers names no shape.
     expect(['any', 'unknown']).toContain(request?.meta?.['outputType']);
   });
@@ -626,6 +631,12 @@ describe('a link address built over a parameter, piece by piece (P259)', () => {
   it('reads an address joined with + over a function parameter as the URL its one call is handed', () => {
     const graph = graphOf('@Module({}) export class AppModule {}');
     expect(linkOf(graph, 'entries.record')).toEqual({ protocol: 'trpc', path: '/rpc', host: 'ledger.internal:4000' });
+  });
+
+  it('reads it without a user name and a password, and not at all where it cannot be told where they end (R247)', () => {
+    const linkWith = (address: string) => linkOf(graphOf('@Module({}) export class AppModule {}', `const LEDGER_URL = '${address}';`), 'entries.record');
+    expect(linkWith('http://user:secret@ledger.internal:4000')).toEqual({ protocol: 'trpc', path: '/rpc', host: 'ledger.internal:4000' });
+    expect(linkWith('http://user:sec/ret@ledger.internal:4000')).toEqual({ protocol: 'trpc', dynamic: true });
   });
 
   it('reads nothing where a piece after the first is not text the files hold', () => {

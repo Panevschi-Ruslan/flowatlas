@@ -1,8 +1,10 @@
 import {
+  addressWithoutCredentials,
   forEachCall,
   hasAnyDependency,
   normalizePath,
   providerIndex,
+  quoteOf,
   UNREAD_SPAN,
   sameToken,
   type WrittenProvider,
@@ -12,6 +14,7 @@ import {
   startLineOf,
   writtenKeysOf,
   formatTypeRef,
+  EMPTY_OBJECT_REF,
   parseTypeRef,
   type GraphBuilder,
   type PackageJson,
@@ -90,7 +93,7 @@ export interface ProcedureCallReading {
    * what it reads back (P247), so `contracts` can compare both with the
    * procedure's. Without one nothing is typed.
    */
-  readonly types?: Pick<TypeCollector, 'collectType' | 'unwrapAsync'>;
+  readonly types?: Pick<TypeCollector, 'collectType' | 'collectAnswer' | 'unwrapAsync'>;
   report(row: Unresolved): void;
   /** The application a file is part of, where the service's applications are directories. */
   applicationOf?(file: string): string | undefined;
@@ -499,7 +502,9 @@ const piecewise = (url: TsNode, provided: ProvidedValue, addressOf: (url: TsNode
     const root = addressOf(first as TsNode);
     return root.path === null ? root : { ...root, path: normalizePath(`${root.path}${routeOf(after)}`) };
   }
-  const whole = `${opening}${after}`;
+  // The user name and the password first, while what they end at can be told (R247).
+  const whole = addressWithoutCredentials(`${opening}${after}`);
+  if (whole === undefined) return unread;
   const absolute = ABSOLUTE.exec(whole);
   return absolute === null
     ? { path: normalizePath(routeOf(whole)), baseUrlEnv: null, host: null }
@@ -536,7 +541,7 @@ const pathOf = (receiver: TsNode): Path => {
         names.unshift(key.getLiteralText());
       } else {
         dynamic = true;
-        names.unshift(`[${key?.getText() ?? '?'}]`);
+        names.unshift(`[${key === undefined ? '?' : quoteOf(key, Number.POSITIVE_INFINITY)}]`);
       }
       at = unwrap(at.getExpression());
       continue;
@@ -698,7 +703,7 @@ const linkReader = (client: ProcedureClient, reading: ProcedureCallReading, prov
     const made = valueOf(last, provided);
     const link = linkMade(made, links);
     if (link === undefined) {
-      return { kind: 'dynamic', protocol, why: `its last link, ${unwrap(last).getText().slice(0, 40)}, is not one this reads` };
+      return { kind: 'dynamic', protocol, why: `its last link, ${quoteOf(unwrap(last), 40)}, is not one this reads` };
     }
     return readLink(made, link, depth);
   };
@@ -876,6 +881,9 @@ const declaredFor = (input: TsNode): Type | undefined => {
 export const typeRefOf = (types: Pick<TypeCollector, 'collectType'>, type: Type, at: TsNode): string =>
   type.isAny() ? 'any' : type.isUnknown() ? 'unknown' : types.collectType(type, at);
 
+/** The same of what a call answers, which is another type than what it is handed. */
+export const answerRefOf = (types: Pick<TypeCollector, 'collectAnswer'>, type: Type, at: TsNode): string => typeRefOf({ collectType: (each, site) => types.collectAnswer(each, site) }, type, at);
+
 /** How deep an object written in place is read field by field. */
 const MAX_WRITTEN_DEPTH = 4;
 
@@ -911,6 +919,7 @@ const writtenShape = (node: TsNode, types: Pick<TypeCollector, 'collectType'>, d
     if (type === undefined) return undefined;
     fields.push({ name, optional: false, type });
   }
+  if (fields.length === 0) return parseTypeRef(EMPTY_OBJECT_REF);
   // In the order written, as the language writes an object's own type.
   return { kind: 'object', fields };
 };
@@ -948,7 +957,8 @@ const writtenPath = (call: CallExpression, operation: UntypedOperation, separato
     operation.pathKey === undefined || handed === undefined ? handed : memberIn(objectIn(handed), operation.pathKey);
   const read = argument === undefined ? null : resolveStaticString(unwrap(argument));
   if (read === null || read.envRefs.length > 0 || read.guessed === true || read.value === '') {
-    return { root: call, names: [`[${(argument ?? handed)?.getText().slice(0, 40) ?? '?'}]`], dynamic: true };
+    const unread = argument ?? handed;
+    return { root: call, names: [`[${unread === undefined ? '?' : quoteOf(unread, 40)}]`], dynamic: true };
   }
   return { root: call, names: read.value.split(separator), dynamic: false };
 };
@@ -1030,13 +1040,13 @@ export const readProcedureCalls = (holders: Iterable<ProcedureCallHolder>, readi
           : link.kind === 'socket'
             ? { protocol: link.protocol, socket: true }
             : { protocol: link.protocol, dynamic: true };
-    const named = procedure ?? (path.names.length > 0 ? path.names.join(client.separator) : unwrap(path.root).getText().slice(0, 60));
+    const named = procedure ?? (path.names.length > 0 ? path.names.join(client.separator) : quoteOf(unwrap(path.root)));
     // What the call hands the procedure and what it reads back, typed as the
     // code here sees them (P247), and the answer only where the call returns it.
     const { types } = reading;
     const inputType = input === undefined || types === undefined ? undefined : sentType(input, types);
     const outputType =
-      shape.answers !== true || types === undefined ? undefined : typeRefOf(types, types.unwrapAsync(call.getType()), call);
+      shape.answers !== true || types === undefined ? undefined : answerRefOf(types, types.unwrapAsync(call.getType()), call);
 
     reading.builder.addNode({
       id,
@@ -1079,14 +1089,14 @@ export const readProcedureCalls = (holders: Iterable<ProcedureCallHolder>, readi
       line: at.line,
     });
 
-    const symbol = asked.factory === undefined ? named : asked.factory.getText().slice(0, 80);
+    const symbol = asked.factory === undefined ? named : quoteOf(asked.factory, 80);
     if (!known) {
       reading.report({
         file,
         line: at.line,
         reason: 'procedure-path-dynamic',
         hint: client.dynamicHint ?? 'A step of the path is computed, so the procedure it reaches cannot be named. Write each step as a name.',
-        symbol: call.getText().slice(0, 80),
+        symbol: quoteOf(call, 80),
       });
     }
     if (link?.kind === 'dynamic') {

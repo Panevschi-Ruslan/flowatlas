@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { SPEC_KINDS } from '../document/written.js';
 import { SPEC_AGAINST_FORMAT_VERSION, type SpecAgainstReport } from './against.js';
 import {
+  SPEC_BEHINDS,
   SPEC_CHANGE_DIRECTIONS,
   SPEC_CHANGE_KIND_NAMES,
   SPEC_CHANGE_LEVELS,
@@ -26,6 +27,8 @@ export const specCallerSchema = z.strictObject({
   line: z.number().int().min(0).optional(),
   confidence: z.enum(CONFIDENCE_LEVELS),
   via: z.string().min(1),
+  /** Why it is a guess that it is at that end at all (R254). */
+  because: z.string().min(1).optional(),
 });
 
 const line = z.number().int().min(0);
@@ -90,6 +93,7 @@ export const specChangeSchema = z.strictObject({
   note: z.string().nullable(),
   confidence: z.enum(CONFIDENCE_LEVELS),
   key: z.string().min(1),
+  elsewhere: z.number().int().positive().optional(),
   use: specChangeUseSchema.optional(),
 });
 
@@ -99,6 +103,25 @@ export const specDiffReportSchema = z.strictObject({
   documents: z.strictObject({ base: count, head: count }),
   changes: z.array(specChangeSchema),
   summary: z.strictObject({ errors: count, warnings: count, infos: count, breaking: count, uncalled: count }),
+  uncompared: z
+    .array(
+      z.strictObject({
+        service: z.string().min(1),
+        operation: z.string().min(1),
+        field: z.string().min(1),
+        side: z.enum(['base', 'head', 'both']),
+        file: z.string().min(1).optional(),
+        line: z.number().int().min(0).optional(),
+        users: z.array(z.string().min(1)),
+        usedAt: z.array(z.strictObject({ service: z.string().min(1), file: z.string().min(1), line: z.number().int().min(0).optional() })).optional(),
+        isNew: z.literal(true).optional(),
+        type: z.string().min(1).optional(),
+        behind: z.enum(SPEC_BEHINDS).optional(),
+        build: z.array(z.string().min(1)).optional(),
+        elsewhere: z.number().int().positive().optional(),
+      }),
+    )
+    .optional(),
   coverage: z.strictObject({ consumers: count, repositories: count, said: z.string().min(1) }).optional(),
 });
 

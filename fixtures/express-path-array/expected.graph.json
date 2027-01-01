@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "express-path-array",
-  "generatedAt": "2026-11-23T14:34:55.011Z",
+  "generatedAt": "2026-12-31T03:15:47.115Z",
   "nodes": [
     {
       "id": "entry:express-path-array:http:GET:/api/i/:param",

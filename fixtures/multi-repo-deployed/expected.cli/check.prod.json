@@ -76,12 +76,17 @@
         "kind": "contract",
         "code": "missing_required",
         "message": "orders → billing: receiver billing requires `customerRef: string`; sender orders does not send it",
-        "key": "producer:orders#src/orders/orders.service.ts:13:5|emits|consumer:billing#src/invoices/placed.consumer.ts:PlacedConsumer.onPlaced|payload|missing_required|type:billing#OrderPlacedEvent|customerRef",
+        "key": "producer:orders#src/orders/orders.service.ts|emits|consumer:billing#src/invoices/placed.consumer.ts:PlacedConsumer.onPlaced|payload|missing_required|type:billing#OrderPlacedEvent|customerRef|orders#src/orders/orders.service.ts:OrdersService.create|billing#src/invoices/placed.consumer.ts:PlacedConsumer.onPlaced",
         "service": "orders",
         "at": {
           "service": "orders",
           "file": "src/orders/orders.service.ts",
           "line": 10
+        },
+        "other": {
+          "service": "billing",
+          "file": "src/invoices/placed.consumer.ts",
+          "line": 9
         },
         "confidence": "static",
         "heuristic": false
@@ -108,6 +113,11 @@
     "diffFormatVersion": 5,
     "schemaVersion": 8,
     "generatedAt": "2026-01-01T00:00:00.000Z",
+    "config": "sha1:b7f473878ca07ba9d417ca54cbd6382b80286887",
+    "inputs": {
+      "settings": "sha1:bf21a9e8fbc5a3846fb05b4fa0859e0917b2202f",
+      "documents": {}
+    },
     "base": {
       "ref": "prod",
       "services": {
@@ -651,7 +661,172 @@
       ],
       "excused": []
     },
-    "spec": null,
+    "spec": {
+      "specDiffFormatVersion": 2,
+      "documents": {
+        "base": 5,
+        "head": 5
+      },
+      "changes": [
+        {
+          "kind": "endpoint-removed",
+          "level": "error",
+          "document": "orders",
+          "format": "openapi",
+          "service": "orders",
+          "operation": "GET /orders/{id}",
+          "field": null,
+          "base": "GET /orders/{id}",
+          "head": null,
+          "message": "GET /orders/{id}: the route is gone",
+          "place": {
+            "side": "base",
+            "file": "src/orders/orders.controller.ts",
+            "line": 17
+          },
+          "callers": [
+            {
+              "id": "http_out:gateway#src/clients/orders.client.ts:21:12",
+              "service": "gateway",
+              "file": "src/clients/orders.client.ts",
+              "line": 21,
+              "confidence": "static",
+              "via": "http_calls"
+            }
+          ],
+          "public": null,
+          "note": null,
+          "confidence": "static",
+          "key": "endpoint-removed|orders|GET /orders/{id}|",
+          "use": {
+            "direction": "breaking",
+            "why": "the route is gone: every request to it fails",
+            "level": "error",
+            "verdict": "1 of 1 caller: requests it",
+            "among": 1,
+            "readers": [
+              {
+                "id": "http_out:gateway#src/clients/orders.client.ts:21:12",
+                "service": "gateway",
+                "file": "src/clients/orders.client.ts",
+                "line": 21,
+                "how": "joined",
+                "said": "requests it",
+                "level": "error"
+              }
+            ],
+            "flows": [
+              [
+                {
+                  "id": "entry:gateway:http:GET:/orders/:param",
+                  "step": "way in",
+                  "label": "GET /orders/:param",
+                  "service": "gateway",
+                  "file": "src/orders/gateway.controller.ts",
+                  "line": 17
+                },
+                {
+                  "id": "gateway#src/orders/gateway.controller.ts:GatewayController.findOne",
+                  "step": "handler",
+                  "label": "GatewayController.findOne",
+                  "service": "gateway",
+                  "file": "src/orders/gateway.controller.ts",
+                  "line": 17
+                },
+                {
+                  "id": "gateway#src/clients/orders.client.ts:OrdersClient.findOne",
+                  "step": "code",
+                  "label": "OrdersClient.findOne",
+                  "service": "gateway",
+                  "file": "src/clients/orders.client.ts",
+                  "line": 20
+                },
+                {
+                  "id": "http_out:gateway#src/clients/orders.client.ts:21:12",
+                  "step": "request",
+                  "label": "GET /orders/:param",
+                  "service": "gateway",
+                  "file": "src/clients/orders.client.ts",
+                  "line": 21
+                },
+                {
+                  "id": "entry:orders:http:GET:/orders/:param",
+                  "step": "route",
+                  "label": "GET /orders/:param",
+                  "service": "orders",
+                  "file": "src/orders/orders.controller.ts",
+                  "line": 17
+                },
+                {
+                  "id": "orders#src/orders/orders.controller.ts:OrdersController.findOne",
+                  "step": "handler",
+                  "label": "OrdersController.findOne",
+                  "service": "orders",
+                  "file": "src/orders/orders.controller.ts",
+                  "line": 17
+                }
+              ]
+            ],
+            "deployOrder": {
+              "first": "callers",
+              "said": "callers first: move them off it, then orders"
+            },
+            "anchor": {
+              "how": "nearest",
+              "file": "src/orders/orders.controller.ts",
+              "line": 12,
+              "from": {
+                "file": "src/orders/orders.controller.ts",
+                "line": 17
+              }
+            }
+          }
+        },
+        {
+          "kind": "endpoint-added",
+          "level": "info",
+          "document": "orders",
+          "format": "asyncapi",
+          "service": "orders",
+          "operation": "receive invoice.paid",
+          "field": null,
+          "base": null,
+          "head": "receive invoice.paid",
+          "message": "receive invoice.paid: added on the head side",
+          "place": {
+            "side": "head",
+            "file": "src/orders/invoice-paid.consumer.ts",
+            "line": 13
+          },
+          "callers": [],
+          "public": null,
+          "note": null,
+          "confidence": "static",
+          "key": "endpoint-added|orders|receive invoice.paid|",
+          "use": {
+            "direction": "compatible",
+            "why": "added: nothing that worked before can rely on it",
+            "level": "info",
+            "verdict": "no publisher on the base side",
+            "among": 0,
+            "readers": [],
+            "flows": []
+          }
+        }
+      ],
+      "summary": {
+        "errors": 1,
+        "warnings": 0,
+        "infos": 1,
+        "breaking": 1,
+        "uncalled": 0
+      },
+      "coverage": {
+        "consumers": 1,
+        "repositories": 3,
+        "said": "1 consumer in 3 repositories; consumers outside them unknown"
+      }
+    },
     "warnings": [],
     "timing": {
       "baseMs": 0,

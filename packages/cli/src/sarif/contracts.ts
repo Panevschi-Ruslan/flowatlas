@@ -7,7 +7,7 @@
  * finding something excused is still written, suppressed, so code scanning
  * shows it dismissed rather than new.
  */
-import type { ContractFinding, ContractParty } from '@flowatlas/contracts';
+import { placeOfFinding, type ContractFinding, type ContractParty } from '@flowatlas/contracts';
 import { placeOf } from '../doctor/render.js';
 import { contractRule } from './catalogue.js';
 import { KEYS } from './fingerprints.js';
@@ -55,7 +55,7 @@ export const contractFinding = (finding: ContractFinding, options: ContractFindi
     at,
     fallbackService: finding.sender.service,
     ...(other === undefined || other.place === undefined ? {} : { related: [other] }),
-    key: { kind: 'contract', value: KEYS.contract(finding) },
+    key: { kind: 'contract', value: KEYS.contract(finding), place: placeOfFinding(finding) },
     ...(options.baselineState === undefined ? {} : { baselineState: options.baselineState }),
     ...(suppression === undefined ? {} : { suppression }),
     properties: {

@@ -29,13 +29,25 @@ export declare const ROW: Readonly<{
 
 export declare const serviceOfRow: (repos: readonly string[], row: readonly unknown[]) => string;
 
+export declare const rowsAbout: (model: GraphModel, i: number) => number[];
+
 export interface GraphModel {
   data: Pick<PackedGraph, 'nodes' | 'edges' | 'dicts'> & Partial<Pick<PackedGraph, 'rows' | 'steps' | 'shapes' | 'fails'>>;
   nodes: unknown[][];
   edges: number[][];
   outgoing: number[][];
+  /** The far ends of a channel an edge onto or off it does not reach, by edge (R254). */
+  apart: Map<number, Set<number>>;
+  /** Whether a walk that came by edge `came` (-1 for none) goes on to `far`. */
+  goesOn: (came: number, far: number) => boolean;
+  /** Whether it does so only as a guess, whatever the edge it goes on by says (R254). */
+  isGuess: (came: number, far: number) => boolean;
+  /** What a walk that visits a node once keeps one reached by edge `k` under. */
+  visitOf: (v: number | string, k: number) => number | string;
   incoming: number[][];
   rowsOn: Map<number, number[]>;
+  /** The rows about several ways in, by each of those (P436). */
+  rowsShared: Map<number, number[]>;
   rowsInFile: Map<string, number[]>;
   /** What each way in can fail with, by entry position, expanded from the pack (P84). */
   fails: ReadonlyMap<number, readonly PackedFail[]>;
@@ -334,6 +346,10 @@ export interface PathAnswer extends Neighbourhood {
   length: number | null;
   paths: number;
   searched: number;
+  /** With none found: the channel a path would go through, did all its ends reach each other (R254). */
+  apart?: number | null;
+  /** With one found: what the drawn edges seem to join and no way does, since the drawing has one place for a node (R254). */
+  notThrough?: Array<{ from: number; at: number; to: number }>;
   expandable: false;
 }
 

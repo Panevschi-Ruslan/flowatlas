@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-prisma-wrapper",
-  "generatedAt": "2026-11-23T14:44:24.308Z",
+  "generatedAt": "2026-12-31T03:23:12.401Z",
   "nodes": [
     {
       "id": "db_query:nest-prisma-wrapper#src/orders/orders.service.ts:17:12",

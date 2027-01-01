@@ -1,48 +1,55 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:16:45.303Z",
+  "builtAt": "2026-12-31T03:14:05.610Z",
   "services": [
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "primary",
       "repo": "./primary",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "east",
       "repo": "./east",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "west",
       "repo": "./west",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "archive",
       "repo": "./archive",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "inventory",
       "repo": "./inventory",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

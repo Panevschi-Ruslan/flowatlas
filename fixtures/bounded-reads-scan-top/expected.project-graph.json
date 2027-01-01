@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:16:01.307Z",
+  "builtAt": "2026-12-31T03:13:18.155Z",
   "services": [
     {
       "name": "ledger",
       "repo": "./services/ledger",
       "type": "grpc",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "till",
       "repo": "./services/till",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

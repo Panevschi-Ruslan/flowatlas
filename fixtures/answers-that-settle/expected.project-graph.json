@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:11:13.093Z",
+  "builtAt": "2026-12-31T03:12:54.432Z",
   "services": [
     {
       "name": "rooms-api",
       "repo": "./rooms-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "notify-worker",
       "repo": "./notify-worker",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "chat-bot",
       "repo": "./chat-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -225,7 +228,7 @@
             {
               "service": "notify-worker",
               "loc": "src/push/push.service.ts:23",
-              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
+              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['…', 'ORDER_REA",
               "why": "ORDER_READY is written here; the graph read no choice of it"
             },
             {
@@ -440,7 +443,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1012,7 +1015,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1785,7 +1788,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -2393,7 +2396,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/staff/staff-bot.service.ts",
@@ -2701,7 +2704,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/feed/audit-trail.service.ts",
@@ -2754,7 +2757,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/feed/feed-relay.service.ts",
@@ -2819,7 +2822,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/orders/order-watch.service.ts",
@@ -2909,7 +2912,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",

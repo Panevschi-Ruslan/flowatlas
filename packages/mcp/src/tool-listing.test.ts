@@ -5,6 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
+import { inPlaceName } from '@flowatlas/core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { DbHandle } from './query/db.js';
@@ -174,6 +175,16 @@ describe('the tools a project is offered (P201)', () => {
     // A database with no configuration knows no repository, so get_source stays off; no type was read.
     expect(await empty.names()).toEqual(without(['get_source', 'get_type', 'type_usage', ...UNANSWERED.filter((name) => name !== 'test_pattern')]));
     expect((await empty.call('start_here')).answer.hidden).toContain('get_type, type_usage: once a build reads a type');
+  });
+
+  it('have none of a type where all that is held is what types written in place leave out (R259)', async () => {
+    const dbPath = join(tempDir('in-place'), 'graph.db');
+    const name = inPlaceName('object');
+    const entries = [entry('entry:orders:http:GET:/orders', { label: 'GET /orders' })];
+    writeTestDb({ nodes: entries, edges: [], types: { [`type:orders#${name}`]: { name, kind: 'unknown', declaredIn: 'orders#src/orders.ts', structuralHash: '' } } }, dbPath);
+    const names = await (await connect({ dbPath })).names();
+    expect(names).toContain('list_entries');
+    expect(names).not.toContain('get_type');
   });
 
   // POSIX only (P199): Windows refuses to replace a file the server holds open.

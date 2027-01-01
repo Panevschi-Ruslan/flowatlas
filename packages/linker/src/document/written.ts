@@ -9,7 +9,7 @@
  * handful of nodes all write the same document.
  */
 import type { GraphLookup } from '@flowatlas/contracts';
-import { accessOf, matchesRoutePattern, type Confidence, type FlowatlasConfig, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { edgeAfter, PERHAPS_REACHED_SAID, perhapsReachedOf, reachesEnd, accessOf, matchesRoutePattern, type Confidence, type FlowatlasConfig, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import type { ShapeOptions } from './write-shapes.js';
 
 /** The two formats written, by the name of the specification. */
@@ -41,6 +41,8 @@ export interface SpecCaller {
   confidence: Confidence;
   /** The edge it joins by. */
   via: string;
+  /** Why it is a guess that it is at that end at all (R254). */
+  because?: string;
 }
 
 /** One operation of a written document, and what the graph knows about it beyond the file. */
@@ -86,6 +88,8 @@ export interface SpecOptions extends ShapeOptions {
   publicRoutes?: readonly string[];
   /** Decorators that say a route is public, as `doctor.publicDecorators` names them. */
   publicDecorators?: readonly string[];
+  /** The documents are compared and not kept: each follows every type, as `comparedOf` says (R259). */
+  isCompared?: boolean;
 }
 
 /**
@@ -95,7 +99,7 @@ export interface SpecOptions extends ShapeOptions {
  */
 export const specOptionsOf = (
   config: Pick<FlowatlasConfig, 'doctor' | 'contracts'> | undefined,
-  extra: ShapeOptions = {},
+  extra: ShapeOptions & Pick<SpecOptions, 'isCompared'> = {},
 ): SpecOptions => ({
   ...(config === undefined
     ? {}
@@ -151,6 +155,10 @@ const callerOf = (lookup: GraphLookup, edge: GraphEdge, end: 'from' | 'to'): Spe
   };
 };
 
+/** The far end of a channel as the near one has it: a guess where only something not read may join the two (R254). */
+const throughChannel = (near: GraphEdge, edge: GraphEdge, far: SpecCaller): SpecCaller =>
+  perhapsReachedOf(near).includes(far.id) ? { ...far, confidence: edgeAfter(near, edge, far.id).confidence, because: PERHAPS_REACHED_SAID } : far;
+
 const byPlace = (a: SpecCaller, b: SpecCaller): number =>
   cmp(a.service, b.service) || cmp(a.file ?? '', b.file ?? '') || (a.line ?? 0) - (b.line ?? 0) || cmp(a.id, b.id);
 
@@ -161,18 +169,20 @@ export const routeCallers = (lookup: GraphLookup, entryId: string): SpecCaller[]
     .map((edge) => callerOf(lookup, edge, 'from'))
     .sort(byPlace);
 
-/** The consumers on a channel, the other end of what a service sends there. */
-export const channelConsumers = (lookup: GraphLookup, channelId: string): SpecCaller[] =>
+/** The consumers on a channel, the other end of what a service sends there by `emit`. */
+export const channelConsumers = (lookup: GraphLookup, emit: GraphEdge): SpecCaller[] =>
   lookup
-    .edgesFrom(channelId, ['consumes'])
-    .map((edge) => callerOf(lookup, edge, 'to'))
+    .edgesFrom(emit.to, ['consumes'])
+    .filter((edge) => reachesEnd(emit, edge.to))
+    .map((edge) => throughChannel(emit, edge, callerOf(lookup, edge, 'to')))
     .sort(byPlace);
 
-/** The publishers on a channel, the other end of what a service receives there. */
-export const channelProducers = (lookup: GraphLookup, channelId: string): SpecCaller[] =>
+/** The publishers on a channel, the other end of what a service receives there by `consume`. */
+export const channelProducers = (lookup: GraphLookup, consume: GraphEdge): SpecCaller[] =>
   lookup
-    .edgesTo(channelId, ['emits'])
-    .map((edge) => callerOf(lookup, edge, 'from'))
+    .edgesTo(consume.from, ['emits'])
+    .filter((edge) => reachesEnd(consume, edge.from))
+    .map((edge) => throughChannel(consume, edge, callerOf(lookup, edge, 'from')))
     .sort(byPlace);
 
 const decoratorNames = (entry: GraphNode): string[] => {

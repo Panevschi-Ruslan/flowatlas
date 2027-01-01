@@ -115,8 +115,62 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "apart": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "starts": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "boolean"
+                }
+              },
+              "extensions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "skipDirectories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "testFiles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             }
+          },
+          "absent": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "readBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "readUnder": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -127,6 +181,70 @@
           "files"
         ]
       }
+    },
+    "pulled": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "commit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "builtAt": {
+            "type": "string"
+          },
+          "pulledAt": {
+            "type": "string"
+          },
+          "readBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "readUnder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "commit",
+          "builtAt",
+          "pulledAt"
+        ]
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "settings": {
+          "type": "string"
+        },
+        "documents": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "surveyedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "settings",
+        "documents"
+      ]
     }
   },
   "required": [

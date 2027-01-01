@@ -1,0 +1,90 @@
+{
+  "target": {
+    "id": "entry:pricing:http:GET:/prices/:param",
+    "type": "entry",
+    "label": "GET /prices/:param",
+    "loc": "main.py:6",
+    "service": "pricing",
+    "kind": "http",
+    "reach": "alive"
+  },
+  "callers": [
+    {
+      "node": {
+        "id": "http_out:catalog#app/pricing.py:10:12",
+        "type": "http_out",
+        "label": "GET /prices/:param",
+        "loc": "app/pricing.py:10",
+        "service": "catalog",
+        "reach": "alive",
+        "from": "GET /items/:param"
+      },
+      "edge": {
+        "type": "http_calls",
+        "confidence": "heuristic",
+        "baseUrlFrom": ".env.example",
+        "baseUrl": "http://localhost:8001"
+      },
+      "children": [
+        {
+          "node": {
+            "id": "catalog#app/pricing.py:price_of",
+            "type": "function",
+            "label": "price_of",
+            "loc": "app/pricing.py:9",
+            "endLine": 10,
+            "reach": "alive",
+            "from": "GET /items/:param"
+          },
+          "edge": {
+            "type": "calls",
+            "confidence": "static"
+          },
+          "children": []
+        }
+      ]
+    }
+  ],
+  "waysIn": [
+    {
+      "id": "entry:catalog:http:GET:/items/:param",
+      "type": "entry",
+      "label": "GET /items/:param",
+      "loc": "app/main.py:9",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "alive",
+      "hops": 4,
+      "by": "catalog#app/pricing.py:price_of"
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "loc": "src/orders.routes.ts:9",
+      "service": "orders",
+      "kind": "http",
+      "reach": "alive",
+      "hops": 8,
+      "by": "orders#src/catalog.client.ts:itemOf"
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "loc": "app/main.py:19",
+      "service": "catalog",
+      "kind": "http",
+      "reach": "dead",
+      "hops": 12,
+      "by": "catalog#app/orders_client.py:place"
+    }
+  ],
+  "complete": true,
+  "next": [
+    "get_flow({entry: \"entry:catalog:http:GET:/items/:param\"})",
+    "describe_for_prompt({id: \"entry:catalog:http:GET:/items/:param\"})",
+    "impact({symbol: \"entry:catalog:http:GET:/items/:param\"})",
+    "get_flow({entry: \"entry:pricing:http:GET:/prices/:param\"})"
+  ]
+}

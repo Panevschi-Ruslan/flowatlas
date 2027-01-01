@@ -21,7 +21,7 @@ import { realFileSystem } from './stand-ins.js';
  * `tsconfig-reach.ts`).
  */
 export const boundedInstalls = (ceiling: string, base: FileSystemHost = realFileSystem()): FileSystemHost => {
-  const hidden = installsHiddenAbove(ceiling, (path) => base.realpathSync(path));
+  const { hidden, reach } = installsHiddenAbove(ceiling, (path) => base.realpathSync(path));
   const absent = (path: string): Error => Object.assign(new Error(`ENOENT: ${path} is above the repository (P340)`), { code: 'ENOENT' });
   return {
     isCaseSensitive: () => base.isCaseSensitive(),
@@ -51,7 +51,7 @@ export const boundedInstalls = (ceiling: string, base: FileSystemHost = realFile
     fileExistsSync: (filePath) => !hidden(filePath) && base.fileExistsSync(filePath),
     directoryExists: async (dirPath) => !hidden(dirPath) && base.directoryExists(dirPath),
     directoryExistsSync: (dirPath) => !hidden(dirPath) && base.directoryExistsSync(dirPath),
-    realpathSync: (path) => base.realpathSync(path),
+    realpathSync: (path) => reach(path, base.realpathSync(path)),
     getCurrentDirectory: () => base.getCurrentDirectory(),
     glob: (patterns) => base.glob(patterns),
     globSync: (patterns) => base.globSync(patterns),

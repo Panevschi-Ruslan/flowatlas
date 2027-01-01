@@ -273,6 +273,8 @@ export const withAnsweredDemoted = <T extends DemotableRow>(
   const callsAt = new Map<string, GraphNode>();
   for (const type of ['http_out', 'ui_api_call'] as const) {
     for (const call of db.nodesByType(type)) {
+      // Joined by the configuration, its own row is gone: the one on its line is about another request (R245).
+      if (db.edgesFrom(call.id, ['http_calls', 'hits']).some((edge) => edge.meta?.['via'] === 'declaredBase' || edge.meta?.['via'] === 'declared-base')) continue;
       callsAt.set(`${call.repo}|${call.file ?? ''}|${call.line ?? 0}`, call);
     }
   }

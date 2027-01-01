@@ -37,6 +37,15 @@ describe('what a comment above a declaration says about why (P234)', () => {
     expect(leadingNotes(text, at(text, 'function f'), ['WHY'])).toEqual(['WHY: one']);
   });
 
+  it('takes the password out of an address before it is cut to its limit (R247)', () => {
+    // Cut first, the note would end in `http://user:secre`, which nothing tells from a host and a port's opening.
+    const before = 'x'.repeat(MAX_NOTE_CHARS - 20);
+    const text = `// WHY: ${before} http://user:secret@orders.example.test/items\nfunction f() {}\n`;
+    const [note] = leadingNotes(text, 2);
+    expect(note).toMatch(/ http:\/\/orders\.exam…$/);
+    expect(note).toHaveLength(MAX_NOTE_CHARS + 'WHY: '.length);
+  });
+
   it('puts the notes on declaration nodes, reading each file once, and never on a call site', () => {
     const text = '// WHY: kept\nfunction f() {}\n';
     let reads = 0;

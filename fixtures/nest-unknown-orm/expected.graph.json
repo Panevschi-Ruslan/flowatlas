@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-unknown-orm",
-  "generatedAt": "2026-11-23T14:44:51.032Z",
+  "generatedAt": "2026-12-31T03:23:56.604Z",
   "nodes": [
     {
       "id": "db_query:nest-unknown-orm#src/orders/orders.service.ts:30:12",

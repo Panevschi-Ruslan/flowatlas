@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-30T09:50:53.570Z",
+  "configHash": "caaa1aaea16d",
+  "services": [
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 7,
+      "edges": 4,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1499,
+      "packages": {
+        "name": "one-name-two-transports-billing",
+        "runtime": [
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 12,
+      "edges": 9,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 1589,
+      "packages": {
+        "name": "one-name-two-transports-orders",
+        "runtime": [
+          "amqplib",
+          "express",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "refunds",
+      "repo": "./refunds",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 8,
+      "edges": 5,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1501,
+      "packages": {
+        "name": "one-name-two-transports-refunds",
+        "runtime": [
+          "amqplib"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "relay",
+      "repo": "./relay",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 9,
+      "edges": 7,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1492,
+      "packages": {
+        "name": "one-name-two-transports-relay",
+        "runtime": [
+          "ioredis",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "screens",
+      "repo": "./screens",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 17,
+      "edges": 12,
+      "types": 0,
+      "unresolved": 0,
+      "durationMs": 1540,
+      "packages": {
+        "name": "one-name-two-transports-screens",
+        "runtime": [
+          "ioredis"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 6,
+      "edges": 4,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 1487,
+      "packages": {
+        "name": "one-name-two-transports-stock",
+        "runtime": [
+          "express",
+          "kafkajs"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 4,
+    "linked": 2,
+    "noConsumers": [
+      "channel:refunds"
+    ],
+    "noProducers": [
+      "channel:refund.asked",
+      "channel:refunds"
+    ]
+  },
+  "routes": {
+    "total": 3,
+    "called": 0,
+    "uncalled": [
+      "entry:orders:http:POST:/orders",
+      "entry:orders:http:POST:/orders/:param/refunds",
+      "entry:stock:http:PUT:/stock/:param"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "refunds",
+      "file": "src/main.ts",
+      "line": 11,
+      "reason": "channel-ends-apart",
+      "level": "info",
+      "message": "refunds is a key published to an exchange in orders (src/app.ts:19) and the name of a queue consumed in refunds (src/main.ts:11), and no binding read leads from one to the other, so no path is drawn between them",
+      "hint": "Nothing to fix where the two are different things. Where the queue does receive what is published by that key, its binding is written where it was not read.",
+      "symbol": "channel:refunds",
+      "meta": {
+        "by": "binding",
+        "publishers": [
+          "producer:orders#src/app.ts:19:3"
+        ],
+        "consumers": [
+          "consumer:refunds#src/main.ts:RefundsWorker.onRefund"
+        ]
+      }
+    },
+    {
+      "service": "screens",
+      "file": "src/main.ts",
+      "line": 8,
+      "reason": "channel-ends-apart",
+      "level": "info",
+      "message": "orders is published with nestjs-kafka in orders (src/app.ts:11) and consumed with redis-pubsub in screens (src/main.ts:8): one name on two transports, so no path is drawn from one to the other",
+      "hint": "Nothing to fix where the two are different things. Where a relay outside the services read here carries the messages over, add its repository to the configuration. A hand-over through a file is not looked at, nor is one inside an installed package unless the call names both transports and the channel.",
+      "symbol": "channel:orders",
+      "meta": {
+        "by": "transport",
+        "publishers": [
+          "producer:orders#src/app.ts:11:9"
+        ],
+        "consumers": [
+          "consumer:screens#src/main.ts:OrderScreens.showOrder"
+        ]
+      }
+    }
+  ],
+  "totals": {
+    "nodes": 54,
+    "edges": 41,
+    "types": 0,
+    "missed": 2,
+    "sites": 6,
+    "notes": 2,
+    "findings": 0,
+    "unresolved": 2
+  }
+}

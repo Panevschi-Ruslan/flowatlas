@@ -1,12 +1,13 @@
 import { appendFileSync, cpSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { saveAccepted } from '@flowatlas/core';
+import { HINTS_DIFFER, HINTS_DIFFER_UNLISTED, saveAccepted } from '@flowatlas/core';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openGraphDb } from '@flowatlas/linker';
 import { createFlowatlasServer } from '../server.js';
+import { removeTestDbs, testDbDirectory, writeTestDb } from '../test-graph.js';
 import { cantFollowFor } from './cant-follow.js';
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
@@ -144,6 +145,66 @@ describe('cant_follow on a project read without an install (P78)', () => {
     } finally {
       db.close();
     }
+  });
+});
+
+describe('cant_follow where the rows of a cause say what to do themselves', () => {
+  const NAME = (name: string, count: string): string => `Write the name of the table out in the class. Until then nobody is told of the ${count} ${name}.`;
+  const REFUND = NAME('Refund', '1 query that names');
+  const FEE = NAME('Fee', '3 queries that name');
+  const STATEMENT = 'Name the table in the statement.';
+  const row = (line: number, symbol: string, hint: string, reason = 'dynamic-table-name') =>
+    ({ service: 'orders', file: 'app/models.py', line, reason, level: 'action' as const, message: symbol, symbol, hint });
+  const SCENES = {
+    one: [row(1, 'Refund', REFUND)],
+    several: [row(1, 'Refund', REFUND), row(5, 'Fee', FEE), row(9, 'load(…)', STATEMENT)],
+    mixed: [row(1, 'Refund', REFUND), row(5, 'Fee', FEE), row(9, 'load(…)', 'Write the text in one piece.', 'sql-parse-failed')],
+  };
+  const clients = new Map<string, Client>();
+
+  beforeAll(async () => {
+    for (const [name, unresolved] of Object.entries(SCENES)) {
+      const dbPath = join(testDbDirectory, `cant-follow-${name}.db`);
+      writeTestDb({ nodes: [], edges: [], unresolved }, dbPath);
+      const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+      await createFlowatlasServer({ dbPath }).connect(serverSide);
+      const own = new Client({ name: 'test', version: '0' });
+      await own.connect(clientSide);
+      // A client that knows the listed schemas refuses an answer that does not fit them.
+      await own.listTools();
+      clients.set(name, own);
+    }
+  });
+
+  afterAll(async () => {
+    for (const own of clients.values()) await own.close();
+    removeTestDbs();
+  });
+
+  const said = async (scene: keyof typeof SCENES, args: Record<string, unknown> = {}): Promise<unknown> => {
+    const { structuredContent } = await clients.get(scene)!.callTool({ name: 'cant_follow', arguments: args });
+    const { causes } = structuredContent as { causes: Array<{ cause: string; hint: string; packages: Array<{ samples?: Array<{ loc: string; hint?: string }> }> }> };
+    return causes.map(({ cause, hint, packages }) => [cause, hint, packages.flatMap(({ samples = [] }) => samples.map((place) => place.hint))]);
+  };
+
+  it('says it once for one class', async () => {
+    expect(await said('one')).toEqual([['dynamic-table-name', REFUND, [undefined]]]);
+  });
+
+  it.each([{}, { cause: 'dynamic-table-name' }, { verbose: true }])('says it at each place for several, and none of them for all: %j', async (args) => {
+    expect(await said('several', args)).toEqual([['dynamic-table-name', HINTS_DIFFER, [REFUND, FEE, STATEMENT]]]);
+  });
+
+  it('sends nobody to a place that is not listed', async () => {
+    expect(await said('several', { samples: 0 })).toEqual([['dynamic-table-name', HINTS_DIFFER_UNLISTED, []]]);
+    expect(await said('several', { samples: 1 })).toEqual([['dynamic-table-name', HINTS_DIFFER, [REFUND]]]);
+  });
+
+  it('looks at each cause on its own', async () => {
+    expect(await said('mixed')).toEqual([
+      ['dynamic-table-name', HINTS_DIFFER, [REFUND, FEE]],
+      ['sql-parse-failed', 'Write the text in one piece.', [undefined]],
+    ]);
   });
 });
 

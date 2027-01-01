@@ -102,6 +102,20 @@ describe("a row's kind, stored on the row (P208)", () => {
     }
   });
 
+  it('finds a row about several ways in by each of them, and counts it on none (P436)', () => {
+    const path = join(dir, 'shared.db');
+    const row = { service: 'orders', file: 'main.py', line: 3, reason: 'route-path-dynamic', level: 'info' as const, message: 'rests on a setting', symbol: 'PREFIX', meta: { ways: ['entry:a', 'entry:b'] } };
+    writeGraphDb({ ...project(), unresolved: [...ROWS, row] }, report, path);
+    const db = openGraphDb(path);
+    try {
+      expect(['entry:a', 'entry:b', 'entry:c'].map((id) => db.rowsAbout(id).map(({ message }) => message))).toEqual([['rests on a setting'], ['rests on a setting'], []]);
+      expect(db.unresolvedFor('entry:a')).toEqual([]);
+      expect(db.rowsAbout('orders#D.each')).toEqual(db.unresolvedFor('orders#D.each'));
+    } finally {
+      db.close();
+    }
+  });
+
   it('reads the stored answer, not a fresh one: a stored kind is what the reader hands on', () => {
     const path = write();
     const raw = new Database(path);

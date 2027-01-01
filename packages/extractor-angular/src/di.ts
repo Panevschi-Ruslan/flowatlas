@@ -1,5 +1,7 @@
 import {
   getDecorator,
+  markApart,
+  quoteOf,
   resolveClassOfExpression,
   type DiResolution,
   type DiResolverOptions,
@@ -65,7 +67,8 @@ export const angularDiOptions = (ctx: AngularExtractContext): DiResolverOptions 
     if (decorator === undefined) return undefined;
     const [argument] = decorator.getArguments();
     if (argument === undefined) return undefined;
-    return resolveToken(ctx, argument, `@Inject(${argument.getText()})`);
+    const [token, mark] = markApart(quoteOf(argument, Number.POSITIVE_INFINITY));
+    return resolveToken(ctx, argument, `@Inject(${token})${mark}`);
   },
 
   fieldInjectResolver: (property: PropertyDeclaration) => {
@@ -73,7 +76,7 @@ export const angularDiOptions = (ctx: AngularExtractContext): DiResolverOptions 
     if (call === undefined) return undefined;
     const [token] = call.getArguments();
     if (token === undefined) return undefined;
-    return resolveToken(ctx, token, call.getText());
+    return resolveToken(ctx, token, quoteOf(call, Number.POSITIVE_INFINITY));
   },
 
   isOptional: (parameter) => getDecorator(parameter, 'Optional', ANGULAR_CORE) !== undefined,

@@ -1,17 +1,24 @@
 import {
+  addressWithoutCredentials,
   atPortPlace,
   choosesASegment,
   constantPropertyValue,
   continuesHost,
   endsAtHost,
   holeIn,
+  joinedByRule,
+  nameOfBase,
   normalizePath,
   numberAfterHost,
   PARAM_PLACEHOLDER,
   UNREAD_SPAN,
+  urlMadeOf,
   writtenNumber,
+  withoutCredentials,
   writtenSpan,
+  type BasePathDropped,
   type NumberAfterHost,
+  type UrlMade,
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node } from 'ts-morph';
@@ -40,6 +47,10 @@ export interface UrlInfo {
   baseUrlEither?: readonly string[];
   /** The settings of `baseUrlAlso` in the tiers they are read in, where a tier holds more than one (P325). */
   baseUrlAlsoTiers?: readonly (readonly string[])[];
+  /** What of the setting's own path the request's takes the place of (R248). */
+  basePathDropped?: BasePathDropped;
+  /** What stands where the base should and was not read, as the code writes it; empty where that has no name (R245). */
+  baseUnread?: string;
   /** Host, when the address names one outright. */
   host: string | null;
   /**
@@ -76,7 +87,15 @@ export const routePathOf = (address: string): string =>
 /** How a hole is shown in the address a person reads. */
 const HOLE = '${…}';
 
-const fromAbsolute = (text: string): UrlInfo | null => {
+/**
+ * An address of its own host, read; nothing for one with no host. The user
+ * name and the password go first, while what they end at can be told: cut
+ * into host and path with them, a password with a slash in it is in both
+ * (R247). One whose end cannot be told is no address that was read.
+ */
+const fromAbsolute = (written: string): UrlInfo | null => {
+  const text = addressWithoutCredentials(written);
+  if (text === undefined) return EMPTY;
   const match = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)([^?#]*)/i.exec(text);
   if (match === null) return null;
   const authority = match[2] ?? '';
@@ -90,6 +109,24 @@ const fromAbsolute = (text: string): UrlInfo | null => {
   const before = authority.endsWith(UNREAD_SPAN) && path === '' ? authority.slice(0, -UNREAD_SPAN.length) : '';
   if (before !== '' && endsAtHost(`${match[1] ?? ''}://${before}`)) return { url: text, path: UNREAD_SPAN, baseUrlEnv: null, host: before.toLowerCase() };
   return { url: text, path: routePathOf(path), baseUrlEnv: null, host: authority.toLowerCase() };
+};
+
+/**
+ * An address {@link fromAbsolute} finds no host in: a path, or `//host/path`,
+ * which can still hold a user name and a password (R247). `rest` is what its
+ * path is read from, where that is not the address as it is shown.
+ */
+const hostless = (written: string, rest = written): UrlInfo => ({
+  url: withoutCredentials(written),
+  path: routePathOf(withoutCredentials(rest)),
+  baseUrlEnv: null,
+  host: null,
+});
+
+/** {@link fromAbsolute} of `rest`, shown as `written`, or nothing for one with no host. */
+const fromAbsoluteShown = (rest: string, written: string): UrlInfo | null => {
+  const absolute = fromAbsolute(rest);
+  return absolute === null || absolute.url === null ? absolute : { ...absolute, url: withoutCredentials(written) };
 };
 
 /**
@@ -122,14 +159,11 @@ const readUrl = (node: TsNode, options: { readonly whole?: boolean }): UrlInfo =
   // An address is often given a name before it is used; the name is not the
   // address, so follow it to what it was given.
   const argument = deref(node);
+  const made = urlMadeOf(node);
+  if (made !== undefined) return made === 'moved' ? EMPTY : readUrlMade(made);
   const literal = evaluateExpression(argument);
   if (literal.resolved && typeof literal.value === 'string') {
-    return fromAbsolute(literal.value) ?? {
-      url: literal.value,
-      path: routePathOf(literal.value),
-      baseUrlEnv: null,
-      host: null,
-    };
+    return fromAbsolute(literal.value) ?? hostless(literal.value);
   }
 
   if (Node.isBinaryExpression(argument)) return fromConcatenation(argument);
@@ -185,6 +219,8 @@ const readUrl = (node: TsNode, options: { readonly whole?: boolean }): UrlInfo =
     if (span === undefined) continue;
     const value = evaluateExpression(span.getExpression());
     const text = span.getLiteral().getLiteralText();
+    // What a hole is depends on what stands before it, a user name and a password aside (R247).
+    rest = whileInHost(rest);
     // A number in the host's port place, or straight after the whole host,
     // is read as the address spells it (P324); in the path's place it is a
     // value a route parameter takes.
@@ -207,9 +243,31 @@ const readUrl = (node: TsNode, options: { readonly whole?: boolean }): UrlInfo =
   }
 
   const fallback = rooted === null ? {} : extrasOf(rooted);
-  const absolute = fromAbsolute(rest);
-  if (absolute !== null) return { ...absolute, url: written, baseUrlEnv, ...fallback };
-  return { url: written, path: routePathOf(rest), baseUrlEnv, host: null, ...fallback };
+  const absolute = fromAbsoluteShown(rest, written);
+  if (absolute !== null) return absolute.url === null ? EMPTY : { ...absolute, baseUrlEnv, ...fallback };
+  // `${url}/predict`: what is asked is written, and only the base is not (R245).
+  const isBaseUnread = baseUrlEnv === null && firstSpan !== undefined && head === '' && rest.startsWith(`${UNREAD_SPAN}/`);
+  return { ...hostless(written, rest), baseUrlEnv, ...fallback, ...(isBaseUnread ? { baseUnread: nameOfBase(firstSpan.getExpression()) ?? '' } : {}) };
+};
+
+/**
+ * `new URL(path, base)` (R245, R248), joined by the platform's own rule. The
+ * base is read as the front of a template is: a setting where it stands, or
+ * followed to where it was kept.
+ */
+const readUrlMade = ({ written, base }: UrlMade): UrlInfo => {
+  if (base === undefined) return readUrl(written, { whole: true });
+  const said = deref(base);
+  // `X ?? 'http://orders'` is a setting with a fallback, `X + '/api'` an address put together.
+  const isJoined = Node.isTemplateExpression(said) || (Node.isBinaryExpression(said) && said.getOperatorToken().getText() === '+');
+  const isWritten = isJoined || urlMadeOf(base) !== undefined;
+  const root = isWritten ? null : rootOf(base);
+  const under: UrlInfo =
+    root === null
+      ? readUrl(base, { whole: true })
+      : { url: `\${${root.key}}${root.prefix ?? ''}`, path: routePathOf(root.prefix ?? ''), baseUrlEnv: root.key, host: null, ...extrasOf(root) };
+  const joined = joinedByRule(under, readUrl(written, { whole: true })) ?? EMPTY;
+  return joined.host === null && joined.baseUrlEnv === null && joined.path !== null ? { ...joined, baseUnread: under.baseUnread ?? nameOfBase(base) ?? '' } : joined;
 };
 
 /**
@@ -269,10 +327,16 @@ const piecesOf = (node: TsNode): TsNode[] =>
  */
 const fromWrittenConcatenation = (argument: TsNode): UrlInfo => {
   const [first, ...more] = piecesOf(argument);
-  const opening = first === undefined ? undefined : evaluateExpression(first);
-  if (opening?.resolved !== true || typeof opening.value !== 'string' || opening.value === '') return EMPTY;
-  let rest = opening.value;
-  let written = opening.value;
+  const textOf = (piece: TsNode | undefined): string | undefined => {
+    const value = piece === undefined ? undefined : evaluateExpression(piece);
+    return value?.resolved === true && typeof value.value === 'string' ? value.value : undefined;
+  };
+  const opening = textOf(first);
+  // `url + '/predict'`: what is asked is written, and only the base is not (R245).
+  const isBaseUnread = first !== undefined && !evaluateExpression(first).resolved && textOf(more[0])?.startsWith('/') === true && rootOf(first) === null;
+  if (!isBaseUnread && (opening === undefined || opening === '')) return EMPTY;
+  let rest = opening ?? UNREAD_SPAN;
+  let written = opening ?? HOLE;
   more.forEach((piece, index) => {
     const value = evaluateExpression(piece);
     if (value.resolved && (typeof value.value === 'string' || typeof value.value === 'number')) {
@@ -283,12 +347,11 @@ const fromWrittenConcatenation = (argument: TsNode): UrlInfo => {
     const next = more[index + 1];
     const after = next === undefined ? undefined : evaluateExpression(next);
     const text = after?.resolved === true && typeof after.value === 'string' ? after.value : '';
+    rest = whileInHost(rest);
     rest += holeAfterHost(rest, text, piece) ?? holeIn(rest, text, index === more.length - 1);
     written += HOLE;
   });
-  const absolute = fromAbsolute(rest);
-  if (absolute !== null) return { ...absolute, url: written };
-  return { url: written, path: routePathOf(rest), baseUrlEnv: null, host: null };
+  return fromAbsoluteShown(rest, written) ?? { ...hostless(written, rest), ...(isBaseUnread ? { baseUnread: nameOfBase(first) ?? '' } : {}) };
 };
 
 /** `scheme://host` at the start of an address, and the host inside it. */
@@ -296,6 +359,13 @@ const ORIGIN = /^([a-z][a-z0-9+.-]*:\/\/([^/?#]+))/i;
 
 /** `scheme://` and whatever of the host is written before a value, nothing after it. */
 const HOST_OPEN = /^([a-z][a-z0-9+.-]*:\/\/)([^/?#]*)$/i;
+
+/**
+ * What is read of an address so far, without its user name and password while
+ * more of its host may follow. After that nothing of them is left to find, and
+ * an address of a hundred parts is not read again for each.
+ */
+const whileInHost = (rest: string): string => (/^(?:[a-z][a-z0-9+.-]*:)?\/\/[^/?#]*$/i.test(rest) ? (addressWithoutCredentials(rest) ?? rest) : rest);
 
 /**
  * The text a caller hands, as it fills a hole in a host (P318): a number it
@@ -337,9 +407,15 @@ const asWritten = (info: UrlInfo, path: string): string =>
  * request out to its caller says who made it, and must not cost the address the
  * request itself states (R175).
  */
-export const composeAddress = (info: UrlInfo, split?: SplitAddress, argument?: TsNode): UrlInfo => {
-  if (split === undefined) return info;
+export const composeAddress = (info: UrlInfo, address?: SplitAddress, argument?: TsNode): UrlInfo => {
+  if (address === undefined) return info;
   if (info.host !== null) return info;
+  // The caller fills the user name or the password, `http://user:${password}@orders`:
+  // neither is the address's, so what it hands is not looked at (R247).
+  if (HOST_OPEN.test(address.before) && /^[^/?#]*@/.test(address.after)) {
+    return fromAbsolute(`${address.before}${UNREAD_SPAN}${address.after}`) ?? EMPTY;
+  }
+  const split = { ...address, before: withoutCredentials(address.before) };
   // The caller fills part of the host (P318): a port's place,
   // `http://localhost:${port}/health`, with a number or digits; the opening
   // or the middle of the name, `https://${tenant}.shop.example/orders`; or,

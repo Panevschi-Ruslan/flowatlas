@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:21.998Z",
+  "builtAt": "2026-12-31T10:53:58.948Z",
   "services": [
     {
       "name": "web",
       "repo": "./apps/web",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -168,12 +169,25 @@
   "types": {
     "type:@sibling-types/platform-types#BookingOutput": {
       "name": "BookingOutput",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "@sibling-types/platform-types",
-      "structuralHash": "5bc39111b0e14dfe",
+      "structuralHash": "a60be62a25578d54",
+      "fields": [
+        {
+          "name": "id",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "@sibling-types/platform-types"
+        "declKind": "interface",
+        "exported": true,
+        "sharedPackage": "@sibling-types/platform-types"
       }
     }
   },

@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-27T18:52:13.788Z",
+  "configHash": "c489fc2def5d",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 94,
+      "edges": 107,
+      "types": 1,
+      "unresolved": 4,
+      "durationMs": 589
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 15,
+      "edges": 16,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 721,
+      "packages": {
+        "name": "shop-web",
+        "runtime": [
+          "react"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 4,
+    "resolved": 4,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 15,
+    "called": 4,
+    "uncalled": [
+      "entry:catalog:http:DELETE:/products/:param",
+      "entry:catalog:http:GET:/labels/:param/orders",
+      "entry:catalog:http:GET:/paid",
+      "entry:catalog:http:GET:/products",
+      "entry:catalog:http:GET:/products/:param",
+      "entry:catalog:http:GET:/reports/:param",
+      "entry:catalog:http:GET:/stock",
+      "entry:catalog:http:PATCH:/orders/:param",
+      "entry:catalog:http:POST:/orders/:param/items",
+      "entry:catalog:http:POST:/stock",
+      "entry:catalog:http:PUT:/products/:param"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 1,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 15,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /orders/:param has no route middleware and reaches order_items; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /orders/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 20,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "POST /orders has no route middleware and reaches orders; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /orders"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 25,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "DELETE /orders/:param has no route middleware and reaches orders; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "DELETE /orders/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 30,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "PATCH /orders/:param has no route middleware and reaches orders; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "PATCH /orders/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 35,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "POST /orders/:param/items has no route middleware and reaches order_items; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /orders/:param/items"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 40,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /labels/:param/orders has no route middleware and reaches label; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /labels/:param/orders"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 45,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /paid has no route middleware and reaches stored data; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /paid"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 50,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /reports/totals has no route middleware and reaches order_items; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /reports/totals"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 55,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /reports/:param has no route middleware and reaches stored data; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /reports/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 60,
+      "reason": "route-unguarded",
+      "message": "GET /products/:param has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /products/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 65,
+      "reason": "route-unguarded",
+      "message": "GET /products has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /products"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 70,
+      "reason": "route-unguarded",
+      "message": "PUT /products/:param has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "PUT /products/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 76,
+      "reason": "route-unguarded",
+      "message": "DELETE /products/:param has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "DELETE /products/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 81,
+      "reason": "route-unguarded",
+      "message": "POST /stock has no guard in front of it and reaches stock.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /stock"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 86,
+      "reason": "route-unguarded",
+      "message": "GET /stock has no guard in front of it and reaches stock.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /stock"
+    }
+  ],
+  "totals": {
+    "nodes": 108,
+    "edges": 123,
+    "types": 1,
+    "missed": 5,
+    "sites": 5,
+    "notes": 0,
+    "findings": 15,
+    "unresolved": 5
+  }
+}

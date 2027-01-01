@@ -15,9 +15,10 @@ const ROOT = resolve(import.meta.dirname, '../../../..');
  * services. `flowatlas impact` answers as the graph server's tool does since
  * P370, walking past each way in to the callers beyond it, which is a wider
  * question than the page's panel asks. The largest project fixture; one whose
- * workflows lengthen the walk by the steps it climbs; one joined by channels.
+ * workflows lengthen the walk by the steps it climbs; one joined by channels; one
+ * where not every end of a channel reaches every other (R254).
  */
-const FIXTURES = ['multi-repo', 'multi-repo-stepfunctions', 'multi-repo-events'];
+const FIXTURES = ['multi-repo', 'multi-repo-stepfunctions', 'multi-repo-events', 'one-name-two-transports'];
 
 const pageFor = (config: string) => {
   const db = openDbFromOptions({ config });

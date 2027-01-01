@@ -13,7 +13,8 @@
  * line, and the sites left over on either side are listed under the same id
  * with `kept`, the sites the two sides share.
  */
-import { gapIdOf, rowKindOf, placeIdOf, wasMissed, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { gapIdOf, rowKindOf, placeIdOf, saidBefore, wasMissed, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { NONE_KEPT, type KeptValues } from './kept-values.js';
 import type { GapRef, GapRefKind, UnresolvedDiff } from './types.js';
 
 /** As much of a graph as this reads. */
@@ -102,8 +103,15 @@ export const gapRefsOf = (graph: GapGraph): Map<string, GapRef> => {
  * masked: inserting an import above a gap moves it without making it new.
  * `meta` is left out, since counts and samples in it move with code elsewhere.
  */
-const sayingOf = (row: Unresolved): string =>
-  JSON.stringify([(row.symbol ?? '').replace(/:\d+:\d+/g, ':_:_'), row.message ?? '']);
+const saidIn = (row: Unresolved): [symbol: string, message: string] => [(row.symbol ?? '').replace(/:\d+:\d+/g, ':_:_'), row.message ?? ''];
+
+const sayingOf = (row: Unresolved): string => JSON.stringify(saidIn(row));
+
+/** Whether a graph of an earlier version, which kept the values handed to a call in what it quoted, says of a site what this one says (R264). */
+const isSaidBefore = (before: Unresolved, after: Unresolved): boolean => {
+  const now = saidIn(after);
+  return saidIn(before).every((each, i) => saidBefore(each, now[i] ?? ''));
+};
 
 /**
  * One side's sites under one gap id: those that stand for themselves, by what
@@ -139,7 +147,7 @@ type SiteDiff = { added: Unresolved[]; addedSites: number; removed: Unresolved[]
  * one side and standing alone on the other is the same site); then the two
  * sides' folded counts meet. What is left on either side is new or gone.
  */
-const matchSites = (base: readonly Unresolved[], head: readonly Unresolved[]): SiteDiff => {
+const matchSites = (base: readonly Unresolved[], head: readonly Unresolved[], isOfEarlier: boolean): SiteDiff => {
   const before = sitesUnder(base);
   const after = sitesUnder(head);
   let kept = 0;
@@ -154,6 +162,15 @@ const matchSites = (base: readonly Unresolved[], head: readonly Unresolved[]): S
   for (const [saying, rows] of before.said) {
     const has = after.said.get(saying)?.length ?? 0;
     leftBefore.push(...rows.slice(Math.min(has, rows.length)));
+  }
+  if (isOfEarlier) {
+    leftBefore = leftBefore.filter((row) => {
+      const same = leftAfter.findIndex((each) => isSaidBefore(row, each));
+      if (same < 0) return true;
+      leftAfter.splice(same, 1);
+      kept += 1;
+      return false;
+    });
   }
   let foldedBefore = before.foldedSites;
   let foldedAfter = after.foldedSites;
@@ -182,7 +199,7 @@ const matchSites = (base: readonly Unresolved[], head: readonly Unresolved[]): S
  * sorted by id; and, under the same id, the sites a gap id both sides hold
  * gained (in `added`) or lost (in `removed`), with `kept`.
  */
-export const diffUnresolved = (base: GapGraph, head: GapGraph): UnresolvedDiff => {
+export const diffUnresolved = (base: GapGraph, head: GapGraph, isKept: KeptValues = NONE_KEPT): UnresolvedDiff => {
   const before = rowsById(base);
   const after = rowsById(head);
   const hasBefore = hasOf(base);
@@ -196,7 +213,7 @@ export const diffUnresolved = (base: GapGraph, head: GapGraph): UnresolvedDiff =
       added.push(refOf(id, rows, total(rows), hasAfter));
       continue;
     }
-    const sites = matchSites(had, rows);
+    const sites = matchSites(had, rows, isKept(rows[0]?.service));
     if (sites.addedSites > 0) added.push({ ...refOf(id, sites.added, sites.addedSites, hasAfter), kept: sites.kept });
     if (sites.removedSites > 0) {
       removed.push({ ...refOf(id, sites.removed, sites.removedSites, hasBefore), kept: sites.kept });

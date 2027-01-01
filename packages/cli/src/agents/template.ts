@@ -1,5 +1,17 @@
 import { createHash } from 'node:crypto';
-import { AGENT_HABITS, AGENT_QUESTIONS, AGENT_RULES, AGENT_TERMINAL_HABITS, AGENT_TERMINAL_RULES } from '@flowatlas/core';
+import {
+  AGENT_HABITS,
+  AGENT_QUESTIONS,
+  AGENT_RULES,
+  AGENT_TERMINAL_HABITS,
+  AGENT_TERMINAL_RULES,
+  REVIEW_LIMITS,
+  REVIEW_PURPOSE,
+  REVIEW_STEPS,
+  REVIEW_TERMINAL_CALLS,
+  REVIEW_TOOL_CALLS,
+  REVIEW_TOOLS,
+} from '@flowatlas/core';
 import { CORE_TOOLS } from '@flowatlas/mcp';
 
 export { CORE_TOOLS };
@@ -52,10 +64,16 @@ export interface AgentGuide {
 }
 
 /** Where an assistant reads instructions from, and whether the file is flowatlas's own. */
-export type AgentTarget = 'claude-skill' | 'cursor-rule' | 'agents-md' | 'claude-md' | 'copilot';
+export type AgentTarget = 'claude-skill' | 'cursor-rule' | 'claude-review-skill' | 'agents-md' | 'claude-md' | 'copilot';
 
 /** Files flowatlas owns and writes whole: new files, written by default (D1). */
 export const OWNED_TARGETS: readonly AgentTarget[] = ['claude-skill', 'cursor-rule'];
+
+/**
+ * A file flowatlas owns and writes only when asked (`--review-skill`, P431).
+ * Apart from `OWNED_TARGETS`, since absent it is a choice, not `missing`.
+ */
+export const REVIEW_TARGET: AgentTarget = 'claude-review-skill';
 
 /** Files a team owns: a marked block in them, only with `--instructions` (D1). */
 export const SHARED_TARGETS: readonly AgentTarget[] = ['agents-md', 'claude-md', 'copilot'];
@@ -63,6 +81,7 @@ export const SHARED_TARGETS: readonly AgentTarget[] = ['agents-md', 'claude-md',
 export const TARGET_PATH: Record<AgentTarget, string> = {
   'claude-skill': '.claude/skills/flowatlas/SKILL.md',
   'cursor-rule': '.cursor/rules/flowatlas.mdc',
+  'claude-review-skill': '.claude/skills/flowatlas-review-change/SKILL.md',
   'agents-md': 'AGENTS.md',
   'claude-md': 'CLAUDE.md',
   copilot: '.github/copilot-instructions.md',
@@ -71,13 +90,16 @@ export const TARGET_PATH: Record<AgentTarget, string> = {
 /** The most lines the guide's body may run to: it is read at the start of a session. */
 export const GUIDE_MAX_LINES = 60;
 
+/** The most lines the review skill's file may run to (P431): read once, when a person starts it. */
+export const REVIEW_MAX_LINES = 80;
+
 /** The most characters the block in a team's file may run to (P366): it is sent again on every turn. */
 export const SHARED_MAX_CHARS = 1200;
 
 export const BLOCK_OPEN = '<!-- flowatlas:agents -->';
 export const BLOCK_CLOSE = '<!-- /flowatlas:agents -->';
 
-/** The line an owned file carries, with the hash of what was written, so a hand edit is told apart. */
+/** The line an owned file carries, with the hash of everything else in it, so a hand edit is told apart. */
 const ownedMark = (hash: string): string => `<!-- flowatlas:agents hash=${hash} -->`;
 export const OWNED_MARK = /<!-- flowatlas:agents hash=([0-9a-f]{12}) -->\n/;
 
@@ -106,9 +128,9 @@ export const DEFAULT_SERVER = 'flowatlas';
  * the core tools to load upfront, so the guide writes this only where they
  * do not (turned off, or a Claude Code too old to read the mark).
  */
-export const toolSearchQuery = (server: string = DEFAULT_SERVER): string => {
+export const toolSearchQuery = (server: string = DEFAULT_SERVER, tools: readonly string[] = CORE_TOOLS): string => {
   const prefix = `mcp__${server.replace(/[^A-Za-z0-9_-]/g, '_')}__`;
-  return `select:${CORE_TOOLS.map((tool) => `${prefix}${tool}`).join(',')}`;
+  return `select:${tools.map((tool) => `${prefix}${tool}`).join(',')}`;
 };
 
 /** The Claude Code release that first loads a tool its server marks upfront. */
@@ -263,40 +285,97 @@ export function besideInstructions(guide: AgentGuide, target: AgentTarget): bool
   return target === 'claude-md' && guide.registered === true && guide.via !== 'terminal';
 }
 
+/** What the slash-command menu says of the review skill. No request carries it: only a person starts the skill (P431). */
+const REVIEW_DESCRIPTION =
+  'Review a change past its callers: what breaks in each place the flowatlas graph says it reaches, what was cleared and why, and the one fact it is safe because of. Takes nothing (the working tree), a git ref or a symbol.';
+
+/**
+ * The review skill's body (P431): the same steps for an assistant with the
+ * graph server and for one in a terminal, with the calls each has.
+ */
+export const reviewBody = (guide: AgentGuide): string => {
+  const terminal = guide.via === 'terminal';
+  const calls = terminal ? REVIEW_TERMINAL_CALLS : REVIEW_TOOL_CALLS;
+  const lines = [
+    '# Review a change past its callers',
+    '',
+    'Subject (nothing means the working tree): $ARGUMENTS',
+    '',
+    REVIEW_PURPOSE,
+    '',
+    terminal
+      ? 'Ask in a terminal; `--format json` prints the fields named below.'
+      : `Load the graph tools not loaded yet in ONE ToolSearch call: \`${toolSearchQuery(guide.server, REVIEW_TOOLS)}\`.`,
+    ...REVIEW_STEPS.flatMap((step, index) => ['', `## ${index + 1}. ${step.title}`, '', ...step.says(calls)]),
+    '',
+    '## Limits',
+    '',
+    ...REVIEW_LIMITS.map((limit) => `- ${limit}`),
+  ];
+  return `${lines.join('\n')}\n`;
+};
+
 /** A file's whole text for an owned target, its mark first after any frontmatter. */
 export const ownedFile = (target: AgentTarget, guide: AgentGuide): string => {
-  const body = guideBody(guide);
-  const mark = ownedMark(hashOf(body));
-  const description = guideDescription(guide);
-  if (target === 'claude-skill') return `---\nname: flowatlas\ndescription: ${JSON.stringify(description)}\n---\n${mark}\n${body}`;
-  if (target === 'cursor-rule') return `---\ndescription: ${JSON.stringify(description)}\nalwaysApply: false\n---\n${mark}\n${body}`;
+  const body = target === REVIEW_TARGET ? reviewBody(guide) : guideBody(guide);
+  const front = frontmatter(target, target === REVIEW_TARGET ? REVIEW_DESCRIPTION : guideDescription(guide));
+  return `${front}${ownedMark(hashOf(front + body))}\n${body}`;
+};
+
+/** What an owned file opens with, for the assistant that reads it. */
+const frontmatter = (target: AgentTarget, description: string): string => {
+  const said = `description: ${JSON.stringify(description)}`;
+  if (target === REVIEW_TARGET) return `---\nname: flowatlas-review-change\n${said}\ndisable-model-invocation: true\n---\n`;
+  if (target === 'claude-skill') return `---\nname: flowatlas\n${said}\n---\n`;
+  if (target === 'cursor-rule') return `---\n${said}\nalwaysApply: false\n---\n`;
   throw new Error(`${target} is not a file flowatlas owns`);
 };
 
-/** The marked block a shared file holds. */
-export const sharedBlock = (guide: AgentGuide, target: AgentTarget = 'agents-md'): string => `${BLOCK_OPEN}\n${sharedBody(guide, target)}${BLOCK_CLOSE}`;
-
-const BLOCK = /\n?<!-- flowatlas:agents -->\n[\s\S]*?<!-- \/flowatlas:agents -->\n?/;
-
-/** A shared file's text with the block put in, in place of an earlier one, or at its end. */
-export const withGuideBlock = (existing: string | undefined, block: string): string => {
-  if (existing === undefined || existing.trim() === '') return `${block}\n`;
-  if (BLOCK.test(existing)) return existing.replace(BLOCK, (found) => `${found.startsWith('\n') ? '\n' : ''}${block}\n`);
-  return `${existing.replace(/\n*$/, '\n')}\n${block}\n`;
+/**
+ * The marked block a shared file holds. Its mark, the hash of its text, is a
+ * line of its own (R238): the opening marker stays as every release wrote it,
+ * so an older flowatlas finds the block and puts in no second one.
+ */
+export const sharedBlock = (guide: AgentGuide, target: AgentTarget = 'agents-md'): string => {
+  const body = sharedBody(guide, target);
+  return `${BLOCK_OPEN}\n<!-- hash=${hashOf(body)} -->\n${body}${BLOCK_CLOSE}`;
 };
 
-/** A shared file's text with the block taken out, as it was before; undefined when nothing else is left. */
-export const withoutGuideBlock = (existing: string): string | undefined => {
-  const left = existing.replace(/\n\n<!-- flowatlas:agents -->\n[\s\S]*?<!-- \/flowatlas:agents -->\n?/, '\n').replace(BLOCK, '');
-  return left.trim() === '' ? undefined : left;
+/** The line of a shared block that carries the hash of the rest of it. */
+export const BLOCK_MARK = /^<!-- hash=([0-9a-f]{12}) -->\n/m;
+
+/**
+ * The descriptions the guide was written with while its mark hashed the body
+ * alone, up to 0.8.1: 0.8.0's, and 0.7.0's, which named the project's services
+ * (as did builds between the two, in other words). The names are read from the
+ * body, which that mark does cover. Fixed text, not `guideDescription`, which
+ * may change: these are what is on disk.
+ */
+const bodyHashedDescriptions = (body: string): string[] => {
+  const joined = /^This repository \(.*\) is one of \d+ that flowatlas joins: (.*)\.$/m.exec(body)?.[1] ?? '';
+  const names = [...joined.matchAll(/(?:^|, )(.+?) \([^()]*\)/g)].map((service) => service[1]).join(', ');
+  const naming = (dead: string): string =>
+    `Use for questions that cross this project's repositories (${names}): who calls this, what breaks if it changes, who handles a message, how a request flows, ${dead}. A search of one checkout cannot see the others. A constant's value is a grep; who sends or handles it is not.`;
+  return [
+    "Use for questions that cross this project's repositories: who calls this, what breaks if it changes, who handles a message, how a request flows, what is dead or unused. A search of one checkout cannot see the others.",
+    naming('is it dead'),
+    naming('what is dead or unused'),
+  ];
 };
 
-export const hasGuideBlock = (text: string): boolean => BLOCK.test(text);
-
-/** Whether an owned file is still as flowatlas wrote it: its body hashes to its mark. */
-export const ownedState = (text: string): 'ours' | 'edited' | 'foreign' => {
+/**
+ * Whether an owned file is still as flowatlas wrote it: all of it but the mark
+ * hashes to the mark. Up to 0.8.1 the mark hashed the body alone, so such a
+ * file is ours only where what stands above the mark is one of the
+ * frontmatters written with that body; any other was edited by hand. The
+ * review skill was never written that way.
+ */
+export const ownedState = (text: string, target: AgentTarget): 'ours' | 'edited' | 'foreign' => {
   const mark = OWNED_MARK.exec(text);
   if (mark === null) return 'foreign';
+  const front = text.slice(0, mark.index);
   const body = text.slice(mark.index + mark[0].length);
-  return hashOf(body) === mark[1] ? 'ours' : 'edited';
+  if (hashOf(front + body) === mark[1]) return 'ours';
+  const released = OWNED_TARGETS.includes(target) && hashOf(body) === mark[1];
+  return released && bodyHashedDescriptions(body).some((description) => frontmatter(target, description) === front) ? 'ours' : 'edited';
 };

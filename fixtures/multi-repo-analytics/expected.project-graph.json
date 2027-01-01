@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:27.618Z",
+  "builtAt": "2026-12-31T03:20:14.502Z",
   "services": [
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

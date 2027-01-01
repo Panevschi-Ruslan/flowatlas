@@ -52,6 +52,7 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { PYTHON_EXTRACTOR, readerOf } from './readers.js';
 
 /** One repository, as the caller knows it: what to call it, and where it is. */
 export interface ReadRepo {
@@ -59,7 +60,17 @@ export interface ReadRepo {
   readonly name: string;
   /** Where it is on disk, so the state can be established rather than assumed. */
   readonly dir: string;
+  /** Its reader looks at nothing an install brings, so its owner is never told to run one (P437). */
+  readonly needsNoInstall?: true;
 }
+
+/** A service as the notices ask about it, by the type its configuration gives it. */
+export const readRepoOf = (name: string, dir: string, type?: string): ReadRepo =>
+  type !== undefined && readerOf(type) === PYTHON_EXTRACTOR ? { name, dir, needsNoInstall: true } : { name, dir };
+
+/** Whether an install is missing that the reading would have used. */
+export const lacksInstall = (repo: ReadRepo, installed: (dir: string) => boolean = isInstalled): boolean =>
+  repo.needsNoInstall !== true && !installed(repo.dir);
 
 /**
  * Whether a directory has had an install.
@@ -106,7 +117,7 @@ export const partialReadNotice = (
   installed: (dir: string) => boolean = isInstalled,
 ): string | undefined => {
   if (sites <= 0) return undefined;
-  const uninstalled = repos.filter((repo) => repo.dir !== '' && !installed(repo.dir));
+  const uninstalled = repos.filter((repo) => repo.dir !== '' && lacksInstall(repo, installed));
   if (uninstalled.length === 0) return undefined;
   return (
     `${subject(uninstalled.map((repo) => repo.name))}, and ${sites} type${sites === 1 ? '' : 's'} ` +

@@ -34,6 +34,8 @@ import {
   describedRequestsAt,
   precedenceOf,
   precedenceRows,
+  quoteOf,
+  quoteOfRequest,
   type BodyRead,
   type DescribedRequest,
   type CallFrame,
@@ -284,10 +286,10 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
 
   const typeOfResponse = (call: CallExpression): string | null => {
     const [written] = call.getTypeArguments();
-    if (written !== undefined) return ctx.types.collectType(written.getType(), call);
+    if (written !== undefined) return ctx.types.collectAnswer(written.getType(), call);
     const returned = ctx.types.unwrapAsync(call.getReturnType());
     if (returned.isAny() || returned.isUnknown() || returned.isVoid()) return null;
-    return ctx.types.collectType(returned, call);
+    return ctx.types.collectAnswer(returned, call);
   };
 
   /**
@@ -390,7 +392,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: siteOf(at).line,
         reason: 'api-client-base-unread',
         hint: `${why}. Requests through the framework's client are recorded with an opening not read, \`\${…}\` before the path each call writes, and join nothing. Write the base as a literal or a setting, and the rewrite unconditionally or under a test of the address.`,
-        symbol: at.getText().slice(0, 80),
+        symbol: quoteOf(at, 80),
       });
     }
     return intercepting;
@@ -432,6 +434,8 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
     handedIn?: string | null,
   ): void => {
     const { call, methodId, file } = site;
+    // What a caller hands a wrapper may be anything, and no address.
+    const asked = call === network ? quoteOfRequest(network) : quoteOf(call, 80);
     // The address the call writes, under the base an interceptor puts in front
     // of every request the framework's client makes (P239), or of the ones a
     // test of the address holds for (P280).
@@ -554,7 +558,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the method with /** @flowatlas-calls METHOD /path */.',
-        symbol: call.getText().slice(0, 80),
+        symbol: asked,
       });
     }
     if (verb === null) {
@@ -563,7 +567,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-method-dynamic',
         hint: 'The verb is chosen at run time. Annotate the method with /** @flowatlas-calls METHOD /path */.',
-        symbol: call.getText().slice(0, 80),
+        symbol: asked,
       });
     }
     if (
@@ -576,7 +580,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-base-unknown',
         hint: `Add ${address.baseUrlEnv} to services[].apiBaseEnv, and services[].apiTarget to say which service answers it.`,
-        symbol: call.getText().slice(0, 80),
+        symbol: asked,
       });
     }
   };
@@ -684,7 +688,7 @@ export const httpPass = definePass('http', (ctx: AngularExtractContext) => {
     if (clients.length === 0) return undefined;
     const matches = describedRequestsAt(site, clients);
     if (matches.length === 0) return undefined;
-    const at = { file, line: siteOf(site).line, symbol: site.getExpression().getText().slice(0, 60) };
+    const at = { file, line: siteOf(site).line, symbol: quoteOf(site.getExpression()) };
     const choice = builtIn
       ? { chosen: [], shadowed: [...new Set(matches.flatMap((match) => match.client.describedBy ?? []))], ambiguous: [] }
       : precedenceOf(matches, (match) => match.client.describedBy);

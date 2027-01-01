@@ -38,6 +38,8 @@ interface AnswerRow {
   label?: string;
   service?: string;
   reach?: string;
+  /** Said where it is a guess (R254). */
+  confidence?: string;
   via?: string;
   from?: string;
   gap?: string;
@@ -53,6 +55,7 @@ const rowLine = (row: AnswerRow, by: GraphNode | undefined): string => {
   const name = `${row.label ?? row.id}${row.service === undefined || row.service === '' ? '' : ` (${row.service})`}`;
   const said = [
     row.reach,
+    row.confidence === 'heuristic' ? 'a guess' : undefined,
     row.via === undefined ? undefined : `via ${row.via}`,
     by === undefined ? undefined : bySaid(by),
     row.gap === undefined ? undefined : `gap ${row.gap}`,
@@ -69,9 +72,10 @@ const rowLine = (row: AnswerRow, by: GraphNode | undefined): string => {
 const throughLine = (through: ThroughConsumer): string => {
   const named = through.ways
     .slice(0, 3)
-    .map((way) => `${way.node.label}${way.node.repo === '' ? '' : ` (${way.node.repo})`}${way.by === undefined ? '' : ` ${bySaid(way.by)}`}`);
+    .map((way) => `${way.node.label}${way.node.repo === '' ? '' : ` (${way.node.repo})`}${way.by === undefined ? '' : ` ${bySaid(way.by)}`}${way.guess === true ? ' a guess' : ''}`);
+  const guessed = through.ways.filter((way) => way.guess === true).length;
   const more = through.ways.length > named.length ? ', ...' : '';
-  const count = `${through.cut ? 'at least ' : ''}${through.ways.length} way${through.ways.length === 1 ? '' : 's'} in`;
+  const count = `${through.cut ? 'at least ' : ''}${through.ways.length} way${through.ways.length === 1 ? '' : 's'} in${guessed === 0 ? '' : guessed === through.ways.length ? ', as a guess' : `, ${guessed} of them a guess`}`;
   const channels = through.channels.map((said) => `${said.channel}${said.type === undefined ? '' : ` ${said.type}`}`).join(', ');
   return `  ${channels}  ${count}, taken by ${through.consumer.label} (${through.consumer.repo}): ${named.join(', ')}${more}`;
 };

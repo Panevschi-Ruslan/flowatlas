@@ -10,7 +10,9 @@ export default defineConfig({
     globalSetup: ['../../scripts/fixture-graph.mjs'],
     // The fixtures sit in this repository's own checkout: what it last fetched is
     // no part of an answer a test compares (P414). Tests of it turn it back on.
-    env: { FLOWATLAS_UPSTREAM: 'off' },
+    // Git on Windows writes CRLF into what it checks out, and the tests edit and
+    // compare text written with LF.
+    env: { FLOWATLAS_UPSTREAM: 'off', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'core.autocrlf', GIT_CONFIG_VALUE_0: 'false' },
   },
   resolve: {
     alias: {

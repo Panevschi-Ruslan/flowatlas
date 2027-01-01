@@ -1,4 +1,5 @@
 import {
+  reachesEnd,
   FORWARDS_UNREAD_META,
   HANDS_ON_META,
   isMessageTypeNode,
@@ -282,9 +283,10 @@ export interface ChannelCarries {
   forwardsUnread?: string;
 }
 
-/** The types a channel's publishes say they send, and whether that is all it may carry. */
-export const carriesOf = (lookup: MessageTypeLookup, channel: GraphNode): ChannelCarries => {
-  const producers = lookup.edgesTo(channel.id, ['emits']).flatMap((each) => lookup.node(each.from) ?? []);
+/** The types a channel's publishes say they send - to one consumer, where one is named - and whether that is all it may carry. */
+export const carriesOf = (lookup: MessageTypeLookup, channel: GraphNode, consumer?: string): ChannelCarries => {
+  const sent = lookup.edgesTo(channel.id, ['emits']).filter((each) => consumer === undefined || reachesEnd(each, consumer));
+  const producers = sent.flatMap((each) => lookup.node(each.from) ?? []);
   const types = new Set(producers.flatMap((producer) => messageTypesOf(producer)));
   const unread = producers.filter((producer) => typeof producer.meta?.[MESSAGE_TYPE_UNREAD_META] === 'string').length;
   const base = { channel, producers: producers.length, types };
@@ -343,7 +345,7 @@ export const receivedOf = (lookup: MessageTypeLookup, consumer: GraphNode): Rece
         .map((channel) => [channel.id, channel] as const),
     ).values(),
   ].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const carried = channels.map((channel) => carriesOf(lookup, channel));
+  const carried = channels.map((channel) => carriesOf(lookup, channel, consumer.id));
   const notWhole = channelsUnknown(lookup, edges) ?? carried.find((each) => each.forwardsUnread !== undefined)?.forwardsUnread;
   return { channels, carried, ...(notWhole === undefined ? {} : { notWhole }) };
 };

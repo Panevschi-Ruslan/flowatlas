@@ -7,9 +7,9 @@ import type { AnchoredUnresolvedRow } from '@flowatlas/linker';
  *
  * Bounded rather than indexed into the dictionaries: a dozen causes with a few
  * places each is a few kilobytes on any project, and the page reads it as it
- * is. A place is `[service, file, line, symbol, node]`, where `node` is the
- * position of the method or function it is written in, -1 when the page has
- * none.
+ * is. A place is `[service, file, line, symbol, node, hint?]`, where `node` is
+ * the position of the method or function it is written in, -1 when the page has
+ * none, and `hint` is there where the places of a cause do not all say the same.
  */
 export interface PackedCantFollow {
   total: { rows: number; sites: number };
@@ -27,7 +27,7 @@ export interface PackedCantFollow {
     /** Services. */
     v: string[];
     /** By package: `n` is null when the cause points into none. */
-    p: Array<{ n: string | null; s: number; x: Array<[string, string, number, string, number]> }>;
+    p: Array<{ n: string | null; s: number; x: Array<[string, string, number, string, number, string?]> }>;
     /** Packages left out. */
     more?: number;
   }>;
@@ -63,9 +63,11 @@ export const packCantFollow = (
         p: cause.packages.map((pkg) => ({
           n: pkg.package,
           s: pkg.sites,
-          x: pkg.samples.map((sample): [string, string, number, string, number] => {
+          x: pkg.samples.map((sample): [string, string, number, string, number, string?] => {
             const id = placeIdOf(sample, has);
-            return [sample.service ?? '', sample.file, sample.line, sample.symbol ?? '', id === undefined ? -1 : (position.get(id) ?? -1)];
+            const node = id === undefined ? -1 : (position.get(id) ?? -1);
+            const place = [sample.service ?? '', sample.file, sample.line, sample.symbol ?? '', node] as const;
+            return sample.hint === undefined ? [...place] : [...place, sample.hint];
           }),
         })),
         ...(cause.truncated === undefined ? {} : { more: cause.truncated }),

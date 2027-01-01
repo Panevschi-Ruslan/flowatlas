@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-knex",
-  "generatedAt": "2026-11-23T14:43:34.085Z",
+  "generatedAt": "2026-12-31T03:22:29.704Z",
   "nodes": [
     {
       "id": "db_query:nest-knex#src/users/users.service.ts:13:12",
@@ -18,7 +19,7 @@
         ],
         "package": "knex",
         "method": "select",
-        "receiver": "this.db('users')",
+        "receiver": "this.db('…') …#2c",
         "source": "string-arg"
       }
     },
@@ -37,7 +38,7 @@
         ],
         "package": "knex",
         "method": "first",
-        "receiver": "this.db('users').where({ id }).orderBy('email')",
+        "receiver": "this.db('…').where({ id }).orderBy('…') …#1a",
         "source": "string-arg"
       }
     },
@@ -75,7 +76,7 @@
         ],
         "package": "knex",
         "method": "first",
-        "receiver": "this.db.select('id').from('users').whereRaw('lower(email) = ?')",
+        "receiver": "this.db.select('…').from('users').whereRaw('…') …#7b",
         "source": "string-arg"
       }
     },
@@ -94,7 +95,7 @@
         ],
         "package": "knex",
         "method": "insert",
-        "receiver": "this.db('users')",
+        "receiver": "this.db('…') …#2c",
         "source": "string-arg"
       }
     },
@@ -113,7 +114,7 @@
         ],
         "package": "knex",
         "method": "insert",
-        "receiver": "this.db('user_events')",
+        "receiver": "this.db('…') …#5c",
         "source": "string-arg"
       }
     },
@@ -132,7 +133,7 @@
         ],
         "package": "knex",
         "method": "update",
-        "receiver": "this.db('users').where({ id })",
+        "receiver": "this.db('…').where({ id }) …#2c",
         "source": "string-arg"
       }
     },
@@ -151,7 +152,7 @@
         ],
         "package": "knex",
         "method": "del",
-        "receiver": "this.db('users').where({ id })",
+        "receiver": "this.db('…').where({ id }) …#2c",
         "source": "string-arg"
       }
     },
@@ -168,7 +169,7 @@
         "tables": [],
         "package": "knex",
         "method": "first",
-        "receiver": "this.db.count('*')",
+        "receiver": "this.db.count('…') …#31",
         "source": "none"
       }
     },
@@ -809,8 +810,8 @@
       "file": "src/users/users.service.ts",
       "line": 58,
       "reason": "dynamic-table-name",
-      "hint": "The table this.db.count('*').first touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.",
-      "symbol": "this.db.count('*').first"
+      "hint": "The table this.db.count('…').first …#31 touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.",
+      "symbol": "this.db.count('…').first …#31"
     },
     {
       "file": "src/users/users.service.ts",

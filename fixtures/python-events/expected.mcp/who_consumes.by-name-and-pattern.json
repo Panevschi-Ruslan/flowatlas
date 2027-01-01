@@ -1,0 +1,40 @@
+{
+  "channel": {
+    "id": "channel:orders.placed",
+    "type": "channel",
+    "label": "orders.placed",
+    "loc": "src/orders.events.ts:28",
+    "service": "orders"
+  },
+  "consumers": [
+    {
+      "id": "consumer:receipts#app/consumers.py:on_placed",
+      "type": "consumer",
+      "label": "on_placed",
+      "loc": "app/consumers.py:10",
+      "service": "receipts",
+      "kind": "message",
+      "reach": "alive",
+      "from": "event orders.placed"
+    },
+    {
+      "id": "consumer:stock#stock/audit.py:watch_orders",
+      "type": "consumer",
+      "label": "watch_orders",
+      "loc": "stock/audit.py:9",
+      "service": "stock",
+      "kind": "message",
+      "reach": "alive",
+      "from": "event /^(?:orders\\..*)/",
+      "via": "pattern",
+      "pattern": "/^(?:orders\\..*)/"
+    }
+  ],
+  "total": 2,
+  "complete": true,
+  "next": [
+    "who_emits({channel: \"channel:orders.placed\"})",
+    "impact({symbol: \"consumer:receipts#app/consumers.py:on_placed\"})",
+    "get_source({symbol: \"consumer:receipts#app/consumers.py:on_placed\"})"
+  ]
+}

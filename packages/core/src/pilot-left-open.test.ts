@@ -62,7 +62,8 @@ describe('a dispatcher read through a cast (P405)', () => {
     const found = read(DISPATCH, 'Push.onEvent');
     expect(said(found)).toEqual([
       'scopeId:5',
-      'orderId@Push.dispatch:9',
+      // `first` has a value of its own for when it is not there: `evt.ts ?? first ?? ""` (R243).
+      'orderId@Push.dispatch:9 guarded',
       'type@Push.dispatch:10',
       'roomId@Push.dispatch:12[CALL_STAFF] guarded returns',
       'roomId@Push.dispatch:13[CALL_STAFF] guarded returns',
@@ -75,7 +76,7 @@ describe('a dispatcher read through a cast (P405)', () => {
 
   it('holds the message in a local made by a cast: a read before the switch under every type, one in a case under its type', () => {
     expect(said(read(DISPATCH, 'Push.dispatch', 1))).toEqual([
-      'orderId:9',
+      'orderId:9 guarded',
       'type:10',
       'roomId:12[CALL_STAFF] guarded returns',
       'roomId:13[CALL_STAFF] guarded returns',
@@ -85,7 +86,7 @@ describe('a dispatcher read through a cast (P405)', () => {
     ]);
   });
 
-  it('says no exit for a check in another branch, nor for a check that does not leave', () => {
+  it('says no exit for a check in another branch, which covers no read outside it (R243), nor for a check that does not leave', () => {
     const found = read(
       [
         'function handle(evt: { type: string; a?: string; b?: string }) {',
@@ -98,7 +99,7 @@ describe('a dispatcher read through a cast (P405)', () => {
       ].join('\n'),
       'handle',
     );
-    expect(said(found).filter((row) => !row.startsWith('type'))).toEqual(['a:3[X] guarded returns', 'b:5 guarded', 'a:6 guarded']);
+    expect(said(found).filter((row) => !row.startsWith('type'))).toEqual(['a:3[X] guarded returns', 'b:5 guarded', 'a:6']);
   });
 
   it('marks nothing guarded where guards are not asked for', () => {

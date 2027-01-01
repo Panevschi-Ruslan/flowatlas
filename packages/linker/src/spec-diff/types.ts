@@ -9,6 +9,7 @@
  * receives - and a breaking change nobody in the project calls, on a route
  * nobody marked public, is a warning saying so rather than an error (D2).
  */
+import { alsoAt, MOST_PLACES } from '@flowatlas/contracts';
 import type { Confidence } from '@flowatlas/core';
 import type { SpecCaller, SpecKind } from '../document/written.js';
 
@@ -39,7 +40,9 @@ export interface SpecChangeKindInfo {
  * `warning` kinds may; `info` kinds cannot.
  * `message-property-became-optional` is beyond the ticket's list: a message
  * field consumers read that the publisher may now leave out breaks them the
- * way the response kind of it does.
+ * way the response kind of it does. The two `read-unsent` kinds are the other
+ * end's change (R240): the document is as it was, and code that uses it now
+ * reads a field it does not have.
  */
 export const SPEC_CHANGE_KINDS = {
   'endpoint-removed': { level: 'error', short: 'route removed', help: 'Every request to it now fails. Keep the route, or move its callers first.' },
@@ -56,6 +59,8 @@ export const SPEC_CHANGE_KINDS = {
   'message-property-removed': { level: 'error', short: 'message field removed', help: 'Consumers that read it get nothing. Keep sending it, or change the consumers first.' },
   'message-property-type-changed': { level: 'error', short: 'message field type changed', help: 'Consumers read the old type. Keep the old type, or change the consumers with it.' },
   'message-property-became-optional': { level: 'error', short: 'message field may now be absent', help: 'Consumers that read it may get nothing. Keep sending it, or make the consumers cope.' },
+  'response-property-read-unsent': { level: 'error', short: 'response field read and not sent', help: 'A caller now reads a field the route does not answer with. Send it first, or read the one that is sent.' },
+  'message-property-read-unsent': { level: 'error', short: 'message field read and not sent', help: 'A consumer now reads a field nothing publishes. Publish it first, or read the one that is published.' },
   'request-property-removed': { level: 'warning', short: 'request field removed', help: 'Callers still send it and it lands nowhere. Remove it from the callers.' },
   'response-status-added': { level: 'warning', short: 'failure status added', help: 'A caller may not handle the new status. Check that each caller does.' },
   'security-added': { level: 'warning', short: 'guard added', help: 'A check now stands in front of the route; callers without what it asks for are refused. Check each caller has it.' },
@@ -105,6 +110,8 @@ export interface SpecChange {
   confidence: Confidence;
   /** `kind|document|operation|field`, what a baseline and a SARIF fingerprint key on. */
   key: string;
+  /** In how many other places of the operation the same type stands, at most 64 (R259): a change of a type is one change, said at the nearest. */
+  elsewhere?: number;
   /**
    * What the change does to the code that uses it (P390), read off both
    * sides' graphs: set by `diff --spec` and `spec diff`, never by a document
@@ -225,13 +232,71 @@ export interface SpecDiffSummary {
   uncalled: number;
 }
 
-/** `spec-diff.json`, and `diff.json`'s `spec` with `--spec`. */
+/**
+ * A body, an answer or an event somebody uses whose fields were not compared
+ * (R240), since its type was not read on one side or on either.
+ */
+export interface SpecUncompared {
+  service: string;
+  /** The operation, as `SpecChange.operation` names it. */
+  operation: string;
+  /** The place: `body`, `response`, `payload`, or a field below one. */
+  field: string;
+  side: 'base' | 'head' | 'both';
+  /** Where the operation is, on the head side where it is placed there. */
+  file?: string;
+  line?: number;
+  /** The services that call it or take it. */
+  users: string[];
+  /** Where each of them does (R241). */
+  usedAt?: Array<{ service: string; file: string; line?: number }>;
+  /** Set where the use is new on the head side (R241): nothing was read of it before, so no knowledge was lost. */
+  isNew?: true;
+  /** The type whose reading ended at that place, where it has a name (R259). */
+  type?: string;
+  /**
+   * Set where the reading of a type ends at that place (R259), and what the
+   * source declares behind it `changed`, is `unknown` on the base side, which
+   * an earlier flowatlas read or which says no more than `object`, or was read
+   * there and is not now (`new`). `large`: there are more types behind it than
+   * are compared. `apart`: the two ends do not say the same there, and the
+   * base side, which an earlier flowatlas read, does not say whether they did.
+   * `states`: the two services read a type in two states of its file, and they
+   * would not agree there once those in `build` are built again (R262).
+   */
+  behind?: SpecBehind;
+  /** The services to build again, where `behind` is `states`. */
+  build?: string[];
+  /** In how many other places the same type stands, at most 64 (R259). */
+  elsewhere?: number;
+}
+
+export const SPEC_BEHINDS = ['changed', 'unknown', 'new', 'large', 'apart', 'several', 'states'] as const;
+export type SpecBehind = (typeof SPEC_BEHINDS)[number];
+
+const BEHIND_SAID: Readonly<Record<SpecBehind, (of: string) => string>> = {
+  changed: (of) => `where the reading of ${of} ends, and what the source declares behind it changed`,
+  unknown: (of) => `where the reading of ${of} ends, and the base side, read by an earlier flowatlas or declared as an object and no more, says nothing of what is behind it`,
+  new: (of) => `where the reading of ${of} ends, and it was read there before`,
+  large: (of) => `where the comparison of ${of} ends, since more types are behind it than are compared`,
+  apart: (of) => `where the two ends of ${of} do not say the same, and the base side, read by an earlier flowatlas, does not say whether they did`,
+  several: (of) => `where ${of} may be any of several types written alike, it is not known which, and one of them is new or changed`,
+  states: (of) => `where the two services read a type of ${of} in two states of its file, and with one state they do not agree`,
+};
+
+/** Whose reading ended at a place, and what is known of what is behind it. */
+export const endOfReadingSaid = ({ type, behind = 'changed', elsewhere, build = [] }: Pick<SpecUncompared, 'type' | 'behind' | 'elsewhere' | 'build'>): string =>
+  `${BEHIND_SAID[behind](type === undefined ? 'a shape written in place' : `\`${type.slice(type.indexOf('#') + 1)}\``)}${build.length === 0 ? '' : `: build ${build.join(' and ')} again${build.length === 1 ? '' : ', from one commit'}`}${elsewhere === undefined ? '' : `; ${alsoAt(elsewhere, elsewhere >= MOST_PLACES)}`}`;
+
+/** `spec-diff.json`, and `diff.json`'s `spec`. */
 export interface SpecDiffReport {
   specDiffFormatVersion: number;
   /** How many documents each side wrote. */
   documents: { base: number; head: number };
   changes: SpecChange[];
   summary: SpecDiffSummary;
+  /** What was not compared, of what somebody uses (R240); absent where everything was, and in a document written before. */
+  uncompared?: SpecUncompared[];
   /** With usage verdicts (P390): the consumers counted and where; consumers outside them are unknown. */
   coverage?: SpecCoverage;
 }

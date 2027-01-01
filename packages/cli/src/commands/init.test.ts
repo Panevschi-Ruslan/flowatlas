@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import {
   existsSync,
   mkdirSync,
@@ -12,8 +13,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { CONFIG_FILENAME, FlowatlasError, loadConfig } from '@flowatlas/core';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ownBin } from '../own-path.js';
 import { UNKNOWN_TYPE } from '../stacks.js';
-import { repoPathFor, runInit, scanCandidates, scanDirectory, suggestName } from './init.js';
+import { defaultScanDir, repoPathFor, runInit, scanCandidates, scanDirectory, suggestName } from './init.js';
+import { angularApp, git, makeRepository, makeSuperproject, nestApp, toolRoot, writeFiles } from './test-superproject.js';
 
 const temporary: string[] = [];
 
@@ -300,6 +303,20 @@ describe('runInit', () => {
     expect(loaded.repoDir('api')).toBe(join(root, 'api'));
   });
 
+  it('lists no package of the workspace, whose types are read without that (R256)', async () => {
+    const root = makeRoot();
+    makeRepo(root, '.', { name: 'shop', workspaces: ['apps/*', 'packages/*'] });
+    writeFileSync(join(makeRepo(root, 'packages/contracts', { name: '@shop/contracts' }), 'index.ts'), 'export {};\n');
+    const dependencies = { '@nestjs/core': '10.0.0', '@shop/contracts': 'workspace:*' };
+    makeRepo(root, 'apps/catalog', { name: '@shop/catalog', dependencies });
+    makeRepo(root, 'apps/orders', { name: '@shop/orders', dependencies });
+
+    const { config } = await runInit({ dir: root, out: join(root, CONFIG_FILENAME), yes: true, print: silent() });
+    expect(config.services.map(({ name }) => name)).toEqual(['catalog', 'orders']);
+    expect(config.sharedPackages).toEqual([]);
+    expect(config.types.localPackages).toBeUndefined();
+  });
+
   it('writes valid JSON ending in a newline', async () => {
     const { root, out } = makeWorkspace();
     makeRepo(root, 'api', { name: 'api' });
@@ -390,6 +407,27 @@ describe('runInit', () => {
     expect(printed).toContain('1 service(s)');
     expect(printed).toContain('api');
     expect(printed).toContain('../api');
+  });
+});
+
+describe('init --agents --review-skill (P431)', () => {
+  const REVIEW = join('.claude', 'skills', 'flowatlas-review-change', 'SKILL.md');
+  const GUIDE = join('.claude', 'skills', 'flowatlas', 'SKILL.md');
+
+  it('writes the review skill beside the guide when both are asked for, and not otherwise', async () => {
+    const { root, out } = makeWorkspace();
+    const api = makeRepo(root, 'api', { name: 'api', dependencies: { '@nestjs/core': '10.0.0' } });
+    const messages: string[] = [];
+    const init = (options: object) => runInit({ dir: root, out, yes: true, force: true, mcp: false, print: (m) => messages.push(m), ...options });
+    await init({ reviewSkill: true });
+    expect(existsSync(join(api, GUIDE))).toBe(false);
+    expect(existsSync(join(api, REVIEW))).toBe(false);
+    await init({ agents: true });
+    expect(existsSync(join(api, GUIDE))).toBe(true);
+    expect(existsSync(join(api, REVIEW))).toBe(false);
+    await init({ agents: true, reviewSkill: true });
+    expect(readFileSync(join(api, REVIEW), 'utf8')).toContain('disable-model-invocation: true');
+    expect(messages.some((message) => message.startsWith('  installed: ') && message.endsWith(REVIEW))).toBe(true);
   });
 });
 
@@ -618,6 +656,494 @@ describe('init with no --dir', () => {
     const messages: string[] = [];
     await runInit({ dir: root, out: join(root, CONFIG_FILENAME), yes: true, mcp: false, print: (m) => messages.push(m) });
     expect(messages.join('\n')).not.toContain('No --dir given');
+  });
+});
+
+/**
+ * R233: a project whose applications are git submodules of one superproject
+ * was read as the superproject alone, one service typed from the root's
+ * manifest, and nothing said the submodules were there.
+ */
+describe('init on a superproject', { timeout: 60_000 }, () => {
+  /** Runs init in `cwd` and returns what it wrote, as `[name, repo, type]`, and what it said. */
+  const init = async (configDir: string, dir?: string, cwd = configDir) => {
+    const messages: string[] = [];
+    const result = await runInit({
+      cwd,
+      ...(dir === undefined ? {} : { dir }),
+      out: join(configDir, CONFIG_FILENAME),
+      yes: true,
+      mcp: false,
+      print: (message) => messages.push(message),
+    });
+    const written = JSON.parse(readFileSync(result.configPath, 'utf8')) as { services: Array<{ name: string; repo: string; type: string }> };
+    return { services: written.services.map((s) => [s.name, s.repo, s.type]), messages };
+  };
+
+  const applications = { 'services/orders': nestApp('orders', 'orders'), 'services/web': angularApp('web') };
+  const proposed = [
+    ['orders', './services/orders', 'nestjs'],
+    ['web', './services/web', 'angular'],
+  ];
+
+  it('proposes each submodule, and not a root that is a command-line tool', async () => {
+    const shop = makeSuperproject(makeRoot(), toolRoot, applications);
+    const { services, messages } = await init(shop, shop);
+    expect(services).toEqual(proposed);
+    expect(messages[0]).toBe('read as a superproject: 2 submodules in .gitmodules');
+    expect(messages.join('\n')).toContain('Not offered: shop (.)');
+    expect(messages.join('\n')).not.toContain('as one repository');
+  });
+
+  it('proposes the root as well when it serves something of its own', async () => {
+    const server = makeSuperproject(makeRoot(), { ...toolRoot, ...nestApp('gateway', 'gateway') }, applications);
+    expect((await init(server, server)).services).toEqual([['gateway', '.', 'nestjs'], ...proposed]);
+    // A framework that starts itself: a script that runs it, and a folder for it to serve.
+    const page = { 'package.json': { name: 'admin', scripts: { dev: 'next dev' }, dependencies: { next: '14.0.0' } }, 'app/page.tsx': 'export default () => null;\n' };
+    const browser = makeSuperproject(makeRoot(), page, applications);
+    expect((await init(browser, browser)).services).toEqual([['admin', '.', 'nextjs'], ...proposed]);
+    // The same framework for tooling alone, with a script that starts the submodules.
+    const tooling = makeSuperproject(makeRoot(), { 'package.json': page['package.json'] }, applications);
+    expect((await init(tooling, tooling)).services).toEqual(proposed);
+  });
+
+  it('still proposes what the root holds beside its submodules', async () => {
+    const plain = makeSuperproject(makeRoot(), { ...toolRoot, 'admin/package.json': { name: 'admin', dependencies: { react: '18.0.0' } } }, applications);
+    expect((await init(plain, plain)).services).toEqual([['admin', './admin', 'react'], ...proposed]);
+    // A workspace whose globs take in the submodules offers each once.
+    const workspace = makeSuperproject(
+      makeRoot(),
+      {
+        'package.json': { name: 'shop', private: true, workspaces: ['services/*', 'apps/*'] },
+        'apps/admin/package.json': { name: 'admin', dependencies: { react: '18.0.0' } },
+      },
+      applications,
+    );
+    expect((await init(workspace, workspace)).services).toEqual([['admin', './apps/admin', 'react'], ...proposed]);
+  });
+
+  it('names a submodule with no checkout, and leaves it out of the configuration', async () => {
+    const root = makeRoot();
+    const shop = makeSuperproject(root, toolRoot, applications);
+    // A clone made without its submodules, and one of them initialised since.
+    const clone = join(root, 'clone');
+    git(root, 'clone', '-q', shop, clone);
+    expect(() => scanDirectory(clone, clone)).not.toThrow();
+    git(clone, 'submodule', '--quiet', 'update', '--init', 'services/orders');
+    const { services, messages } = await init(clone, clone);
+    expect(services).toEqual([proposed[0]]);
+    expect(messages[0]).toBe('read as a superproject: 2 submodules in .gitmodules');
+    expect(messages).toContain('services/web is a submodule with no checkout: run git submodule update --init -- services/web');
+    // The folder of submodules, given as --dir, names it too.
+    rmSync(join(clone, CONFIG_FILENAME));
+    const folder = await init(clone, join(clone, 'services'));
+    expect(folder.services).toEqual([proposed[0]]);
+    expect(folder.messages).toContain('web is a submodule with no checkout: run git submodule update --init -- services/web');
+  });
+
+  /** Runs a command `init` printed as it stands, in a shell where the person is, `flowatlas` being this one. */
+  const paste = (command: string | undefined, cwd: string): string =>
+    execFileSync('/bin/sh', ['-c', `flowatlas() { "${process.execPath}" "${ownBin(import.meta.url)}" "$@"; }\n${command ?? 'exit 9'}`], {
+      cwd,
+      encoding: 'utf8',
+      stdio: 'pipe',
+      env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'protocol.file.allow', GIT_CONFIG_VALUE_0: 'always' },
+    });
+
+  it.skipIf(process.platform === 'win32')('prints commands that work where it was run: at the root, in a submodule, and with --dir or --out elsewhere', async () => {
+    const root = makeRoot();
+    const shop = makeSuperproject(root, toolRoot, applications);
+    const at: ReadonlyArray<readonly [name: string, cwd: string, options: { dir?: string; out?: string }]> = [
+      ['root', '.', {}],
+      ['folder', '.', { dir: 'services' }],
+      ['inside', 'services/orders', {}],
+      ['deeper', 'services/orders/src', {}],
+      ['beside', 'services', { dir: '..', out: '../setup.json' }],
+    ];
+    for (const [name, below, options] of at) {
+      const clone = join(root, name);
+      git(root, 'clone', '-q', shop, clone);
+      git(clone, 'submodule', '--quiet', 'update', '--init', 'services/orders');
+      const cwd = join(clone, below);
+      const messages: string[] = [];
+      await runInit({ ...options, cwd, yes: true, mcp: false, print: (message) => messages.push(message) });
+      const missing = messages.filter((line) => line.includes('is a submodule with no checkout'));
+      expect(missing).toHaveLength(1);
+      expect(existsSync(join(clone, 'services/web/package.json'))).toBe(false);
+      paste(/: run (.+)$/.exec(missing[0] ?? '')?.[1], cwd);
+      expect(existsSync(join(clone, 'services/web/package.json')), name).toBe(true);
+      // The root is offered, with the command that adds it, wherever the superproject itself was read.
+      const link = /add it with `(.+)` if it is one/.exec(messages.join('\n'))?.[1];
+      if (name === 'folder') continue;
+      paste(`${link ?? 'exit 9'} --no-mcp`, cwd);
+      const config = options.out === undefined ? join(cwd, CONFIG_FILENAME) : join(cwd, options.out);
+      expect(loadConfig(config).config.services.map((service) => realpathSync(resolve(config, '..', service.repo))), name).toContain(realpathSync(clone));
+    }
+  });
+
+  it('names them when none is checked out and there is nothing else to read', async () => {
+    const root = makeRoot();
+    const shop = makeSuperproject(root, { 'README.md': 'shop' }, applications);
+    const clone = join(root, 'clone');
+    git(root, 'clone', '-q', shop, clone);
+    const failure = await init(clone, clone).then(
+      () => undefined,
+      (error: unknown) => error as FlowatlasError,
+    );
+    expect(failure?.code).toBe('init-found-nothing');
+    expect(failure?.hint).toContain('services/orders is a submodule with no checkout: run git submodule update --init -- services/orders');
+    expect(existsSync(join(clone, CONFIG_FILENAME))).toBe(false);
+  });
+
+  it('reads the superproject with no --dir, from its root and from inside a submodule at any depth', async () => {
+    const root = makeRoot();
+    const deep = { 'services/orders': nestApp('orders', 'orders'), 'clients/browser/web': angularApp('web') };
+    const shop = makeSuperproject(root, toolRoot, deep);
+    // One repository beside the superproject, which would otherwise have the parent read (R196).
+    makeRepo(root, 'elsewhere', { name: 'elsewhere', dependencies: { express: '4.0.0' } });
+    const fromRoot = await init(shop);
+    expect(fromRoot.services).toEqual([
+      ['orders', './services/orders', 'nestjs'],
+      ['web', './clients/browser/web', 'angular'],
+    ]);
+    expect(fromRoot.messages.slice(0, 2)).toEqual([
+      `No --dir given: reading ${realpathSync(shop)} itself, a superproject of applications; pass --dir ${realpathSync(root)} to look at the folders under it instead.`,
+      'read as a superproject: 2 submodules in .gitmodules',
+    ]);
+    const inside = await init(join(shop, 'services/orders'));
+    expect(inside.services).toEqual([
+      ['orders', '.', 'nestjs'],
+      ['web', '../../clients/browser/web', 'angular'],
+    ]);
+    expect(inside.messages[0]).toContain(`reading ${realpathSync(shop)}, the superproject this folder is in a submodule of`);
+    const web = await init(join(shop, 'clients/browser/web/src'));
+    expect(web.services.map(([name]) => name)).toEqual(['orders', 'web']);
+  });
+
+  it('reads a submodule nested in another, and names one that is not checked out from inside its own superproject', async () => {
+    const root = makeRoot();
+    const source = (name: string, files: Record<string, unknown>) => makeRepository(join(root, '.sources', name), files);
+    const orders = makeRepository(join(root, '.sources', 'orders'), nestApp('orders', 'orders'), {
+      'extra/audit': source('audit', nestApp('audit', 'audit')),
+      'extra/refunds': source('refunds', nestApp('refunds', 'refunds')),
+    });
+    const shop = makeRepository(join(root, 'shop'), toolRoot, { 'services/orders': orders });
+    git(join(shop, 'services/orders'), 'submodule', '--quiet', 'update', '--init', 'extra/audit');
+    const { services, messages } = await init(shop, shop);
+    expect(services).toEqual([
+      ['audit', './services/orders/extra/audit', 'nestjs'],
+      ['orders', './services/orders', 'nestjs'],
+    ]);
+    expect(messages[0]).toBe('read as a superproject: 1 submodule in .gitmodules');
+    expect(messages).toContain('services/orders/extra/refunds is a submodule with no checkout: run git -C services/orders submodule update --init -- extra/refunds');
+  });
+
+  it('keeps a repository whose submodules are libraries one repository, and names a missing one', async () => {
+    const root = makeRoot();
+    const vendored = {
+      'vendor/money': { 'package.json': { name: 'money', main: 'index.js' }, 'index.js': 'module.exports = {};\n' },
+      'docs/theme': { 'package.json': { name: 'theme', main: 'index.js', peerDependencies: { vue: '3.0.0' } }, 'index.js': 'module.exports = {};\n' },
+    };
+    const api = makeSuperproject(root, nestApp('api', 'orders'), vendored);
+    const { services, messages } = await init(api, api);
+    expect(services).toEqual([['api', '.', 'nestjs']]);
+    expect(messages.join('\n')).not.toContain('superproject');
+    expect(messages.join('\n')).toContain('as one repository');
+    const clone = join(root, 'clone');
+    git(root, 'clone', '-q', api, clone);
+    const missing = await init(clone, clone);
+    expect(missing.services).toEqual([['api', '.', 'nestjs']]);
+    expect(missing.messages).toContain('vendor/money is a submodule with no checkout: run git submodule update --init -- vendor/money');
+    // And with no --dir, from inside the library: that repository alone, as before.
+    expect(defaultScanDir(realpathSync(join(api, 'vendor/money'))).dir).toBe(realpathSync(join(api, 'vendor/money')));
+  });
+
+  it('names the libraries of a superproject that holds nothing else, and offers none', async () => {
+    const library = (name: string) => ({ 'package.json': { name, main: 'index.js' }, 'index.js': 'module.exports = {};\n' });
+    const theme = { 'package.json': { name: 'theme', main: 'index.js', peerDependencies: { vue: '3.0.0' } }, 'index.js': 'module.exports = {};\n' };
+    const shop = makeSuperproject(makeRoot(), { 'README.md': 'shop' }, { money: library('money'), theme, 'vendor/dates': library('dates') });
+    for (const dir of [shop, undefined]) {
+      const failure = await init(shop, dir).then(
+        () => undefined,
+        (error: unknown) => error as FlowatlasError,
+      );
+      expect(failure?.code).toBe('init-found-nothing');
+      expect(failure?.hint).toContain('Took 3 submodule(s) for libraries, not services: dates, money, theme.');
+      expect(failure?.hint).not.toContain('try --dir');
+      expect(existsSync(join(shop, CONFIG_FILENAME))).toBe(false);
+    }
+    // A folder of the root's own beside them is read, as it is without them.
+    writeFiles(join(shop, 'server'), nestApp('server', 'orders'));
+    const { services, messages } = await init(shop, shop);
+    expect(services).toEqual([['server', './server', 'nestjs']]);
+    expect(messages.join('\n')).toContain('Took 3 submodule(s) for libraries');
+  });
+
+  it.skipIf(process.platform === 'win32')('names each submodule whose path it does not read, and why, on one line', async () => {
+    const shop = makeSuperproject(makeRoot(), toolRoot, { ...applications, 'services\\mail': nestApp('mail', 'mail') });
+    writeFileSync(join(shop, '.gitmodules'), `${readFileSync(join(shop, '.gitmodules'), 'utf8')}[submodule "x"]\n\tpath = "../a\\nb"\n`);
+    const { services, messages } = await init(shop, shop);
+    expect(services).toEqual(proposed);
+    const move = 'Move the submodule to a path inside the repository, with no backslash and no symbolic link in it.';
+    expect(messages.filter((line) => line.startsWith('Not read:'))).toEqual([
+      String.raw`Not read: the submodule $'../a\012b' in .gitmodules: its path is not one inside the repository. ${move}`,
+      `Not read: the submodule services\\mail in .gitmodules: its path holds a backslash. ${move}`,
+    ]);
+    // With nothing else there, it is said with the failure.
+    const alone = makeSuperproject(makeRoot(), { 'README.md': 'shop' }, { 'services\\mail': nestApp('mail', 'mail') });
+    rmSync(join(alone, 'services\\mail', 'package.json'));
+    await expect(init(alone, alone)).rejects.toMatchObject({ hint: expect.stringContaining('Not read: the submodule services\\mail') });
+  });
+
+  it('names a library among the applications, and quotes a path a shell would read more in', async () => {
+    const root = makeRoot();
+    const shop = makeSuperproject(root, toolRoot, {
+      ...applications,
+      'libs/guards': { 'package.json': { name: 'guards', main: 'index.js', peerDependencies: { '@nestjs/core': '10.0.0' } } },
+      'services/back office': nestApp('back-office', 'office'),
+    });
+    rmSync(join(shop, 'services/back office'), { recursive: true });
+    const { services, messages } = await init(shop, shop);
+    expect(services).toEqual(proposed);
+    expect(messages.find((line) => line.startsWith('Took 1 submodule(s) for libraries'))).toContain('guards');
+    expect(messages).toContain("services/back office is a submodule with no checkout: run git submodule update --init -- 'services/back office'");
+  });
+
+  /** R260: a Python service is asked for in each submodule, as a `package.json` is. */
+  const fastApi = (name: string): Record<string, unknown> => ({
+    'pyproject.toml': `[project]\nname = "${name}"\ndependencies = ["fastapi"]\n`,
+    'app/main.py': 'from fastapi import FastAPI\napp = FastAPI()\n',
+  });
+  const catalog = ['catalog', './platform/services/python/catalog', 'fastapi'];
+  const python = { 'platform/services/python/catalog': fastApi('catalog'), stock: fastApi('stock') };
+
+  it('proposes a Python service in a submodule at any depth, once, alone and beside applications of npm', async () => {
+    const alone = makeSuperproject(makeRoot(), { 'README.md': 'shop' }, python);
+    const only = await init(alone, alone);
+    expect(only.services).toEqual([catalog, ['stock', './stock', 'fastapi']]);
+    expect(only.messages[0]).toBe('read as a superproject: 2 submodules in .gitmodules');
+    // Nor said a second time by the walk of the folders around it.
+    expect(only.messages.filter((line) => line.includes('declares FastAPI') || line.includes('declare FastAPI'))).toEqual([]);
+
+    const mixed = makeSuperproject(makeRoot(), { ...toolRoot, 'reports/requirements.txt': 'fastapi\n' }, { ...applications, ...python });
+    const both = await init(mixed, mixed);
+    expect(both.services).toEqual([catalog, proposed[0], ['reports', './reports', 'fastapi'], ['stock', './stock', 'fastapi'], proposed[1]]);
+    expect(both.messages[0]).toBe('read as a superproject: 4 submodules in .gitmodules');
+  });
+
+  it('names a Python service of another framework in a deep submodule, and one that is not checked out', async () => {
+    const root = makeRoot();
+    const shop = makeSuperproject(root, { 'README.md': 'shop' }, { ...python, 'platform/services/python/admin': { 'requirements.txt': 'django\n' }, 'libs/python/shared/dates': { 'pyproject.toml': '[project]\nname = "dates"\n' } });
+    const clone = join(root, 'clone');
+    git(root, 'clone', '-q', shop, clone);
+    git(clone, 'submodule', '--quiet', 'update', '--init', 'platform/services/python', 'libs');
+    const { services, messages } = await init(clone, clone);
+    expect(services).toEqual([catalog]);
+    expect(messages[0]).toBe('read as a superproject: 4 submodules in .gitmodules');
+    expect(messages).toContain('stock is a submodule with no checkout: run git submodule update --init -- stock');
+    const unread = messages.filter((line) => line.startsWith('Not read:'));
+    // A library of no framework is not worth a line beside a service, as elsewhere.
+    expect(unread).toEqual([expect.stringMatching(/^Not read: admin {2}\.\/platform\/services\/python\/admin {2}\(django, by its requirements\.txt\)\. To join it/)]);
+  });
+
+  it('reads the same Python services from inside one of them', async () => {
+    const root = makeRoot();
+    const shop = makeSuperproject(root, { 'README.md': 'shop' }, python);
+    makeRepo(root, 'elsewhere', { name: 'elsewhere', dependencies: { express: '4.0.0' } });
+    const { services, messages } = await init(join(shop, 'platform/services/python/catalog'));
+    expect(services).toEqual([['catalog', '.', 'fastapi'], ['stock', '../../../../stock', 'fastapi']]);
+    expect(messages[0]).toContain(`reading ${realpathSync(shop)}, the superproject this folder is in a submodule of`);
+    expect((await init(shop)).services).toEqual([catalog, ['stock', './stock', 'fastapi']]);
+    // And as a folder of the --dir given.
+    rmSync(join(shop, CONFIG_FILENAME));
+    const among = await init(root, root);
+    expect(among.services.map(([name]) => name)).toEqual(['catalog', 'elsewhere', 'stock']);
+    expect(among.messages).toContain('./shop: read as a superproject: 2 submodules in .gitmodules');
+  });
+
+  it('reads the submodules further down in a plain folder of the superproject, given as --dir (R260)', async () => {
+    const library = { 'package.json': { name: 'money', main: 'index.js' }, 'index.js': 'module.exports = {};\n' };
+    const shop = makeSuperproject(
+      makeRoot(),
+      { 'README.md': 'shop', 'platform/admin/package.json': { name: 'admin', dependencies: { react: '18.0.0' } }, 'platform/libs/readme.md': 'libs' },
+      {
+        ...python,
+        'platform/services/python/eu/north/reports': fastApi('reports'),
+        'platform/services/node/orders': nestApp('orders', 'orders'),
+        'platform/libs/node/money': library,
+        'platform/web': angularApp('web'),
+      },
+    );
+    const { services, messages } = await init(shop, join(shop, 'platform'));
+    // What is beside them is there as before, and one outside the folder was not asked for.
+    expect(services).toEqual([
+      ['admin', './platform/admin', 'react'],
+      catalog,
+      ['orders', './platform/services/node/orders', 'nestjs'],
+      ['reports', './platform/services/python/eu/north/reports', 'fastapi'],
+      ['web', './platform/web', 'angular'],
+    ]);
+    expect(messages).toContain('./platform/services: read as part of a superproject: 3 submodules of its .gitmodules are in this folder');
+    expect(messages.join('\n')).not.toContain('./platform/libs: read as');
+
+    // Without what git says of them they are folders two down, which nothing names.
+    rmSync(join(shop, CONFIG_FILENAME));
+    rmSync(join(shop, '.gitmodules'));
+    expect((await init(shop, join(shop, 'platform'))).services.map(([name]) => name)).toEqual(['admin', 'web']);
+  });
+
+  it('does not propose a layer of an application outside the folder given as --dir (R260)', async () => {
+    const nuxt = (name: string) => ({ 'package.json': { name, scripts: { dev: 'nuxt dev' }, dependencies: { nuxt: '3.12.0' } }, 'pages/index.vue': '<template><p /></template>\n' });
+    const extended = { 'nuxt.config.ts': "export default defineNuxtConfig({ extends: ['./platform/parts/base'] });\n" };
+    const parts = { 'platform/parts/base': nuxt('base'), 'platform/parts/orders': nestApp('orders', 'orders') };
+    const names = async (root: Record<string, unknown>): Promise<string[]> => {
+      const shop = makeSuperproject(makeRoot(), root, parts);
+      return (await init(shop, join(shop, 'platform'))).services.map(([name]) => name ?? '');
+    };
+    expect(await names({ ...nuxt('front'), ...extended })).toEqual(['orders']);
+    expect(await names(nuxt('front'))).toEqual(['base', 'orders']);
+  });
+
+  it('reads the submodules in a workspace of the superproject, given as --dir (R260)', async () => {
+    const shop = makeSuperproject(
+      makeRoot(),
+      { 'README.md': 'shop', 'platform/package.json': { name: 'platform', private: true, workspaces: ['apps/*'] }, 'platform/apps/admin/package.json': { name: 'admin', dependencies: { react: '18.0.0' } } },
+      { ...python, 'platform/services/node/orders': nestApp('orders', 'orders') },
+    );
+    const { services, messages } = await init(shop, join(shop, 'platform'));
+    expect(services).toEqual([['admin', './platform/apps/admin', 'react'], catalog, ['orders', './platform/services/node/orders', 'nestjs']]);
+    expect(messages[0]).toBe('read as part of a superproject: 2 submodules of its .gitmodules are in this folder');
+  });
+
+  it('proposes the root beside its Python submodules only when it starts something of its own', async () => {
+    const own = makeSuperproject(makeRoot(), { 'requirements.txt': 'fastapi\n', 'main.py': 'app = 1\n' }, python);
+    expect((await init(own, own)).services).toEqual([catalog, ['shop', '.', 'fastapi'], ['stock', './stock', 'fastapi']]);
+    const shared = makeSuperproject(makeRoot(), { 'requirements.txt': 'fastapi\n' }, python);
+    const { services, messages } = await init(shared, shared);
+    expect(services).toEqual([catalog, ['stock', './stock', 'fastapi']]);
+    expect(messages.filter((line) => line.includes('each declare FastAPI'))).toEqual([expect.stringContaining('no file outside it starts an application')]);
+    const pages = makeSuperproject(makeRoot(), { 'index.html': '<script src="app.js"></script>\n', 'app.js': "fetch('/stock');\n" }, python);
+    expect((await init(pages, pages)).services.map(([name]) => name)).toEqual(['catalog', 'shop', 'stock']);
+  });
+
+  /** Submodules are repositories of their own, so what is in them says nothing of the root (R260). */
+  const pages = { 'index.html': '<script src="app.js"></script>\n', 'app.js': "fetch('/stock');\n" };
+  it.each([
+    ['npm at api', { api: nestApp('api', 'api') }],
+    ['npm at x/api', { 'x/api': nestApp('api', 'api') }],
+    ['npm at x/y/api', { 'x/y/api': nestApp('api', 'api') }],
+    ['npm at x/y/z/w/api', { 'x/y/z/w/api': nestApp('api', 'api') }],
+    ['Python at api', { api: fastApi('api') }],
+    ['Python with code of a build at api', { api: { ...fastApi('api'), 'ui/main.ts': 'export {};\n' } }],
+    ['npm at web and Python at x/y/z/w/api', { web: angularApp('web'), 'x/y/z/w/api': fastApi('api') }],
+    ['Python at stock and npm at x/y/z/w/web', { stock: fastApi('stock'), 'x/y/z/w/web': angularApp('web') }],
+  ])('proposes a root of pages beside its submodules: %s', async (_name, submodules) => {
+    const shop = makeSuperproject(makeRoot(), pages, submodules);
+    const { services } = await init(shop, shop);
+    expect(services).toHaveLength(Object.keys(submodules).length + 1);
+    expect(services).toContainEqual(['shop', '.', 'browser']);
+    // One with code of a build of its own is no such root, as without submodules.
+    writeFileSync(join(shop, 'page.tsx'), 'export {};\n');
+    rmSync(join(shop, CONFIG_FILENAME));
+    expect((await init(shop, shop)).services).toHaveLength(Object.keys(submodules).length);
+  });
+
+  it('names the applications further down in its own folders, each with the command that adds it (R260)', async () => {
+    const own = {
+      'README.md': 'shop',
+      ...Object.fromEntries(Object.entries(nestApp('api', 'api')).map(([path, file]) => [`services/api/${path}`, file])),
+      'services/tools/shared/package.json': { name: 'shared', main: 'index.js', peerDependencies: { '@nestjs/core': '10.0.0' } },
+      'services/notes/package.json': { name: 'notes', dependencies: { dayjs: '1.11.0' } },
+    };
+    const line = 'Not offered: api (./services/api), typed nestjs, further down in a folder of the superproject: only the folders directly under it are read; add it with `flowatlas link services/api` if it is a service.';
+    for (const submodules of [applications, { 'x/y/z/w/stock': fastApi('stock') }] as Array<Record<string, Record<string, unknown>>>) {
+      const shop = makeSuperproject(makeRoot(), { ...own, 'services/reports/requirements.txt': 'fastapi\n' }, submodules);
+      const { services, messages } = await init(shop, shop);
+      expect(services.map(([name]) => name)).toEqual(submodules === applications ? ['orders', 'reports', 'web'] : ['reports', 'stock']);
+      expect(messages.filter((each) => each.startsWith('Not offered:'))).toEqual([line]);
+      expect(messages.filter((each) => each.startsWith('Took 1 folder(s) for libraries'))).toEqual([expect.stringContaining('shared')]);
+    }
+    // Beside a workspace of its own as well, and nothing of it where the root is read whole.
+    const manifest = { name: 'shop', private: true, workspaces: ['apps/*'] };
+    const workspace = makeSuperproject(makeRoot(), { ...own, 'package.json': manifest, 'apps/admin/package.json': { name: 'admin', dependencies: { react: '18.0.0' } } }, applications);
+    const beside = await init(workspace, workspace);
+    expect(beside.services.map(([name]) => name)).toEqual(['admin', 'orders', 'web']);
+    expect(beside.messages).toContain(line);
+    const server = makeSuperproject(makeRoot(), { ...own, ...nestApp('gateway', 'gateway') }, applications);
+    expect((await init(server, server)).messages.join('\n')).not.toContain('Not offered: api');
+  });
+
+  it('names the applications further down of a framework it does not know, and no plain library (R260)', async () => {
+    const hapi = { name: 'stock', dependencies: { '@hapi/hapi': '21.0.0' }, scripts: { start: 'node server.js' } };
+    const shop = makeSuperproject(
+      makeRoot(),
+      {
+        'README.md': 'shop',
+        'services/stock/package.json': hapi,
+        'services/plain/package.json': { name: 'plain' },
+        'services/plain/index.js': "require('node:http').createServer((req, res) => res.end()).listen(3000);\n",
+        // Tools, a library entered by its source, and one entered by nothing.
+        'tools/format/package.json': { name: 'format', scripts: { lint: 'eslint .' }, devDependencies: { eslint: '9.0.0' } },
+        'libs/money/package.json': { name: 'money', main: 'index.js', scripts: { dev: 'tsc --watch' } },
+        'libs/dates/package.json': { name: 'dates', dependencies: { dayjs: '1.11.0' } },
+      },
+      applications,
+    );
+    const said = async (): Promise<string[]> => (await init(shop, shop)).messages.filter((each) => each.startsWith('Not offered:'));
+    const line = (name: string): string =>
+      `Not offered: ${name} (./services/${name}), of an unknown type, further down in a folder of the superproject: only the folders directly under it are read; add it with \`flowatlas link services/${name}\` if it is a service.`;
+    expect(await said()).toEqual([line('plain'), line('stock')]);
+
+    for (let at = 0; at < 18; at += 1) {
+      mkdirSync(join(shop, `services/stock${at}`));
+      writeFileSync(join(shop, `services/stock${at}/package.json`), JSON.stringify({ ...hapi, name: `stock${at}` }));
+    }
+    rmSync(join(shop, CONFIG_FILENAME));
+    expect(await said()).toEqual([
+      'Not offered: 20 applications further down in folders of the superproject, unknown (20): only the folders directly under it are read. --list-unknown names each with the command that adds it.',
+    ]);
+  });
+
+  it.each([5, 6])('counts the applications further down where there are many, and names each when asked: %i (R260)', async (count) => {
+    const apps = Array.from({ length: count }, (_, at) => (at === 0 ? ['web0', { name: 'web0', dependencies: { react: '18.0.0' } }] : [`api${at}`, nestApp(`api${at}`, `api${at}`)]) as [string, Record<string, unknown>]);
+    const files = Object.fromEntries(apps.flatMap(([name, app]): Array<[string, unknown]> => (name === 'web0' ? [[`services/${name}/package.json`, app]] : Object.entries(app).map(([path, file]) => [`services/${name}/${path}`, file]))));
+    const shop = makeSuperproject(makeRoot(), { 'README.md': 'shop', ...files }, applications);
+    const said = async (listUnknown: boolean): Promise<string[]> => {
+      const messages: string[] = [];
+      await runInit({ dir: shop, out: join(shop, CONFIG_FILENAME), cwd: shop, yes: true, force: true, mcp: false, listUnknown, print: (line) => messages.push(line) });
+      return messages.filter((each) => each.startsWith('Not offered:'));
+    };
+    const each = await said(true);
+    expect(each).toHaveLength(count);
+    expect(await said(false)).toEqual(
+      count === 5
+        ? each
+        : ['Not offered: 6 applications further down in folders of the superproject, nestjs (5), react (1): only the folders directly under it are read. --list-unknown names each with the command that adds it.'],
+    );
+  });
+
+  it('tells Python services of one name apart by the folder each is in, as it does those of npm (R260)', async () => {
+    const twice = (app: (name: string) => Record<string, unknown>) => ({ 'b/orders': app('orders'), 'a/orders': app('orders'), 'c/orders': app('orders') });
+    const names = [['orders', './a/orders'], ['b-orders', './b/orders'], ['c-orders', './c/orders']];
+    for (const app of [fastApi, (name: string) => nestApp(name, name)]) {
+      const shop = makeSuperproject(makeRoot(), { 'README.md': 'shop' }, twice(app));
+      expect((await init(shop, shop)).services.map(([name, repo]) => [name, repo]).sort()).toEqual([...names].sort());
+    }
+    const mixed = makeSuperproject(makeRoot(), { 'README.md': 'shop' }, { 'web/orders': nestApp('orders', 'orders'), 'python/orders': fastApi('orders') });
+    expect((await init(mixed, mixed)).services.sort()).toEqual([['orders', './web/orders', 'nestjs'], ['python-orders', './python/orders', 'fastapi']]);
+  });
+
+  it('reads a superproject found among the folders of --dir the same way', async () => {
+    const root = makeRoot();
+    makeSuperproject(root, toolRoot, applications);
+    makeRepo(root, 'billing', { name: 'billing', dependencies: { express: '4.0.0' } });
+    const { services, messages } = await init(root, root);
+    expect(services).toEqual([
+      ['billing', './billing', 'express'],
+      ['orders', './shop/services/orders', 'nestjs'],
+      ['web', './shop/services/web', 'angular'],
+    ]);
+    expect(messages).toContain('./shop: read as a superproject: 2 submodules in .gitmodules');
   });
 });
 

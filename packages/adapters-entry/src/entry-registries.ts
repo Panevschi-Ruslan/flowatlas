@@ -5,8 +5,8 @@ import type {
   EntryRegistryConfig,
   ExtractContext,
 } from '@flowatlas/core';
-import { hasAnyDependency, makeEntryId, originOfValue, startLineOf } from '@flowatlas/core';
-import type { Node as TsNode, SourceFile } from 'ts-morph';
+import { hasAnyDependency, makeEntryId, originOfValue, quoteOf, quoteOfCallee, startLineOf } from '@flowatlas/core';
+import type { CallExpression, Node as TsNode, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { fileOfNode, handlerOfFunction, inlineHandlerOf, repoFunctionOf, repoSources } from './shared.js';
 
@@ -31,7 +31,7 @@ const receiversOf = (registry: EntryRegistryConfig): readonly string[] =>
 
 /** A call of the shape `<receiver>.<method>(...)`, which is all this reads. */
 interface MemberCall {
-  call: TsNode;
+  call: CallExpression;
   receiver: TsNode;
   method: string;
   args: TsNode[];
@@ -126,7 +126,7 @@ const entryOf = (ctx: ExtractContext, { registry, site }: Match): EntryNode | un
       line,
       reason: 'registry-key-dynamic',
       hint: `Register with a string literal so the way in can be named, or drop ${registry.name} from adapters.entry.registries.`,
-      symbol: keyArg?.getText().slice(0, 60) ?? `${registry.name}.${registry.method}`,
+      symbol: keyArg === undefined ? `${registry.name}.${registry.method}` : quoteOf(keyArg),
       adapter: ADAPTER,
     });
     return undefined;
@@ -171,7 +171,7 @@ const entryOf = (ctx: ExtractContext, { registry, site }: Match): EntryNode | un
       key,
       adapter: ADAPTER,
       registry: registry.name,
-      registration: `${site.receiver.getText()}.${registry.method}`,
+      registration: quoteOfCallee(site.call.getExpression()),
       handlerVia: fn !== undefined ? 'function' : inline !== undefined ? 'inline' : 'anonymous',
     },
   };
@@ -244,7 +244,7 @@ export const entryRegistriesAdapter: EntryAdapter = {
         }
 
         if (!looksLikeRegistration(site)) continue;
-        const name = `${site.receiver.getText()}.${site.method}`;
+        const name = quoteOfCallee(site.call.getExpression());
         const already = unclaimed.get(name);
         if (already === undefined) {
           unclaimed.set(name, {

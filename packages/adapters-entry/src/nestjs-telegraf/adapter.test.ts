@@ -126,6 +126,22 @@ describe('turning bot handlers into entry points', () => {
     expect(ctx.builder.unresolved).toEqual([]);
   });
 
+  it('keeps no value handed to a call in a trigger it could not read (R264)', () => {
+    const { entries } = extract(`
+      import { FlowEntry } from '@flowatlas/markers';
+      import { Action, Update } from 'nestjs-telegraf';
+      declare const keyFor: (name: string) => string;
+      @Update()
+      export class OrdersUpdate {
+        @Action(keyFor('hunter2'))
+        @FlowEntry('checkout')
+        checkout() {}
+      }
+    `);
+    expect(ids(entries)).toEqual(['entry:bot:bot_callback:checkout']);
+    expect(entries[0]?.meta?.['trigger']).toMatch(/^keyFor\('…'\) …#[0-9a-f]{2}$/);
+  });
+
   it('keeps two scenes apart by prefixing what is declared inside them', () => {
     const { entries } = extract(`
       import { On, Scene } from 'nestjs-telegraf';

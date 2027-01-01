@@ -50,6 +50,7 @@ export {
 } from './query/questions.js';
 export type { QuestionEntry, QuestionLogSettings } from './query/questions.js';
 export type { PathOptions, PathResult, ReversePath } from './query/path.js';
+export { apartSaid } from './query/apart.js';
 export { projectDetail, projectEdge, truncate, clampDetail, CLAMP_NOTE, MAX_DETAIL } from './query/detail.js';
 export type { Truncated } from './query/detail.js';
 export { truncationMessage } from './query/types.js';
@@ -79,9 +80,9 @@ export type { ContractStatus } from './tools/contract.js';
 // Read-side helpers the terminal needs for the same two levels the tools serve:
 // what a type refers to (L2) and where a declaration ends (L3).
 export { expandType } from './tools/types.js';
-export { endOfDeclaration } from './tools/source.js';
+export { declarationStart, endOfDeclaration } from './tools/source.js';
 // What each end of a crossing reads and sends (P368), for the usage verdicts `diff --spec` gives (P390).
-export { consumerReading, readingOf, readsField, shapeFields, topField } from './query/fields.js';
+export { consumerReading, isWrapping, readingOf, readsField, shapeFields, topField, unwrapped } from './query/fields.js';
 export type { FieldSite, Reading } from './query/fields.js';
 // What each client reads of a route's answer (P391), for the same verdicts on a response field (P393).
 export { answerReadingOf } from './query/answer-fields.js';
@@ -127,6 +128,7 @@ export {
   CHECK_CHANGE_SECONDS_MAX,
   checkChangeAnswer,
   diffState,
+  movedSinceCompared,
   readDiff,
   serviceInId,
   sideLabel,
@@ -199,6 +201,7 @@ export {
   MAX_MENTIONS,
 } from './query/docs.js';
 export type { DocAsk, DocCheck, DocRef, DocSubject, DocTarget } from './query/docs.js';
+export { inPartLines, reachedIn } from './query/in-part.js';
 export { impactOf, throughByConsumer } from './tools/reach.js';
 export type { ImpactInput, ImpactOf, ThroughChannel, ThroughConsumer } from './tools/reach.js';
 export { viaSaid } from './query/ways-in.js';

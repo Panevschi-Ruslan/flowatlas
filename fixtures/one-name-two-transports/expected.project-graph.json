@@ -1,0 +1,1587 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-31T03:25:28.616Z",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "screens",
+      "repo": "./screens",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "relay",
+      "repo": "./relay",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "refunds",
+      "repo": "./refunds",
+      "type": "worker",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "billing#src/main.ts:BillingWorker",
+      "type": "provider",
+      "label": "BillingWorker",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "billing#src/main.ts:BillingWorker.onOrder",
+      "type": "method",
+      "label": "BillingWorker.onOrder",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "billing#src/main.ts:BillingWorker.start",
+      "type": "method",
+      "label": "BillingWorker.start",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "cache_op:relay#src/main.ts:15:11",
+      "type": "cache_op",
+      "label": "other stock",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 15,
+      "meta": {
+        "op": "other",
+        "keyPattern": "stock",
+        "package": "ioredis",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "cache_op:screens#src/main.ts:22:11",
+      "type": "cache_op",
+      "label": "other stock",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 22,
+      "meta": {
+        "op": "other",
+        "keyPattern": "stock",
+        "package": "ioredis",
+        "method": "subscribe"
+      }
+    },
+    {
+      "id": "cache_op:screens#src/main.ts:23:5",
+      "type": "cache_op",
+      "label": "other message",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 23,
+      "meta": {
+        "op": "other",
+        "keyPattern": "message",
+        "package": "ioredis",
+        "method": "on"
+      }
+    },
+    {
+      "id": "cache_op:screens#src/main.ts:8:11",
+      "type": "cache_op",
+      "label": "other orders",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 8,
+      "meta": {
+        "op": "other",
+        "keyPattern": "orders",
+        "package": "ioredis",
+        "method": "subscribe"
+      }
+    },
+    {
+      "id": "cache_op:screens#src/main.ts:9:5",
+      "type": "cache_op",
+      "label": "other message",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 9,
+      "meta": {
+        "op": "other",
+        "keyPattern": "message",
+        "package": "ioredis",
+        "method": "on"
+      }
+    },
+    {
+      "id": "channel:orders",
+      "type": "channel",
+      "label": "orders",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 11,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka",
+          "redis-pubsub"
+        ],
+        "producers": 1,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "channel:refund.asked",
+      "type": "channel",
+      "label": "refund.asked",
+      "repo": "refunds",
+      "file": "src/main.ts",
+      "line": 11,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 0,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:refunds",
+      "type": "channel",
+      "label": "refunds",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 19,
+      "meta": {
+        "channelKind": "exchange",
+        "adapters": [
+          "nestjs-rabbitmq"
+        ],
+        "producers": 1,
+        "consumers": 1
+      }
+    },
+    {
+      "id": "channel:stock",
+      "type": "channel",
+      "label": "stock",
+      "repo": "stock",
+      "file": "src/app.ts",
+      "line": 9,
+      "meta": {
+        "channelKind": "topic",
+        "adapters": [
+          "nestjs-kafka",
+          "redis-pubsub"
+        ],
+        "producers": 2,
+        "consumers": 2
+      }
+    },
+    {
+      "id": "consumer:billing#src/main.ts:BillingWorker.onOrder",
+      "type": "consumer",
+      "label": "BillingWorker.onOrder",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 8,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:billing:event:orders"
+      }
+    },
+    {
+      "id": "consumer:refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "consumer",
+      "label": "RefundsWorker.onRefund",
+      "repo": "refunds",
+      "file": "src/main.ts",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "decorator": "consume",
+        "entryId": "entry:refunds:event:refunds",
+        "exchange": "sales",
+        "queue": "refunds"
+      }
+    },
+    {
+      "id": "consumer:relay#src/main.ts:StockRelay.carry",
+      "type": "consumer",
+      "label": "StockRelay.carry",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 10,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "decorator": "subscribe",
+        "entryId": "entry:relay:event:stock"
+      }
+    },
+    {
+      "id": "consumer:screens#src/main.ts:OrderScreens.showOrder",
+      "type": "consumer",
+      "label": "OrderScreens.showOrder",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 8,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:screens:event:orders"
+      }
+    },
+    {
+      "id": "consumer:screens#src/main.ts:StockScreens.showStock",
+      "type": "consumer",
+      "label": "StockScreens.showStock",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 22,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "decorator": "subscribe",
+        "entryId": "entry:screens:event:stock"
+      }
+    },
+    {
+      "id": "entry:billing:event:orders",
+      "type": "entry",
+      "label": "event orders",
+      "repo": "billing",
+      "file": "src/main.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "express-routes",
+        "registration": "app.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:orders:http:POST:/orders/:param/refunds",
+      "type": "entry",
+      "label": "POST /orders/:param/refunds",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 27,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/refunds",
+        "rawPath": "/orders/:id/refunds",
+        "adapter": "express-routes",
+        "registration": "app.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:refunds:event:refunds",
+      "type": "entry",
+      "label": "event refunds",
+      "repo": "refunds",
+      "file": "src/main.ts",
+      "line": 11,
+      "kind": "event",
+      "meta": {
+        "pattern": "refunds",
+        "adapter": "nestjs-rabbitmq"
+      }
+    },
+    {
+      "id": "entry:relay:event:stock",
+      "type": "entry",
+      "label": "event stock",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 10,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock",
+        "adapter": "nestjs-kafka"
+      }
+    },
+    {
+      "id": "entry:screens:event:orders",
+      "type": "entry",
+      "label": "event orders",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "pattern": "orders",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:screens:event:stock",
+      "type": "entry",
+      "label": "event stock",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 22,
+      "kind": "event",
+      "meta": {
+        "pattern": "stock",
+        "adapter": "redis-pubsub"
+      }
+    },
+    {
+      "id": "entry:stock:http:PUT:/stock/:param",
+      "type": "entry",
+      "label": "PUT /stock/:param",
+      "repo": "stock",
+      "file": "src/app.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "PUT",
+        "path": "/stock/:param",
+        "rawPath": "/stock/:sku",
+        "adapter": "express-routes",
+        "registration": "app.put",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "orders#src/app.ts:POST /orders/:id/refunds@27",
+      "type": "function",
+      "label": "POST /orders/:id/refunds@27",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "orders#src/app.ts:POST /orders@22",
+      "type": "function",
+      "label": "POST /orders@22",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [
+          {
+            "field": "id",
+            "line": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "orders#src/app.ts:announce",
+      "type": "function",
+      "label": "announce",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/app.ts:encode",
+      "type": "function",
+      "label": "encode",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "value",
+              "type": "unknown"
+            }
+          ],
+          "returns": "Uint8Array<ArrayBufferLike>"
+        }
+      }
+    },
+    {
+      "id": "orders#src/app.ts:refund",
+      "type": "function",
+      "label": "refund",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "producer:orders#src/app.ts:11:9",
+      "type": "producer",
+      "label": "message orders",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 11,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "producer:orders#src/app.ts:19:3",
+      "type": "producer",
+      "label": "message refunds",
+      "repo": "orders",
+      "file": "src/app.ts",
+      "line": 19,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-rabbitmq",
+        "channelVia": "literal",
+        "method": "publish",
+        "exchange": "sales"
+      }
+    },
+    {
+      "id": "producer:relay#src/main.ts:15:11",
+      "type": "producer",
+      "label": "message stock",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 15,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "redis-pubsub",
+        "channelVia": "literal",
+        "method": "publish"
+      }
+    },
+    {
+      "id": "producer:stock#src/app.ts:9:9",
+      "type": "producer",
+      "label": "message stock",
+      "repo": "stock",
+      "file": "src/app.ts",
+      "line": 9,
+      "kind": "message",
+      "meta": {
+        "kind": "message",
+        "adapter": "nestjs-kafka",
+        "channelVia": "literal",
+        "method": "send"
+      }
+    },
+    {
+      "id": "refunds#src/main.ts:RefundsWorker",
+      "type": "provider",
+      "label": "RefundsWorker",
+      "repo": "refunds",
+      "file": "src/main.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "method",
+      "label": "RefundsWorker.onRefund",
+      "repo": "refunds",
+      "file": "src/main.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "content",
+              "type": "Uint8Array<ArrayBufferLike>"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "refunds#src/main.ts:RefundsWorker.start",
+      "type": "method",
+      "label": "RefundsWorker.start",
+      "repo": "refunds",
+      "file": "src/main.ts",
+      "line": 5,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "relay#src/main.ts:StockRelay",
+      "type": "provider",
+      "label": "StockRelay",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 5,
+      "kind": "injectable"
+    },
+    {
+      "id": "relay#src/main.ts:StockRelay.carry",
+      "type": "method",
+      "label": "StockRelay.carry",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 15,
+            "why": "handed to this.redis.publish"
+          }
+        ]
+      }
+    },
+    {
+      "id": "relay#src/main.ts:StockRelay.start",
+      "type": "method",
+      "label": "StockRelay.start",
+      "repo": "relay",
+      "file": "src/main.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "repo:billing",
+      "type": "repo",
+      "label": "billing",
+      "repo": "billing",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "kafkajs": 2
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {
+            "kafkajs": 1,
+            "amqplib": 3
+          }
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/app.ts",
+            "line": 32
+          }
+        ],
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "sales",
+              "type": "direct",
+              "route": "exact"
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:refunds",
+      "type": "repo",
+      "label": "refunds",
+      "repo": "refunds",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "amqplib": 5
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        },
+        "exchangeFacts": {
+          "exchanges": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "exchange": "sales",
+              "type": "direct",
+              "route": "exact"
+            }
+          ],
+          "bindings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "queue": "refunds",
+              "exchange": "sales",
+              "exchangeText": "'sales'",
+              "key": "refund.asked",
+              "keyText": "'refund.asked'",
+              "file": "src/main.ts",
+              "line": 10
+            }
+          ],
+          "spellings": [
+            {
+              "adapter": "nestjs-rabbitmq",
+              "channelKind": "exchange",
+              "delimiter": ".",
+              "one": "*",
+              "many": "#",
+              "manyAt": "anywhere",
+              "manyMayBeEmpty": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:relay",
+      "type": "repo",
+      "label": "relay",
+      "repo": "relay",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "kafkajs": 2,
+            "ioredis": 1
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:screens",
+      "type": "repo",
+      "label": "screens",
+      "repo": "screens",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {
+            "ioredis": 4
+          }
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "repo:stock",
+      "type": "repo",
+      "label": "stock",
+      "repo": "stock",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {
+            "kafkajs": 1
+          }
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3001,
+            "file": "src/app.ts",
+            "line": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "screens#src/main.ts:OrderScreens",
+      "type": "provider",
+      "label": "OrderScreens",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 4,
+      "kind": "injectable"
+    },
+    {
+      "id": "screens#src/main.ts:OrderScreens.showOrder",
+      "type": "method",
+      "label": "OrderScreens.showOrder",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "screens#src/main.ts:OrderScreens.start",
+      "type": "method",
+      "label": "OrderScreens.start",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "screens#src/main.ts:StockScreens",
+      "type": "provider",
+      "label": "StockScreens",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 18,
+      "kind": "injectable"
+    },
+    {
+      "id": "screens#src/main.ts:StockScreens.showStock",
+      "type": "method",
+      "label": "StockScreens.showStock",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 26,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "message",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "screens#src/main.ts:StockScreens.start",
+      "type": "method",
+      "label": "StockScreens.start",
+      "repo": "screens",
+      "file": "src/main.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "stock#src/app.ts:PUT /stock/:sku@12",
+      "type": "function",
+      "label": "PUT /stock/:sku@12",
+      "repo": "stock",
+      "file": "src/app.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "stock#src/app.ts:changed",
+      "type": "function",
+      "label": "changed",
+      "repo": "stock",
+      "file": "src/app.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "billing#src/main.ts:BillingWorker.start",
+      "to": "billing#src/main.ts:BillingWorker.onOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 9
+    },
+    {
+      "from": "channel:orders",
+      "to": "consumer:billing#src/main.ts:BillingWorker.onOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "channel:orders",
+      "to": "consumer:screens#src/main.ts:OrderScreens.showOrder",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 8,
+      "meta": {
+        "notReached": [
+          "producer:orders#src/app.ts:11:9"
+        ]
+      }
+    },
+    {
+      "from": "channel:refund.asked",
+      "to": "consumer:refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 11,
+      "meta": {
+        "binding": {
+          "queue": "refunds",
+          "exchange": "sales",
+          "key": "refund.asked"
+        }
+      }
+    },
+    {
+      "from": "channel:refunds",
+      "to": "consumer:refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 11,
+      "meta": {
+        "notReached": [
+          "producer:orders#src/app.ts:19:3"
+        ]
+      }
+    },
+    {
+      "from": "channel:stock",
+      "to": "consumer:relay#src/main.ts:StockRelay.carry",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 10,
+      "meta": {
+        "notReached": [
+          "producer:relay#src/main.ts:15:11"
+        ]
+      }
+    },
+    {
+      "from": "channel:stock",
+      "to": "consumer:screens#src/main.ts:StockScreens.showStock",
+      "type": "consumes",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "consumer:billing#src/main.ts:BillingWorker.onOrder",
+      "to": "billing#src/main.ts:BillingWorker.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "consumer:refunds#src/main.ts:RefundsWorker.onRefund",
+      "to": "refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 11
+    },
+    {
+      "from": "consumer:relay#src/main.ts:StockRelay.carry",
+      "to": "relay#src/main.ts:StockRelay.carry",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 10
+    },
+    {
+      "from": "consumer:screens#src/main.ts:OrderScreens.showOrder",
+      "to": "screens#src/main.ts:OrderScreens.showOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "consumer:screens#src/main.ts:StockScreens.showStock",
+      "to": "screens#src/main.ts:StockScreens.showStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "entry:billing:event:orders",
+      "to": "billing#src/main.ts:BillingWorker.onOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "entry:orders:http:POST:/orders",
+      "to": "orders#src/app.ts:POST /orders@22",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 22,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:orders:http:POST:/orders/:param/refunds",
+      "to": "orders#src/app.ts:POST /orders/:id/refunds@27",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 27,
+      "meta": {
+        "requestRead": true,
+        "params": "{id:string}"
+      }
+    },
+    {
+      "from": "entry:refunds:event:refunds",
+      "to": "refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 11
+    },
+    {
+      "from": "entry:relay:event:stock",
+      "to": "relay#src/main.ts:StockRelay.carry",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 10
+    },
+    {
+      "from": "entry:screens:event:orders",
+      "to": "screens#src/main.ts:OrderScreens.showOrder",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "entry:screens:event:stock",
+      "to": "screens#src/main.ts:StockScreens.showStock",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "entry:stock:http:PUT:/stock/:param",
+      "to": "stock#src/app.ts:PUT /stock/:sku@12",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 12,
+      "meta": {
+        "requestRead": true,
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "orders#src/app.ts:POST /orders/:id/refunds@27",
+      "to": "orders#src/app.ts:refund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/app.ts",
+      "line": 28
+    },
+    {
+      "from": "orders#src/app.ts:POST /orders@22",
+      "to": "orders#src/app.ts:announce",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/app.ts",
+      "line": 23
+    },
+    {
+      "from": "orders#src/app.ts:announce",
+      "to": "producer:orders#src/app.ts:11:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 11
+    },
+    {
+      "from": "orders#src/app.ts:refund",
+      "to": "orders#src/app.ts:encode",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "unknown"
+      ],
+      "returns": "Uint8Array<ArrayBufferLike>",
+      "file": "src/app.ts",
+      "line": 19
+    },
+    {
+      "from": "orders#src/app.ts:refund",
+      "to": "producer:orders#src/app.ts:19:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 19
+    },
+    {
+      "from": "producer:orders#src/app.ts:11:9",
+      "to": "channel:orders",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{id:string}"
+      ],
+      "file": "src/app.ts",
+      "line": 11,
+      "meta": {
+        "notReached": [
+          "consumer:screens#src/main.ts:OrderScreens.showOrder"
+        ]
+      }
+    },
+    {
+      "from": "producer:orders#src/app.ts:19:3",
+      "to": "channel:refunds",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "file": "src/app.ts",
+      "line": 19,
+      "meta": {
+        "notReached": [
+          "consumer:refunds#src/main.ts:RefundsWorker.onRefund"
+        ]
+      }
+    },
+    {
+      "from": "producer:relay#src/main.ts:15:11",
+      "to": "channel:stock",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "file": "src/main.ts",
+      "line": 15,
+      "meta": {
+        "notReached": [
+          "consumer:relay#src/main.ts:StockRelay.carry"
+        ]
+      }
+    },
+    {
+      "from": "producer:stock#src/app.ts:9:9",
+      "to": "channel:stock",
+      "type": "emits",
+      "confidence": "static",
+      "params": [
+        "{sku:string}"
+      ],
+      "file": "src/app.ts",
+      "line": 9
+    },
+    {
+      "from": "refunds#src/main.ts:RefundsWorker.start",
+      "to": "refunds#src/main.ts:RefundsWorker.onRefund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "Uint8Array<ArrayBufferLike>"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 11
+    },
+    {
+      "from": "relay#src/main.ts:StockRelay.carry",
+      "to": "cache_op:relay#src/main.ts:15:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 15
+    },
+    {
+      "from": "relay#src/main.ts:StockRelay.carry",
+      "to": "producer:relay#src/main.ts:15:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 15
+    },
+    {
+      "from": "relay#src/main.ts:StockRelay.start",
+      "to": "relay#src/main.ts:StockRelay.carry",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 11
+    },
+    {
+      "from": "screens#src/main.ts:OrderScreens.start",
+      "to": "cache_op:screens#src/main.ts:8:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 8
+    },
+    {
+      "from": "screens#src/main.ts:OrderScreens.start",
+      "to": "cache_op:screens#src/main.ts:9:5",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 9
+    },
+    {
+      "from": "screens#src/main.ts:OrderScreens.start",
+      "to": "screens#src/main.ts:OrderScreens.showOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 9
+    },
+    {
+      "from": "screens#src/main.ts:StockScreens.start",
+      "to": "cache_op:screens#src/main.ts:22:11",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 22
+    },
+    {
+      "from": "screens#src/main.ts:StockScreens.start",
+      "to": "cache_op:screens#src/main.ts:23:5",
+      "type": "caches",
+      "confidence": "static",
+      "file": "src/main.ts",
+      "line": 23
+    },
+    {
+      "from": "screens#src/main.ts:StockScreens.start",
+      "to": "screens#src/main.ts:StockScreens.showStock",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/main.ts",
+      "line": 23
+    },
+    {
+      "from": "stock#src/app.ts:PUT /stock/:sku@12",
+      "to": "stock#src/app.ts:changed",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/app.ts",
+      "line": 13
+    },
+    {
+      "from": "stock#src/app.ts:changed",
+      "to": "producer:stock#src/app.ts:9:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 9
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "src/app.ts",
+      "line": 24,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 4,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "POST /orders@22 -> res.status(…).end …#80",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 4,
+            "samples": [
+              {
+                "file": "src/app.ts",
+                "line": 24,
+                "symbol": "POST /orders@22 -> res.status(…).end …#80"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 24,
+                "symbol": "POST /orders@22 -> res.status"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 29,
+                "symbol": "POST /orders/:id/refunds@27 -> res.status(…).end …#08"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "orders"
+    },
+    {
+      "service": "refunds",
+      "file": "src/main.ts",
+      "line": 11,
+      "reason": "channel-ends-apart",
+      "level": "info",
+      "message": "refunds is a key published to an exchange in orders (src/app.ts:19) and the name of a queue consumed in refunds (src/main.ts:11), and no binding read leads from one to the other, so no path is drawn between them",
+      "hint": "Nothing to fix where the two are different things. Where the queue does receive what is published by that key, its binding is written where it was not read.",
+      "symbol": "channel:refunds",
+      "meta": {
+        "by": "binding",
+        "publishers": [
+          "producer:orders#src/app.ts:19:3"
+        ],
+        "consumers": [
+          "consumer:refunds#src/main.ts:RefundsWorker.onRefund"
+        ]
+      }
+    },
+    {
+      "service": "screens",
+      "file": "src/main.ts",
+      "line": 8,
+      "reason": "channel-ends-apart",
+      "level": "info",
+      "message": "orders is published with nestjs-kafka in orders (src/app.ts:11) and consumed with redis-pubsub in screens (src/main.ts:8): one name on two transports, so no path is drawn from one to the other",
+      "hint": "Nothing to fix where the two are different things. Where a relay outside the services read here carries the messages over, add its repository to the configuration. A hand-over through a file is not looked at, nor is one inside an installed package unless the call names both transports and the channel.",
+      "symbol": "channel:orders",
+      "meta": {
+        "by": "transport",
+        "publishers": [
+          "producer:orders#src/app.ts:11:9"
+        ],
+        "consumers": [
+          "consumer:screens#src/main.ts:OrderScreens.showOrder"
+        ]
+      }
+    },
+    {
+      "file": "src/app.ts",
+      "line": 14,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 2,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "PUT /stock/:sku@12 -> res.status(…).end …#fa",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 2,
+            "samples": [
+              {
+                "file": "src/app.ts",
+                "line": 14,
+                "symbol": "PUT /stock/:sku@12 -> res.status(…).end …#fa"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 14,
+                "symbol": "PUT /stock/:sku@12 -> res.status"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "stock"
+    }
+  ]
+}

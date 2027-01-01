@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-redis-v4",
-  "generatedAt": "2026-11-27T19:25:35.748Z",
+  "generatedAt": "2026-12-31T03:23:21.426Z",
   "nodes": [
     {
       "id": "cache_op:nest-redis-v4#src/feed/feed.service.ts:24:11",

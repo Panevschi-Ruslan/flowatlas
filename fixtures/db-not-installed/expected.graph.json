@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "db-not-installed",
-  "generatedAt": "2026-11-23T14:34:35.325Z",
+  "generatedAt": "2026-12-31T03:15:11.254Z",
   "nodes": [
     {
       "id": "db-not-installed#src/app.module.ts:AppModule",
@@ -425,8 +426,8 @@
       "line": 20,
       "reason": "call-dynamic-receiver",
       "level": "info",
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "AssetsService.findAll -> this.db.selectFrom('asset').selectAll().execute",
+      "hint": "What to do differs from place to place, and no place is listed here.",
+      "symbol": "AssetsService.findAll -> this.db.selectFrom('…').selectAll().execute …#86",
       "meta": {
         "causes": [
           {
@@ -437,17 +438,17 @@
               {
                 "file": "src/assets/assets.service.ts",
                 "line": 20,
-                "symbol": "AssetsService.findAll -> this.db.selectFrom('asset').selectAll().execute"
+                "symbol": "AssetsService.findAll -> this.db.selectFrom('…').selectAll().execute …#86"
               },
               {
                 "file": "src/assets/assets.service.ts",
                 "line": 20,
-                "symbol": "AssetsService.findAll -> this.db.selectFrom('asset').selectAll"
+                "symbol": "AssetsService.findAll -> this.db.selectFrom('…').selectAll …#86"
               },
               {
                 "file": "src/assets/assets.service.ts",
                 "line": 24,
-                "symbol": "AssetsService.create -> this.db.insertInto('asset').values({ id }).execute"
+                "symbol": "AssetsService.create -> this.db.insertInto('…').values({ id }).execute …#86"
               }
             ]
           },

@@ -9,12 +9,12 @@
 import { contractFindingSchema } from '@flowatlas/contracts';
 import { z } from 'zod';
 import { CHECK_FORMAT_VERSION, CHECK_REASON_KINDS, CHECK_REFUSALS, CHECK_VERDICTS, DIFF_WARNINGS } from './report.js';
-import { CONFIDENCE_LEVELS, PIN_SOURCES } from '@flowatlas/core';
+import { CONFIDENCE_LEVELS, PIN_SOURCES, valueWithoutCredentials } from '@flowatlas/core';
 import type { CheckReport, DiffReport } from './report.js';
 import { ruleViolationSchema } from '../rules/schema.js';
 import { specDiffReportSchema } from '../spec-diff/schema.js';
 import { FLOW_SIDES, PARTICIPANT_KINDS, STEP_KINDS, STEP_STATUSES } from './sequence.js';
-import { DIFF_FORMAT_VERSION, GAP_REF_KINDS, LOST_JOIN_KINDS, TYPE_FIELD_CHANGES } from './types.js';
+import { DIFF_FORMAT_VERSION, GAP_REF_KINDS, LOST_JOIN_KINDS, PERHAPS_JOIN_KINDS, SETTLED_JOIN_KINDS, TYPE_FIELD_CHANGES } from './types.js';
 
 const edgeRefSchema = z.strictObject({
   from: z.string().min(1),
@@ -98,11 +98,17 @@ const sourceSchema = z.strictObject({
   ref: z.string().nullable(),
   cached: z.boolean(),
   nodeModules: z.enum(['linked', 'present', 'missing']),
+  /** As on a side, for a service another version read (R242). */
+  flowatlasVersion: z.string().nullable().optional(),
+  /** For a service another configuration had read (R261). */
+  configuration: z.enum(['another', 'unknown']).optional(),
 });
 
 const sideSchema = z.strictObject({
   ref: z.string().nullable(),
   services: z.record(z.string(), sourceSchema),
+  /** Optional, as `notCompared` is, and written only where another version built or read a part of what is compared (R242). */
+  flowatlasVersion: z.string().nullable().optional(),
 });
 
 const warningSchema = z.strictObject({
@@ -134,6 +140,25 @@ const lostJoinSchema = z.strictObject({
   targetService: z.string().nullable(),
   now: z.string().min(1),
   targetRemoved: z.boolean(),
+});
+
+const settledJoinSchema = z.strictObject({
+  kind: z.enum(SETTLED_JOIN_KINDS),
+  channel: z.string().min(1),
+  publishers: z.array(z.string().min(1)),
+  consumers: z.array(z.string().min(1)),
+  gone: z.array(z.string().min(1)).optional(),
+});
+
+const perhapsJoinSchema = z.strictObject({
+  kind: z.enum(PERHAPS_JOIN_KINDS),
+  channel: z.string().min(1),
+  publishers: z.array(z.string().min(1)),
+  consumers: z.array(z.string().min(1)),
+  calls: z.array(z.string().min(1)),
+  still: z.literal(true).optional(),
+  left: z.literal(true).optional(),
+  unkept: z.literal(true).optional(),
 });
 
 const participantSchema = z.strictObject({
@@ -209,6 +234,7 @@ const formatOneShape = {
     fixed: z.array(contractFindingSchema),
     preexisting: z.array(contractFindingSchema),
     ignored: z.array(contractFindingSchema),
+    notCompared: z.array(contractFindingSchema).optional(),
   }),
   warnings: z.array(warningSchema),
   timing: z.strictObject({
@@ -222,7 +248,7 @@ const formatOneShape = {
 /** The sections format 2 added (P96), which every later format keeps. */
 const formatTwoShape = {
   unresolved: z.strictObject({ added: z.array(gapRefSchema), removed: z.array(gapRefSchema) }),
-  joins: z.strictObject({ lost: z.array(lostJoinSchema) }),
+  joins: z.strictObject({ lost: z.array(lostJoinSchema), settled: z.array(settledJoinSchema).optional(), perhaps: z.array(perhapsJoinSchema).optional() }),
 };
 
 /** The section format 3 added (P116), which every later format keeps. */
@@ -237,6 +263,7 @@ const formatFourShape = {
     fixed: z.array(ruleViolationSchema),
     existing: z.array(ruleViolationSchema),
     excused: z.array(ruleViolationSchema),
+    notCompared: z.array(ruleViolationSchema).optional(),
   }),
 };
 
@@ -271,6 +298,8 @@ export const graphDiffSchema = z.strictObject({
   ...formatThreeShape,
   ...formatFourShape,
   spec: specDiffReportSchema.nullable(),
+  config: z.string().optional(),
+  inputs: z.strictObject({ settings: z.string(), documents: z.record(z.string(), z.string()) }).optional(),
 });
 
 /**
@@ -310,7 +339,8 @@ const OLDER: Readonly<Record<number, { schema: z.ZodType; lift: (doc: Record<str
  */
 export const parseGraphDiff = (value: unknown): DiffReport => {
   const version = (value as { diffFormatVersion?: unknown } | null)?.diffFormatVersion;
-  if (version === DIFF_FORMAT_VERSION) return graphDiffSchema.parse(value) as DiffReport;
+  // One an earlier version saved quotes code and addresses with the secrets in them (R249).
+  if (version === DIFF_FORMAT_VERSION) return valueWithoutCredentials(graphDiffSchema.parse(value) as DiffReport);
   if (typeof version === 'number' && version > DIFF_FORMAT_VERSION) {
     throw new Error(
       `diff.json is format ${version}, written by a newer flowatlas; this one reads formats 1 to ${DIFF_FORMAT_VERSION}`,
@@ -326,7 +356,7 @@ export const parseGraphDiff = (value: unknown): DiffReport => {
     if (step === undefined) throw new Error(`diff.json format ${at} has no lift to ${at + 1}`);
     doc = step.lift(doc);
   }
-  return doc as unknown as DiffReport;
+  return valueWithoutCredentials(doc as unknown as DiffReport);
 };
 
 /* ── `check.<env>.json` (P117) ── */
@@ -344,6 +374,8 @@ const checkReasonSchema = z.strictObject({
   key: z.string().min(1),
   service: z.string().nullable(),
   at: checkPlaceSchema.optional(),
+  other: checkPlaceSchema.optional(),
+  order: z.string().min(1).optional(),
   confidence: z.enum(CONFIDENCE_LEVELS),
   heuristic: z.boolean(),
 });
@@ -402,7 +434,7 @@ export const parseCheckReport = (value: unknown): CheckReport => {
     throw new Error(`check document is format ${version}, written by a newer flowatlas; this one reads format ${CHECK_FORMAT_VERSION}`);
   }
   const outer = z.strictObject({ ...checkShape, diff: z.unknown() }).parse(value);
-  return { ...outer, diff: outer.diff === null || outer.diff === undefined ? null : parseGraphDiff(outer.diff) } as CheckReport;
+  return valueWithoutCredentials({ ...outer, diff: outer.diff === null || outer.diff === undefined ? null : parseGraphDiff(outer.diff) } as CheckReport);
 };
 
 /** Whether a document is a check document rather than a `diff.json`. */

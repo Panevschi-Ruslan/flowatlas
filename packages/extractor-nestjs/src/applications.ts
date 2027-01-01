@@ -1,6 +1,6 @@
 import type { CallExpression, ClassDeclaration, Node as TsNode, Project } from 'ts-morph';
 import { Node } from 'ts-morph';
-import { evaluateExpression, normalizeFilePath, type ApplicationMap, type RouteOrder, type Unresolved, startLineOf } from '@flowatlas/core';
+import { evaluateExpression, normalizeFilePath, quoteOnOneLine, type ApplicationMap, type RouteOrder, type Unresolved, startLineOf } from '@flowatlas/core';
 import { repoSourcesOf } from './bootstrap.js';
 import type { ModuleIndex } from './modules-index.js';
 import type { NestClassIndex } from './index-classes.js';
@@ -243,7 +243,7 @@ export const readApplicationRoots = (options: {
       const [first] = node.getArguments();
       const ref = first === undefined ? undefined : resolveClassExpression(first);
       if (ref === undefined || ref.kind !== 'local') {
-        unread.push({ file, line, text: node.getText().replace(/\s+/g, ' ').slice(0, 90) });
+        unread.push({ file, line, text: quoteOnOneLine(node, 90) });
         return;
       }
       if (seen.has(ref.declaration)) return;

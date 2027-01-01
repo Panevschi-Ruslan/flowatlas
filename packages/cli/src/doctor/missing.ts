@@ -15,13 +15,14 @@ import { missingKeyOf, sayEvidence, saySeen, saySignal, worthSaying, type Missin
 import { readProjectSettings } from '../build/settings/index.js';
 import { isComposeFile } from '../build/settings/files.js';
 import { repoPathFor, suggestName } from '../commands/init.js';
+import { joinSaid, keptFacts, namelessSaid, pythonFactsOf, type PythonFacts } from './missing-python.js';
 
 /** What made a directory look like the missing repository. */
 export const MATCHED_BY = ['package', 'directory', 'compose', 'hosts'] as const;
 export type MatchedBy = (typeof MATCHED_BY)[number];
 
 /** A directory that looks like a group's repository. */
-export interface MissingCandidate {
+export interface MissingCandidate extends PythonFacts {
   /** Absolute. */
   dir: string;
   /** Its manifest's name, when it has one. */
@@ -30,7 +31,7 @@ export interface MissingCandidate {
 }
 
 /** What one directory says about itself: its name, its manifest's, and the hosts its files say it is reached at. */
-interface Described {
+interface Described extends PythonFacts {
   dir: string;
   name?: string;
   hosts: readonly HostAlias[];
@@ -60,6 +61,7 @@ const childDirs = (dir: string): string[] => {
 
 /** A directory to describe, by the service name a build would know it by. */
 interface Unread {
+  python: PythonFacts;
   dir: string;
   name?: string;
   label: string;
@@ -89,12 +91,13 @@ const groupsOf = (unread: readonly Unread[], configDir: string): Unread[][] => {
 const describeAll = (dirs: readonly string[], configDir: string): Described[] => {
   const unread = dirs.map((dir): Unread => {
     const pkg = readPackageJson(dir);
-    const name = typeof pkg?.name === 'string' && pkg.name !== '' ? pkg.name : undefined;
-    return { dir, ...(name === undefined ? {} : { name }), label: suggestName(pkg ?? {}, dir) };
+    const python = pkg === undefined ? pythonFactsOf(dir) : {};
+    const name = typeof pkg?.name === 'string' && pkg.name !== '' ? pkg.name : python.name;
+    return { dir, python, ...(name === undefined ? {} : { name }), label: python.name ?? suggestName(pkg ?? {}, dir) };
   });
   return groupsOf(unread, configDir).flatMap((group) => {
     const settings = readProjectSettings({ services: group.map(({ label, dir }) => ({ name: label, dir })), rootDir: configDir });
-    return group.map(({ dir, name, label }) => ({ dir, ...(name === undefined ? {} : { name }), hosts: settings[label]?.hosts ?? [] }));
+    return group.map(({ dir, name, label, python }) => ({ dir, ...(name === undefined ? {} : { name }), ...keptFacts(python), hosts: settings[label]?.hosts ?? [] }));
   });
 };
 
@@ -138,7 +141,7 @@ export const candidatesFor = (groups: readonly MissingGroup[], options: Candidat
   return groups.map((group) =>
     described.flatMap((one): MissingCandidate[] => {
       const matchedBy = MATCHED_BY.filter((by) => MATCHERS[by](one, group.key));
-      return matchedBy.length === 0 ? [] : [{ dir: one.dir, ...(one.name === undefined ? {} : { name: one.name }), matchedBy }];
+      return matchedBy.length === 0 ? [] : [{ dir: one.dir, ...(one.name === undefined ? {} : { name: one.name }), ...keptFacts(one), matchedBy }];
     }),
   );
 };
@@ -161,7 +164,7 @@ export const missingCandidatesFor = (
   const configured = loaded.config.services.filter((service) => service.document === undefined).map((service) => loaded.repoDir(service));
   return {
     missingCandidates: (groups) =>
-      candidatesFor(groups, { configured, configDir: rootDir }).map((found) => found.map((candidate) => repoPathFor(rootDir, candidate.dir))),
+      candidatesFor(groups, { configured, configDir: rootDir }).map((found) => found.filter(({ unread }) => unread === undefined).map((candidate) => repoPathFor(rootDir, candidate.dir))),
   };
 };
 
@@ -183,7 +186,7 @@ export interface MissingRepoEntry {
     places: Array<{ service?: string; file?: string; line?: number; gapId?: string; seen?: MissingSeen }>;
   }>;
   /** `path` relative to the configuration, as `services[].repo` is written. */
-  candidates: Array<{ path: string; name?: string; matchedBy: string[] }>;
+  candidates: Array<PythonFacts & { path: string; matchedBy: string[] }>;
 }
 
 /** A group and its directories, as the report holds them. */
@@ -202,6 +205,7 @@ export const missingEntryOf = (group: MissingGroup, candidates: readonly Missing
   candidates: candidates.map((candidate) => ({
     path: repoPathFor(configDir, candidate.dir),
     ...(candidate.name === undefined ? {} : { name: candidate.name }),
+    ...keptFacts(candidate),
     matchedBy: [...candidate.matchedBy],
   })),
 });
@@ -213,6 +217,8 @@ export interface MissingSayOptions {
   cwd?: string;
   /** The configuration file, named on the command when it is not the one `link` finds by default. */
   configPath?: string;
+  /** The names of the services there are: an entry suggested for the configuration takes none of them (P437). */
+  taken?: readonly string[];
   /** Every place under every signal (`--missing`), rather than one line per signal. */
   everyPlace?: boolean;
   /** How a place is spelled: `where` from the text report. */
@@ -239,7 +245,7 @@ const MATCH_SAID: { readonly [K in MatchedBy]: (name: string | undefined) => str
 
 const candidateSaid = (candidate: MissingRepoEntry['candidates'][number]): string =>
   candidate.name === undefined
-    ? 'no package.json; by its name only'
+    ? namelessSaid(candidate.manifest)
     : candidate.matchedBy.map((by) => MATCH_SAID[by as MatchedBy](candidate.name)).join(', ');
 
 /** What a group says: the head, a line per signal (or every place), then where it may be. */
@@ -260,10 +266,10 @@ export const sayMissing = (entry: MissingRepoEntry, options: MissingSayOptions =
   if (first === undefined) {
     lines.push(`${pad}  nothing next to the configured repositories looks like it; if it exists elsewhere, \`flowatlas link <path>\``);
   } else if (others.length === 0) {
-    lines.push(`${pad}  ${first.path} looks like it (${candidateSaid(first)}): ${linkCommand(first.path, options)}`);
+    lines.push(`${pad}  ${first.path} looks like it (${candidateSaid(first)}): ${joinSaid(first, entry.token, linkCommand(first.path, options), options.taken)}`);
   } else {
     lines.push(`${pad}  ${entry.candidates.length} directories look like it; link the one it is:`);
-    for (const candidate of entry.candidates) lines.push(`${pad}    ${candidate.path} (${candidateSaid(candidate)}): ${linkCommand(candidate.path, options)}`);
+    for (const candidate of entry.candidates) lines.push(`${pad}    ${candidate.path} (${candidateSaid(candidate)}): ${joinSaid(candidate, entry.token, linkCommand(candidate.path, options), options.taken)}`);
   }
   return lines;
 };

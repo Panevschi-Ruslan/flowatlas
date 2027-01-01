@@ -1,4 +1,4 @@
-import { accessOf, STEP_OF_META, STEPS_META, TAKEN_BY_META, type DetailLevel, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { edgeAfter, reachesEnd, visitKeyOf, accessOf, isProbableGuard, STEP_OF_META, STEPS_META, TAKEN_BY_META, type DetailLevel, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import { projectDetail, projectEdge } from './detail.js';
 import { failsOf } from './fails.js';
@@ -335,6 +335,7 @@ const guardsOf = (db: GraphDb, id: string, detail: DetailLevel, arrived?: GraphE
         label: node?.label ?? edge.to,
         kind: String(edge.meta?.['kind'] ?? node?.kind ?? 'guard'),
         order: orderOf(edge) === Number.MAX_SAFE_INTEGER ? index : orderOf(edge),
+        ...(isProbableGuard(edge) ? { confidence: 'heuristic' as const } : {}),
         ...(detail >= 2 && node?.file !== undefined ? { loc: `${node.file}:${node.line ?? 0}` } : {}),
         ...(access === undefined ? {} : { where: access.where, via: access.via }),
         ...(access?.skippedBy === undefined ? {} : { skippedBy: access.skippedBy }),
@@ -375,6 +376,8 @@ interface Pending {
    * bucket goes on to the notifications that take it, not to every one.
    */
   takenBy?: ReadonlySet<string>;
+  /** The edge that reached it: a channel goes on to the consumers the publisher at its other end reaches (R254). */
+  came?: GraphEdge;
 }
 
 /** Rows first, then what is only counted; within each, by rank, then nearest, then first reached. */
@@ -499,7 +502,8 @@ export const buildFlowTree = (db: GraphDb, entryId: string, options: FlowOptions
     const item = queue.pop() as Pending;
     const edges = db
       .edgesFrom(item.id, FORWARD_EDGES)
-      .filter((edge) => !(edge.type === 'consumes' && item.takenBy !== undefined && !item.takenBy.has(edge.to)))
+      .filter((edge) => !(edge.type === 'consumes' && item.takenBy !== undefined && !item.takenBy.has(edge.to)) && reachesEnd(item.came, edge.to))
+      .map((edge) => edgeAfter(item.came, edge, edge.to))
       .sort(inCallOrder);
     if (edges.length === 0) continue;
 
@@ -544,9 +548,10 @@ export const buildFlowTree = (db: GraphDb, entryId: string, options: FlowOptions
         continue;
       }
 
-      const repeat = item.path.has(edge.to) ? 'cycle' : reached.has(edge.to) ? 'again' : undefined;
+      const visit = visitKeyOf(edge.to, edge);
+      const repeat = item.path.has(edge.to) ? 'cycle' : reached.has(visit) ? 'again' : undefined;
       if (repeat === undefined) {
-        reached.add(edge.to);
+        reached.add(visit);
         // Every node the walk reaches is on the path, the ones past the budget
         // and the entry a path ends at included: a function deployed with no body
         // to read is where its path stops, and the row saying so is why (R168).
@@ -591,6 +596,7 @@ export const buildFlowTree = (db: GraphDb, entryId: string, options: FlowOptions
             level: item.level + 1,
             rank,
             seq: seq++,
+            came: edge,
             ...(takenBy === undefined ? {} : { takenBy }),
           });
         }
@@ -610,6 +616,7 @@ export const buildFlowTree = (db: GraphDb, entryId: string, options: FlowOptions
           rank,
           seq: seq++,
           via: edge,
+          came: edge,
           ...(takenBy === undefined ? {} : { takenBy }),
         });
       }

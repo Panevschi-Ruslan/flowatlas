@@ -8,6 +8,7 @@ import {
   isInlineHandler,
   makeSymbolId,
   extendReading,
+  quoteOf,
   readRequest,
   routeOf,
   routeShapeEdge,
@@ -221,7 +222,7 @@ const drawThroughParameters = (ctx: ReactExtractContext, entry: EntryNode, decla
         confidence: handedElsewhere ? 'heuristic' : 'static',
         file: caller.file,
         line: startLineOf(call),
-        meta: { through: call.getExpression().getText().slice(0, 60), handedAt: site },
+        meta: { through: quoteOf(call.getExpression()), handedAt: site },
       });
     }
   }

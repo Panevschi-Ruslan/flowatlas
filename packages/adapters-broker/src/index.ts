@@ -20,8 +20,9 @@ export type {
 } from './adapters/index.js';
 export { declaredAs, handedBackBy, hasAcknowledgement, libraryEvidence, methodMatches, receiverIsFrom, replyAt, targetOfHandler, type ReceiverEvidence } from './call-site.js';
 export { HandedBackReads } from './handed-back.js';
+export { noteUnreadMessages, transportsOfPackage } from './unread-messages.js';
 export { isBrowserDrawn, markBrowserDrawn } from './browser-drawn.js';
-export { isResolved, resolveChannelName, shapeChannelNames, trimEndpoint } from './channel-name.js';
+export { isResolved, resolveChannelName, shapeChannelNames, trimEndpoint, withoutEmptyNames } from './channel-name.js';
 export type {
   ChannelResolution,
   ChannelShaping,
@@ -32,7 +33,8 @@ export type {
 export { endpointShapingAt, endpointUnstatedAt, isUnreadable, unreadableEndpointRow } from './endpoint.js';
 export type { Endpoint, EndpointShaping } from './endpoint.js';
 export { pairKey, readBrokerMarkers } from './markers.js';
-export { rowAbout } from './row-site.js';
+export { quoteOf, rowAbout } from './row-site.js';
+export { BROKER_SCHEMES } from './server-schemes.js';
 export { helperPublishesPass } from './helper-publishes.js';
 export { messageTypesPass, readMessageType, readMessageTypes, readSelections, readSubscription } from './message-type.js';
 export type { ChosenHandler, MessageTypeHost, MessageTypeReading, ReadSelection, SelectionLookup, SelectionOptions, SelectionReading } from './message-type.js';

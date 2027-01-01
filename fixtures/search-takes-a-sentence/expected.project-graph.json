@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:23:36.058Z",
+  "builtAt": "2026-12-31T03:28:32.158Z",
   "services": [
     {
       "name": "shop-api",
       "repo": "./shop-backend",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-web",
       "repo": "./shop-frontend",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -658,7 +660,7 @@
         "path": "/orders/:param/cancel",
         "baseUrlEnv": "apiUrl",
         "responseType": "boolean",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -1010,7 +1012,7 @@
       "file": "src/app/orders.client.ts",
       "line": 15,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "boolean",
       "meta": {

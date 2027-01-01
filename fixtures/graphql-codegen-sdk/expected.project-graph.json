@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:49:49.126Z",
+  "builtAt": "2026-12-31T03:16:58.618Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "kiosk",
       "repo": "./kiosk",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1570,7 +1573,7 @@
       "line": 13,
       "reason": "module-import-not-installed",
       "hint": "GraphQLModule is a module of @nestjs/graphql, which is not installed; it is read by its import alone. Install the dependencies where the map is built.",
-      "symbol": "AppModule imports configureApi((settings) => ({ apiType: 'store', apiPath: settings.api.storePath,",
+      "symbol": "AppModule imports configureApi((settings) => ({ apiType: '…', apiPath: settings.api.storePath, res …#41",
       "meta": {
         "package": "@nestjs/graphql",
         "module": "GraphQLModule"
@@ -1582,7 +1585,7 @@
       "line": 14,
       "reason": "module-import-not-installed",
       "hint": "GraphQLModule is a module of @nestjs/graphql, which is not installed; it is read by its import alone. Install the dependencies where the map is built.",
-      "symbol": "AppModule imports configureApi((settings) => ({ apiType: 'office', apiPath: settings.api.officePat",
+      "symbol": "AppModule imports configureApi((settings) => ({ apiType: '…', apiPath: settings.api.officePath, re …#be",
       "meta": {
         "package": "@nestjs/graphql",
         "module": "GraphQLModule"
@@ -1702,7 +1705,7 @@
       "line": 11,
       "reason": "api-path-dynamic",
       "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
-      "symbol": "fetch(API_URL, {\n    method: 'POST',\n    body: JSON.stringify(body),\n    headers",
+      "symbol": "fetch(API_URL, {\n    method: '…',\n    body: JSON.stringify(body),\n    headers,\n  …#88",
       "service": "shop"
     },
     {

@@ -13,13 +13,22 @@
  * `STAND_IN_ANSWERS` (a JSON file of prompt -> answer); after
  * `STAND_IN_LIMIT_AFTER` sessions (counted in `STAND_IN_COUNT`) it answers
  * with a usage limit instead.
+ *
+ * `STAND_IN_FAULTS` (JSON, by the session's number in `STAND_IN_COUNT`) makes
+ * a session go wrong in one way (P432): `says`, an error with that text;
+ * `rejected`, a rate limit event with that `resetsAt` and then nothing;
+ * `hang`, no end; `silent`, an end (`exit`) or none (`hang`) before the first
+ * event; `server`, a graph server that did not start; and
+ * `apiKeySource`, `version` or `model`, another one on the init line.
+ * `STAND_IN_CALLS` names a file that gets each session's arguments and the
+ * names in its environment.
  */
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--version')) {
-  process.stdout.write('0.0.0 (stand-in)\n');
+  process.stdout.write(`${process.env['STAND_IN_VERSION'] ?? '0.0.0'} (stand-in)\n`);
   process.exit(0);
 }
 const flag = (name) => argv[argv.indexOf(name) + 1];
@@ -36,7 +45,7 @@ const askServer = (server, tool) =>
     const timer = setTimeout(() => {
       child.kill();
       done({ status: 'failed' });
-    }, 20000);
+    }, 60000);
     child.stdout.on('data', (chunk) => {
       buffer += chunk;
       for (;;) {
@@ -66,6 +75,10 @@ if (count !== undefined) {
   writeFileSync(count, String(seen + 1));
 }
 const limitAfter = process.env['STAND_IN_LIMIT_AFTER'];
+const fault = JSON.parse(process.env['STAND_IN_FAULTS'] ?? '{}')[seen] ?? {};
+if (process.env['STAND_IN_CALLS'] !== undefined) appendFileSync(process.env['STAND_IN_CALLS'], `${JSON.stringify({ pid: process.pid, argv, env: Object.keys(process.env) })}\n`);
+if (fault.silent === 'exit') process.exit(1);
+if (fault.silent === 'hang') await new Promise((wake) => setTimeout(wake, 60000));
 
 const servers = [];
 /** The tools Claude Code adds once any server it starts declares resources (P430), named on its init line as it names them. */
@@ -74,7 +87,7 @@ let resources = false;
 const tools = [{ type: 'tool_use', id: 'call-grep', name: 'Grep', input: { pattern: 'stand-in' } }];
 const results = [{ type: 'tool_result', tool_use_id: 'call-grep', content: 'No matches found' }];
 for (const [name, server] of Object.entries(config.mcpServers ?? {})) {
-  const answer = await askServer(server, 'start_here');
+  const answer = fault.server === undefined ? await askServer(server, 'start_here') : { status: fault.server };
   servers.push({ name, status: answer.status });
   resources ||= answer.resources === true;
   tools.push({ type: 'tool_use', id: `call-${name}`, name: `mcp__${name}__start_here`, input: {} });
@@ -89,12 +102,23 @@ if (flag('--allowedTools').split(',').includes('Bash(flowatlas:*)')) {
 say({
   type: 'system',
   subtype: 'init',
-  model: 'stand-in-model',
+  model: fault.model ?? 'stand-in-model',
+  apiKeySource: fault.apiKeySource ?? 'none',
+  claude_code_version: fault.version ?? process.env['STAND_IN_VERSION'] ?? '0.0.0',
   tools: ['Bash', 'Glob', 'Grep', 'Read', ...(resources ? RESOURCE_TOOLS : []), ...servers.map((server) => `mcp__${server.name}__start_here`)],
   mcp_servers: servers,
 });
 say({ type: 'assistant', message: { id: 'turn-1', content: tools, usage: { input_tokens: 10, output_tokens: 5 } } });
 say({ type: 'user', message: { content: results } });
+if (fault.rejected !== undefined) {
+  say({ type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: fault.rejected, rateLimitType: 'five_hour' } });
+  process.exit(1);
+}
+if (fault.says !== undefined) {
+  say({ type: 'result', subtype: 'success', is_error: true, result: fault.says, num_turns: 1, duration_ms: 5, usage: { input_tokens: 10, output_tokens: 0 } });
+  process.exit(1);
+}
+if (fault.hang === true || fault.apiKeySource !== undefined) await new Promise((wake) => setTimeout(wake, 60000));
 if (limitAfter !== undefined && seen >= Number(limitAfter)) {
   say({ type: 'result', subtype: 'error_during_execution', is_error: true, result: 'Claude usage limit reached. Your limit will reset at 5pm.', num_turns: 1, duration_ms: 5, usage: { input_tokens: 10, output_tokens: 0 } });
   process.exit(1);

@@ -4,6 +4,7 @@ import { pathFrom, sameKeys } from './envelope.js';
 import type { GraphEdge } from './model/edges.js';
 import { functionLikeOf, type FunctionLike } from './types/signatures.js';
 import { formatTypeRef, parseTypeRef, type TypeRef, type TypeRefField } from './types/type-ref.js';
+import { isWrittenEmpty } from './types/written-empty.js';
 
 /**
  * What a request carries and what it is answered with, read from a handler a
@@ -837,7 +838,7 @@ const answerType = (sent: Sent, defaults: ReadonlySet<string>): Candidate | unde
   // `res.send('ok')` answers with a string, not with the one string it wrote.
   const written = settled(value.getType());
   const own = written.isLiteral() ? written.getBaseTypeOfLiteralType() : written;
-  return saysSomething(own, defaults) ? { type: own, site: value, claimed } : undefined;
+  return saysSomething(own, defaults) || isWrittenEmpty(own, value) ? { type: own, site: value, claimed } : undefined;
 };
 
 /**

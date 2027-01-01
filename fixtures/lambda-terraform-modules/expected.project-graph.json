@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:37:33.787Z",
+  "builtAt": "2026-12-31T03:19:09.858Z",
   "services": [
     {
       "name": "catalogue",
       "repo": ".",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -78,7 +79,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{after:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{after:Function}"
         },
         "logs": [
           {
@@ -474,7 +475,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{after:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{after:Function}",
       "file": "src/handlers/register-borrower.ts",
       "line": 16,
       "meta": {

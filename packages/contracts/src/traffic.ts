@@ -31,7 +31,9 @@
  */
 import {
   formatTypeRef,
+  knownPartOf,
   parseTypeRef,
+  readingFor,
   shapeAt,
   TRAFFIC_TYPE_PREFIX,
   trafficTypeOf,
@@ -45,6 +47,7 @@ import {
 import { bodyTypeOf, handlesOf, namesAShape } from './boundary.js';
 import { stripsUndecorated } from './check.js';
 import { diffRefs } from './compare.js';
+import { entryNamed } from './type-parameters.js';
 import { atLeast, severityOf } from './severity.js';
 import { DEFAULT_DEPTH, FINDING_KINDS, type FieldDiff, type GraphLookup, type Severity } from './types.js';
 import { applyWireRules } from './wire/index.js';
@@ -135,9 +138,8 @@ const parse = (ref: string): TypeRefAst | undefined => {
   }
 };
 
-/** The registry entry an `id` reference names, its arguments included when the registry keys it so. */
-const entryOf = (lookup: GraphLookup, ast: TypeRefAst): TypeEntry | undefined =>
-  ast.kind !== 'id' ? undefined : ((ast.args === undefined ? undefined : lookup.type(formatTypeRef(ast))) ?? lookup.type(ast.id));
+/** The registry entry an `id` reference names, with its arguments in it. */
+const entryOf = (lookup: GraphLookup, ast: TypeRefAst): TypeEntry | undefined => (ast.kind === 'id' ? entryNamed((id) => lookup.type(id), ast) : undefined);
 
 /**
  * Whether a declaration says what fields a body has: an object written out,
@@ -145,7 +147,8 @@ const entryOf = (lookup: GraphLookup, ast: TypeRefAst): TypeEntry | undefined =>
  * nothing read (`external`), a shrug (`unknown`), or text is not.
  */
 const readable = (lookup: GraphLookup, ref: string): boolean => {
-  const check = (ast: TypeRefAst): boolean => {
+  const check = (whole: TypeRefAst): boolean => {
+    const ast = knownPartOf(whole);
     if (ast.kind === 'array') return check(ast.element);
     if (ast.kind === 'union') return ast.members.some(check);
     if (ast.kind === 'object') return ast.fields.length > 0;
@@ -167,7 +170,8 @@ const declaresNone = (ref: string | undefined): boolean => {
 };
 
 /** The fields a declared reference has, for the walk `declared_never_sent` makes. */
-const fieldsOf = (lookup: GraphLookup, ast: TypeRefAst): readonly TypeField[] | undefined => {
+const fieldsOf = (lookup: GraphLookup, whole: TypeRefAst): readonly TypeField[] | undefined => {
+  const ast = knownPartOf(whole);
   if (ast.kind === 'object') return ast.fields.map((field) => ({ name: field.name, type: formatTypeRef(field.type), optional: field.optional }));
   if (ast.kind === 'union') {
     const shaped = ast.members.map((member) => fieldsOf(lookup, member)).filter((fields) => fields !== undefined);
@@ -323,7 +327,7 @@ const compareSide = (
   options: { depth: number; disable: readonly string[]; whitelist: boolean; minSamples: number; label: string },
 ): TrafficSide => {
   const { ref, types } = trafficTypeOf(shape, options.label);
-  const resolve = (id: string): TypeEntry | undefined => (Object.hasOwn(types, id) ? types[id] : lookup.type(id));
+  const resolve = (id: string): TypeEntry | undefined => (Object.hasOwn(types, id) ? types[id] : readingFor(lookup.type(id), against.service));
   const result = diffRefs(parseTypeRef(ref), parseTypeRef(against.typeId), resolve, {
     depth: options.depth,
     ...(options.disable.length === 0 ? {} : { disableRules: options.disable }),

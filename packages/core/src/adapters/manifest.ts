@@ -1,9 +1,10 @@
-import { readdirSync, type Dirent } from 'node:fs';
+import type { Dirent } from 'node:fs';
 import { join } from 'node:path';
 import { isBelowDir } from '../ids.js';
 import { extentDeclared, serviceExtent, workspaceMemberDirs, workspaceRootsAbove } from '../workspace.js';
 import { readPackageJson, type PackageJson } from '../package-json.js';
 import { readServiceManifest } from '../workspace-application.js';
+import { ownEntriesOf } from '../submodules.js';
 
 /**
  * Manifests, and the two different questions asked of them.
@@ -123,7 +124,7 @@ export const manifestsWithin = (dir: string): PackageJson[] => {
     for (const parent of level) {
       let entries: Dirent[];
       try {
-        entries = readdirSync(parent, { withFileTypes: true });
+        entries = ownEntriesOf(parent);
       } catch {
         continue;
       }

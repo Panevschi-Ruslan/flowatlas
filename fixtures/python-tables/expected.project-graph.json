@@ -1,0 +1,2918 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-31T03:26:52.368Z",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#app/db.py:get_db",
+      "type": "function",
+      "label": "get_db",
+      "repo": "catalog",
+      "file": "app/db.py",
+      "line": 22
+    },
+    {
+      "id": "catalog#app/db.py:get_session",
+      "type": "function",
+      "label": "get_session",
+      "repo": "catalog",
+      "file": "app/db.py",
+      "line": 17
+    },
+    {
+      "id": "catalog#app/main.py:cancel_order",
+      "type": "function",
+      "label": "cancel_order",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 26
+    },
+    {
+      "id": "catalog#app/main.py:copy_items",
+      "type": "function",
+      "label": "copy_items",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 36
+    },
+    {
+      "id": "catalog#app/main.py:delete_product",
+      "type": "function",
+      "label": "delete_product",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 77
+    },
+    {
+      "id": "catalog#app/main.py:get_order",
+      "type": "function",
+      "label": "get_order",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 16
+    },
+    {
+      "id": "catalog#app/main.py:get_product",
+      "type": "function",
+      "label": "get_product",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 61
+    },
+    {
+      "id": "catalog#app/main.py:get_products",
+      "type": "function",
+      "label": "get_products",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 66
+    },
+    {
+      "id": "catalog#app/main.py:get_rows",
+      "type": "function",
+      "label": "get_rows",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 56
+    },
+    {
+      "id": "catalog#app/main.py:get_stock",
+      "type": "function",
+      "label": "get_stock",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 87
+    },
+    {
+      "id": "catalog#app/main.py:get_totals",
+      "type": "function",
+      "label": "get_totals",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 51
+    },
+    {
+      "id": "catalog#app/main.py:orders_by_label",
+      "type": "function",
+      "label": "orders_by_label",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 41
+    },
+    {
+      "id": "catalog#app/main.py:paid_orders",
+      "type": "function",
+      "label": "paid_orders",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 46
+    },
+    {
+      "id": "catalog#app/main.py:place_order",
+      "type": "function",
+      "label": "place_order",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 21
+    },
+    {
+      "id": "catalog#app/main.py:post_stock",
+      "type": "function",
+      "label": "post_stock",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 82
+    },
+    {
+      "id": "catalog#app/main.py:put_product",
+      "type": "function",
+      "label": "put_product",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 71
+    },
+    {
+      "id": "catalog#app/main.py:rename_order",
+      "type": "function",
+      "label": "rename_order",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 31
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "method",
+      "label": "OrderRepository.__init__",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 14
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.by_label",
+      "type": "method",
+      "label": "OrderRepository.by_label",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 21
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.cancel",
+      "type": "method",
+      "label": "OrderRepository.cancel",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 42
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.copy_items",
+      "type": "method",
+      "label": "OrderRepository.copy_items",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 48
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.count_empty",
+      "type": "method",
+      "label": "OrderRepository.count_empty",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 32
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.find",
+      "type": "method",
+      "label": "OrderRepository.find",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 17
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.keep",
+      "type": "method",
+      "label": "OrderRepository.keep",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 62
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.paid",
+      "type": "method",
+      "label": "OrderRepository.paid",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 26
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.place",
+      "type": "method",
+      "label": "OrderRepository.place",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 36
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.refunds",
+      "type": "method",
+      "label": "OrderRepository.refunds",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 58
+    },
+    {
+      "id": "catalog#app/orders.py:OrderRepository.rename",
+      "type": "method",
+      "label": "OrderRepository.rename",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 52
+    },
+    {
+      "id": "catalog#app/orders.py:paid_orders",
+      "type": "function",
+      "label": "paid_orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 8
+    },
+    {
+      "id": "catalog#app/products.py:fill",
+      "type": "function",
+      "label": "fill",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 37
+    },
+    {
+      "id": "catalog#app/products.py:in_stock",
+      "type": "function",
+      "label": "in_stock",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 45
+    },
+    {
+      "id": "catalog#app/products.py:product_of",
+      "type": "function",
+      "label": "product_of",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 10
+    },
+    {
+      "id": "catalog#app/products.py:remove",
+      "type": "function",
+      "label": "remove",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 26
+    },
+    {
+      "id": "catalog#app/products.py:rename",
+      "type": "function",
+      "label": "rename",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 21
+    },
+    {
+      "id": "catalog#app/products.py:search",
+      "type": "function",
+      "label": "search",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 14
+    },
+    {
+      "id": "catalog#app/products.py:set_price",
+      "type": "function",
+      "label": "set_price",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 32
+    },
+    {
+      "id": "catalog#app/reports.py:Cache.add",
+      "type": "method",
+      "label": "Cache.add",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 42
+    },
+    {
+      "id": "catalog#app/reports.py:Cache.get",
+      "type": "method",
+      "label": "Cache.get",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 39
+    },
+    {
+      "id": "catalog#app/reports.py:archive",
+      "type": "function",
+      "label": "archive",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 25
+    },
+    {
+      "id": "catalog#app/reports.py:cached",
+      "type": "function",
+      "label": "cached",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 46
+    },
+    {
+      "id": "catalog#app/reports.py:rows_of",
+      "type": "function",
+      "label": "rows_of",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 20
+    },
+    {
+      "id": "catalog#app/reports.py:totals",
+      "type": "function",
+      "label": "totals",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 16
+    },
+    {
+      "id": "config_key:catalog#DATABASE_URL",
+      "type": "config_key",
+      "label": "DATABASE_URL",
+      "repo": "catalog",
+      "file": "app/db.py",
+      "line": 10,
+      "meta": {
+        "key": "DATABASE_URL",
+        "source": "os.environ",
+        "moduleLevel": true
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:19:22",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 19,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders",
+          "order_items"
+        ],
+        "package": "sqlalchemy",
+        "method": "scalar",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:23:23",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 23,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders",
+          "order_labels",
+          "label"
+        ],
+        "package": "sqlalchemy",
+        "method": "scalars",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:30:28",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 30,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders",
+          "order_items"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:34:22",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 34,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders",
+          "order_items"
+        ],
+        "package": "sqlalchemy",
+        "method": "scalar",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:38:9",
+      "type": "db_query",
+      "label": "write orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 38,
+      "meta": {
+        "op": "write",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "sqlalchemy",
+        "method": "add",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:43:23",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 43,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "sqlalchemy",
+        "method": "get",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:44:15",
+      "type": "db_query",
+      "label": "delete order_items",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 44,
+      "meta": {
+        "op": "delete",
+        "table": "order_items",
+        "tables": [
+          "order_items"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:45:15",
+      "type": "db_query",
+      "label": "delete orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 45,
+      "meta": {
+        "op": "delete",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "sqlalchemy",
+        "method": "delete",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:49:15",
+      "type": "db_query",
+      "label": "write order_items",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 49,
+      "meta": {
+        "op": "write",
+        "table": "order_items",
+        "tables": [
+          "order_items"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:49:15@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 49,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:50:15",
+      "type": "db_query",
+      "label": "write orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 50,
+      "meta": {
+        "op": "write",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:54:23",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 54,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "sqlalchemy",
+        "method": "get",
+        "receiver": "self.session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:60:27",
+      "type": "db_query",
+      "label": "read ?",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 60,
+      "meta": {
+        "op": "read",
+        "table": null,
+        "tables": [],
+        "package": "sqlalchemy",
+        "method": "scalars",
+        "receiver": "self.session",
+        "source": "none"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/orders.py:64:9",
+      "type": "db_query",
+      "label": "write ?",
+      "repo": "catalog",
+      "file": "app/orders.py",
+      "line": 64,
+      "meta": {
+        "op": "write",
+        "table": null,
+        "tables": [],
+        "package": "sqlalchemy",
+        "method": "add",
+        "receiver": "self.session",
+        "source": "none"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:11:12",
+      "type": "db_query",
+      "label": "read products",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 11,
+      "meta": {
+        "op": "read",
+        "table": "products",
+        "tables": [
+          "products"
+        ],
+        "package": "sqlalchemy",
+        "method": "first",
+        "receiver": "query",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:18:12",
+      "type": "db_query",
+      "label": "read products",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 18,
+      "meta": {
+        "op": "read",
+        "table": "products",
+        "tables": [
+          "products"
+        ],
+        "package": "sqlalchemy",
+        "method": "all",
+        "receiver": "query",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:22:5",
+      "type": "db_query",
+      "label": "write products",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 22,
+      "meta": {
+        "op": "write",
+        "table": "products",
+        "tables": [
+          "products"
+        ],
+        "package": "sqlalchemy",
+        "method": "update",
+        "receiver": "query",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:27:5",
+      "type": "db_query",
+      "label": "delete products",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 27,
+      "meta": {
+        "op": "delete",
+        "table": "products",
+        "tables": [
+          "products"
+        ],
+        "package": "sqlalchemy",
+        "method": "delete",
+        "receiver": "query",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:28:5",
+      "type": "db_query",
+      "label": "delete prices",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 28,
+      "meta": {
+        "op": "delete",
+        "table": "prices",
+        "tables": [
+          "prices"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "db",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:33:5",
+      "type": "db_query",
+      "label": "write prices",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 33,
+      "meta": {
+        "op": "write",
+        "table": "prices",
+        "tables": [
+          "prices"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "db",
+        "source": "string-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:40:9",
+      "type": "db_query",
+      "label": "write stock",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 40,
+      "meta": {
+        "op": "write",
+        "table": "stock",
+        "tables": [
+          "stock"
+        ],
+        "package": "sqlmodel",
+        "method": "add",
+        "receiver": "session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/products.py:47:21",
+      "type": "db_query",
+      "label": "read stock",
+      "repo": "catalog",
+      "file": "app/products.py",
+      "line": 47,
+      "meta": {
+        "op": "read",
+        "table": "stock",
+        "tables": [
+          "stock"
+        ],
+        "package": "sqlmodel",
+        "method": "exec",
+        "receiver": "session",
+        "source": "entity-arg"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/reports.py:17:41",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 17,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders",
+          "order_items"
+        ],
+        "package": "sqlalchemy",
+        "method": "execute",
+        "receiver": "session",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/reports.py:22:18",
+      "type": "db_query",
+      "label": "access ?",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 22,
+      "meta": {
+        "op": null,
+        "table": null,
+        "tables": [],
+        "package": "sqlalchemy",
+        "method": "scalar",
+        "receiver": "session",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/reports.py:27:11",
+      "type": "db_query",
+      "label": "write archived_orders",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 27,
+      "meta": {
+        "op": "write",
+        "table": "archived_orders",
+        "tables": [
+          "archived_orders"
+        ],
+        "package": "asyncpg",
+        "method": "execute",
+        "receiver": "connection",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/reports.py:27:11@2",
+      "type": "db_query",
+      "label": "read orders",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 27,
+      "meta": {
+        "op": "read",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "asyncpg",
+        "method": "execute",
+        "receiver": "connection",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "db_query:catalog#app/reports.py:28:11",
+      "type": "db_query",
+      "label": "delete orders",
+      "repo": "catalog",
+      "file": "app/reports.py",
+      "line": 28,
+      "meta": {
+        "op": "delete",
+        "table": "orders",
+        "tables": [
+          "orders"
+        ],
+        "package": "asyncpg",
+        "method": "execute",
+        "receiver": "connection",
+        "source": "sql-parse"
+      }
+    },
+    {
+      "id": "entry:catalog:http:DELETE:/orders/:param",
+      "type": "entry",
+      "label": "DELETE /orders/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 25,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/orders/:param",
+        "rawPath": "/orders/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.delete",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:DELETE:/products/:param",
+      "type": "entry",
+      "label": "DELETE /products/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 76,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "path": "/products/:param",
+        "rawPath": "/products/{product_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.delete",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/labels/:param/orders",
+      "type": "entry",
+      "label": "GET /labels/:param/orders",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 40,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/labels/:param/orders",
+        "rawPath": "/labels/{text}/orders",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/orders/:param",
+      "type": "entry",
+      "label": "GET /orders/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 15,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/orders/:param",
+        "rawPath": "/orders/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/paid",
+      "type": "entry",
+      "label": "GET /paid",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 45,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/paid",
+        "rawPath": "/paid",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/products",
+      "type": "entry",
+      "label": "GET /products",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 65,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/products",
+        "rawPath": "/products",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/products/:param",
+      "type": "entry",
+      "label": "GET /products/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 60,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/products/:param",
+        "rawPath": "/products/{product_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/reports/:param",
+      "type": "entry",
+      "label": "GET /reports/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 55,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/reports/:param",
+        "rawPath": "/reports/{table}",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "get_session",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/db.py",
+              "line": 17
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/reports/totals",
+      "type": "entry",
+      "label": "GET /reports/totals",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 50,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/reports/totals",
+        "rawPath": "/reports/totals",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "get_session",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/db.py",
+              "line": 17
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/stock",
+      "type": "entry",
+      "label": "GET /stock",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 86,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stock",
+        "rawPath": "/stock",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:PATCH:/orders/:param",
+      "type": "entry",
+      "label": "PATCH /orders/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 30,
+      "kind": "http",
+      "meta": {
+        "method": "PATCH",
+        "path": "/orders/:param",
+        "rawPath": "/orders/{order_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.patch",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 20,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/orders/:param/items",
+      "type": "entry",
+      "label": "POST /orders/:param/items",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 35,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders/:param/items",
+        "rawPath": "/orders/{order_id}/items",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/stock",
+      "type": "entry",
+      "label": "POST /stock",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 81,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stock",
+        "rawPath": "/stock",
+        "adapter": "fastapi-routes",
+        "registration": "app.post",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:PUT:/products/:param",
+      "type": "entry",
+      "label": "PUT /products/:param",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 70,
+      "kind": "http",
+      "meta": {
+        "method": "PUT",
+        "path": "/products/:param",
+        "rawPath": "/products/{product_id}",
+        "adapter": "fastapi-routes",
+        "registration": "app.put",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 7,
+          "filesRead": 7,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "asyncpg": 3,
+            "sqlalchemy": 70,
+            "sqlmodel": 4
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:shop-web",
+      "type": "repo",
+      "label": "shop-web",
+      "repo": "shop-web",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "functions": 5,
+          "components": 1,
+          "hooks": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "frontend": [
+            "react"
+          ],
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/shop.ts:cancelOrder",
+      "type": "function",
+      "label": "cancelOrder",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/shop.ts:orderOf",
+      "type": "function",
+      "label": "orderOf",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 1,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "id",
+              "type": "string"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/shop.ts:placeOrder",
+      "type": "function",
+      "label": "placeOrder",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "{note:string}"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/api/shop.ts:totals",
+      "type": "function",
+      "label": "totals",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 15,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "shop-web#src/screens/Order.tsx:Order",
+      "type": "ui_component",
+      "label": "Order",
+      "repo": "shop-web",
+      "file": "src/screens/Order.tsx",
+      "line": 3,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ id }",
+              "type": "{id:string}"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "table:catalog#archived_orders",
+      "type": "table",
+      "label": "archived_orders",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#label",
+      "type": "table",
+      "label": "label",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#order_items",
+      "type": "table",
+      "label": "order_items",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#order_labels",
+      "type": "table",
+      "label": "order_labels",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#orders",
+      "type": "table",
+      "label": "orders",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#prices",
+      "type": "table",
+      "label": "prices",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#products",
+      "type": "table",
+      "label": "products",
+      "repo": "catalog"
+    },
+    {
+      "id": "table:catalog#stock",
+      "type": "table",
+      "label": "stock",
+      "repo": "catalog"
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/Order.tsx:5:13",
+      "type": "ui_action",
+      "label": "onClick={() => orderOf(id)}",
+      "repo": "shop-web",
+      "file": "src/screens/Order.tsx",
+      "line": 5,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => orderOf(id)",
+        "component": "shop-web#src/screens/Order.tsx:Order",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/Order.tsx:6:13",
+      "type": "ui_action",
+      "label": "onClick={() => placeOrder({ note: '' })}",
+      "repo": "shop-web",
+      "file": "src/screens/Order.tsx",
+      "line": 6,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => placeOrder({ note: '' })",
+        "component": "shop-web#src/screens/Order.tsx:Order",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/Order.tsx:7:13",
+      "type": "ui_action",
+      "label": "onClick={() => cancelOrder(id)}",
+      "repo": "shop-web",
+      "file": "src/screens/Order.tsx",
+      "line": 7,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => cancelOrder(id)",
+        "component": "shop-web#src/screens/Order.tsx:Order",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:shop-web#src/screens/Order.tsx:8:13",
+      "type": "ui_action",
+      "label": "onClick={() => totals()}",
+      "repo": "shop-web",
+      "file": "src/screens/Order.tsx",
+      "line": 8,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => totals()",
+        "component": "shop-web#src/screens/Order.tsx:Order",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/shop.ts:12:9",
+      "type": "ui_api_call",
+      "label": "DELETE /orders/:param",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "DELETE",
+        "url": "http://catalog:8000/orders/:param",
+        "path": "/orders/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/shop.ts:16:24",
+      "type": "ui_api_call",
+      "label": "GET /reports/totals",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://catalog:8000/reports/totals",
+        "path": "/reports/totals",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Order.tsx:Order",
+            "line": 8,
+            "why": "handed back from a function with no name to find its callers by"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/shop.ts:2:24",
+      "type": "ui_api_call",
+      "label": "GET /orders/:param",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 2,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "url": "http://catalog:8000/orders/:param",
+        "path": "/orders/:param",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": null,
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Order.tsx:Order",
+            "line": 5,
+            "why": "handed back from a function with no name to find its callers by"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "ui_api_call:shop-web#src/api/shop.ts:7:24",
+      "type": "ui_api_call",
+      "label": "POST /orders",
+      "repo": "shop-web",
+      "file": "src/api/shop.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "http://catalog:8000/orders",
+        "path": "/orders",
+        "baseUrlEnv": null,
+        "responseType": null,
+        "bodyType": "{note:string}",
+        "bodyFrom": "literal",
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "shop-web#src/screens/Order.tsx:Order",
+            "line": 6,
+            "why": "handed back from a function with no name to find its callers by"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "literal",
+        "host": "catalog:8000",
+        "targetService": "catalog"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "catalog#app/main.py:cancel_order",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:cancel_order",
+      "to": "catalog#app/orders.py:OrderRepository.cancel",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 27
+    },
+    {
+      "from": "catalog#app/main.py:copy_items",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:copy_items",
+      "to": "catalog#app/orders.py:OrderRepository.copy_items",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 37
+    },
+    {
+      "from": "catalog#app/main.py:delete_product",
+      "to": "catalog#app/db.py:get_db",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 31,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:delete_product",
+      "to": "catalog#app/products.py:remove",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 78
+    },
+    {
+      "from": "catalog#app/main.py:get_order",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:get_order",
+      "to": "catalog#app/orders.py:OrderRepository.find",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 17
+    },
+    {
+      "from": "catalog#app/main.py:get_product",
+      "to": "catalog#app/db.py:get_db",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 31,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:get_product",
+      "to": "catalog#app/products.py:product_of",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 62
+    },
+    {
+      "from": "catalog#app/main.py:get_products",
+      "to": "catalog#app/db.py:get_db",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 31,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:get_products",
+      "to": "catalog#app/products.py:search",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 67
+    },
+    {
+      "from": "catalog#app/main.py:get_rows",
+      "to": "catalog#app/db.py:get_session",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 30,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:get_rows",
+      "to": "catalog#app/reports.py:rows_of",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 57
+    },
+    {
+      "from": "catalog#app/main.py:get_stock",
+      "to": "catalog#app/products.py:in_stock",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 88
+    },
+    {
+      "from": "catalog#app/main.py:get_totals",
+      "to": "catalog#app/db.py:get_session",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 30,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:get_totals",
+      "to": "catalog#app/reports.py:totals",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 52
+    },
+    {
+      "from": "catalog#app/main.py:orders_by_label",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:orders_by_label",
+      "to": "catalog#app/orders.py:OrderRepository.by_label",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 42
+    },
+    {
+      "from": "catalog#app/main.py:paid_orders",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:paid_orders",
+      "to": "catalog#app/orders.py:OrderRepository.count_empty",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 47
+    },
+    {
+      "from": "catalog#app/main.py:paid_orders",
+      "to": "catalog#app/orders.py:OrderRepository.paid",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 47
+    },
+    {
+      "from": "catalog#app/main.py:paid_orders",
+      "to": "catalog#app/orders.py:OrderRepository.refunds",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 47
+    },
+    {
+      "from": "catalog#app/main.py:place_order",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:place_order",
+      "to": "catalog#app/orders.py:OrderRepository.place",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 22
+    },
+    {
+      "from": "catalog#app/main.py:post_stock",
+      "to": "catalog#app/products.py:fill",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 83
+    },
+    {
+      "from": "catalog#app/main.py:put_product",
+      "to": "catalog#app/db.py:get_db",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 31,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:put_product",
+      "to": "catalog#app/products.py:rename",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 72
+    },
+    {
+      "from": "catalog#app/main.py:put_product",
+      "to": "catalog#app/products.py:set_price",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 73
+    },
+    {
+      "from": "catalog#app/main.py:rename_order",
+      "to": "catalog#app/orders.py:OrderRepository.__init__",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 12,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/main.py:rename_order",
+      "to": "catalog#app/orders.py:OrderRepository.rename",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 32
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.__init__",
+      "to": "catalog#app/db.py:get_session",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/db.py",
+      "line": 30,
+      "meta": {
+        "via": "Depends"
+      }
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.by_label",
+      "to": "db_query:catalog#app/orders.py:23:23",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 23
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.cancel",
+      "to": "db_query:catalog#app/orders.py:43:23",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 43
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.cancel",
+      "to": "db_query:catalog#app/orders.py:44:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 44
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.cancel",
+      "to": "db_query:catalog#app/orders.py:45:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 45
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.copy_items",
+      "to": "db_query:catalog#app/orders.py:49:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 49
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.copy_items",
+      "to": "db_query:catalog#app/orders.py:49:15@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 49
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.copy_items",
+      "to": "db_query:catalog#app/orders.py:50:15",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 50
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.count_empty",
+      "to": "db_query:catalog#app/orders.py:34:22",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 34
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.find",
+      "to": "db_query:catalog#app/orders.py:19:22",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 19
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.keep",
+      "to": "db_query:catalog#app/orders.py:64:9",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/orders.py",
+      "line": 64
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.paid",
+      "to": "catalog#app/orders.py:paid_orders",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 27
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.paid",
+      "to": "db_query:catalog#app/orders.py:30:28",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 30
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.place",
+      "to": "db_query:catalog#app/orders.py:38:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 38
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.refunds",
+      "to": "db_query:catalog#app/orders.py:60:27",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/orders.py",
+      "line": 60
+    },
+    {
+      "from": "catalog#app/orders.py:OrderRepository.rename",
+      "to": "db_query:catalog#app/orders.py:54:23",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 54
+    },
+    {
+      "from": "catalog#app/products.py:fill",
+      "to": "db_query:catalog#app/products.py:40:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 40
+    },
+    {
+      "from": "catalog#app/products.py:in_stock",
+      "to": "db_query:catalog#app/products.py:47:21",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 47
+    },
+    {
+      "from": "catalog#app/products.py:product_of",
+      "to": "db_query:catalog#app/products.py:11:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 11
+    },
+    {
+      "from": "catalog#app/products.py:remove",
+      "to": "db_query:catalog#app/products.py:27:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 27
+    },
+    {
+      "from": "catalog#app/products.py:remove",
+      "to": "db_query:catalog#app/products.py:28:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 28
+    },
+    {
+      "from": "catalog#app/products.py:rename",
+      "to": "db_query:catalog#app/products.py:22:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 22
+    },
+    {
+      "from": "catalog#app/products.py:search",
+      "to": "db_query:catalog#app/products.py:18:12",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 18
+    },
+    {
+      "from": "catalog#app/products.py:set_price",
+      "to": "db_query:catalog#app/products.py:33:5",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 33
+    },
+    {
+      "from": "catalog#app/reports.py:archive",
+      "to": "db_query:catalog#app/reports.py:27:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 27
+    },
+    {
+      "from": "catalog#app/reports.py:archive",
+      "to": "db_query:catalog#app/reports.py:27:11@2",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 27
+    },
+    {
+      "from": "catalog#app/reports.py:archive",
+      "to": "db_query:catalog#app/reports.py:28:11",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 28
+    },
+    {
+      "from": "catalog#app/reports.py:cached",
+      "to": "catalog#app/reports.py:Cache.add",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 47
+    },
+    {
+      "from": "catalog#app/reports.py:cached",
+      "to": "catalog#app/reports.py:Cache.get",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 48
+    },
+    {
+      "from": "catalog#app/reports.py:rows_of",
+      "to": "db_query:catalog#app/reports.py:22:18",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/reports.py",
+      "line": 22
+    },
+    {
+      "from": "catalog#app/reports.py:totals",
+      "to": "db_query:catalog#app/reports.py:17:41",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 17
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:19:22",
+      "to": "table:catalog#order_items",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 19
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:19:22",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 19
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:23:23",
+      "to": "table:catalog#label",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 23
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:23:23",
+      "to": "table:catalog#order_labels",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 23
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:23:23",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 23
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:30:28",
+      "to": "table:catalog#order_items",
+      "type": "queries",
+      "confidence": "heuristic",
+      "file": "app/orders.py",
+      "line": 30
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:30:28",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 30
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:34:22",
+      "to": "table:catalog#order_items",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 34
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:34:22",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 34
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:38:9",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 38
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:43:23",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 43
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:44:15",
+      "to": "table:catalog#order_items",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 44
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:45:15",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 45
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:49:15",
+      "to": "table:catalog#order_items",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 49
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:49:15@2",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 49
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:50:15",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 50
+    },
+    {
+      "from": "db_query:catalog#app/orders.py:54:23",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/orders.py",
+      "line": 54
+    },
+    {
+      "from": "db_query:catalog#app/products.py:11:12",
+      "to": "table:catalog#products",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 11
+    },
+    {
+      "from": "db_query:catalog#app/products.py:18:12",
+      "to": "table:catalog#products",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 18
+    },
+    {
+      "from": "db_query:catalog#app/products.py:22:5",
+      "to": "table:catalog#products",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 22
+    },
+    {
+      "from": "db_query:catalog#app/products.py:27:5",
+      "to": "table:catalog#products",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 27
+    },
+    {
+      "from": "db_query:catalog#app/products.py:28:5",
+      "to": "table:catalog#prices",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 28
+    },
+    {
+      "from": "db_query:catalog#app/products.py:33:5",
+      "to": "table:catalog#prices",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 33
+    },
+    {
+      "from": "db_query:catalog#app/products.py:40:9",
+      "to": "table:catalog#stock",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 40
+    },
+    {
+      "from": "db_query:catalog#app/products.py:47:21",
+      "to": "table:catalog#stock",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/products.py",
+      "line": 47
+    },
+    {
+      "from": "db_query:catalog#app/reports.py:17:41",
+      "to": "table:catalog#order_items",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 17
+    },
+    {
+      "from": "db_query:catalog#app/reports.py:17:41",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 17
+    },
+    {
+      "from": "db_query:catalog#app/reports.py:27:11",
+      "to": "table:catalog#archived_orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 27
+    },
+    {
+      "from": "db_query:catalog#app/reports.py:27:11@2",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 27
+    },
+    {
+      "from": "db_query:catalog#app/reports.py:28:11",
+      "to": "table:catalog#orders",
+      "type": "queries",
+      "confidence": "static",
+      "file": "app/reports.py",
+      "line": 28
+    },
+    {
+      "from": "entry:catalog:http:DELETE:/orders/:param",
+      "to": "catalog#app/main.py:cancel_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 26,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:DELETE:/products/:param",
+      "to": "catalog#app/main.py:delete_product",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 77,
+      "meta": {
+        "params": "{product_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/labels/:param/orders",
+      "to": "catalog#app/main.py:orders_by_label",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 41,
+      "meta": {
+        "params": "{text:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/orders/:param",
+      "to": "catalog#app/main.py:get_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 16,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/paid",
+      "to": "catalog#app/main.py:paid_orders",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 46,
+      "meta": {
+        "query": "{items?:boolean}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/products",
+      "to": "catalog#app/main.py:get_products",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 66,
+      "meta": {
+        "query": "{text?:string|null}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/products/:param",
+      "to": "catalog#app/main.py:get_product",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 61,
+      "meta": {
+        "params": "{product_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/reports/:param",
+      "to": "catalog#app/main.py:get_rows",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 56,
+      "meta": {
+        "params": "{table:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/reports/totals",
+      "to": "catalog#app/main.py:get_totals",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 51
+    },
+    {
+      "from": "entry:catalog:http:GET:/stock",
+      "to": "catalog#app/main.py:get_stock",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 87
+    },
+    {
+      "from": "entry:catalog:http:PATCH:/orders/:param",
+      "to": "catalog#app/main.py:rename_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 31,
+      "meta": {
+        "params": "{order_id:number}",
+        "query": "{note:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/orders",
+      "to": "catalog#app/main.py:place_order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 21,
+      "meta": {
+        "query": "{note?:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/orders/:param/items",
+      "to": "catalog#app/main.py:copy_items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 36,
+      "meta": {
+        "params": "{order_id:number}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/stock",
+      "to": "catalog#app/main.py:post_stock",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 82,
+      "meta": {
+        "body": "type:catalog#StockIn",
+        "wireShape": true
+      }
+    },
+    {
+      "from": "entry:catalog:http:PUT:/products/:param",
+      "to": "catalog#app/main.py:put_product",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 71,
+      "meta": {
+        "params": "{product_id:number}",
+        "query": "{title:string;amount:number}"
+      }
+    },
+    {
+      "from": "shop-web#src/api/shop.ts:cancelOrder",
+      "to": "ui_api_call:shop-web#src/api/shop.ts:12:9",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 12
+    },
+    {
+      "from": "shop-web#src/api/shop.ts:orderOf",
+      "to": "ui_api_call:shop-web#src/api/shop.ts:2:24",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 2
+    },
+    {
+      "from": "shop-web#src/api/shop.ts:placeOrder",
+      "to": "ui_api_call:shop-web#src/api/shop.ts:7:24",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 7
+    },
+    {
+      "from": "shop-web#src/api/shop.ts:totals",
+      "to": "ui_api_call:shop-web#src/api/shop.ts:16:24",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 16
+    },
+    {
+      "from": "shop-web#src/screens/Order.tsx:Order",
+      "to": "shop-web#src/api/shop.ts:cancelOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "void",
+      "file": "src/screens/Order.tsx",
+      "line": 7
+    },
+    {
+      "from": "shop-web#src/screens/Order.tsx:Order",
+      "to": "shop-web#src/api/shop.ts:orderOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "any",
+      "file": "src/screens/Order.tsx",
+      "line": 5
+    },
+    {
+      "from": "shop-web#src/screens/Order.tsx:Order",
+      "to": "shop-web#src/api/shop.ts:placeOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "{note:string}"
+      ],
+      "returns": "any",
+      "file": "src/screens/Order.tsx",
+      "line": 6
+    },
+    {
+      "from": "shop-web#src/screens/Order.tsx:Order",
+      "to": "shop-web#src/api/shop.ts:totals",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "any",
+      "file": "src/screens/Order.tsx",
+      "line": 8
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/Order.tsx:5:13",
+      "to": "shop-web#src/screens/Order.tsx:Order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/Order.tsx",
+      "line": 5
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/Order.tsx:6:13",
+      "to": "shop-web#src/screens/Order.tsx:Order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/Order.tsx",
+      "line": 6
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/Order.tsx:7:13",
+      "to": "shop-web#src/screens/Order.tsx:Order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/Order.tsx",
+      "line": 7
+    },
+    {
+      "from": "ui_action:shop-web#src/screens/Order.tsx:8:13",
+      "to": "shop-web#src/screens/Order.tsx:Order",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/screens/Order.tsx",
+      "line": 8
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/shop.ts:12:9",
+      "to": "entry:catalog:http:DELETE:/orders/:param",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 12,
+      "meta": {
+        "via": "host",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/shop.ts:16:24",
+      "to": "entry:catalog:http:GET:/reports/totals",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 16,
+      "meta": {
+        "via": "host",
+        "targetService": "catalog",
+        "note": "chosen over entry:catalog:http:GET:/reports/:param for being more specific, as the router ranks routes"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/shop.ts:2:24",
+      "to": "entry:catalog:http:GET:/orders/:param",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 2,
+      "meta": {
+        "via": "host",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "ui_api_call:shop-web#src/api/shop.ts:7:24",
+      "to": "entry:catalog:http:POST:/orders",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/api/shop.ts",
+      "line": 7,
+      "params": [
+        "{note:string}"
+      ],
+      "meta": {
+        "via": "host",
+        "targetService": "catalog"
+      }
+    }
+  ],
+  "types": {
+    "type:catalog#StockIn": {
+      "name": "StockIn",
+      "kind": "object",
+      "declaredIn": "catalog#app/models.py",
+      "structuralHash": "db35a615c2fb05c3",
+      "fields": [
+        {
+          "name": "count",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "converts": {
+              "number": [
+                "boolean",
+                "string"
+              ]
+            }
+          }
+        }
+      ],
+      "meta": {
+        "wireShape": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 15,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /orders/:param has no route middleware and reaches order_items; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /orders/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 20,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "POST /orders has no route middleware and reaches orders; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /orders"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 25,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "DELETE /orders/:param has no route middleware and reaches orders; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "DELETE /orders/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 30,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "PATCH /orders/:param has no route middleware and reaches orders; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "PATCH /orders/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 35,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "POST /orders/:param/items has no route middleware and reaches order_items; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /orders/:param/items"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 40,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /labels/:param/orders has no route middleware and reaches label; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /labels/:param/orders"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 45,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /paid has no route middleware and reaches stored data; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /paid"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 50,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /reports/totals has no route middleware and reaches order_items; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /reports/totals"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 55,
+      "reason": "route-unguarded",
+      "level": "info",
+      "message": "GET /reports/:param has no route middleware and reaches stored data; middleware installed for a whole prefix is not read, so check it by hand.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /reports/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 60,
+      "reason": "route-unguarded",
+      "message": "GET /products/:param has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /products/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 65,
+      "reason": "route-unguarded",
+      "message": "GET /products has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /products"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 70,
+      "reason": "route-unguarded",
+      "message": "PUT /products/:param has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "PUT /products/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 76,
+      "reason": "route-unguarded",
+      "message": "DELETE /products/:param has no guard in front of it and reaches products.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "DELETE /products/:param"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 81,
+      "reason": "route-unguarded",
+      "message": "POST /stock has no guard in front of it and reaches stock.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "POST /stock"
+    },
+    {
+      "service": "catalog",
+      "file": "app/main.py",
+      "line": 86,
+      "reason": "route-unguarded",
+      "message": "GET /stock has no guard in front of it and reaches stock.",
+      "hint": "Add a guard, or mark it public: a decorator named under doctor.publicDecorators, or the route under doctor.publicRoutes. Routes public by decision can be accepted together: flowatlas accept route-unguarded --service <name> --path \"<METHOD> /prefix/*\" --note \"<why>\".",
+      "symbol": "GET /stock"
+    },
+    {
+      "file": "app/models.py",
+      "line": 59,
+      "reason": "dynamic-table-name",
+      "message": "The table of Refund was not read, so 1 query that names it has no table for it here: the __tablename__ of Refund is worked out by a function.",
+      "hint": "Write the name of the table out in the class, `__tablename__ = \"orders\"`. Until then nobody who asks what uses that table is told of the 1 query that names Refund.",
+      "symbol": "Refund",
+      "service": "catalog"
+    },
+    {
+      "file": "app/orders.py",
+      "line": 55,
+      "reason": "unknown-db-operation",
+      "level": "info",
+      "message": "OrderRepository.rename sets order.note on a row it loaded from orders and commits, which writes it: no call names that, so no write is recorded.",
+      "hint": "Nothing to change in the code: the write is made by commit(), which names no table. Look for it by the class of what is changed.",
+      "symbol": "OrderRepository.rename(…)",
+      "service": "catalog"
+    },
+    {
+      "file": "app/orders.py",
+      "line": 64,
+      "reason": "dynamic-table-name",
+      "message": "The table self.session.add(…) is on was not read: the class of thing was not read as one with a table.",
+      "hint": "Name the class or the Table where the statement is made, or annotate what is handed to the session with its class. A query whose table is not read answers nobody who asks what uses that table.",
+      "symbol": "self.session.add(…)",
+      "service": "catalog"
+    },
+    {
+      "file": "app/reports.py",
+      "line": 22,
+      "reason": "sql-parse-failed",
+      "message": "The table session.scalar(…) is on was not read: a part of its text that may name a table is put in as the program runs.",
+      "hint": "Write the statement as one text, with a parameter for each value that changes, and no name of a table put in as the program runs.",
+      "symbol": "session.scalar(…)",
+      "service": "catalog"
+    },
+    {
+      "file": "src/screens/Order.tsx",
+      "line": 3,
+      "reason": "type-unresolved",
+      "hint": "The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.",
+      "symbol": "any",
+      "service": "shop-web"
+    }
+  ]
+}

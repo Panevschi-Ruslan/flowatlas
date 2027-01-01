@@ -21,7 +21,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, isAbsolute, resolve } from 'node:path';
-import type { RepoGraph, ServiceConfig } from '@flowatlas/core';
+import { withoutCredentials, writtenWithoutCredentials, type RepoGraph, type ServiceConfig } from '@flowatlas/core';
 import { DocumentError, documentReader } from '@flowatlas/linker';
 
 export interface DeclaredServiceOptions {
@@ -30,6 +30,8 @@ export interface DeclaredServiceOptions {
   rootDir: string;
   /** Fixed timestamp, for reproducible output. */
   builtAt?: string;
+  /** Reads a file by its absolute path, for a document as a git ref has it (R236); the disk when absent. */
+  read?: (path: string) => string;
 }
 
 /** True for a service the configuration described rather than pointed at. */
@@ -38,6 +40,12 @@ export const isDeclared = (service: ServiceConfig): boolean => service.document 
 /** The document's path as a reader should see it: relative to the configuration. */
 const documentPathOf = (service: ServiceConfig): string =>
   (service.document as { path: string }).path.replace(/\\/g, '/').replace(/^\.\//, '');
+
+/** The document's absolute path. */
+export const documentFileOf = (service: ServiceConfig, rootDir: string): string => {
+  const path = documentPathOf(service);
+  return isAbsolute(path) ? path : resolve(rootDir, path);
+};
 
 export interface DeclaredService {
   graph: RepoGraph;
@@ -61,17 +69,16 @@ export const readDeclaredService = async (
 ): Promise<DeclaredService> => {
   const { service, rootDir } = options;
   const documentPath = documentPathOf(service);
-  const absolute = isAbsolute(documentPath) ? documentPath : resolve(rootDir, documentPath);
+  const absolute = documentFileOf(service, rootDir);
 
   let raw: unknown;
   try {
     // JSON, or text for a document written in a language of its own: GraphQL's SDL (P232).
-    const text = await readFile(absolute, 'utf8');
+    const text = options.read === undefined ? await readFile(absolute, 'utf8') : options.read(absolute);
     raw = /^\s*[[{]/.test(text) ? JSON.parse(text) : text;
   } catch (cause) {
-    throw new DocumentError(
-      `${documentPath} could not be read: ${cause instanceof Error ? cause.message : String(cause)}`,
-    );
+    // What a parser says of a document may quote it.
+    throw new DocumentError(withoutCredentials(`${documentPath} could not be read: ${cause instanceof Error ? cause.message : String(cause)}`));
   }
 
   const { kind, services } = service.document as { kind: string; services?: readonly string[] };
@@ -82,12 +89,16 @@ export const readDeclaredService = async (
     ...(options.builtAt === undefined ? {} : { generatedAt: options.builtAt }),
     readBeside: (path) => {
       try {
-        return readFileSync(resolve(dirname(absolute), path), 'utf8');
+        const beside = resolve(dirname(absolute), path);
+        return options.read === undefined ? readFileSync(beside, 'utf8') : options.read(beside);
       } catch {
         return undefined;
       }
     },
   });
 
-  return { graph, declared, documentPath, kind };
+  // No builder made this graph, and a document's description, example or
+  // server may hold an address with a password: here for every kind there is
+  // and will be (R247).
+  return { graph: writtenWithoutCredentials(graph), declared, documentPath, kind };
 };

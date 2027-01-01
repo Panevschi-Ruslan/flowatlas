@@ -13,8 +13,10 @@ import {
   isHttpMethod,
   makeEntryId,
   makeHttpEntryKey,
+  markApart,
   normalizePath,
   packageOfPath,
+  quotedWithoutValues,
   resolveTypeOrigin,
   startLineOf,
 } from '@flowatlas/core';
@@ -72,9 +74,25 @@ const unplacedHint = (helper: string | undefined): string =>
 /** How much of an expression is quoted when it is named rather than followed. */
 const LABEL_LENGTH = 40;
 
-const label = (node: TsNode | undefined): string =>
-  // The first line without the carriage return a CRLF file ends it with (P199).
-  node === undefined ? '' : (node.getText().split(/\r?\n/)[0]?.slice(0, LABEL_LENGTH) ?? '');
+// The first line without the carriage return a CRLF file ends it with (P199).
+const firstLineOf = (node: TsNode): string => node.getText().split(/\r?\n/)[0] ?? '';
+
+const label = (node: TsNode | undefined): string => (node === undefined ? '' : quotedWithoutValues(firstLineOf(node), LABEL_LENGTH));
+
+/** A middleware is named by how it is written, which is in the id of its node and what a rule names it by. */
+const middlewareName = (node: TsNode): string => firstLineOf(node).slice(0, LABEL_LENGTH);
+
+/** What a call is made on and what is called: `app.get`. */
+const called = (receiver: TsNode | undefined, method: string): string => {
+  const [holder, mark] = markApart(label(receiver));
+  return `${holder}.${method}${mark}`;
+};
+
+/** What a call registers with, and the text it registers under: `app.get(pathFor('…'))`. */
+const registering = (receiver: TsNode | undefined, method: string, written: TsNode | undefined): string => {
+  const [[holder, one], [text, other]] = [markApart(label(receiver)), markApart(label(written))];
+  return `${holder}.${method}(${text})${one}${other}`;
+};
 
 const unwrap = (expr: TsNode): TsNode =>
   Node.isParenthesizedExpression(expr) || Node.isAsExpression(expr)
@@ -258,7 +276,7 @@ const chainedRoute = (
       const path = at.getArguments()[0];
       const by = path === undefined ? undefined : recognised(inner, dialect);
       if (path === undefined || by === undefined) return undefined;
-      return { app: inner, path, written: `${label(inner)}.${method}(${label(path)})`, by };
+      return { app: inner, path, written: registering(inner, method, path), by };
     }
     // Anything but a verb means this is not a route object: `app.use(…)` hands
     // back the application itself, which the ordinary path already reads.
@@ -842,7 +860,7 @@ class Applications {
         parent: site.receiver,
         site: site.site,
         ...(at === undefined ? {} : { at }),
-        ...(at === undefined && helper !== undefined ? { through: label(written) } : {}),
+        ...(at === undefined && helper !== undefined && written !== undefined ? { through: label(written) } : {}),
         ...(site.stated === true ? { stated: true as const } : {}),
       });
       this.#mounts.set(target, found);
@@ -877,8 +895,9 @@ class Applications {
       const declaration = appDeclaration(member);
       if (declaration !== undefined) found.add(declaration);
     }
-    const named = `${label(registry.source)}${registry.at.map((key) => `.${key}`).join('')}`;
-    const through = `${label(site.receiver)}.${site.method}`;
+    const [source, mark] = markApart(label(registry.source));
+    const named = `${source}${registry.at.map((key) => `.${key}`).join('')}${mark}`;
+    const through = called(site.receiver, site.method);
     if (found.size === 0) {
       // One row for the collection and the mount, and not one per member: there
       // are no members to write a row about, which is the whole of what the row
@@ -932,8 +951,8 @@ class Applications {
     found.push({
       site: site.site,
       ...(at === undefined ? {} : { at }),
-      names: rest.map(label),
-      source: `${label(site.receiver)}.${site.method}`,
+      names: rest.map(middlewareName),
+      source: called(site.receiver, site.method),
     });
     this.#installs.set(declaration, found);
   }
@@ -1303,7 +1322,7 @@ const optionMiddleware = (argument: TsNode, dialect: RouteDialect): string[] => 
     if (written === undefined) continue;
     const node = unwrap(written);
     const items = Node.isArrayLiteralExpression(node) ? node.getElements() : [node];
-    for (const item of items) out.push(label(item));
+    for (const item of items) out.push(middlewareName(item));
   }
   return out;
 };
@@ -1359,7 +1378,7 @@ const listedRouteOf = (site: AppCall, dialect: RouteDialect, ctx: ExtractContext
   return {
     verbs,
     paths,
-    middleware: handlers.slice(0, -1).map((argument) => label(argument)),
+    middleware: handlers.slice(0, -1).map((argument) => middlewareName(argument)),
     answer: answered(site, throughWrapper(last), verbs, paths, ctx),
   };
 };
@@ -1406,7 +1425,7 @@ const routeOf = (site: AppCall, dialect: RouteDialect, ctx: ExtractContext): Rou
       middleware.push(...optionMiddleware(argument, dialect));
       continue;
     }
-    middleware.push(label(argument));
+    middleware.push(middlewareName(argument));
   }
 
   return { verbs, paths, middleware, answer: answered(site, handlerArg, verbs, paths, ctx) };
@@ -1569,7 +1588,7 @@ export const callRoutesAdapter = (
 
         const { file, line } = site.site;
         /** How the route was registered, as a reader would find it in the file. */
-        const registration = site.as ?? `${label(site.receiver)}.${site.method}`;
+        const registration = site.as ?? called(site.receiver, site.method);
         // Where nothing in the repository moves an application, every one of
         // them serves what it declares, so an application handed in as an
         // argument needs no caller to be found before its routes can be placed.
@@ -1912,9 +1931,9 @@ const reportUnreadable = (ctx: ExtractContext, site: AppCall, dialect: RouteDial
       file: site.site.file,
       line: site.site.line,
       reason: 'route-verb-unread',
-      message: `${label(site.receiver)}.${site.method}(${label(written)}) is handed its verbs as ${label(verbsWritten)}, which is decided at run time, so no way in was drawn for it.`,
+      message: `${registering(site.receiver, site.method, written)} is handed its verbs as ${label(verbsWritten)}, which is decided at run time, so no way in was drawn for it.`,
       hint: "Write the verbs as a list of strings, ['get', 'post'], so the route can be named and joined to what asks for it.",
-      symbol: `${label(site.receiver)}.${site.method}(${label(written)})`,
+      symbol: registering(site.receiver, site.method, written),
       adapter: dialect.name,
     });
     return;
@@ -1925,7 +1944,7 @@ const reportUnreadable = (ctx: ExtractContext, site: AppCall, dialect: RouteDial
     line: site.site.line,
     reason: 'route-path-dynamic',
     hint: DYNAMIC_PATH_HINT,
-    symbol: `${label(site.receiver)}.${site.method}(${label(written)})`,
+    symbol: registering(site.receiver, site.method, written),
     adapter: dialect.name,
   });
 };

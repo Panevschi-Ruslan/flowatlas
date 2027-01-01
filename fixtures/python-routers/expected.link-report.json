@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-26T22:55:59.141Z",
+  "configHash": "4f561ada617d",
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 41,
+      "edges": 50,
+      "types": 0,
+      "unresolved": 5,
+      "durationMs": 559
+    },
+    {
+      "name": "shop-web",
+      "repo": "./shop-web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "nodes": 13,
+      "edges": 11,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 740,
+      "packages": {
+        "name": "python-routers-web",
+        "runtime": [
+          "react"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 0,
+    "linked": 0,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 0
+  },
+  "ui": {
+    "total": 5,
+    "resolved": 4,
+    "unresolved": 1,
+    "byReason": {
+      "target-route-not-found": 1
+    }
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 8,
+    "called": 4,
+    "uncalled": [
+      "entry:orders:http:DELETE:/admin/orders/:param",
+      "entry:orders:http:GET:/api/orders",
+      "entry:orders:http:GET:/stock/:param",
+      "entry:orders:http:GET:/v1/items"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "shop-web",
+      "file": "src/api/orders.ts",
+      "line": 24,
+      "reason": "target-route-not-found",
+      "message": "no configured service serves GET /drafts",
+      "hint": "Add the service that answers it to services[], or annotate the method with /** @flowatlas-calls GET /drafts */.",
+      "symbol": "ui_api_call:shop-web#src/api/orders.ts:24:26"
+    }
+  ],
+  "totals": {
+    "nodes": 54,
+    "edges": 65,
+    "types": 0,
+    "missed": 7,
+    "sites": 7,
+    "notes": 0,
+    "findings": 1,
+    "unresolved": 7
+  }
+}

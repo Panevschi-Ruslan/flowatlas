@@ -31,7 +31,7 @@ import type { BrokerSpec, SubscriberPattern } from './adapters/index.js';
 import { addressOf, collapsed, readAddress } from './address.js';
 import { brokerSpecsFor } from './brokers-pass.js';
 import { methodMatches, receiverEvidence, receiverIsFrom, type ReceiverEvidence } from './call-site.js';
-import { isResolved, nameForKind, resolveChannelName, type ChannelResolution } from './channel-name.js';
+import { isResolved, nameForKind, resolveChannelName, withoutEmptyNames, type ChannelResolution } from './channel-name.js';
 import {
   branchView,
   constructorBodyOf,
@@ -49,6 +49,7 @@ import {
 import { feedLookupFor } from './feed-lookup.js';
 import { recordHelperPublishes, scopeFinder } from './helper-publishes.js';
 import { fedFrom, type FedChannel, type HelperPublish } from './hub-feeders.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * Routes that relay a channel onto a stream of server-sent events (P359).
@@ -628,7 +629,7 @@ export const extractStreamRelays = (ctx: PassContext): void => {
       for (const call of calls) {
         const argument = call.getArguments()[index];
         if (argument === undefined) continue;
-        const resolution = resolveChannelName(argument, ctx.config);
+        const resolution = withoutEmptyNames(resolveChannelName(argument, ctx.config));
         if (isResolved(resolution)) {
           out.push(resolution);
           continue;
@@ -662,9 +663,11 @@ export const extractStreamRelays = (ctx: PassContext): void => {
           ctx.builder.withdrawUnresolved((row) => row.reason === 'subscription-unread' && row.file === scope.file && row.line === line);
           // Through an object's branch not read, as much as a receiver stated rather than checked.
           const confidence: Confidence = evidence === 'stated' || reached.weak ? 'heuristic' : 'static';
-          const resolution = nameForKind(
-            collapsed(readAddress(call, addressOf(pattern), undefined, contextOf(callee.getExpression(), scope.owner), ctx.config, call.getText().slice(0, 60))),
-            spec.channelKind,
+          const resolution = withoutEmptyNames(
+            nameForKind(
+              collapsed(readAddress(call, addressOf(pattern), undefined, contextOf(callee.getExpression(), scope.owner), ctx.config, quoteOf(call))),
+              spec.channelKind,
+            ),
           );
           if (isResolved(resolution)) {
             for (const name of resolution.names) relayed.push({ name, spec, confidence, file: scope.file, line });

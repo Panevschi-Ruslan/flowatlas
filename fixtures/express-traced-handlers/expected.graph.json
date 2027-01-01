@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "express-traced-handlers",
-  "generatedAt": "2026-11-23T14:34:57.774Z",
+  "generatedAt": "2026-12-31T03:15:50.819Z",
   "nodes": [
     {
       "id": "entry:express-traced-handlers:http:GET:/loans",

@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:13:13.267Z",
+  "builtAt": "2026-12-31T03:13:15.446Z",
   "services": [
     {
       "name": "orders-api",
       "repo": "./orders-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "accounts-api",
       "repo": "./accounts-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-bot",
       "repo": "./shop-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1537,7 +1541,7 @@
         "path": "/orders/:param/cancel",
         "baseUrlEnv": "ordersUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "headerKeys": [
@@ -1581,7 +1585,7 @@
         "path": "/orders/:param/refund",
         "baseUrlEnv": "ordersUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -2801,7 +2805,7 @@
       "file": "src/app/orders-api.service.ts",
       "line": 23,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {
@@ -2817,7 +2821,7 @@
       "file": "src/app/orders-api.service.ts",
       "line": 30,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {

@@ -130,6 +130,155 @@
     },
     {
       "edge": {
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "web",
+        "typeId": "Record<string,never>",
+        "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+        "writes": [],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "type:@fx/contracts#OrderDto",
+        "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+      },
+      "findings": [
+        {
+          "severity": "warning",
+          "kind": "missing_required",
+          "edge": {
+            "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+            "to": "entry:gateway:http:POST:/orders/:param/invoice",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+          "direction": "request",
+          "sender": {
+            "service": "web",
+            "typeId": "Record<string,never>",
+            "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+            "writes": [],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "gateway",
+            "typeId": "type:@fx/contracts#OrderDto",
+            "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+          },
+          "typeId": "type:@fx/contracts#OrderDto",
+          "field": "customerId",
+          "expected": "string",
+          "actual": null,
+          "rule": null,
+          "message": "receiver gateway requires `customerId: string`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "warning",
+          "kind": "missing_required",
+          "edge": {
+            "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+            "to": "entry:gateway:http:POST:/orders/:param/invoice",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+          "direction": "request",
+          "sender": {
+            "service": "web",
+            "typeId": "Record<string,never>",
+            "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+            "writes": [],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "gateway",
+            "typeId": "type:@fx/contracts#OrderDto",
+            "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+          },
+          "typeId": "type:@fx/contracts#OrderDto",
+          "field": "id",
+          "expected": "string",
+          "actual": null,
+          "rule": null,
+          "message": "receiver gateway requires `id: string`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "warning",
+          "kind": "missing_required",
+          "edge": {
+            "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+            "to": "entry:gateway:http:POST:/orders/:param/invoice",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+          "direction": "request",
+          "sender": {
+            "service": "web",
+            "typeId": "Record<string,never>",
+            "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+            "writes": [],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "gateway",
+            "typeId": "type:@fx/contracts#OrderDto",
+            "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+          },
+          "typeId": "type:@fx/contracts#OrderDto",
+          "field": "status",
+          "expected": "type:@fx/contracts#OrderStatus",
+          "actual": null,
+          "rule": null,
+          "message": "receiver gateway requires `status: type:@fx/contracts#OrderStatus`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "warning",
+          "kind": "missing_required",
+          "edge": {
+            "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+            "to": "entry:gateway:http:POST:/orders/:param/invoice",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+          "direction": "request",
+          "sender": {
+            "service": "web",
+            "typeId": "Record<string,never>",
+            "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+            "writes": [],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "gateway",
+            "typeId": "type:@fx/contracts#OrderDto",
+            "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+          },
+          "typeId": "type:@fx/contracts#OrderDto",
+          "field": "total",
+          "expected": "type:@fx/contracts#Money",
+          "actual": null,
+          "rule": null,
+          "message": "receiver gateway requires `total: type:@fx/contracts#Money`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
         "from": "ui_api_call:web#src/app/orders-api.service.ts:73:12",
         "to": "entry:gateway:http:GET:/orders/:param",
         "type": "hits"
@@ -154,6 +303,130 @@
     }
   ],
   "findings": [
+    {
+      "severity": "warning",
+      "kind": "missing_required",
+      "edge": {
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+      "direction": "request",
+      "sender": {
+        "service": "web",
+        "typeId": "Record<string,never>",
+        "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+        "writes": [],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "type:@fx/contracts#OrderDto",
+        "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+      },
+      "typeId": "type:@fx/contracts#OrderDto",
+      "field": "customerId",
+      "expected": "string",
+      "actual": null,
+      "rule": null,
+      "message": "receiver gateway requires `customerId: string`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "warning",
+      "kind": "missing_required",
+      "edge": {
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+      "direction": "request",
+      "sender": {
+        "service": "web",
+        "typeId": "Record<string,never>",
+        "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+        "writes": [],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "type:@fx/contracts#OrderDto",
+        "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+      },
+      "typeId": "type:@fx/contracts#OrderDto",
+      "field": "id",
+      "expected": "string",
+      "actual": null,
+      "rule": null,
+      "message": "receiver gateway requires `id: string`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "warning",
+      "kind": "missing_required",
+      "edge": {
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+      "direction": "request",
+      "sender": {
+        "service": "web",
+        "typeId": "Record<string,never>",
+        "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+        "writes": [],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "type:@fx/contracts#OrderDto",
+        "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+      },
+      "typeId": "type:@fx/contracts#OrderDto",
+      "field": "status",
+      "expected": "type:@fx/contracts#OrderStatus",
+      "actual": null,
+      "rule": null,
+      "message": "receiver gateway requires `status: type:@fx/contracts#OrderStatus`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "warning",
+      "kind": "missing_required",
+      "edge": {
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
+      "direction": "request",
+      "sender": {
+        "service": "web",
+        "typeId": "Record<string,never>",
+        "symbol": "web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+        "writes": [],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "gateway",
+        "typeId": "type:@fx/contracts#OrderDto",
+        "symbol": "gateway#src/orders/orders.controller.ts:OrdersController.invoice"
+      },
+      "typeId": "type:@fx/contracts#OrderDto",
+      "field": "total",
+      "expected": "type:@fx/contracts#Money",
+      "actual": null,
+      "rule": null,
+      "message": "receiver gateway requires `total: type:@fx/contracts#Money`; sender web does not send it; nothing in the project calls web#src/app/orders-api.service.ts:OrdersApiService.invoice",
+      "ignored": false,
+      "ignoredBy": null
+    },
     {
       "severity": "info",
       "kind": "extra_field",
@@ -325,18 +598,6 @@
         "type": "hits"
       },
       "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
-      "direction": "request",
-      "reason": "no-type-on-sender",
-      "message": "web#src/app/orders-api.service.ts:OrdersApiService.invoice declares no type for what it sends",
-      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
-    },
-    {
-      "edge": {
-        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
-        "to": "entry:gateway:http:POST:/orders/:param/invoice",
-        "type": "hits"
-      },
-      "edgeKey": "ui_api_call:web#src/app/orders-api.service.ts:61:12|hits|entry:gateway:http:POST:/orders/:param/invoice",
       "direction": "response",
       "reason": "no-type-on-receiver",
       "message": "web#src/app/orders-api.service.ts:OrdersApiService.invoice declares no type for what it expects",
@@ -404,13 +665,13 @@
     }
   ],
   "summary": {
-    "edges": 5,
+    "edges": 6,
     "shared": 1,
     "identical": 0,
-    "hash_differs": 4,
-    "unchecked": 18,
+    "hash_differs": 5,
+    "unchecked": 17,
     "errors": 0,
-    "warnings": 0,
+    "warnings": 4,
     "infos": 1,
     "ignored": 0
   },

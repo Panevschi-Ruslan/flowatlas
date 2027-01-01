@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-29T12:49:03.377Z",
+  "configHash": "aafdd4e70480",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "nodes": 13,
+      "edges": 9,
+      "types": 0,
+      "unresolved": 3,
+      "durationMs": 801
+    },
+    {
+      "name": "scoring",
+      "repo": "./scoring",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 7,
+      "edges": 3,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 1194,
+      "packages": {
+        "name": "bases-not-read-scoring",
+        "runtime": [
+          "express"
+        ],
+        "dev": []
+      }
+    },
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "nodes": 24,
+      "edges": 19,
+      "types": 0,
+      "unresolved": 1,
+      "durationMs": 1218,
+      "packages": {
+        "name": "bases-not-read-shop",
+        "runtime": [
+          "express"
+        ],
+        "dev": []
+      }
+    }
+  ],
+  "httpOut": {
+    "total": 8,
+    "linked": 5,
+    "byMarker": 0,
+    "unknownEnv": 0,
+    "noRoute": 0,
+    "ambiguous": 0,
+    "external": 0,
+    "dynamic": 3
+  },
+  "ui": {
+    "total": 0,
+    "resolved": 0,
+    "unresolved": 0,
+    "byReason": {}
+  },
+  "channels": {
+    "total": 0,
+    "linked": 0,
+    "noConsumers": [],
+    "noProducers": []
+  },
+  "routes": {
+    "total": 12,
+    "called": 4,
+    "uncalled": [
+      "entry:scoring:http:GET:/health",
+      "entry:scoring:http:GET:/models",
+      "entry:shop:http:GET:/health",
+      "entry:shop:http:GET:/items",
+      "entry:shop:http:GET:/ready",
+      "entry:shop:http:GET:/scores/:param",
+      "entry:shop:http:GET:/search",
+      "entry:shop:http:POST:/models"
+    ],
+    "duplicated": []
+  },
+  "types": {
+    "total": 0,
+    "sharedPackage": 0
+  },
+  "unresolved": [
+    {
+      "service": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 2,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "CATALOG_URL is http://localhost:8000/api in .env.example, which is taken as catalog",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add CATALOG_URL to services[].baseUrlEnv of catalog to say so outright.",
+      "symbol": "http_out:shop#src/catalog.client.ts:2:61",
+      "meta": {
+        "variable": "CATALOG_URL",
+        "value": "http://localhost:8000/api",
+        "from": ".env.example"
+      },
+      "sites": 3
+    },
+    {
+      "service": "shop",
+      "file": "src/scores.ts",
+      "line": 11,
+      "reason": "dynamic-http-url",
+      "message": "GET /${…}/models is built in part at run time, and no route is joined across the part (`${…}`) nobody read: the address in front of the path, address, is not read; scoring alone serves GET /models and may be what it asks",
+      "hint": "Where that address is always one service's, add {\"service\":\"shop\",\"file\":\"src/scores.ts\",\"variable\":\"address\"} to services[].baseUrlAt of that service: the request is then joined there, as declared. Write the address from literals and constants, or annotate the function with /** @flowatlas-calls METHOD /path */ naming the route it reaches.",
+      "symbol": "http_out:shop#src/scores.ts:11:77"
+    }
+  ],
+  "totals": {
+    "nodes": 44,
+    "edges": 36,
+    "types": 0,
+    "missed": 5,
+    "sites": 12,
+    "notes": 1,
+    "findings": 1,
+    "unresolved": 5
+  }
+}

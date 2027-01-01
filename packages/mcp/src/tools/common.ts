@@ -1,5 +1,6 @@
+import type { LinkInputs } from '@flowatlas/linker';
 import type { ChangeChecker } from './changes.js';
-import type { DetailLevel, EntryShapes, GraphEdge } from '@flowatlas/core';
+import { valueWithoutCredentials, type DetailLevel, type EntryShapes, type GraphEdge } from '@flowatlas/core';
 import type { MissingGroup, GraphDb } from '@flowatlas/linker';
 import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
@@ -75,6 +76,8 @@ export interface ToolContext {
   listing?: { hiddenLine(): string | undefined; offeredPrompt?(result: GetPromptResult): GetPromptResult };
   /** Filled by the command line (P387): the working tree compared with the built graph, for `check_change`. */
   changeChecker?: ChangeChecker;
+  /** Filled by the command line (R241): what a comparison would be joined with now, for `what_changed`; undefined where it cannot be read. */
+  linkInputs?: () => LinkInputs | undefined;
 }
 
 /** The directories that look like each group's repository, by path, aligned with `groups`. */
@@ -184,7 +187,8 @@ const isFailure = (value: object): boolean => typeof (value as { error?: unknown
  * `outputSchema` declares, and the client would refuse it as that shape.
  */
 export const respond = (value: object) => {
-  const text = JSON.stringify(value);
+  // The graph has no password, and what was asked may: it is said back in the answer, in its hints and in an error (R249).
+  const text = JSON.stringify(valueWithoutCredentials(value));
   const content = [{ type: 'text' as const, text }];
   if (isFailure(value)) return { content, isError: true };
   return { content, structuredContent: JSON.parse(text) as Record<string, unknown> };

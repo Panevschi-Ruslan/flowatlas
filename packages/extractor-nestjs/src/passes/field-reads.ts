@@ -161,8 +161,8 @@ export const fieldReadsPass = definePass('field-reads', (ctx) => {
     return owner === undefined ? undefined : memberOf(owner.declaration, node.id.slice(dot + 1));
   };
 
-  const write = (node: GraphNode, fn: FunctionLike, starts: readonly FieldStart[], picked: ReadonlyArray<{ field: string; line: number }>, guards = false): void => {
-    const found = readFields(fn, starts, { idOf, isOwn, rootId: node.id, ...(guards ? { guards: true } : {}) });
+  const write = (node: GraphNode, fn: FunctionLike, starts: readonly FieldStart[], picked: ReadonlyArray<{ field: string; line: number }>): void => {
+    const found = readFields(fn, starts, { idOf, isOwn, rootId: node.id, guards: true });
     const reads: FieldRead[] = [...picked.map((row) => ({ field: row.field, line: row.line })), ...found.reads];
     const unread = [...found.unread, ...(found.cut === undefined ? [] : [{ line: fn.getStartLineNumber(), why: `cut: ${found.cut}` }])];
     node.meta = {
@@ -189,8 +189,8 @@ export const fieldReadsPass = definePass('field-reads', (ctx) => {
     const fn = node === undefined ? undefined : functionOf(node);
     if (node === undefined || fn === undefined || fn.getBody() === undefined) continue;
     const { starts, picked } = startsOf(fn, route);
-    // A message handler's reads say whether it checks a field is there first, and what it does without it (P405).
-    write(node, fn, starts, picked, !route);
+    // A handler's reads say whether it checks a field is there first, and what it does without it (P405, of a request too: R243).
+    write(node, fn, starts, picked);
     done.add(id);
   }
 
@@ -207,7 +207,7 @@ export const fieldReadsPass = definePass('field-reads', (ctx) => {
     if (from === undefined || chooser === undefined || node === undefined || fn === undefined || fn.getBody() === undefined) continue;
     if (!choiceWrittenIn(chooser, from.id, fn)) continue;
     const { starts, picked } = startsOf(fn, false);
-    write(node, fn, starts, picked, true);
+    write(node, fn, starts, picked);
     done.add(edge.to);
   }
 

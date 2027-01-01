@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-subpath-imports",
-  "generatedAt": "2026-11-23T14:44:39.934Z",
+  "generatedAt": "2026-12-31T03:23:33.714Z",
   "nodes": [
     {
       "id": "entry:nest-subpath-imports:http:GET:/health-check",

@@ -1,7 +1,7 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { serviceSourceDirs, workspaceRootOf } from '@flowatlas/core';
-import { hashFile, stampFiles, type DependencyState, type FileStamp, type StandInsState } from './cache.js';
+import { hashText, stampFiles, type DependencyState, type FileStamp, type StandInsState } from './cache.js';
 
 /**
  * Whether a service's dependencies are there, as the rebuild plan means it.
@@ -41,7 +41,8 @@ import { hashFile, stampFiles, type DependencyState, type FileStamp, type StandI
  * that changes a package without changing the lockfile is real and is not caught
  * here; catching it with a timestamp would mean every reinstall of the same
  * lockfile re-read everything, which is the expensive way to be wrong and the
- * one that teaches people to distrust the plan.
+ * one that teaches people to distrust the plan. The packages the last reading
+ * said were missing are asked for by name instead (`missing-packages.ts`, R265).
  */
 
 /**
@@ -79,24 +80,60 @@ const asKey = (repoDir: string, path: string): string => {
  * then the packages it declares, then the workspace root, which is not part of
  * the service's source and is where most of an install actually is.
  */
-const rootsFor = (repoDir: string): readonly string[] => {
+export const rootsFor = (repoDir: string): readonly string[] => {
   const dirs = [...serviceSourceDirs(repoDir)];
   const workspace = workspaceRootOf(repoDir);
   if (workspace !== undefined && !dirs.includes(workspace)) dirs.push(workspace);
   return dirs;
 };
 
-/** What is installed for this service right now, read from disk. */
-export const surveyDependencies = (repoDir: string): DependencyState => {
+/**
+ * What a lockfile or a manifest says, without how it is laid out: a JSON one by
+ * its values, any other by its lines, less the empty ones and the comments. A
+ * YAML lockfile is not parsed, since one of a large workspace takes seconds.
+ */
+export const installSaid = (file: string, text: string): string => {
+  if (file.endsWith('.lockb')) return text;
+  if (file.endsWith('.json')) {
+    try {
+      return JSON.stringify(JSON.parse(text));
+    } catch {
+      return text;
+    }
+  }
+  return text
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .filter((line) => line !== '' && !/^\s*#/.test(line))
+    .join('\n');
+};
+
+const hashInstall = (path: string): string => {
+  try {
+    return hashText(installSaid(path, readFileSync(path, 'utf8')));
+  } catch {
+    return hashText('');
+  }
+};
+
+/**
+ * What is installed for this service right now, read from disk.
+ *
+ * `manifests` are the files a service with no `package.json` writes its
+ * dependencies in, relative to it (P435): hashed beside the lockfiles, so an
+ * edit to one is a reason to read the service again, and named in it.
+ */
+export const surveyDependencies = (repoDir: string, manifests: readonly string[] = []): DependencyState => {
   const installed: string[] = [];
   const lockfiles: Record<string, string> = {};
   for (const dir of rootsFor(repoDir)) {
     if (existsSync(join(dir, INSTALLED_IN))) installed.push(asKey(repoDir, dir));
     for (const lockfile of LOCKFILES) {
       const path = join(dir, lockfile);
-      if (existsSync(path)) lockfiles[asKey(repoDir, path)] = hashFile(path);
+      if (existsSync(path)) lockfiles[asKey(repoDir, path)] = hashInstall(path);
     }
   }
+  for (const manifest of manifests) lockfiles[manifest] = hashInstall(join(repoDir, manifest));
   return { installed, lockfiles };
 };
 
@@ -150,15 +187,20 @@ export const MAX_PACKAGE_FILES = 2000;
 /** How many directories above the repository a recorded path climbs. */
 const climbOf = (file: string): number => /^(?:\.\.\/)*/.exec(file)?.[0].length ?? 0;
 
+/** Whether a recorded path is of an install, and not a file somebody writes here. */
+export const isInstalled = (file: string): boolean => /(?:^|\/)node_modules\//.test(file);
+
 /**
- * At most {@link MAX_PACKAGE_FILES} of the files read, nearest the repository
- * first and then by name, so what is cut is what the workspace hoisted rather
- * than what the repository installed for itself.
+ * All the files read under no install, which is source somebody edits and no
+ * lockfile answers for (R256, R261), and at most {@link MAX_PACKAGE_FILES} of
+ * the installed ones, nearest the repository first and then by name, so what is
+ * cut is what the workspace hoisted rather than what the repository installed
+ * for itself.
  */
-export const boundedPackageFiles = (files: readonly string[]): string[] =>
-  [...new Set(files)]
-    .sort((a, b) => climbOf(a) - climbOf(b) || (a < b ? -1 : a > b ? 1 : 0))
-    .slice(0, MAX_PACKAGE_FILES);
+export const boundedPackageFiles = (files: readonly string[]): string[] => {
+  const all = [...new Set(files)].sort((a, b) => climbOf(a) - climbOf(b) || (a < b ? -1 : a > b ? 1 : 0));
+  return [...all.filter((file) => !isInstalled(file)), ...all.filter(isInstalled).slice(0, MAX_PACKAGE_FILES)];
+};
 
 /**
  * The recorded package files as they are on disk now.
@@ -187,9 +229,22 @@ export const packageChange = (
   after: Record<string, FileStamp>,
 ): string | undefined => {
   for (const [file, stamp] of Object.entries(before ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
-    if (after[file]?.hash !== stamp.hash) return `installed ${file} changed`;
+    if (after[file]?.hash === stamp.hash) continue;
+    // One under no install was reached by an import: a submodule's (R233), a file outside the folder (R235), a declaration file in it (R261).
+    return isInstalled(file) ? `installed ${file} changed` : `${file} changed`;
   }
   return undefined;
+};
+
+/**
+ * The first declaration file of the service itself that was not there when it
+ * was read (R261): an import may lead to it now, with no other file changed.
+ * One that is gone or changed is among the package files, where it was read.
+ */
+export const declarationAdded = (before: readonly string[] | undefined, after: readonly string[] | undefined): string | undefined => {
+  const known = new Set(before);
+  const added = (after ?? []).find((file) => !known.has(file));
+  return added === undefined ? undefined : `declaration file ${added} added`;
 };
 
 /** One package's answer, in the words of a plan reason. */

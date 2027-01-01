@@ -172,7 +172,7 @@ describe('a way in seen at run time, the same from both sides (P106)', () => {
       const db = openGraphDb(dbPath, { readonly: true });
       try {
         const observed = readObserved(observedPathFor(dbPath)).observed!;
-        const model = createModel(packDatabase(db, readAccepted(dbPath), { observed })) as GraphModel;
+        const model = createModel(packDatabase(db, readAccepted(dbPath), { observed, contracts: loadContractBreaks(dbPath) })) as GraphModel;
         const seen = createSeen(model.data);
         const counts = loadObservedCounts(dbPath);
         let said = 0;
@@ -239,7 +239,7 @@ describe('traffic that names the missing repository, the same from both sides (P
       const db = openGraphDb(dbPath, { readonly: true });
       try {
         const observed = readObserved(observedPathFor(dbPath)).observed!;
-        const model = createModel(packDatabase(db, readAccepted(dbPath), { observed })) as GraphModel;
+        const model = createModel(packDatabase(db, readAccepted(dbPath), { observed, contracts: loadContractBreaks(dbPath) })) as GraphModel;
         const [payments, ...others] = blindOf({ db, model, dbPath });
         expect(others).toEqual([]);
         expect(payments?.id).toBe('gap:payments||seen-not-in-code');

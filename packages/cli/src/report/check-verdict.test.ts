@@ -1,6 +1,7 @@
 import type { GraphNode } from '@flowatlas/core';
 import type { DiffReport, GapRef } from '@flowatlas/linker';
 import { describe, expect, it } from 'vitest';
+import { contractError } from '../sarif/test-inputs.js';
 import { checkReasonsOf } from './check-verdict.js';
 
 const FILE = 'src/clients/orders.client.ts';
@@ -18,11 +19,25 @@ const request = (line: number): GraphNode => ({
 /** As much of a comparison as the verdict reads: nothing but the gaps the candidate added. */
 const reportOf = (added: GapRef[]): DiffReport =>
   ({
-    contracts: { new: [], fixed: [], preexisting: [], excused: [] },
+    contracts: { new: [], fixed: [], preexisting: [], ignored: [] },
     rules: { new: [], fixed: [], existing: [], excused: [] },
     joins: { lost: [] },
     unresolved: { added, removed: [] },
   }) as unknown as DiffReport;
+
+describe('the key of a reason', () => {
+  it('has no line where it is a contract finding', () => {
+    const keysAt = (line: number): string[] => {
+      const edge = { from: request(line).id, to: 'entry:orders:http:POST:/refunds', type: 'http_calls' };
+      const finding = contractError({ edge, edgeKey: `${edge.from}|${edge.type}|${edge.to}` });
+      const report = reportOf([]);
+      const { reasons } = checkReasonsOf({ ...report, contracts: { ...report.contracts, new: [finding] } }, { deployed: { nodes: [], edges: [] }, candidate: { nodes: [request(line)], edges: [] } });
+      return reasons.map(({ key }) => key);
+    };
+    expect(keysAt(31)).toHaveLength(1);
+    expect(keysAt(40)).toEqual(keysAt(31));
+  });
+});
 
 describe('check names every new request that joins nothing deployed', () => {
   it('names a second one in a file whose deployed side already had one, at its own line (P194 with P117)', () => {

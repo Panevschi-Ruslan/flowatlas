@@ -26,6 +26,7 @@ import {
   type ImportedValue,
   type Unresolved,
   lineAndColumnAt,
+  shortened,
   startLineOf,
   toPosixPath,
 } from '@flowatlas/core';
@@ -43,7 +44,7 @@ import type { HandlerCode } from './batch-answer.js';
 import { deploymentSettingRows, type SettingsReading } from './deployment-settings.js';
 import { readingOf } from './request-readings.js';
 import { builtByFactory, fileOfNode, isWrittenFunction, repoFunctionOf, unwrapValue } from './shared.js';
-import { evidenceOf, functionArguments, label, unwrapChain, type Chain } from './wrapped-work.js';
+import { evidenceOf, functionArguments, unwrapChain, type Chain } from './wrapped-work.js';
 
 export const DEPLOYED_FUNCTIONS = 'aws-lambda';
 
@@ -187,8 +188,9 @@ const heldFunction = (declaration: TsNode): TsNode | undefined => {
  */
 const whyUnread = (call: CallExpression): string => {
   const count = functionArguments(call).length;
-  if (count > 1) return `${label(call)}, which is handed ${count} functions, so which of them runs is not in the call`;
-  return `${label(call)}, which names no function of this repository`;
+  const said = shortened(call.getText(), 80);
+  if (count > 1) return `${said}, which is handed ${count} functions, so which of them runs is not in the call`;
+  return `${said}, which names no function of this repository`;
 };
 
 /** Every source file of the repository whose module path ends with `module`. */

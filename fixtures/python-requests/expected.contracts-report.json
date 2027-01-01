@@ -1,0 +1,286 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-26T22:55:53.997Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:38:26",
+        "to": "entry:orders:http:GET:/orders/:param/lines",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:38:26|http_calls|entry:orders:http:GET:/orders/:param/lines",
+      "direction": "response",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "{sku:string;qty:number;order:any}[]",
+        "symbol": "orders#src/orders.routes.ts:GET /:id/lines@7"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#Line[]",
+        "symbol": "catalog#app/orders_client.py:lines_of"
+      },
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "extra_field",
+          "edge": {
+            "from": "http_out:catalog#app/orders_client.py:38:26",
+            "to": "entry:orders:http:GET:/orders/:param/lines",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:catalog#app/orders_client.py:38:26|http_calls|entry:orders:http:GET:/orders/:param/lines",
+          "direction": "response",
+          "sender": {
+            "service": "orders",
+            "typeId": "{sku:string;qty:number;order:any}[]",
+            "symbol": "orders#src/orders.routes.ts:GET /:id/lines@7"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#Line[]",
+            "symbol": "catalog#app/orders_client.py:lines_of"
+          },
+          "typeId": "type:catalog#Line[]",
+          "field": "[].order",
+          "expected": null,
+          "actual": "any",
+          "rule": null,
+          "message": "sender orders sends `[].order: any`; receiver catalog declares no such field",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": [
+        "any-unknown-skip:[].order"
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "extra_field",
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:38:26",
+        "to": "entry:orders:http:GET:/orders/:param/lines",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:38:26|http_calls|entry:orders:http:GET:/orders/:param/lines",
+      "direction": "response",
+      "sender": {
+        "service": "orders",
+        "typeId": "{sku:string;qty:number;order:any}[]",
+        "symbol": "orders#src/orders.routes.ts:GET /:id/lines@7"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#Line[]",
+        "symbol": "catalog#app/orders_client.py:lines_of"
+      },
+      "typeId": "type:catalog#Line[]",
+      "field": "[].order",
+      "expected": null,
+      "actual": "any",
+      "rule": null,
+      "message": "sender orders sends `[].order: any`; receiver catalog declares no such field",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:29:15",
+        "to": "entry:orders:http:DELETE:/orders/:param",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:29:15|http_calls|entry:orders:http:DELETE:/orders/:param",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/orders_client.py:OrdersClient.cancel declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:29:15",
+        "to": "entry:orders:http:DELETE:/orders/:param",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:29:15|http_calls|entry:orders:http:DELETE:/orders/:param",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/orders.routes.ts:DELETE /:id@16 answers through the response it is handed, and states no type for the answer",
+      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:32:22",
+        "to": "entry:orders:http:GET:/orders",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:32:22|http_calls|entry:orders:http:GET:/orders",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/orders_client.py:OrdersClient.all declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:32:22",
+        "to": "entry:orders:http:GET:/orders",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:32:22|http_calls|entry:orders:http:GET:/orders",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/orders.routes.ts:GET /@14 answers through the response it is handed, and states no type for the answer",
+      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:38:26",
+        "to": "entry:orders:http:GET:/orders/:param/lines",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:38:26|http_calls|entry:orders:http:GET:/orders/:param/lines",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/orders_client.py:lines_of declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:44:15",
+        "to": "entry:orders:http:POST:/orders",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:44:15|http_calls|entry:orders:http:POST:/orders",
+      "direction": "request",
+      "reason": "no-type-on-receiver",
+      "message": "orders#src/orders.routes.ts:POST /@9 reads no typed body from the request it is handed",
+      "hint": "Type what the handler reads: the request's type argument for the body, or check the body with a validator, whose output is read as the shape."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/orders_client.py:44:15",
+        "to": "entry:orders:http:POST:/orders",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/orders_client.py:44:15|http_calls|entry:orders:http:POST:/orders",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "catalog#app/orders_client.py:place declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/pricing.py:10:12",
+        "to": "entry:pricing:http:GET:/prices/:param",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/pricing.py:10:12|http_calls|entry:pricing:http:GET:/prices/:param",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/pricing.py:price_of declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/pricing.py:10:12",
+        "to": "entry:pricing:http:GET:/prices/:param",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/pricing.py:10:12|http_calls|entry:pricing:http:GET:/prices/:param",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "pricing#main.py:read_price declares no type for what it sends",
+      "hint": "Give the handler a return type. A handler that answers with nothing has no contract to check."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/pricing.py:15:12",
+        "to": "entry:pricing:http:GET:/rules",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/pricing.py:15:12|http_calls|entry:pricing:http:GET:/rules",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/pricing.py:rules declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/pricing.py:15:12",
+        "to": "entry:pricing:http:GET:/rules",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/pricing.py:15:12|http_calls|entry:pricing:http:GET:/rules",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "pricing#main.py:read_rules declares no type for what it sends",
+      "hint": "Give the handler a return type. A handler that answers with nothing has no contract to check."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/pricing.py:20:12",
+        "to": "entry:pricing:http:GET:/api/discounts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/pricing.py:20:12|http_calls|entry:pricing:http:GET:/api/discounts",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/pricing.py:discounts declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:catalog#app/pricing.py:20:12",
+        "to": "entry:pricing:http:GET:/api/discounts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:catalog#app/pricing.py:20:12|http_calls|entry:pricing:http:GET:/api/discounts",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "pricing#main.py:read_discounts declares no type for what it sends",
+      "hint": "Give the handler a return type. A handler that answers with nothing has no contract to check."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:8:26",
+        "to": "entry:catalog:http:GET:/items/:param",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:8:26|http_calls|entry:catalog:http:GET:/items/:param",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:itemOf declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:8:26",
+        "to": "entry:catalog:http:GET:/items/:param",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:8:26|http_calls|entry:catalog:http:GET:/items/:param",
+      "direction": "response",
+      "reason": "no-type-on-sender",
+      "message": "catalog#app/main.py:read_item declares no type for what it sends",
+      "hint": "Give the handler a return type. A handler that answers with nothing has no contract to check."
+    }
+  ],
+  "summary": {
+    "edges": 1,
+    "shared": 0,
+    "identical": 0,
+    "hash_differs": 1,
+    "unchecked": 15,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 1,
+    "ignored": 0
+  }
+}

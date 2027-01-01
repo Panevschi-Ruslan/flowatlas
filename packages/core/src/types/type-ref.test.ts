@@ -34,6 +34,7 @@ const ROUND_TRIP = [
   'string|number',
   'string|null|undefined',
   'type:orders#A&type:orders#B',
+  '(type:orders#A|type:orders#B)&type:orders#C',
   '(string|number)[]',
   '[string,number]',
   '[]',

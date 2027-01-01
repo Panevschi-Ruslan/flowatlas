@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:22:32.883Z",
+  "builtAt": "2026-12-31T03:27:35.676Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "worker",
       "repo": "./worker",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1108,7 +1111,7 @@
             },
             {
               "name": "withWrapper",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+              "type": "Function",
               "optional": true
             }
           ],
@@ -1132,7 +1135,7 @@
             },
             {
               "name": "withWrapper",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+              "type": "Function",
               "optional": true
             }
           ],
@@ -1559,7 +1562,7 @@
       "confidence": "static",
       "params": [
         "unknown",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "object",
       "file": "src/backend/store.ts",
@@ -1572,7 +1575,7 @@
       "confidence": "static",
       "params": [
         "unknown",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "object",
       "file": "src/backend/store.ts",
@@ -1585,7 +1588,7 @@
       "confidence": "static",
       "params": [
         "unknown",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "object",
       "file": "src/generated/graphql.ts",

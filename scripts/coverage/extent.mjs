@@ -790,6 +790,49 @@ export const extentOf = (cloneDir, readRoot) => {
   };
 };
 
+/** The type a configuration gives a service the Python reader reads. */
+const PYTHON_TYPE = 'fastapi';
+
+/** Where a Python project writes what it depends on: files of its own directory, and of the one it may keep the lists in. */
+const PYTHON_LISTS = /^requirements.*\.txt$/;
+const PYTHON_LISTS_DIR = 'requirements';
+
+/** The framework as a dependency, in a list (`fastapi>=0.1`), in a TOML list (`"fastapi[all]"`), and as a key (`fastapi = "*"`). */
+const DECLARES_FASTAPI = /^[ \t]*(?:[^#\n]*[\s[,=])?["']?fastapi(?:-slim)?["']?(?=[ \t]*(?:[[<>=!~;,"'\]@#]|$))/im;
+
+const filesIn = (dir) => {
+  try {
+    return readdirSync(dir);
+  } catch {
+    return [];
+  }
+};
+
+const textOf = (path) => {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch {
+    return '';
+  }
+};
+
+/**
+ * Whether the reader of a directory is the Python one (P437): by the type the
+ * target declares for it, or by its own manifests where it declares none, read
+ * here as text for the reason the header gives. A `package.json` with
+ * dependencies decides first, as it does for the tool. I14 holds the two to
+ * one answer.
+ */
+export const isPythonService = (dir, type) => {
+  if (type !== undefined) return type === PYTHON_TYPE;
+  if (Object.keys(readManifest(dir)?.dependencies ?? {}).length > 0) return false;
+  const lists = [
+    ...['pyproject.toml', 'Pipfile', 'setup.cfg', ...filesIn(dir).filter((name) => PYTHON_LISTS.test(name))].map((name) => join(dir, name)),
+    ...filesIn(join(dir, PYTHON_LISTS_DIR)).filter((name) => name.endsWith('.txt')).map((name) => join(dir, PYTHON_LISTS_DIR, name)),
+  ];
+  return lists.some((path) => DECLARES_FASTAPI.test(textOf(path)));
+};
+
 /**
  * The extent of every read root of one target, as one deduplicated list.
  *
@@ -797,14 +840,23 @@ export const extentOf = (cloneDir, readRoot) => {
  * measured here has a server and a browser that share a types package - and a
  * denominator that counted its files twice would be counting a declaration site
  * that exists once.
+ *
+ * `python` and `others` are the same directories by whose reader opens them
+ * (P437), as `isCounted` takes them. A Python service is its own directory and
+ * no more: no workspace of packages adds to it.
  */
-export const extentOfTarget = (cloneDir, readRoots) => {
-  const perRoot = readRoots.map((readRoot) => ({ readRoot, ...extentOf(cloneDir, readRoot) }));
+export const extentOfTarget = (cloneDir, readRoots, types = {}) => {
+  const isPython = new Map(readRoots.map((readRoot) => [readRoot, isPythonService(resolve(cloneDir, readRoot), types[readRoot])]));
+  const perRoot = readRoots.map((readRoot) => {
+    const extent = extentOf(cloneDir, readRoot);
+    return { readRoot, ...(isPython.get(readRoot) ? { root: null, dirs: extent.dirs.slice(0, 1) } : extent) };
+  });
+  const readBy = (python) => perRoot.filter(({ readRoot }) => isPython.get(readRoot) === python).flatMap((entry) => entry.dirs);
   const dirs = [...new Set(perRoot.flatMap((entry) => entry.dirs))];
   // A parent in the list makes a child of it redundant as a pathspec, and `git
   // ls-files .` beside `git ls-files apps/web` would list the second twice.
   const outermost = dirs.filter(
     (dir) => !dirs.some((other) => other !== dir && (other === '.' || dir.startsWith(`${other}/`))),
   );
-  return { perRoot, dirs: outermost.sort() };
+  return { perRoot, dirs: outermost.sort(), python: readBy(true), others: readBy(false) };
 };

@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:50:00.335Z",
+  "builtAt": "2026-12-31T03:29:57.135Z",
   "services": [
     {
       "name": "recipes-api",
       "repo": "./recipes-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "ratings-api",
       "repo": "./ratings-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -243,7 +245,7 @@
         "tables": [],
         "package": "mongodb",
         "method": "insertOne",
-        "receiver": "this.named('comment_flags')",
+        "receiver": "this.named('…') …#aa",
         "source": "string-arg"
       }
     },
@@ -2771,8 +2773,8 @@
       "file": "src/comments/comments.store.ts",
       "line": 37,
       "reason": "dynamic-table-name",
-      "hint": "The table this.named('comment_flags').insertOne touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.",
-      "symbol": "this.named('comment_flags').insertOne",
+      "hint": "The table this.named('…').insertOne …#aa touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.",
+      "symbol": "this.named('…').insertOne …#aa",
       "service": "recipes-api"
     },
     {
@@ -2791,7 +2793,7 @@
       "reason": "dynamic-table-name",
       "level": "info",
       "sites": 3,
-      "hint": "BaseRepository declares this query for every class that extends it; the table is each class's own, and is recorded at each call made through one of them.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "this.mongo.database().collection<T>(this.collectionName).find",
       "service": "recipes-api"
     },

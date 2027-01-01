@@ -178,7 +178,8 @@
                                   "line": 23,
                                   "when": [
                                     "ORDER_CANCELLED"
-                                  ]
+                                  ],
+                                  "maybeChecked": true
                                 },
                                 {
                                   "field": "reason",
@@ -186,7 +187,8 @@
                                   "line": 23,
                                   "when": [
                                     "ORDER_CANCELLED"
-                                  ]
+                                  ],
+                                  "guarded": true
                                 },
                                 {
                                   "field": "label",
@@ -194,7 +196,8 @@
                                   "line": 17,
                                   "when": [
                                     "ORDER_READY"
-                                  ]
+                                  ],
+                                  "guarded": true
                                 }
                               ]
                             },

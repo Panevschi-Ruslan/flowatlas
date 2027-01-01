@@ -66,6 +66,15 @@ describe('typeToJsonSchema (P118)', () => {
     expect((components['Book']!['properties'] as Record<string, unknown>)['price']).toEqual({ 'x-flowatlas-unread': 'not-json' });
   });
 
+  it('writes a function as a value JSON has no form for, wherever it stands (R257)', () => {
+    const { schema } = typeToJsonSchema("{call:Function;calls:Function[];id:string}", source);
+    expect(schema['properties']).toEqual({
+      call: { 'x-flowatlas-unread': 'not-json' },
+      calls: { type: 'array', items: { 'x-flowatlas-unread': 'not-json' } },
+      id: { type: 'string' },
+    });
+  });
+
   it('ends a shape that contains itself in a reference to itself, and cuts past the depth (I5)', () => {
     const deep = typeToJsonSchema('type:shop#Author', source, { depth: 2 });
     expect(deep.components['Author']!['properties']).toMatchObject({ mentor: { $ref: '#/components/schemas/Author' }, agent: { $ref: '#/components/schemas/Agent' } });

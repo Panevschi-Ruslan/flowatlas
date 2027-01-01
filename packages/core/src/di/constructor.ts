@@ -1,5 +1,6 @@
 import type { ClassDeclaration, ParameterDeclaration } from 'ts-morph';
 import { causeOfParameterType, whyNoClass, type FollowCause } from '../follow-cause.js';
+import { markApart, quoteOf } from '../quoted-values.js';
 import { resolveClassOfType } from './class-ref.js';
 import type { DiEntry, DiResolution, DiResolverOptions } from './types.js';
 
@@ -49,6 +50,7 @@ const resolveByType = (
   }
   const optional = parameter.hasQuestionToken() || options.isOptional?.(parameter) === true;
   const cause = causeOfParameterType(parameter) ?? whyShaped(parameter);
+  const [said, mark] = markApart(quoteOf(parameter, Number.POSITIVE_INFINITY));
   return {
     kind: 'unresolved',
     reason: 'di-type-unresolved',
@@ -56,7 +58,7 @@ const resolveByType = (
     hint: optional
       ? 'Optional parameter with no class type; nothing to point at.'
       : (options.injectHint ?? DEFAULT_HINT),
-    text: `${nameOf(owner)}(${parameter.getText()})`,
+    text: `${nameOf(owner)}(${said})${mark}`,
   };
 };
 

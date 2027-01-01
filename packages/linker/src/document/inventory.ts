@@ -8,7 +8,7 @@
  * another service is that service's row, not this one's.
  */
 import type { GraphLookup } from '@flowatlas/contracts';
-import { accessOf, failuresOf, groupFailures, type GraphNode } from '@flowatlas/core';
+import { accessOf, failuresOf, groupFailures, isProbableGuard, type GraphNode } from '@flowatlas/core';
 import { cmp, publicOf, routeCallers, callersBy, serviceNodes, applicationOf, type SpecOptions } from './written.js';
 
 /** One row of the inventory. */
@@ -23,6 +23,8 @@ export interface InventoryRow {
   path: string;
   id: string;
   guarded: boolean;
+  /** Said where every check in front of it is only probable (P437). */
+  guardedProbably?: true;
   /** Why it is open on purpose, when something says so. */
   public?: string;
   /** Joined callers by service. */
@@ -91,7 +93,9 @@ export const routeInventory = (lookup: GraphLookup, services: readonly string[],
       const verb = procedure ? '' : typeof entry.meta?.['method'] === 'string' ? (entry.meta['method'] as string).toUpperCase() : '';
       const application = applicationOf(entry.id);
       const opened = publicOf(entry, options);
-      const guarded = (accessOf(entry)?.guards.length ?? 0) > 0 || lookup.edgesFrom(entry.id, ['guarded_by']).length > 0;
+      const checks = lookup.edgesFrom(entry.id, ['guarded_by']);
+      const guarded = (accessOf(entry)?.guards.length ?? 0) > 0 || checks.length > 0;
+      const probably = checks.length > 0 && checks.every(isProbableGuard);
       rows.push({
         service,
         ...(application === undefined ? {} : { application }),
@@ -100,6 +104,7 @@ export const routeInventory = (lookup: GraphLookup, services: readonly string[],
         path,
         id: entry.id,
         guarded,
+        ...(probably ? { guardedProbably: true as const } : {}),
         ...(opened === undefined ? {} : { public: opened }),
         callers: callersBy(routeCallers(lookup, entry.id)),
         ...touched(lookup, entry),

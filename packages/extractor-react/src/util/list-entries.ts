@@ -1,4 +1,4 @@
-import { evaluateExpression } from '@flowatlas/core';
+import { evaluateExpression, quoteOf, quoteOnOneLine, shortened } from '@flowatlas/core';
 import type {
   BindingElement,
   CallExpression,
@@ -2135,7 +2135,7 @@ const registryEntries = (call: TsNode): RegistryRead | undefined => {
     view: views.find((each) => each.kind === 'unread') ?? (views[0] as StoreView),
     ...(fresh === undefined
       ? {}
-      : { note: `the registry is read on an instance made afresh where it is read (${fresh.getText().replace(/\s+/g, ' ').slice(0, 60)}), which nothing outside its class or factory adds to: only the entries they write are read` }),
+      : { note: `the registry is read on an instance made afresh where it is read (${quoteOnOneLine(fresh)}), which nothing outside its class or factory adds to: only the entries they write are read` }),
   };
   REGISTRIES.set(call, read);  return read;
 };
@@ -2386,10 +2386,7 @@ const isStartItem = (node: TsNode): boolean => {
  * whose order is not known leaves the places unknown, and why is said.
  */
 const placesInOrder = (items: readonly { readonly node: TsNode; readonly at?: TsNode; readonly method?: string }[]): { readonly places: ReadonlyMap<TsNode, number> } | { readonly why: string } => {
-  const shown = (node: TsNode): string => {
-    const text = node.getText().replace(/\s+/g, ' ');
-    return text.length > 40 ? `${text.slice(0, 37)}...` : text;
-  };
+  const shown = (node: TsNode): string => shortened(node.getText(), 40);
   const start = items.filter((each) => each.at === undefined && isStartItem(each.node)).sort((a, b) => a.node.getStart() - b.node.getStart());
   const added = items.filter((each) => !start.includes(each));
   for (const each of added) {
@@ -2480,7 +2477,7 @@ export const listEntries = (expression: TsNode, outerDepth = 0, want: 'list' | '
    * is said.
    */
   const listPlaces = (list: TsNode, read: RegistryRead): ReadonlyMap<TsNode, number> | undefined => {
-    const shown = list.getText().replace(/\s+/g, ' ').slice(0, 60);
+    const shown = quoteOnOneLine(list);
     const unknown = (because: string): undefined => {
       why.add(`the places of the items of ${shown} are not known: ${because}`);
       return undefined;
@@ -2541,7 +2538,7 @@ export const listEntries = (expression: TsNode, outerDepth = 0, want: 'list' | '
       // What is pushed onto it, in any module: at the places past its own where the order it is pushed in is known (P355).
       const ordered = typeof count === 'number' ? placesInOrder(added) : undefined;
       if (ordered === undefined || 'why' in ordered || typeof count !== 'number') {
-        if (ordered !== undefined && 'why' in ordered) why.add(`the places of the items pushed onto ${value.getText()} are not known: ${ordered.why}`);
+        if (ordered !== undefined && 'why' in ordered) why.add(`the places of the items pushed onto ${quoteOf(value, Number.POSITIVE_INFINITY)} are not known: ${ordered.why}`);
         for (const each of added) item(each.node, depth + 1);
         return 'partial';
       }
@@ -2628,7 +2625,7 @@ export const listEntries = (expression: TsNode, outerDepth = 0, want: 'list' | '
       const outer = listEntries(over.list, outerDepth + 1);
       // A list no element of which is written (one filled when the application runs): the entry is not read.
       if (outer === undefined || outer.entries.length === 0) {
-        miss(Math.max(1, outer?.unread ?? 0), outer === undefined || outer.why.length === 0 ? `an entry is written over ${over.list.getText().replace(/\s+/g, ' ').slice(0, 60)}, a list not read` : outer.why);
+        miss(Math.max(1, outer?.unread ?? 0), outer === undefined || outer.why.length === 0 ? `an entry is written over ${quoteOnOneLine(over.list)}, a list not read` : outer.why);
         return;
       }
       miss(outer.unread, outer.why);
@@ -2636,7 +2633,7 @@ export const listEntries = (expression: TsNode, outerDepth = 0, want: 'list' | '
       return;
     }
     if (Node.isSpreadElement(value)) {
-      if (!listAs(value.getExpression(), depth + 1, 'list')) miss(1, `${value.getText().replace(/\s+/g, ' ').slice(0, 60)} spreads a list not read`);
+      if (!listAs(value.getExpression(), depth + 1, 'list')) miss(1, `${quoteOnOneLine(value)} spreads a list not read`);
       return;
     }
     if (Node.isIdentifier(value)) {
@@ -2714,7 +2711,7 @@ export const listEntries = (expression: TsNode, outerDepth = 0, want: 'list' | '
           keyedItem(name ?? property.getNameNode(), property.getNameNode(), depth);
         }
         else if (Node.isSpreadAssignment(property)) {
-          if (!listAs(property.getExpression(), depth + 1, 'object')) miss(1, `${property.getText().replace(/\s+/g, ' ').slice(0, 60)} spreads an object not read`);
+          if (!listAs(property.getExpression(), depth + 1, 'object')) miss(1, `${quoteOnOneLine(property)} spreads an object not read`);
         } else miss(1, 'an entry is not written as an object in place');
       }
       return 'object';
@@ -2786,14 +2783,14 @@ export const listEntries = (expression: TsNode, outerDepth = 0, want: 'list' | '
       // A list read as pairs or keys: each item kept under its place where the order is known (P344, P351).
       if (of !== undefined && shape !== 'list') {
         const count = placed(of, depth + 1, 0);
-        if (count === 'partial') why.add(`the places of some items of ${of.getText().replace(/\s+/g, ' ').slice(0, 60)} are not known: they follow a list read otherwise, or are pushed onto it`);
+        if (count === 'partial') why.add(`the places of some items of ${quoteOnOneLine(of)} are not known: they follow a list read otherwise, or are pushed onto it`);
         if (count !== false) return shape;
       }
       if (of === undefined || !listAs(of, depth + 1, 'object')) return false;
       if (shape !== 'list') {
         // A list read otherwise than put together from lists whose order is known: its items have no place to be kept under (P351).
         if ([...entries.slice(from), ...values.slice(fromValues)].some((each) => each.key === undefined)) {
-          why.add(`the places of the items of ${of.getText().replace(/\s+/g, ' ').slice(0, 60)} are not known: it is not a list written in place, nor one put together from such lists`);
+          why.add(`the places of the items of ${quoteOnOneLine(of)} are not known: it is not a list written in place, nor one put together from such lists`);
         }
         return shape;
       }

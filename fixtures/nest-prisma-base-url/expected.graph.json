@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-prisma-base-url",
-  "generatedAt": "2026-11-25T12:57:58.200Z",
+  "generatedAt": "2026-12-31T03:23:10.965Z",
   "nodes": [
     {
       "id": "db_query:nest-prisma-base-url#src/coupons/coupon-audit.ts:36:12",
@@ -1001,7 +1002,7 @@
       "line": 36,
       "reason": "call-dynamic-receiver",
       "level": "info",
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "CouponAudit.issuedTo -> this.factory.client().coupon.findMany",
       "meta": {
         "causes": [

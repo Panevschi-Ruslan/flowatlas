@@ -1,5 +1,6 @@
-import { Node, type CallExpression } from 'ts-morph';
+import type { CallExpression } from 'ts-morph';
 import type { GraphBuilder } from './builder.js';
+import { quoteOfCallee } from './quoted-values.js';
 
 /**
  * Calls a description matched, as the calls reader names one whose receiver
@@ -13,14 +14,8 @@ import type { GraphBuilder } from './builder.js';
  * fixed in the next build's Can't follow totals.
  */
 
-/** What a call calls, spelled the way the calls reader spells it: `receiver.method`. */
-const calleeOf = (call: CallExpression): string => {
-  const callee = call.getExpression();
-  return Node.isPropertyAccessExpression(callee) ? `${callee.getExpression().getText()}.${callee.getName()}` : callee.getText();
-};
-
-/** The key a call is remembered by: its file, its line and what it calls. */
-export const describedCallKey = (file: string, line: number, call: CallExpression): string => `${file}\0${line}\0${calleeOf(call)}`;
+/** The key a call is remembered by: its file, its line and what it calls, spelled the way the calls reader spells it. */
+export const describedCallKey = (file: string, line: number, call: CallExpression): string => `${file}\0${line}\0${quoteOfCallee(call.getExpression())}`;
 
 /**
  * Withdraws every `call-dynamic-receiver` row at a call a description matched,
@@ -34,6 +29,7 @@ export const withdrawDescribedCalls = (
   reasons: readonly string[] = ['call-dynamic-receiver'],
 ): void => {
   if (described.size === 0) return;
+  builder.messageCalls.described(described);
   builder.withdrawUnresolved(
     (row) =>
       reasons.includes(row.reason) &&

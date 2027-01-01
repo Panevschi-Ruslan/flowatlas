@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "koa-plugin-registry",
-  "generatedAt": "2026-11-23T14:37:03.901Z",
+  "generatedAt": "2026-12-31T03:18:35.610Z",
   "nodes": [
     {
       "id": "entry:koa-plugin-registry:http:GET:/auth/passkey",
@@ -237,7 +238,7 @@
       "meta": {
         "requestRead": true
       },
-      "returns": "{data:object}"
+      "returns": "{data:Record<string,never>}"
     },
     {
       "from": "entry:koa-plugin-registry:http:POST:/api/passkeys.list",
@@ -261,7 +262,7 @@
       "meta": {
         "requestRead": true
       },
-      "returns": "{data:object}"
+      "returns": "{data:Record<string,never>}"
     },
     {
       "from": "entry:koa-plugin-registry:http:POST:/api/webhooks.create",
@@ -273,7 +274,7 @@
       "meta": {
         "requestRead": true
       },
-      "returns": "{data:object}"
+      "returns": "{data:Record<string,never>}"
     }
   ],
   "types": {
@@ -293,9 +294,9 @@
       "file": "src/routes/api.ts",
       "line": 24,
       "reason": "route-registry-unread",
-      "message": "router.use mounts every application in hostHooks('api').value at /, and nothing found here puts one into that collection, so however many routes it installs are missing.",
+      "message": "router.use mounts every application in hostHooks('…').value …#4c at /, and nothing found here puts one into that collection, so however many routes it installs are missing.",
       "hint": "Members added by a loader at run time cannot be enumerated from the source. Put the applications in a list, or register each of them on the application they are mounted on with a literal path.",
-      "symbol": "hostHooks('api').value",
+      "symbol": "hostHooks('…').value …#4c",
       "adapter": "koa-routes"
     }
   ]

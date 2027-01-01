@@ -95,6 +95,7 @@ flowatlas agents install                   # the guide, in the files each assist
 flowatlas agents install --instructions    # and a marked block in AGENTS.md, CLAUDE.md, Copilot's file
 flowatlas agents install --hook            # and the Claude Code search, edit and prompt hooks
 flowatlas agents install --hook --no-prompt-cards   # the search and edit hooks only
+flowatlas agents install --review-skill    # and /flowatlas-review-change, a review a person starts
 flowatlas agents status
 flowatlas agents remove                    # takes out what install wrote, and nothing else
 ```
@@ -237,16 +238,25 @@ names a project explicitly.
 |---|---|---|
 | `.claude/skills/flowatlas/SKILL.md` | Claude Code, loaded when its description fits the question | by default |
 | `.cursor/rules/flowatlas.mdc` | Cursor, as a rule it applies when its description fits | by default |
+| `.claude/skills/flowatlas-review-change/SKILL.md` | Claude Code, only when a person types `/flowatlas-review-change` ([below](#review-a-change-past-its-callers-p431)) | `--review-skill` |
 | `AGENTS.md` | Codex, Cursor, Copilot's agent and others; Claude Code where there is no `CLAUDE.md` | `--instructions`, made where there is none |
 | `CLAUDE.md` | Claude Code | `--instructions`, only where there is one |
 | `.github/copilot-instructions.md` | Copilot | `--instructions`, only where there is one |
 
-The first two are flowatlas's own files and are rewritten whole. One edited by
+The first three are flowatlas's own files and are rewritten whole. One edited by
 hand is kept and named (`edited by hand`), and a file of that name that is not
-flowatlas's is left alone (`not flowatlas`); `--force` replaces either. In a
-team's own file the guide is a marked block (`<!-- flowatlas:agents -->`), and
-nothing outside it is touched. `init` prints the command; `init --agents`, with
-`--instructions`, `--hook` and `--shared`, does it.
+flowatlas's is left alone (`not flowatlas`); `--force` replaces either, except
+that a file at the review skill's path that is not flowatlas's is replaced only
+with `--review-skill --force`. An edit anywhere in the file counts, its
+frontmatter too. In a team's own file the guide is a marked block (`<!-- flowatlas:agents -->`)
+with a hash of its text, and nothing outside it is touched, line endings
+included. An edit inside it is kept and named the same way, and `--force`
+replaces it; a file with two blocks, or with a marker that has no pair, is
+quoted, or stands in other text or in a code block, is named (`two blocks`,
+`broken block`) and never written, nor is any file that is `not UTF-8` (R238). flowatlas 0.8.1 and
+earlier know no hash: they still write over an edited block, and add a second
+one to a file with CRLF line endings. `init` prints the command; `init --agents`, with
+`--instructions`, `--hook`, `--shared` and `--review-skill`, does it.
 
 **The search hook.** With `--hook`, Claude Code runs a hook after a `Grep`, or a
 `grep`, `rg`, `ag` or `git grep` in the shell. When the pattern names a route,
@@ -948,6 +958,24 @@ question is answered in the call that asked it.
   code that runs selects …`, `unread: 3 steps on the path could not be
   followed`. Several answers are `complete` only when each is. An answer that
   says `complete: true` needs no grep to confirm it.
+- **A caller behind a package that is not installed (R265).** A client whose
+  package is missing has no type, so its requests and messages are in no graph.
+  Where another service has such a place and could reach the subject through it,
+  `impact` and `check_change` say `complete: false`, and one `left` line a service
+  names it, the package, a place and what to do: `unread: billing was read in
+  part: @nestjs/axios is not installed, so a request from it to orders may be
+  missing here (src/orders.client.ts:10). Install it in billing, then run
+  flowatlas build`. `what_changed` has the line in `warnings`. So have the other
+  answers that count callers or the ends of a channel: `who_calls`,
+  `who_consumes`, `who_emits`, `check_contract` on a route or a channel,
+  `list_entries` with `called`, `reach` or `in`, and `dead`, for a list, a
+  class or file, and for one route, or code behind it, that is not alive. A
+  route nobody calls stays `dead` and says what it was judged without. It
+  changes no verdict. `get_flow` walks forward and says what it could not follow
+  by its own steps, so it does not say it. It is not said of a package known to reach no other service (a
+  framework, a database, `lodash`, `stripe`, a type package), nor of a broker's or a
+  GraphQL client the readers tell by its import, nor of a symbol that no route
+  or consumer leads to.
 - **`next` names only calls that add something.** No `dead` on a row that
   shows `reach`, no `who_calls` or `search` for a row that shows `from`; the
   call that pages or walks on from a cut stays first. `dead` on a node with
@@ -1080,6 +1108,12 @@ five questions whose first answer the graph could have given whole.
 - **A method as a call's end.** `check_contract({from, to})` with `from` a
   method or function checks the request it makes to `to`, itself or through
   a helper of its own class, where it answered "no call from" the method.
+- **A type that is not all there (R256, R257).** `get_type` and each side of
+  `check_contract` have a `note` where a type has fields of an installed
+  package that were not read: which package, and which one to list in
+  `sharedPackages`. Its fields are then not all there are. Where two services
+  have two types under one id, `get_type` says who has the other and what is
+  in it, and a side is `unchecked`; its findings are still by field.
 
 #### What the pilot left open (P405)
 
@@ -1491,8 +1525,8 @@ words), `fix` (the nearest fix) and `seenBy` (the ways in that meet it):
 | Kind | What | Evidence | Precision |
 |---|---|---|---|
 | `call-to-missing-route` | a request to a route the service it is sent to does not serve (a `target-route-not-found` row) | every route of that service was read: no row says a route, a mount or a prefix of it went unread, and no catch-all of it could answer | high |
-| `field-never-sent` | a field the receiving code reads that no sender sends, on a channel (type by type, each handler only under the types it is chosen for, P397) or a request's body, with the field sent and never read it was likely renamed from (`likely renamed: deskNumber is sent, deskId is read`) | every sender's shape and every reader on the crossing was read (`check_contract` answers `complete`); a read under a type two sources say differently (a caller's branch and the parameter's type, `meta.selectionDiffers` on the consumer, `unsure` on the missing row) is held back | high |
-| `answer-field-never-returned` | a field of a route's answer a browser client reads (P391's `answerRead`) that the answer never holds, per request, placed where it is read, with the field returned and never read it was likely renamed from, else "return it, or stop reading it" (P393) | the route's handler declares an answer that is a shape read whole (a type, an inline object, a list's or a promise's element); where it is not (`any`, a value parsed from text), the request's reads are held back, one count per request; a read behind a check that the field is there (`?.` past it, `??`, `\|\|`, `&&`, `if (x)`, `!x`, a ternary on it, `== null`, `typeof x === 'undefined'`, `'k' in o`, also through a local holding it or anywhere in the functions around the read, P395; in an Angular template, `?.`, `@if`, `*ngIf`, `??`, `&&`, `!` or a ternary on it anywhere in the template, P402) is the client handling its absence, held back, one count per read; where interceptors reshape the answer (a global envelope, a serializer leaving `@Exclude()` fields out, P400) the reads are compared against the wire, and where one reshapes it in a way not read the request's reads are held back, one count per read | high |
+| `field-never-sent` | a field the receiving code reads that no sender sends, on a channel (type by type, each handler only under the types it is chosen for, P397) or a request's body, with the field sent and never read it was likely renamed from (`likely renamed: deskNumber is sent, deskId is read`) | every sender's shape and every reader on the crossing was read (`check_contract` answers `complete`); a read under a type two sources say differently (a caller's branch and the parameter's type, `meta.selectionDiffers` on the consumer, `unsure` on the missing row) is held back; so is a field the receiver declares optional (`optional` on the missing row) and one whose every read is behind a check and goes on without it (R243) | high; medium where the code returns or throws without the field, where it is optional and counted on all the same, where a check may be one that was not read (`maybeChecked` on the missing row), and where a field that may be left out looks renamed |
+| `answer-field-never-returned` | a field of a route's answer a browser client reads (P391's `answerRead`) that the answer never holds, per request, placed where it is read, with the field returned and never read it was likely renamed from, else "return it, or stop reading it" (P393) | the route's handler declares an answer that is a shape read whole (a type, an inline object, a list's or a promise's element); where it is not (`any`, a value parsed from text), the request's reads are held back, one count per request; a read behind a check that the field is there (`?.` past it, `??`, `\|\|`, `&&`, `if (x)`, `!x`, a ternary on it, `== null`, `typeof x === 'undefined'`, `'k' in o`, also through a local holding it or anywhere in the functions around the read, P395; in an Angular template, `?.`, `@if`, `*ngIf`, `??`, `&&`, `!` or a ternary on it anywhere in the template, P402) is the client handling its absence, held back where every read the client makes of the field is such a one, one count per field (R243); where interceptors reshape the answer (a global envelope, a serializer leaving `@Exclude()` fields out, P400) the reads are compared against the wire, and where one reshapes it in a way not read the request's reads are held back, one count per read | high; medium where a check may be one that was not read (`maybeChecked`) |
 | `type-never-published` | a consumer choosing a type of message no publish on any channel it receives sends, with the published type it was likely respelled from; a screen fed through a stream route or a hub receives every channel that route or hub relays (P395) | every channel the consumer receives is known whole and every publish on each says the type it sends; held back where a stream route feeding it relays a channel not read (`meta.relaysUnread` on the route: a subscription whose channel is worked out when the code runs, an object whose class is not read), where a hub is written to with a channel not read (`meta.forwardsUnread` on its channel), where nothing publishing on one of several channels was read, or where a publish sends a type not read | high |
 | `contract-break` | the contracts report's errors, listed; its warnings counted under `warnings` with the call that lists them (`findings({kind: "contract-break", severity: "warning"})`, P395) | the two declarations | high at error, medium at warning |
 | `unguarded-among-guarded` | the one write (POST, PUT, PATCH, DELETE) of its controller or router with nothing in front of it that can refuse a request, while every other write there, two at least, has a guard, whether or not the data it reaches was read; a write whose guard a decorator switches off counts as open, since only a public marker says it is meant to be (the route audit's `route-unguarded-among-guarded`, P401) | the routes of its file were read whole (held back on a route-reading gap there); never a read, a route marked public (`@Public()`, `@flowatlas-public`, `doctor.publicRoutes`), one that checks the request itself, or a router with two open writes | high |
@@ -1519,7 +1553,14 @@ warnings: `warnings: { "contract-break": n }` and a `next` call with
 `severity: "warning"`, which lists them (P395); `severity` keeps the rows at
 that severity for any kind that has one. `check_contract` says per read of an
 answer whether it is `guarded`, and a `missing` field read only behind such a
-check is `guarded: true`. `flowatlas findings` prints the same list, `--format sarif` writes it
+check is `guarded: true`. A check covers the reads that run only where it found
+the field, in its branch or after an `if` that leaves without it, and no other
+(R243); a field that may be left out and is read as if it were there
+(`body.reason!.trim()`) is `countedOn: true`. A field with no check that was
+read is `maybeChecked: true` where it, or what holds it, was handed to a
+function first, in a statement of its own or in a condition (`validate(body)`), also by a name that
+holds the answer (`const ok = isWhole(body); if (!ok) return`), or a `catch` around the
+read goes on: what that does without the field was not read. `flowatlas findings` prints the same list, `--format sarif` writes it
 under `finding/<kind>` rules carrying each kind's precision, and
 `--fail-on high` stops a pipeline on the defects that are nearly always right.
 
@@ -1619,7 +1660,7 @@ route matched too. A helper's choices count: `423` finds the routes whose
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `get_flow` | one entry, or any symbol, followed through every repository it reaches, in call order, with the guard chain; with `to`, only the shortest ways to that node. At detail 2 each fact is said once (P382): an edge leaves out the `params` and `returns` the step's signature says, every step leaves out the reader's own meta (`adapter`, `controller`, `rawPath`, `source`, `package`, `receiver`, `entityType`), and a step with its own `fails` and `guards` leaves out the meta's `fails` and `access` | `entry` (required: a route said aloud, an id, `Class.method` or a short name, as `who_calls` takes it; `route` and `symbol` are read as it), `to`, `depth` (8, one more per workflow step), `maxChars` |
+| `get_flow` | one entry, or any symbol, followed through every repository it reaches, in call order, with the guard chain, a guard that is only probable carrying `confidence: "heuristic"` (P437); with `to`, only the shortest ways to that node. At detail 2 each fact is said once (P382): an edge leaves out the `params` and `returns` the step's signature says, every step leaves out the reader's own meta (`adapter`, `controller`, `rawPath`, `source`, `package`, `receiver`, `entityType`), and a step with its own `fails` and `guards` leaves out the meta's `fails` and `access` | `entry` (required: a route said aloud, an id, `Class.method` or a short name, as `who_calls` takes it; `route` and `symbol` are read as it), `to`, `depth` (8, one more per workflow step), `maxChars` |
 | `who_calls` | everything that reaches a symbol, backwards across repositories, up to every way in: the nearest callers as a tree, then each way in once under `waysIn` | `symbol` or `symbols` (required), `depth` (how many hops the tree draws, 16 at most; unset, two, one on a class or several symbols; the ways in past it are listed whatever it is), `service` (picks the symbol), `callersIn` (keeps the ways in of one service) |
 | `impact` | every way in whose code calls a symbol, in any service: its own, those past each route on the calling side with `via`, and `maybe` rows where a chain stops at an unread call; the ways in only beyond a channel a consumer on the way takes messages from counted in `throughChannels`, one row per consumer | `symbol` or `symbols` (required; several are one change), `channel` (list one of `throughChannels`: a channel, or a consumer for all of its), `service` (picks the symbol), `callersIn` (keeps the ways in of one service), `offset` |
 
@@ -1707,7 +1748,9 @@ back end's worker, a bot re-fetching on a relayed event) is not walked back
 onto its channel either: what publishes there calls none of the target, so the
 ways in beyond it - the publishers, and the screens and bots calling them - are
 counted apart in `throughChannels`, one row per consumer (P378):
-`{consumer, channels, consumers?, ways, sample, walkCut?}`, `channels` every
+`{consumer, channels, consumers?, ways, guessed?, because?, sample, walkCut?}`,
+`guessed` how many of the ways in are there only as a guess and `because` why
+(R254; each such row and sample has `confidence: "heuristic"`), `channels` every
 channel it takes messages from on the way (a name, or `{channel, type}` where
 it chooses a message type), `ways` how many distinct ways in lie beyond any of
 them (a route publishing on two is one), `sample` the nearest three, each
@@ -2110,7 +2153,11 @@ the same transport.
 `get_type` at `detail: 0` names the type and its fields (or its members); at 1
 it says what each field is, where the type is declared, and names each type it
 refers to with its fields' names under `nested`, keyed by id; at 2 it adds the
-structural hash, `meta` and the whole declaration of each nested type.
+structural hash, `meta` and the whole declaration of each nested type. A field
+is shown with all that is known of it, `Record<string,type:shop#Order>`, also
+where its text in the graph says `object`, and `index` is what stands under any key the
+type does not name. Where more is declared than the graph has, the answer is
+`complete: false` and `left` names the place.
 
 `type_usage` takes what `get_type` takes (an id, or a name; a name two types
 have answers `candidates`) and lists every edge whose `params` or `returns`
@@ -2337,7 +2384,7 @@ section in a fenced JSON block.
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `cant_follow` | every step the reading could not follow, grouped by cause and then by the package it points into, with a few places each and the id of the method each is written in | `service`, `cause`, `package`, `top`, `samples`, `offset` |
+| `cant_follow` | every step the reading could not follow, grouped by cause and then by the package it points into, with a few places each and the id of the method each is written in; what to do is the cause's `hint`, and where that says it differs, the `hint` of each place listed that has one | `service`, `cause`, `package`, `top`, `samples`, `offset` |
 | `test_pattern` | a draft extraction pattern checked before it is suggested: each rule refused with the part named, or its own tests run, and what it draws from the code with the holes it filled | `yaml` (required), `code`, `service` |
 
 With an observed file beside the graph (P110), what traffic reached and no
@@ -2403,21 +2450,38 @@ started without them says so.
 
 | Tool | Answers | Takes |
 |---|---|---|
-| `what_changed` | the last `flowatlas diff`, read back: nodes, edges and types added, removed or changed, the ways in that reach them, and the contracts the branch broke; with `--spec`, `api`: each API or message change a consumer feels or may feel, with its level from use and the verdict in the words `diff --spec` prints (`1 of 1 caller: sends header accept; no \`header.x-tenant\``) and who deploys first, errors first, every change counted by level under `counts.api` (P402); with `verdict`, whether it is safe to merge and why, an API change a consumer feels making it `unsafe`. `file: "check.prod.json"` reads what `flowatlas check --env prod` compared instead (the deployed side as base) and adds `check: { environment, verdict, because }` | `service`, `file`, `verdict`, `offset` |
+| `what_changed` | the last `flowatlas diff`, read back: nodes, edges and types added, removed or changed, the ways in that reach them, and the contracts the branch broke; `api`: each API or message change a consumer feels or may feel, with its level from use and the verdict in the words `diff --spec` prints (`1 of 1 caller: sends header accept; no \`header.x-tenant\``) and who deploys first, errors first, every change counted by level under `counts.api` (P402); with `verdict`, whether it is safe to merge and why, an API change a consumer feels making it `unsafe`. `file: "check.prod.json"` reads what `flowatlas check --env prod` compared instead (the deployed side as base) and adds `check: { environment, verdict, because }` | `service`, `file`, `verdict`, `offset` |
 
-| `check_change` | the working tree against the built graph, before anything is committed (P387): the verdict and `because` as `what_changed({verdict: true})` gives them, then calls and channel ends that lost what they joined (`vanishedTargets`), new contract errors (`breaks`), new findings and gaps, the ways in the changed code reaches (`retest`), each API or message change judged by use (`api`, P402), `read` (the services read again), `ms`, and `complete: false` with `left` naming what was not checked; with `base`, that git ref in place of the built graph | `base`, `services`, `timeoutSeconds`, `service`, `offset` |
+| `check_change` | the working tree against the built graph, before anything is committed (P387): the verdict and `because` as `what_changed({verdict: true})` gives them, then calls and channel ends that lost what they joined (`vanishedTargets`), new contract errors (`breaks`), new findings and gaps, the ways in the changed code reaches (`retest`), each API or message change judged by use (`api`, P402), `read` (the services read again), `readAsNow` (those the build is behind on, read once and the same on both sides, R236), `ms`, and `complete: false` with `left` naming what was not checked, and each service that is not checked out here with the age of the team's graph that stands for it on both sides (R236); with `base`, that git ref in place of the built graph | `base`, `services`, `timeoutSeconds`, `service`, `offset` |
 
-`check_change` reads again only the services whose files changed since the
-build - a file the build read that changed or went, against the stamps it wrote
-beside the graph, or a new file git lists - and takes every other one from the
-built graph on both sides, so an edit to one service is compared in the time
+`check_change` reads again only the services a build would read again - a file it
+read that changed or went, or a new one it would read, committed or not - and
+takes every other one from the built graph on both sides, so an edit to one service is compared in the time
 that service takes to read. `services` names the ones to read instead; with
-`base` they are those that differ from the ref. The command line runs it in a
+`base` they are those that differ from the ref, and one the build is behind on is
+read once for both sides (`readAsNow`), as is one that only got a package since the build
+(R265). Another service that changed and is not named is
+not judged: where a call, a channel, an API or an import joins it to any part of a named
+one, or that cannot be told (`may be joined`), the verdict is `unknown` unless something is
+broken anyway, and `because` gives the command that judges them together, whose `--service`
+names are the `services` to ask with; where nothing joins them, `left` names it and the
+verdict stands. With `base`, one that nothing joins now is read at that ref too, and counts
+as joined where it was joined there. A break between two services that were both not named is
+not in the answer. Where the built graph is of another
+configuration or version, or the last build failed, `because` says to ask with `base`
+before building: a build takes in the changes not yet checked. With `base`, `left`
+names what a commit cannot say: source, declaration and settings files git ignores and the
+ref does not have, files read outside the service's repository or through a link that leads
+to the same file from both sides, and files git did not say it of (three of a kind for a
+service, then how many more). One that is not what the last build read makes the verdict
+`unknown`, unless something is broken anyway; one that is may still have changed before
+that build. The settings files that are as at that build are one line of `left` for all
+services, and `settingsNotCompared` lists them by path. The command line runs it in a
 process of its own (`flowatlas check-change`) and stops it at `timeoutSeconds`
 (120 unless asked, at most 600), answering an error that says so and how to ask
 again; a later page reads the same check rather than building again. A service
-the build wrote no stamps for is read whole, and one not on disk is the built
-graph's on both sides, each said under `left`. The field a message or a body
+the build kept no record of is read whole; one not on disk is the built
+graph's on both sides, said under `left`. The field a message or a body
 sends under another name is said by the edit hook as it is made; it is not yet
 a contract break here.
 
@@ -2459,11 +2523,24 @@ with a score:
   producer or no consumer; a removed way in that another service still calls.
 - **unknown**: a service the base ref could not be read for (read from its
   working tree on both sides, so reported unchanged without being compared); a
-  new gap on a path from a changed node back to a way in, which the reading
-  cannot see past; a `diff.json` older than format 4, which holds no rule
+  service whose files changed since the comparison was made, where its head side
+  is the working tree, or a configuration, a compose file, a chart or a declared
+  service's document that is another now (R236, R241: "run flowatlas diff again";
+  a document that did not keep which it was compared with is compared again too); a document an earlier flowatlas wrote without comparing
+  the fields, where a crossing or a type changed (R240); a body, an answer or an
+  event whose type was read in base and is not in head, so its fields could not be
+  compared; a new gap on a path from a changed node back to a way in, which the reading
+  cannot see past; two ends of a channel that are perhaps broken (R254): they were joined
+  by a guess and what it rested on is gone or changed, or only a guess joins them now, with
+  the publisher, the consumer and the call ("perhaps broken: …", also asked of the service
+  the call was in); a `diff.json` older than format 4, which holds no rule
   violations (format 1 no gap rows either: "rerun flowatlas diff for new gaps,
-  lost joins and rule violations"). The verdict does not read flows, so their
-  absence decides nothing.
+  lost joins and rule violations"); a base another version of flowatlas built or
+  read a service of, or one that does not say its version, with the versions and the
+  command that builds it again (R242), what went away against it counted as `contracts.notCompared` and
+  not as fixed; a base, or a service in it, read under another configuration (R261),
+  which is said first and makes the verdict unknown also where a break is listed.
+  The verdict does not read flows, so their absence decides nothing.
 - **safe** otherwise.
 
 Beside it: `newGaps` (gap ids the head has and the base does not, each with
@@ -2544,6 +2621,50 @@ Either one turns them off; the command line cannot turn back on what the
 configuration turned off. The server then declares no resources capability
 and lists no resource or template; the tools and prompts are unchanged. On
 by default; the agent bench measures it with `--mcp-resources off`.
+
+### Review a change past its callers (P431)
+
+`check_change`, `what_changed` and `impact` end at a list: the places a change
+reaches. A verdict of `safe` means that none of its rules fired, and a change
+of behaviour with the same shape (another default, order or rounding, an error
+now swallowed) fires none. `flowatlas agents install --review-skill` writes a
+Claude Code skill for the step after the list:
+
+```
+/flowatlas-review-change            # the working tree
+/flowatlas-review-change main       # against a git ref
+/flowatlas-review-change OrdersService.cancel
+```
+
+Use it before a pull request, or on an edit whose verdict is `safe` and whose
+effect is not obvious. It asks the graph what the change reaches, reads the
+code at each place, looks for what the graph does not hold (constants,
+configuration keys, flags, a library's source at its pinned version), and
+gives each place one word, with file, line and reason:
+
+| Word | Means |
+|---|---|
+| `breaks` | it fails, or does the wrong thing, after the change, or it breaks an architecture rule set to `error` |
+| `check` | it may; the report says what would settle it. A contract error with no effect today is one |
+| `cleared` | the code there was read, and the line named shows why it holds |
+
+The counts add up to the places the graph named; a removed route and the caller
+it loses are one place. A place in a repository not checked out here is never
+`cleared`; it is listed as not read. A gap is `cleared` only where its code was
+read and a line settles it, otherwise it is `check`, and it is counted either way.
+The report also names the one fact the change is safe because of, and how far
+that was taken: `proved` (code was run, with its output), `read` (the lines
+that show it), `false` (it does not hold, so the change is not safe) or
+`unproven`, which is a valid result. A proof that needed a package the
+repository does not have says where the package came from.
+
+Only a person starts it (`disable-model-invocation: true` in its
+frontmatter): Claude Code keeps its description out of the model's context, so
+a session that does not start it pays nothing for it. It changes no source
+file: a proof goes in a temporary directory and is offered as a test. With
+`--terminal` its text names commands only. It is off by default: five trial
+sessions and two repeats ran on 2026-12-31 and all were right, the changed
+default value and the rename twice each.
 
 ### Source
 
@@ -2628,7 +2749,12 @@ answer cites and the one asked about; `who_calls`, `impact`, `dead`, `findings`,
 `who_emits`, `who_consumes` and `cant_follow` look at every service (unless
 `callersIn` keeps one), since the caller they would miss can be anywhere, and so
 does an answer that cites and names nothing. The look is made at most once every
-2 seconds. `start_here` says the same per service under `added`. A file in a
+2 seconds. `start_here` says the same per service under `added`. A
+service built with a part of it not here, in a git submodule nobody checked out,
+is said the same way: `absent` names each as `service/path`, `files` is 0 unless
+a file was added too, and `fix` starts with the commands that bring all of them,
+or says what to do about one that no `.gitmodules` names;
+no rebuild is started for it (R233). A file in a
 directory the build never read from (a new top-level folder) stays invisible
 until a rebuild or `build --watch`; a pulled team graph is never checked.
 

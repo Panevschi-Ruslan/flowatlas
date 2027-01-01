@@ -12,6 +12,7 @@ import {
   type EntryClassName,
   type InfrastructureRole,
 } from '@flowatlas/linker';
+import { inPartLines, reachedIn } from '@flowatlas/mcp';
 import { deadFields } from '../analysis/dead.js';
 import { maxRows, openProjectDb, print, wantsJson, type ReadOptions } from '../analysis/open.js';
 import { ANALYTICS_FORMAT_VERSION, type DeadResult } from '../analysis/shapes.js';
@@ -203,7 +204,10 @@ export const runDead = async (options: DeadCommandOptions): Promise<DeadRun> => 
     if (providers !== undefined && providers.dropped > 0) truncated['providers'] = providers.dropped;
     if (fieldRows !== undefined && fieldRows.dropped > 0) truncated['fields'] = fieldRows.dropped;
 
-    const warnings = fields?.warning === undefined ? [] : [fields.warning];
+    // The caller of a route listed, or the other end of a channel, may be in a service read in part (R265).
+    const unreached = [...(listedEntries ?? []), ...(allChannels ?? [])].flatMap((row) => db.node(row.id) ?? []);
+    const inPart = inPartLines(db, reachedIn(db, unreached)).map((hint) => ({ reason: 'service-read-in-part', hint }));
+    const warnings = [...(fields?.warning === undefined ? [] : [fields.warning]), ...inPart];
     const unresolvedInjects = unresolvedInjectCount(db, options.service);
 
     const result: DeadResult = {

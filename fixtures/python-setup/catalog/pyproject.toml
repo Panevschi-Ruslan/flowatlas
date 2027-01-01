@@ -1,0 +1,17 @@
+# The name and the dependencies are read from here, and nothing is run.
+[project]
+name = "catalog"
+version = "0.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi[standard]>=0.115,<1",
+  "httpx~=0.27",
+]
+
+[dependency-groups]
+dev = ["pytest", { include-group = "lint" }]
+lint = ["ruff"]
+
+[[tool.mypy.overrides]]
+module = "untyped.*"
+ignore_missing_imports = true

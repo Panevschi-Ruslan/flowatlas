@@ -18,7 +18,7 @@ import { serviceNamed, type ServiceNamed } from './query/service-name.js';
 import { canAnswer, isToolName, NEEDS, TOOL_NAMES, TOOL_NEEDS, type Need, type ToolFacts, type ToolName } from './tool-needs.js';
 import { changeDocumentsBeside } from './tools/changes.js';
 import { pluralAsked, respond, verboseInput } from './tools/common.js';
-import { askedAs, type Asked } from './query/fresh.js';
+import { askedAs, type Asked, type StaleRef, type UnreadRef } from './query/fresh.js';
 import { CORE_TOOLS, isCoreTool, withAlwaysLoad } from './upfront.js';
 
 /**
@@ -131,17 +131,41 @@ const listedCompact = (listed: unknown): unknown => {
   };
 };
 
+/** `stale` and `unread` as an output schema names them, held to their types: a field added to either does not compile until it is here. */
+const STALE_PROPERTIES = {
+  files: { type: 'number' },
+  of: { type: 'number' },
+  first: { type: 'string' },
+  since: { type: 'string' },
+  fix: { type: 'string' },
+  rebuilding: { type: 'boolean' },
+} satisfies Record<keyof StaleRef, unknown>;
+
+const UNREAD_PROPERTIES = {
+  files: { type: 'number' },
+  first: { type: 'string' },
+  since: { type: 'string' },
+  dirsLeft: { type: 'number' },
+  fix: { type: 'string' },
+  rebuilding: { type: 'boolean' },
+  absent: { type: 'array', items: { type: 'string' } },
+} satisfies Record<keyof UnreadRef, unknown>;
+
 /**
  * The fields the boundary may add to any answer (P403), each declared where
  * the tool's own schema does not: what a cut at the answer's size says
- * (`complete`, `left`, `next`, `nextOffset`), and `settled` on a tool whose
- * answer can settle its question.
+ * (`complete`, `left`, `next`, `nextOffset`), what `withStale` says of the
+ * files moved or added since the build (`stale`, `unread`, R237), and
+ * `settled` on a tool whose answer can settle its question. A client that
+ * checks answers refuses one with a field its schema does not name.
  */
 const BOUNDARY_FIELDS: Readonly<Record<string, unknown>> = {
   complete: { type: 'boolean' },
   left: { type: 'array', items: { type: 'string' } },
   next: { type: 'array', items: { type: 'string' } },
   nextOffset: { type: 'number' },
+  stale: { type: 'object', properties: STALE_PROPERTIES, additionalProperties: false },
+  unread: { type: 'object', properties: UNREAD_PROPERTIES, additionalProperties: false },
 };
 
 const withBoundaryFields = (schema: unknown, settles: boolean): unknown => {
@@ -195,7 +219,7 @@ const stamped = (path: string): number => {
 /** What the graph holds that a need asks about, read once per database. */
 const graphFactsOf = (db: GraphDb): NonNullable<ToolFacts['graph']> => {
   const held = db.held();
-  return { nodes: new Set(held.nodes), entryKinds: new Set(held.entryKinds), edges: new Set(held.edges), types: db.counts().types };
+  return { nodes: new Set(held.nodes), entryKinds: new Set(held.entryKinds), edges: new Set(held.edges), types: db.hasDeclaredTypes() ? db.counts().types : 0 };
 };
 
 export interface ListingOptions {

@@ -19,6 +19,15 @@ describe('respond', () => {
   });
 });
 
+describe('an answer to a question with a password in it (R249)', () => {
+  it('says what was asked back without it, in the answer, in a call it offers and in an error', () => {
+    const asked = 'GET http://user:hush@orders.example.test/items?token=hush&page=1';
+    const said = 'GET http://orders.example.test/items?token=…&page=1';
+    expect(respond({ query: asked, next: [callOf('search', { query: asked })] }).structuredContent).toEqual({ query: said, next: [callOf('search', { query: said })] });
+    expect(respond({ error: `nothing matches ${JSON.stringify(asked)}` }).content[0]!.text).toBe(JSON.stringify({ error: `nothing matches ${JSON.stringify(said)}` }));
+  });
+});
+
 describe('the call next writes for the next page', () => {
   it('leaves out what is at its default and keeps what was asked', () => {
     expect(callOf('list_entries', { service: 'orders', kind: undefined, detail: 1, maxNodes: 2, offset: 2 })).toBe(

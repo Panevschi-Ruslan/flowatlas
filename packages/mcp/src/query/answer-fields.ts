@@ -1,7 +1,7 @@
-import { ANSWER_READ_META, ANSWER_UNREAD_META, answerWrapsOf, parseTypeRef, type FieldRead, type FieldUnread, type TypeRefAst } from '@flowatlas/core';
+import { ANSWER_READ_META, ANSWER_UNREAD_META, answerWrapsOf, isEmptyObject, parseTypeRef, type FieldRead, type FieldUnread, type TypeRefAst } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
-import { compareFields } from '../tools/fields-contract.js';
-import { readsField, shapeFields, topField, type Reading } from './fields.js';
+import { compareFields, sitesOf } from '../tools/fields-contract.js';
+import { readsField, shapeFields, type Reading } from './fields.js';
 
 /**
  * The fields of a route's answer each client that asks for it reads (P391),
@@ -50,7 +50,14 @@ export const answerReadingOf = (db: GraphDb, call: string): Reading & { files: M
       const id = row.in ?? call;
       if (row.file !== undefined) files.set(`${row.field}|${id}|${row.line}`, row.file);
       if (row.guarded === true) guarded.add(`${row.field}|${id}|${row.line}`);
-      return { field: row.field, id, line: row.line, ...(row.switched === undefined ? {} : { switched: row.switched }) };
+      return {
+        field: row.field,
+        id,
+        line: row.line,
+        ...(row.switched === undefined ? {} : { switched: row.switched }),
+        ...(row.guarded === true ? { guarded: true as const } : {}),
+        ...(row.maybeChecked === true ? { maybeChecked: true as const } : {}),
+      };
     }),
     unread: (Array.isArray(unread) ? (unread as FieldUnread[]) : []).map((row) => ({ id: row.in ?? call, line: row.line, why: row.why })),
     files,
@@ -75,6 +82,7 @@ const fieldsOf = (db: GraphDb, ast: TypeRefAst | undefined, depth = 0): string[]
   if (ast.kind === 'array') return fieldsOf(db, ast.element, depth + 1);
   if (ast.kind === 'generic' && WRAPPERS.has(ast.name)) return fieldsOf(db, ast.args[0], depth + 1);
   if (ast.kind === 'object') return ast.fields.map((field) => field.name);
+  if (isEmptyObject(ast)) return [];
   if (ast.kind === 'id') return shapeFields(db, ast.id);
   if (ast.kind === 'union') {
     const shaped = ast.members.filter((member) => !(member.kind === 'primitive' && ['null', 'undefined'].includes(member.name)));
@@ -151,8 +159,10 @@ export interface AnswerMissing {
   id: string;
   line: number;
   file?: string;
-  /** Every read of it there checks it is there first, so the client copes without it (P395). */
+  /** Every read of it the client makes checks it is there first, so the client copes without it (P395, R243). */
   guarded?: true;
+  /** Each read of it with no check may have one that was not read (R243). */
+  maybeChecked?: true;
   /** The field is the answer's, and what leaves it out on the way out (P400). */
   excluded?: string;
   /** Read at the top of an answer an envelope wraps (P400). */
@@ -244,26 +254,26 @@ export const answerOf = (
     const path = wire?.path;
     const parted = readings.map(({ id, reading }) => ({ id, reading: path === undefined ? reading : partOf(reading, path, part === 'inner') }));
     const holds = part === 'inner' ? sent : wire?.outer;
-    const compared = compareFields(holds === undefined ? [] : [{ id: entry, sends: holds }], parted.map(({ id, reading }) => ({ id, label: label(id), reading })), field, (use) => db.node(use.id)?.label ?? use.id);
-    const sitesOf = (row: { field: string; id: string; line: number }): Array<{ file: string | undefined; guarded: boolean }> =>
-      parted.flatMap(({ reading }) =>
-        reading.reads
-          .filter((site) => topField(site.field) === row.field && site.id === row.id && site.line === row.line)
-          .map((site) => {
-            const key = `${site.field}|${site.id}|${site.line}`;
-            return { file: reading.files.get(key), guarded: reading.guarded.has(key) };
-          }),
-      );
-    const missing = compared.missing.map((row): AnswerMissing => {
-      const sites = sitesOf(row);
-      const file = sites.find((site) => site.file !== undefined)?.file;
+    const senders = holds === undefined ? [] : [{ id: entry, sends: holds }];
+    const receivers = parted.map(({ id, reading }) => ({ id, label: label(id), reading }));
+    const named = (use: { id: string }): string => db.node(use.id)?.label ?? use.id;
+    const compared = compareFields(senders, receivers, field, named);
+    // Client by client: each read one makes of the field counts, and it is told where one is made with no check (R243).
+    const rows = receivers.flatMap((receiver) => compareFields(senders, [receiver], field, named).missing.map((row) => ({ row, reading: receiver.reading })));
+    const missing = rows.map(({ row, reading }): AnswerMissing => {
+      const sites = sitesOf(reading, row.field);
+      const site =
+        row.guarded === true ? undefined : (sites.find((each) => each.guarded !== true && each.maybeChecked !== true) ?? sites.find((each) => each.guarded !== true));
+      const { id, line } = site ?? row;
+      const file = sites.filter((each) => each.id === id && each.line === line).map((each) => reading.files.get(`${each.field}|${id}|${line}`)).find((each) => each !== undefined);
       const excluded = part === 'inner' ? wire?.excluded.get(row.field) : undefined;
       return {
         field: part === 'inner' && path !== undefined ? `${path}.${row.field}` : row.field,
-        id: row.id,
-        line: row.line,
+        id,
+        line,
         ...(file === undefined ? {} : { file }),
-        ...(sites.length > 0 && sites.every((site) => site.guarded) ? { guarded: true as const } : {}),
+        ...(row.guarded === true ? { guarded: true as const } : {}),
+        ...(row.maybeChecked === true ? { maybeChecked: true as const } : {}),
         ...(excluded === undefined ? {} : { excluded }),
         ...(part === 'outer' ? { wrapped: true as const } : {}),
         ...(wire?.unread === undefined ? {} : { unsure: wire.unread }),

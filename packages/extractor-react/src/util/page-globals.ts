@@ -1,5 +1,5 @@
 import { basename, isAbsolute } from 'node:path';
-import { compileGlob, isWithinDir, pathsOf, readDocument, scanCeilingOf, type Glob } from '@flowatlas/core';
+import { compileGlob, isWithinDir, pathsOf, quotedWithoutValues, readDocument, scanCeilingOf, type Glob } from '@flowatlas/core';
 import type { FileSystemHost, SourceFile } from 'ts-morph';
 import { ts } from 'ts-morph';
 
@@ -1002,13 +1002,13 @@ const readConfigNode = (start: ts.Node, imported: ReadonlyMap<string, Imported>,
         // Members taken off a name kept at the top are read where the name is (P341).
         if (held !== undefined && !declaredFrom(node)) from = deeper(held, members);
         else if (held === undefined && members.length > 0 && holdsConfiguration(top) && !namesDeclared(node.getSourceFile()).has(node.text)) {
-          unknown.push({ file: '', named: top.getText().slice(0, 80), why: `${node.text} is neither imported nor required`, scopes });
+          unknown.push({ file: '', named: quotedWithoutValues(top.getText(), 80), why: `${node.text} is neither imported nor required`, scopes });
         }
       } else if (ts.isCallExpression(node) && !declaredFrom(node)) {
         top = chainTop(node);
         from = requiredIn(top as ts.Expression);
       }
-      if (from !== undefined) references.push(moduleReference(from, 'module', scopes, top.getText().slice(0, 80)));
+      if (from !== undefined) references.push(moduleReference(from, 'module', scopes, quotedWithoutValues(top.getText(), 80)));
     }
     ts.forEachChild(node, (child) => visit(child, within, scopes));
   };

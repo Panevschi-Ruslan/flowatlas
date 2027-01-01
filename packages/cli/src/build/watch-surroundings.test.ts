@@ -177,6 +177,7 @@ describe('files a reading read from outside every repository', () => {
             'node_modules/@types/node/index.d.ts': stamp,
             'src/local.d.ts': stamp,
           },
+          files: {},
         },
       },
     } as unknown as BuildCache;
@@ -187,6 +188,27 @@ describe('files a reading read from outside every repository', () => {
     expect(mattersTo(found, 'change', at(root, 'flags-lib/src/index.ts'))).toEqual(['sources']);
     expect(mattersTo(found, 'add', at(root, 'flags-lib/src/other.ts'))).toEqual([]);
     expect(watchingLine(1, found)).toBe('watching 1 repository and 2 files read from outside them');
+  });
+
+  it('watches those of a package that is part of a service, which are files of the service (R256)', () => {
+    const { root, targets } = project({ packageSources: 'services' }, { 'contracts/src/catalog.ts': '' });
+    const stamp = { hash: 'sha1:0', size: 0, mtimeMs: 0, deps: [] };
+    const cache = { repos: { 'shop-api': { files: { 'src/main.ts': stamp, '../contracts/src/catalog.ts': stamp } } } } as unknown as BuildCache;
+    const found = of(targets(cache), 'sources');
+    expect(mattersTo(found, 'change', at(root, 'contracts/src/catalog.ts'))).toEqual(['sources']);
+    expect(watchingLine(1, found)).toBe('watching 1 repository and 1 file read from outside them');
+  });
+
+  it('watches for the build of a package that has none yet (R235)', () => {
+    const { root, targets } = project({ packageSources: 'services' }, { 'contracts/src/index.ts': '' });
+    const stamp = { hash: 'sha1:0', size: 0, mtimeMs: 0, deps: [] };
+    const cache = { repos: { 'shop-api': { packages: { '../contracts/src/index.ts': stamp, '../contracts/dist/index.d.ts': stamp }, files: {} } } } as unknown as BuildCache;
+    const found = of(targets(cache), 'sources');
+    expect(mattersTo(found, 'addDir', at(root, 'contracts/dist'))).toEqual(['sources']);
+    expect(mattersTo(found, 'addDir', at(root, 'contracts/docs'))).toEqual([]);
+    expect(watchingLine(1, found)).toBe('watching 1 repository and 1 file read from outside them');
+    write(root, 'contracts/dist/index.d.ts');
+    expect(mattersTo(of(targets(cache), 'sources'), 'change', at(root, 'contracts/dist/index.d.ts'))).toEqual(['sources']);
   });
 });
 

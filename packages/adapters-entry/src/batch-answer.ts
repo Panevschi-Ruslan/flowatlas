@@ -1,5 +1,5 @@
 import { BATCH_ANSWER_PACKAGES, BATCH_FAILURES_FIELD } from '@flowatlas/aws';
-import type { ExtractContext } from '@flowatlas/core';
+import { quoteOf, type ExtractContext } from '@flowatlas/core';
 import { Node, type Node as TsNode, type SourceFile } from 'ts-morph';
 import { fileOfNode } from './shared.js';
 
@@ -87,7 +87,7 @@ const unheldValue = (value: TsNode | undefined, ctx: ExtractContext, depth = 0):
   if (Node.isTrueLiteral(value) || Node.isFalseLiteral(value) || Node.isNullLiteral(value) || Node.isNoSubstitutionTemplateLiteral(value) || Node.isTemplateExpression(value)) return undefined;
   if (Node.isConditionalExpression(value)) return unheldValue(value.getWhenTrue(), ctx, depth + 1) ?? unheldValue(value.getWhenFalse(), ctx, depth + 1);
   if (Node.isCallExpression(value)) {
-    return calledDeclarations(value.getExpression(), ctx).length > 0 ? undefined : `what ${value.getExpression().getText()} returns`;
+    return calledDeclarations(value.getExpression(), ctx).length > 0 ? undefined : `what ${quoteOf(value.getExpression(), Number.POSITIVE_INFINITY)} returns`;
   }
   if (Node.isIdentifier(value)) {
     if (value.getText() === 'undefined') return undefined;
@@ -95,7 +95,7 @@ const unheldValue = (value: TsNode | undefined, ctx: ExtractContext, depth = 0):
     const initializer = declaration !== undefined && Node.isVariableDeclaration(declaration) ? declaration.getInitializer() : undefined;
     return initializer === undefined ? `the value of ${value.getText()}` : unheldValue(initializer, ctx, depth + 1);
   }
-  return `${value.getText().slice(0, 60)}`;
+  return quoteOf(value);
 };
 
 /** The values a function returns itself, not those of functions written inside it. */

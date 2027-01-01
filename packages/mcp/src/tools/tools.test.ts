@@ -401,8 +401,11 @@ describe('the tools a session is offered', () => {
     // chooses its type under `selectedVia` on who_consumes' rows: 24,506. P419 declares dead's `judged` and `reasons`,
     // which a compact list says: 24,786. P423 declares `lands` on search's and find_symbol's rows: 24,888. P425
     // declares a row's `unread` and `settled` on find_symbol and search: 24,971. R223 declares findings' `notesAre`,
-    // what its notes are in words: 25,000, the ceiling to the next 50.
-    expect(output.length).toBeLessThan(25050);
+    // what its notes are in words: 25,000. R237 declares `stale` and `unread` on all eleven, whole, since a client that
+    // checks answers refused every one given after an edit: 30,071. R233 declares `absent` in `unread` on the same
+    // eleven, the submodules that are not checked out: 30,643. P441 declares `hint` on a place of cant_follow, where
+    // the places of one cause do not all say the same: 30,668, the ceiling to the next 50.
+    expect(output.length).toBeLessThan(30700);
   });
 
   /**
@@ -1242,7 +1245,12 @@ describe('dead, findings, type_usage and scoped prompts', () => {
   it('counts every kind of finding with its top rows, each with the call that shows it', async () => {
     const answer = await call('findings');
     // What looks broken between the services comes first (P384): the two calls to routes that do not exist.
-    expect(answer.counts).toEqual({ 'call-to-missing-route': 2, unguarded: 4, 'one-ended-channel': 2 });
+    // The web client asks for an invoice with `{}`, and the gateway reads `id` and `total` of that body (R243).
+    expect(answer.counts).toEqual({ 'call-to-missing-route': 2, 'field-never-sent': 2, unguarded: 4, 'one-ended-channel': 2 });
+    expect(answer.top['field-never-sent'].map((row: { message: string }) => row.message)).toEqual([
+      "`id` of the body of POST /orders/:param/invoice is read by BillingClient.requestInvoice and not sent by web's request",
+      "`total` of the body of POST /orders/:param/invoice is read by BillingClient.requestInvoice and not sent by web's request",
+    ]);
     expect(Object.keys(answer.counts)[0]).toBe('call-to-missing-route');
     expect(answer.top['call-to-missing-route'][0]).toMatchObject({
       id: 'http_out:gateway#src/clients/orders.client.ts:44:12',
@@ -1263,7 +1271,7 @@ describe('dead, findings, type_usage and scoped prompts', () => {
     ]);
     const none = await call('findings', { kind: 'n-plus-one' });
     expect(none).toMatchObject({ rows: [], total: 0 });
-    expect(none.note).toContain('the kinds found are call-to-missing-route, one-ended-channel, unguarded');
+    expect(none.note).toContain('the kinds found are call-to-missing-route, field-never-sent, one-ended-channel, unguarded');
   });
 
   it('lists the ways in and the crossing that carry a shared type, and the types that hold one', async () => {

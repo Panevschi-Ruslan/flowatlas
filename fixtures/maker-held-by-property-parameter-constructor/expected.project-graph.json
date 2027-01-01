@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:38:15.099Z",
+  "builtAt": "2026-12-31T03:19:51.967Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -96,7 +99,7 @@
           {
             "in": "api#src/orders.routes.ts:mountOrders",
             "line": 13,
-            "why": "handed to res.status(201).json"
+            "why": "handed to res.status(…).json …#80"
           }
         ]
       }
@@ -933,7 +936,7 @@
       "reason": "call-dynamic-receiver",
       "level": "info",
       "sites": 9,
-      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "GET /products@6 -> res.json",
       "meta": {
         "causes": [
@@ -954,7 +957,7 @@
               {
                 "file": "src/orders.routes.ts",
                 "line": 13,
-                "symbol": "POST /@12 -> res.status(201).json"
+                "symbol": "POST /@12 -> res.status(…).json …#80"
               }
             ],
             "files": [

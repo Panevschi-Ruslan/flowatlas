@@ -15,6 +15,8 @@ export interface ShortestWaysOptions<N, E> {
   moves: (u: N, forward: boolean) => Iterable<readonly [N, E]>;
   /** The order two nodes are listed in for a person, at the same distance. */
   named: (a: N, b: N) => number;
+  /** The nodes a step along an edge may not go on to from where it arrives (R254); every one may be where absent. */
+  barred?: (edge: E) => readonly N[];
   /** Most steps looked along; `DEFAULT_PATH_DEPTH` when absent. */
   depth?: number;
   /** Most nodes kept; `DEFAULT_PATH_CAP` when absent. */
@@ -28,7 +30,16 @@ export interface WayStep<N, E> {
   edge: E;
 }
 
+/** A node as some of the ways into it meet it: the same object for all of them that go on alike (R254). */
+export interface WayRow<N> {
+  at: N;
+}
+
 export interface ShortestWays<N, E> {
+  /** With `barred` only: the steps between rows, a node being several where the ways into it go on differently. */
+  turns?: Array<{ from: WayRow<N>; to: WayRow<N>; edge: E }>;
+  /** With `barred` only: what the plain steps seem to join and no way does, in by `from` and out by `to`. */
+  notThrough?: Array<{ from: N; at: N; to: N }>;
   found: boolean;
   /** Steps on a shortest path; null when none was found. */
   length: number | null;

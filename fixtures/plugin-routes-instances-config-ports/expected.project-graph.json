@@ -1,42 +1,48 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:46:06.192Z",
+  "builtAt": "2026-12-31T03:26:07.613Z",
   "services": [
     {
       "name": "cms",
       "repo": "./cms",
       "type": "strapi",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "gatsby",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "workers",
       "repo": "./workers",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "fastify",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "poller",
       "repo": "./poller",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -112,7 +118,7 @@
               "type": "object"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -983,7 +989,7 @@
         "any",
         "object"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "src/api/order/middlewares/audit.ts",
       "line": 2,
       "meta": {
@@ -1425,7 +1431,7 @@
       "level": "info",
       "sites": 4,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "subscribe -> res.status(405).end",
+      "symbol": "subscribe -> res.status(…).end …#46",
       "meta": {
         "causes": [
           {
@@ -1435,7 +1441,7 @@
               {
                 "file": "plugins/newsletter-local/src/api/newsletter/subscribe.ts",
                 "line": 2,
-                "symbol": "subscribe -> res.status(405).end"
+                "symbol": "subscribe -> res.status(…).end …#46"
               },
               {
                 "file": "plugins/newsletter-local/src/api/newsletter/subscribe.ts",

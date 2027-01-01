@@ -494,8 +494,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "f4490cb4199b67003ea8994f73d12c6f",
-            "primaryLocationLineHash": "f4490cb4199b6700:1"
+            "flowatlas/v1": "5db29429d25a223cb429ec5f0958e8af",
+            "primaryLocationLineHash": "5db29429d25a223c:1"
           },
           "properties": {
             "service": "gateway",
@@ -663,8 +663,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "d90b7f6556dcbf5156ea0b8763ba4382",
-            "primaryLocationLineHash": "d90b7f6556dcbf51:1"
+            "flowatlas/v1": "a37a34dfdbd4f90f5c744b890828b5b7",
+            "primaryLocationLineHash": "a37a34dfdbd4f90f:1"
           },
           "properties": {
             "service": "gateway",
@@ -711,8 +711,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "33dba5632004e8b06533db77b5a58f1f",
-            "primaryLocationLineHash": "33dba5632004e8b0:1"
+            "flowatlas/v1": "620d206e5ad8ad2335a9b0036f306dc0",
+            "primaryLocationLineHash": "620d206e5ad8ad23:1"
           },
           "properties": {
             "service": "gateway",
@@ -758,8 +758,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "2f671804a9058e7c0ae473836a4d7cbe",
-            "primaryLocationLineHash": "2f671804a9058e7c:1"
+            "flowatlas/v1": "d1e945b7ad4a9bcc585b5de241d70ddb",
+            "primaryLocationLineHash": "d1e945b7ad4a9bcc:1"
           },
           "properties": {
             "service": "gateway",
@@ -860,7 +860,7 @@
           "ruleIndex": 15,
           "level": "error",
           "message": {
-            "text": "@Emits on OrdersService.archive was given channelFor('archived'), which could not be read. Marker arguments must be string literals, or consts from a package listed in sharedPackages."
+            "text": "@Emits on OrdersService.archive was given channelFor('…'), which could not be read. Marker arguments must be string literals, or consts from a package listed in sharedPackages."
           },
           "locations": [
             {
@@ -1019,8 +1019,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "e76d5703f220f3be1def2a9790c00d15",
-            "primaryLocationLineHash": "e76d5703f220f3be:1"
+            "flowatlas/v1": "35641242761cf369ab67f7db69f6f3d1",
+            "primaryLocationLineHash": "35641242761cf369:1"
           },
           "baselineState": "unchanged",
           "properties": {
@@ -1079,8 +1079,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "131e2a9b1d8b96155d524e6528795c6a",
-            "primaryLocationLineHash": "131e2a9b1d8b9615:1"
+            "flowatlas/v1": "88a8ee0100df2ff5b1e6d073688227ab",
+            "primaryLocationLineHash": "88a8ee0100df2ff5:1"
           },
           "baselineState": "unchanged",
           "properties": {
@@ -1766,8 +1766,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "f7ed9ba50760c787ecc3cd4d924765db",
-            "primaryLocationLineHash": "f7ed9ba50760c787:1"
+            "flowatlas/v1": "0d6821c173831aa1331eb50999702106",
+            "primaryLocationLineHash": "0d6821c173831aa1:1"
           },
           "properties": {
             "service": "gateway",
@@ -1795,8 +1795,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "d089e6ebebc2647cefc06cdf0f6116d4",
-            "primaryLocationLineHash": "d089e6ebebc2647c:1"
+            "flowatlas/v1": "0d6821c173831aa1331eb50999702106",
+            "primaryLocationLineHash": "0d6821c173831aa1:2"
           },
           "properties": {
             "service": "gateway",
@@ -1824,8 +1824,8 @@
             }
           ],
           "partialFingerprints": {
-            "flowatlas/v1": "a489f4c0bdb286b7fad6d021ce3e7474",
-            "primaryLocationLineHash": "a489f4c0bdb286b7:1"
+            "flowatlas/v1": "0d6821c173831aa1331eb50999702106",
+            "primaryLocationLineHash": "0d6821c173831aa1:3"
           },
           "properties": {
             "service": "gateway",

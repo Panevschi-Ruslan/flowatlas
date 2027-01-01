@@ -1,10 +1,12 @@
-import { frameworkCallOf, frameworkCallSaid, isMessageTypeNode, UNREFERENCED_META, type GraphNode } from '@flowatlas/core';
+import { notReachedOf, reachesEnd, frameworkCallOf, frameworkCallSaid, isMessageTypeNode, takesUnread, UNREFERENCED_META, type GraphNode, type GraphEdge } from '@flowatlas/core';
 import { messageTypeFacts, unreachedHandler, unselectedSaid } from './message-types.js';
 import { botCodeBehind, botFilesOf } from './bots.js';
 import type { GraphDb } from '../db/reader.js';
 import type { LinkReport } from '../report.js';
 import { matchesRoutePattern } from '../route-audit.js';
 import { oneSegmentOff } from '../route-match.js';
+import { patternSelection } from '../subscribed-pattern-link.js';
+import { reachedAs } from '../survey.js';
 import { byId, methodsByOwner, ownerOf } from './graph.js';
 import { trafficOverlay, type NeverSeenConfidence, type ObservedInput, type TrafficOverlay } from './never-seen.js';
 
@@ -548,7 +550,33 @@ interface RouteContext {
   oneOffsOf(route: GraphNode): OneOff[];
   /** The bot's code a route hands its request to, as impact reads a bot's webhook (P396, P400). */
   botCodeOf(route: GraphNode): GraphNode | undefined;
+  /** The consumers of each way in a message arrives by, the entry's id first. */
+  consumersOf(): ReadonlyMap<string, readonly GraphNode[]>;
+  /** A GraphQL field called that returns a type, by the service and the type. */
+  returning(): ReadonlyMap<string, GraphNode>;
+  /** What a request reaches a route as, by the rule the build lists the uncalled ones by: the route itself, or a procedure it answers for (P58). */
+  reachedAs(route: string): string | undefined;
 }
+
+const consumersByEntry = (db: GraphDb): ReadonlyMap<string, readonly GraphNode[]> => {
+  const found = new Map<string, GraphNode[]>();
+  for (const consumer of db.nodesByType('consumer')) {
+    const entryId = consumer.meta?.['entryId'];
+    if (typeof entryId === 'string') found.set(entryId, [...(found.get(entryId) ?? []), consumer]);
+  }
+  return found;
+};
+
+/** The requests that select a GraphQL field or call a route. */
+const requestsOf = (db: GraphDb, entry: GraphNode): GraphEdge[] => db.edgesTo(entry.id, ['http_calls', 'hits']);
+
+const returningFields = (db: GraphDb): ReadonlyMap<string, GraphNode> =>
+  new Map(
+    db
+      .nodesByType('entry', 'graphql')
+      .filter((entry) => requestsOf(db, entry).length > 0)
+      .map((entry) => [`${entry.repo}#${String(entry.meta?.['returns'] ?? '').replace(/[[\]!]/g, '')}`, entry]),
+  );
 
 const routeContext = (db: GraphDb, report: LinkReport | undefined, options: DeadOptions): RouteContext => {
   // The calls the build found could still reach each route (P91), named
@@ -556,9 +584,16 @@ const routeContext = (db: GraphDb, report: LinkReport | undefined, options: Dead
   const nearMissed = report?.routes.nearMissed ?? {};
   let unjoined: Unjoined[] | undefined;
   let bots: ReadonlySet<string> | undefined;
+  let consumers: ReadonlyMap<string, readonly GraphNode[]> | undefined;
+  let returning: ReadonlyMap<string, GraphNode> | undefined;
+  let reached: ReadonlyMap<string, string> | undefined;
+  const uncalled = report === undefined ? undefined : new Set(report.routes.uncalled);
   return {
     db,
     options,
+    reachedAs: (route) => (uncalled?.has(route) === true ? undefined : (reached ??= reachedAs(db.allNodes(), db.allEdges())).get(route)),
+    consumersOf: () => (consumers ??= consumersByEntry(db)),
+    returning: () => (returning ??= returningFields(db)),
     botCodeOf: (route) => botCodeBehind(db, route, (bots ??= botFilesOf(db))),
     nearMissesOf: (id) =>
       (Object.hasOwn(nearMissed, id) ? (nearMissed[id] ?? []) : []).slice(0, NEAR_MISSES_NAMED).flatMap((callId) => {
@@ -671,20 +706,83 @@ const routeRow = (context: RouteContext, node: GraphNode): DeadEntry => {
   };
 };
 
-/** A handler whose channel nothing publishes to: the finding the command is for, ranked with the routes nothing explains. */
-const silentHandlerRow = (node: GraphNode, entryId: string, channel: string): DeadEntry => ({
-  id: entryId,
+/**
+ * What takes messages from channels, over all it takes (R254): `alive` where a
+ * publish on one of them reaches it, `dead` where every one is read to have
+ * none that does, and `unknown` where that is not read of one.
+ */
+const takenAnswer = (db: GraphDb, report: LinkReport | undefined, taken: readonly GraphEdge[]): (Answered & { readonly isPublished?: boolean }) | undefined => {
+  const edges = [...taken].sort((a, b) => byId(a.from, b.from));
+  const reaching = edges.map((edge) => ({ channel: edge.from, publishers: publishesReaching(db, edge) })).filter(({ publishers }) => publishers.length > 0);
+  const [reached] = reaching;
+  if (reached !== undefined) return { verdict: 'alive', reason: 'something publishes to its channel', evidence: { ...aliveBy(reaching.flatMap(({ publishers }) => publishers)), via: reached.channel } };
+
+  const [open] = edges.filter(({ to }) => takesUnread(db.node(to) ?? {}));
+  if (open !== undefined) return { verdict: 'unknown', reason: `it also takes a channel whose name was not read, beside ${open.from}`, evidence: { via: open.from } };
+
+  // The types a channel carries are said by the channel itself.
+  const named = edges.filter(({ from }) => !isMessageTypeNode(db.node(from)));
+  const channels = [...new Set(named.map(({ from }) => from))];
+  const [first] = channels;
+  if (first === undefined) return undefined;
+  const apart = channels.filter((channel) => named.some((edge) => edge.from === channel && notReachedOf(edge).length > 0));
+  const silent = channels.filter((channel) => !apart.includes(channel) && report?.channels.noProducers.includes(channel) === true);
+  const unread = channels.filter((channel) => !apart.includes(channel) && !silent.includes(channel));
+  if (unread.length > 0) return { verdict: 'unknown', reason: `whether something publishes to ${unread.join(', ')} was not read`, evidence: { via: unread[0]! } };
+  const said = [
+    ...(silent.length === 0 ? [] : [`${silent.join(', ')} ${silent.length === 1 ? 'has' : 'have'} no publisher in any repo`]),
+    ...(apart.length === 0 ? [] : [`${apart.join(', ')} ${apart.length === 1 ? 'has' : 'have'} publishers, and none of them reaches it: ${APART_SAID}`]),
+  ].join('; ');
+  return {
+    verdict: 'dead',
+    reason: channels.length === 1 ? said : `none of the ${channels.length} channels it takes brings it a message: ${said}`,
+    evidence: { missing: 'producer', via: first },
+    isPublished: apart.length > 0,
+  };
+};
+
+/** A way in a message arrives by, whichever channel: what `dead` lists and what it answers of one. */
+const handlerAnswer = (context: RouteContext, report: LinkReport | undefined, entry: GraphNode): (Answered & { readonly isPublished?: boolean }) | undefined => {
+  const { db } = context;
+  const consumers = context.consumersOf().get(entry.id) ?? [];
+  if (consumers.length === 0) return undefined;
+  const answer = takenAnswer(db, report, consumers.flatMap(({ id }) => db.edgesTo(id, ['consumes'])));
+  if (answer?.verdict === 'alive') return answer;
+  const own = new Set(consumers.map(({ id }) => id));
+  const callers = db.edgesTo(entry.id, ENTRY_CALLERS).filter(({ from }) => !own.has(from));
+  return callers.length > 0 ? { verdict: 'alive', reason: 'reached', evidence: aliveBy(callers) } : answer;
+};
+
+/** A handler nothing publishes to: the finding the command is for, ranked with the routes nothing explains. */
+const silentHandlerRow = (node: GraphNode, { reason, evidence, isPublished = false }: Answered & { readonly isPublished?: boolean }): DeadEntry => ({
+  id: node.id,
   service: node.repo,
   kind: node.kind ?? 'event',
-  key: keyOf(entryId),
+  key: keyOf(node.id),
   ...located(node),
-  reason: `${channel} has no publisher in any repo`,
+  reason,
   class: 'actionable',
-  why: 'no publisher read',
+  why: isPublished ? 'no publisher that reaches it' : 'no publisher read',
   confidence: 'dead',
   verdict: 'dead',
-  evidence: { missing: 'producer', via: channel },
+  evidence,
 });
+
+/** The kinds of way in that are asked for by a request, whatever else brings them one. */
+const REQUESTED: ReadonlySet<string> = new Set(['http', 'graphql']);
+
+/**
+ * A GraphQL field as `dead` asks it (P232). A field resolver is reached only
+ * through a selection under a field returning its type, so it is reached as
+ * soon as any such field is: listing one nobody selects by name would be
+ * wrong for every client that selects it through a fragment this never read (D4).
+ */
+const fieldReached = (context: RouteContext, field: GraphNode): Answered | undefined => {
+  const callers = requestsOf(context.db, field);
+  if (callers.length > 0) return { verdict: 'alive', reason: 'called', evidence: aliveBy(callers) };
+  const parent = field.meta?.['field'] === true ? context.returning().get(`${field.repo}#${String(field.meta?.['type'] ?? '')}`) : undefined;
+  return parent === undefined ? undefined : { verdict: 'alive', reason: 'a field that returns its type is called', evidence: { via: parent.id } };
+};
 
 /** The traffic overlay the options ask for, or none without an observed file. */
 const trafficFor = (db: GraphDb, options: DeadOptions): TrafficOverlay | undefined =>
@@ -750,17 +848,16 @@ export const deadEntries = (
 ): DeadEntry[] => {
   const excluded = new Set<string>(EXTERNALLY_TRIGGERED);
 
+  const context = routeContext(db, report, options);
   // The build already worked out which routes nothing reaches; recomputing it
   // here would be a second answer to the same question, free to disagree.
   const uncalled =
     report === undefined
       ? db
           .nodesByType('entry', 'http')
-          .filter((entry) => db.edgesTo(entry.id, ['http_calls', 'hits']).length === 0)
-          .map((entry) => entry.id)
+          .map(({ id }) => id)
+          .filter((id) => context.reachedAs(id) === undefined)
       : report.routes.uncalled;
-
-  const context = routeContext(db, report, options);
   const rows: DeadEntry[] = [];
   for (const id of uncalled) {
     const node = db.node(id);
@@ -770,30 +867,14 @@ export const deadEntries = (
     if (excluded.has(node.kind ?? '')) continue;
     rows.push(routeRow(context, node));
   }
-  // GraphQL fields no request selects (P232). A field resolver is reached only
-  // through a selection under a field returning its type, so it is reached as
-  // soon as any such field is: listing one nobody selects by name would be
-  // wrong for every client that selects it through a fragment this never read (D4).
-  const fields = db.nodesByType('entry', 'graphql');
-  const selected = (entry: GraphNode): boolean => db.edgesTo(entry.id, ['http_calls', 'hits']).length > 0;
-  const returned = new Set(
-    fields.filter(selected).map((entry) => `${entry.repo}#${String(entry.meta?.['returns'] ?? '').replace(/[[\]!]/g, '')}`),
-  );
-  for (const node of fields) {
-    if (!inService(node, options.service) || selected(node)) continue;
-    if (node.meta?.['field'] === true && returned.has(`${node.repo}#${String(node.meta?.['type'] ?? '')}`)) continue;
-    rows.push(routeRow(context, node));
+  for (const node of db.nodesByType('entry', 'graphql')) {
+    if (inService(node, options.service) && fieldReached(context, node) === undefined) rows.push(routeRow(context, node));
   }
-  for (const channel of report?.channels.noProducers ?? []) {
-    for (const edge of db.edgesFrom(channel, ['consumes'])) {
-      const consumer = db.node(edge.to);
-      const entryId = consumer?.meta?.['entryId'];
-      if (typeof entryId !== 'string') continue;
-      const node = db.node(entryId);
-      if (node === undefined || excluded.has(node.kind ?? '')) continue;
-      if (!inService(node, options.service)) continue;
-      rows.push(silentHandlerRow(node, entryId, channel));
-    }
+  for (const id of context.consumersOf().keys()) {
+    const node = db.node(id);
+    if (node === undefined || excluded.has(node.kind ?? '') || REQUESTED.has(node.kind ?? '') || !inService(node, options.service)) continue;
+    const answer = handlerAnswer(context, report, node);
+    if (answer?.verdict === 'dead') rows.push(silentHandlerRow(node, answer));
   }
 
   // Rank first, then id. `--max` cuts from the bottom, so what it cuts is the
@@ -803,6 +884,12 @@ export const deadEntries = (
   const wanted = options.class === undefined ? read : read.filter((row) => row.class === options.class);
   return wanted.sort((a, b) => rankOf(a) - rankOf(b) || byId(a.id, b.id));
 };
+
+/** Why both ends of a channel are there and no message passes between them (R254). */
+const APART_SAID = 'they are on another transport, or no binding leads from their key to its queue';
+
+/** The publishes onto a channel that reach the consumer an edge takes it to. */
+const publishesReaching = (db: GraphDb, consume: GraphEdge): GraphEdge[] => db.edgesTo(consume.from, ['emits']).filter((edge) => reachesEnd(consume, edge.from));
 
 /** The services that publish to one channel. */
 const producersOf = (db: GraphDb, channel: string): string[] =>
@@ -865,14 +952,14 @@ export const deadChannels = (
     );
     if (options.service !== undefined && ![...producers, ...consumers].includes(options.service)) return;
     const existing = rows.get(id);
-    const { said, streams } = reason(producers);
+    const { said, streams } = producers.length > 0 && consumers.length > 0 ? { said: `no publisher of it reaches a consumer: ${APART_SAID}`, streams: false } : reason(producers);
     const missing = existing?.evidence.missing === undefined || existing.evidence.missing === end ? end : 'both';
     const outside = streams || existing?.evidence.outside === 'stream';
     rows.set(id, {
       id,
       producers,
       consumers,
-      reason: existing === undefined ? said : `${existing.reason}; ${said}`,
+      reason: existing === undefined || existing.reason === said ? said : `${existing.reason}; ${said}`,
       verdict: outside ? 'unknown' : 'dead',
       evidence: { missing, ...(outside ? { outside: 'stream' } : {}) },
     });
@@ -1227,20 +1314,21 @@ const entryAnswer = (db: GraphDb, report: LinkReport | undefined, context: Route
   if (kind === 'http') {
     const callers = db.edgesTo(entry.id, ['http_calls', 'hits']);
     if (callers.length > 0) return { verdict: 'alive', reason: 'called', evidence: aliveBy(callers) };
+    const as = context.reachedAs(entry.id);
+    if (as !== undefined) return { verdict: 'alive', reason: 'a procedure it answers for is called', evidence: { ...aliveBy(db.edgesTo(as, ['http_calls', 'hits'])), via: as } };
     const row = routeRow(context, entry);
     return { verdict: row.verdict, reason: row.reason, evidence: row.evidence ?? {}, class: row.class, ...(row.role === undefined ? {} : { role: row.role }) };
   }
-  // A handler of a channel is reached through its consumer node, which the
-  // channel's publishers reach: alive when one publishes, dead when the build
-  // found none in any repo (as `deadEntries` lists it).
-  const consumers = db.nodesByType('consumer').filter((node) => node.meta?.['entryId'] === entry.id);
-  const channels = consumers.flatMap((consumer) => db.edgesTo(consumer.id, ['consumes']).map((edge) => edge.from));
-  const publishers = channels.flatMap((channel) => db.edgesTo(channel, ['emits']));
-  if (publishers.length > 0) return { verdict: 'alive', reason: 'something publishes to its channel', evidence: { ...aliveBy(publishers), via: channels[0] ?? '' } };
-  const silent = channels.find((channel) => report?.channels.noProducers.includes(channel) === true);
-  if (silent !== undefined) {
-    const row = silentHandlerRow(entry, entry.id, silent);
-    return { verdict: row.verdict, reason: row.reason, evidence: row.evidence ?? {}, class: row.class };
+  if (kind === 'graphql') {
+    const reached = fieldReached(context, entry);
+    if (reached !== undefined) return reached;
+    const row = routeRow(context, entry);
+    return { verdict: row.verdict, reason: row.reason, evidence: row.evidence ?? {}, class: row.class, ...(row.role === undefined ? {} : { role: row.role }) };
+  }
+  const handled = handlerAnswer(context, report, entry);
+  if (handled !== undefined) {
+    const { verdict, reason, evidence } = handled;
+    return { verdict, reason, evidence, ...(verdict === 'dead' ? { class: silentHandlerRow(entry, handled).class } : {}) };
   }
   const callers = db.edgesTo(entry.id, ENTRY_CALLERS);
   if (callers.length > 0) return { verdict: 'alive', reason: 'reached', evidence: aliveBy(callers) };
@@ -1256,7 +1344,7 @@ const entryAnswer = (db: GraphDb, report: LinkReport | undefined, context: Route
  */
 const messageTypeAnswer = (db: GraphDb, type: GraphNode): Answered => {
   const facts = messageTypeFacts(db, type);
-  const live = facts.selectors.filter((selector) => selector.unreached === undefined);
+  const live = facts.selectors.filter((selector) => selector.unreached === undefined && (facts.producers.length === 0 || publishesReaching(db, selector.edge).length > 0));
   if (facts.producers.length > 0) {
     if (live.length > 0) return { verdict: 'alive', reason: 'published and selected', evidence: aliveBy(facts.producers.map((producer) => ({ from: producer.id }))) };
     const said = unselectedSaid(facts);
@@ -1283,13 +1371,14 @@ const messageTypeAnswer = (db: GraphDb, type: GraphNode): Answered => {
 const consumerAnswer = (db: GraphDb, report: LinkReport | undefined, consumer: GraphNode, silent: SilentChannels = () => deadChannels(db, report)): Answered => {
   const unreached = unreachedHandler(db, consumer);
   if (unreached !== undefined) return { verdict: 'dead', reason: unreached, evidence: {} };
-  const channels = db.edgesTo(consumer.id, ['consumes']).flatMap((edge) => db.node(edge.from) ?? []);
-  const answers = channels.map((channel) => ({ channel, answered: channelAnswer(db, report, channel, silent) }));
-  const published = answers.find(({ channel }) => db.edgesTo(channel.id, ['emits']).length > 0);
-  if (published !== undefined) return { verdict: 'alive', reason: 'something publishes what it consumes', evidence: { via: published.channel.id } };
-  const [first] = answers;
+  const taken = db.edgesTo(consumer.id, ['consumes']).filter((edge) => db.node(edge.from) !== undefined);
+  const [first] = taken;
   if (first === undefined) return { verdict: 'unknown', reason: 'it consumes no channel the graph holds', evidence: {} };
-  return { verdict: first.answered.verdict === 'alive' ? 'unknown' : first.answered.verdict, reason: first.answered.reason, evidence: { ...first.answered.evidence, via: first.channel.id } };
+  const answer = takenAnswer(db, report, taken);
+  if (answer?.verdict === 'alive') return { verdict: 'alive', reason: 'something publishes what it consumes', evidence: { via: answer.evidence.via ?? first.from } };
+  if (answer !== undefined) return { verdict: answer.verdict, reason: answer.reason, evidence: answer.evidence };
+  const type = channelAnswer(db, report, db.node(first.from)!, silent);
+  return { verdict: type.verdict === 'alive' ? 'unknown' : type.verdict, reason: type.reason, evidence: { ...type.evidence, via: first.from } };
 };
 
 /** The channels missing an end, as `deadChannels` lists them: read once by a judge that asks of many channels. */
@@ -1299,11 +1388,14 @@ const channelAnswer = (db: GraphDb, report: LinkReport | undefined, channel: Gra
   if (isMessageTypeNode(channel)) return messageTypeAnswer(db, channel);
   const producers = db.edgesTo(channel.id, ['emits']);
   const consumers = db.edgesFrom(channel.id, ['consumes']);
-  if (producers.length > 0 && consumers.length > 0) {
+  if (producers.length > 0 && consumers.some((edge) => publishesReaching(db, edge).length > 0)) {
     return { verdict: 'alive', reason: 'published and consumed', evidence: aliveBy(producers) };
   }
   const row = silent().find((found) => found.id === channel.id);
   if (row !== undefined) return { verdict: row.verdict, reason: row.reason, evidence: row.evidence };
+  // The other end of a pattern is at the channels it selects (P407).
+  const selected = (['producers', 'consumers'] as const).flatMap((end) => ((end === 'producers' ? producers : consumers).length > 0 ? [] : patternSelection(channel, end).flatMap((id) => (end === 'producers' ? db.edgesTo(id, ['emits']) : db.edgesFrom(id, ['consumes']).map(({ to }) => ({ from: to }))))));
+  if (producers.length + consumers.length > 0 && selected.length > 0) return { verdict: 'alive', reason: 'a channel its pattern selects has the other end', evidence: aliveBy(selected) };
   return {
     verdict: 'dead',
     reason: producers.length === 0 ? 'no producer in any repo' : 'no consumer in any repo',

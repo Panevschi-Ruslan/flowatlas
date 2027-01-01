@@ -105,6 +105,56 @@ const wireFinding = (row: FindingRow): Record<string, unknown> => ({
 /** The evidence a field read and never sent needs: every sender's shape and every reader was read. */
 const FIELD_EVIDENCE = 'every sender on the crossing and every reader of it was read';
 
+/** A field nobody sends, and how its reader may do without it. */
+interface MissingField {
+  field: string;
+  optional?: true;
+  guarded?: true;
+  countedOn?: true;
+  maybeChecked?: true;
+  effect?: string;
+}
+
+/** Said of a field that something not read may check for. */
+const MAY_BE_CHECKED = '; it may be checked for in a way that was not read: a function it is handed to first, or a `catch` around it';
+
+/**
+ * How a field nobody sends is told where its reader may do without it (R243):
+ * a field declared optional, or one whose every read is behind a check and
+ * goes on without it, is left out by agreement, so it is held back. It is told
+ * at medium where the code gives up without it, so that what is sent does
+ * nothing, where the code counts on it whatever its type says, where something
+ * that was not read may check for it, and where it looks renamed. Undefined for
+ * a field simply needed.
+ */
+const doneWithout = (row: MissingField, renamed: string | undefined): { reason: 'optional' | 'guarded'; hold: string } | { precision: 'medium' } | undefined => {
+  if (row.optional !== true && row.guarded !== true) return row.maybeChecked === true ? { precision: 'medium' } : undefined;
+  if (renamed !== undefined || row.countedOn === true || (row.effect !== undefined && row.effect !== 'goes on without it')) return { precision: 'medium' };
+  if (row.optional === true) return { reason: 'optional', hold: `\`${row.field}\` is declared as one that may be left out` };
+  return { reason: 'guarded', hold: `\`${row.field}\` is read behind a check that it is there, and the code goes on without it` };
+};
+
+/** What was held back, counted by its reason, each with the words of the first such candidate: with more than one, the why names each with its count. */
+const heldByReason = <Reason extends string>() => {
+  const held = new Map<Reason, { count: number; why: string }>();
+  return {
+    hold: (reason: Reason, count: number, why: string): void => {
+      const known = held.get(reason);
+      held.set(reason, known === undefined ? { count, why } : { ...known, count: known.count + count });
+    },
+    heldBack: (): { count: number; why: string } | undefined => {
+      const reasons = [...held.values()];
+      if (reasons.length < 2) return reasons[0];
+      return { count: reasons.reduce((sum, each) => sum + each.count, 0), why: reasons.map((each) => `${each.count}: ${each.why}`).join('; ') };
+    },
+  };
+};
+
+/** What a finding says of that: declared optional, or what the code does where its check finds nothing (P405). */
+const withoutIt = (row: MissingField): string =>
+  (row.maybeChecked === true ? MAY_BE_CHECKED : '') +
+  (row.optional === true ? `; it is declared as one that may be left out${row.countedOn === true ? ', and read as one that is there' : ''}` : '') + (row.effect === undefined ? '' : `; it checks for it first and ${row.effect}`);
+
 /**
  * Fields read that no sender sends (P384, after P368's `missing`): on every
  * channel (type by type where its handlers choose by type) and on the body of
@@ -118,10 +168,7 @@ export const fieldFindingsOf = (
   ctx: ToolContext,
 ): { rows: FindingRow[]; heldBack: { count: number; why: string } | undefined } => {
   const rows: FindingRow[] = [];
-  let held: { count: number; why: string } | undefined;
-  const hold = (count: number, why: string): void => {
-    held = held === undefined ? { count, why } : { ...held, count: held.count + count };
-  };
+  const { hold, heldBack } = heldByReason<'unread' | 'unsure' | 'optional' | 'guarded'>();
   const seen = new Set<string>();
   const add = (row: FindingRow): void => {
     const key = `${row.id}|${row.message}`;
@@ -135,8 +182,9 @@ export const fieldFindingsOf = (
     .filter((node) => !isMessageTypeNode(node) && db.edgesTo(node.id, ['emits']).length > 0 && db.edgesFrom(node.id, ['consumes']).length > 0)
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const channel of channels) {
-    const answer = channelContract(db, reader, { channel: channel.id, maxNodes: 1000 }) as {
-      missing?: Array<{ field: string; id: string; line: number; type?: string; notSentBy?: string[]; unsure?: string; effect?: string }>;
+    // A service read in part holds back no finding (R265): one missing package would hide those of every channel.
+    const answer = channelContract(db, reader, { channel: channel.id, maxNodes: 1000, endsRead: true }) as {
+      missing?: Array<MissingField & { id: string; line: number; type?: string; notSentBy?: string[]; unsure?: string }>;
       unused?: Array<{ field: string; type?: string }>;
       complete?: boolean;
       left?: string[];
@@ -144,18 +192,23 @@ export const fieldFindingsOf = (
     const missing = answer.missing ?? [];
     if (missing.length === 0) continue;
     if (answer.complete !== true) {
-      hold(missing.length, answer.left?.[0] ?? 'the crossing was not read whole');
+      hold('unread', missing.length, answer.left?.[0] ?? 'the crossing was not read whole');
       continue;
     }
     for (const row of missing) {
       // The type it is compared under is said two ways (P397): which publishes it should see is not sure.
       if (row.unsure !== undefined) {
-        hold(1, `\`${row.field}\` is compared under a type said two ways (${row.unsure})`);
+        hold('unsure', 1, `\`${row.field}\` is compared under a type said two ways (${row.unsure})`);
         continue;
       }
       const reading = db.node(row.id);
       const sentInstead = (answer.unused ?? []).filter((each) => each.type === row.type).map((each) => each.field);
       const renamed = likelyRenamed(row.field, sentInstead);
+      const without = doneWithout(row, renamed);
+      if (without !== undefined && 'hold' in without) {
+        hold(without.reason, 1, without.hold);
+        continue;
+      }
       const crossing = row.type === undefined ? channel.label : `${channel.label} (${row.type})`;
       add({
         kind: 'field-never-sent',
@@ -166,9 +219,8 @@ export const fieldFindingsOf = (
         message:
           `\`${row.field}\` is read by ${reading?.label ?? row.id} on ${crossing} and sent by ` +
           (row.notSentBy === undefined ? 'none of its publishers' : `only some of its publishers (not ${row.notSentBy.join(', ')})`) +
-          // What the handler does without it (P405): it checks first, so the message is dropped, not a crash.
-          (row.effect === undefined ? '' : `; it checks for it first and ${row.effect}`),
-        precision: precisionOf('field-never-sent'),
+          withoutIt(row),
+        precision: without?.precision ?? precisionOf('field-never-sent'),
         evidence: FIELD_EVIDENCE,
         ...(renamed === undefined ? {} : { fix: `likely renamed: ${renamed} is sent, ${row.field} is read` }),
         reach: {},
@@ -182,13 +234,18 @@ export const fieldFindingsOf = (
       const compared = requestFields(db, { id: edge.from, params: edge.params }, route.id, undefined);
       if (compared === undefined || compared.missing.length === 0) continue;
       if (compared.left.length > 0) {
-        hold(compared.missing.length, compared.left[0]!);
+        hold('unread', compared.missing.length, compared.left[0]!);
         continue;
       }
       const sender = db.node(edge.from);
       for (const row of compared.missing) {
         const reading = db.node(row.id);
         const renamed = likelyRenamed(row.field, compared.unused.map((each) => each.field));
+        const without = doneWithout(row, renamed);
+        if (without !== undefined && 'hold' in without) {
+          hold(without.reason, 1, without.hold);
+          continue;
+        }
         add({
           kind: 'field-never-sent',
           id: row.id,
@@ -196,8 +253,8 @@ export const fieldFindingsOf = (
           to: route.id,
           service: reading?.repo ?? route.repo,
           ...(reading?.file === undefined ? {} : { loc: `${reading.file}:${row.line}` }),
-          message: `\`${row.field}\` of the body of ${route.label} is read by ${reading?.label ?? row.id} and not sent by ${sender?.repo ?? edge.from}'s request`,
-          precision: precisionOf('field-never-sent'),
+          message: `\`${row.field}\` of the body of ${route.label} is read by ${reading?.label ?? row.id} and not sent by ${sender?.repo ?? edge.from}'s request${withoutIt(row)}`,
+          precision: without?.precision ?? precisionOf('field-never-sent'),
           evidence: FIELD_EVIDENCE,
           ...(renamed === undefined ? {} : { fix: `likely renamed: ${renamed} is sent, ${row.field} is read` }),
           reach: {},
@@ -206,7 +263,7 @@ export const fieldFindingsOf = (
       }
     }
   }
-  return { rows, heldBack: held };
+  return { rows, heldBack: heldBack() };
 };
 
 /** The evidence a field of an answer read and never returned needs: the route's answer was read whole. */
@@ -240,12 +297,7 @@ const answerFix = (
  */
 export const answerFindingsOf = (db: GraphDb): { rows: FindingRow[]; heldBack: { count: number; why: string } | undefined } => {
   const rows: FindingRow[] = [];
-  /** Each reason a candidate was held back for, with the first such candidate's words: one row per reason in the answer's why. */
-  const held = new Map<'shape' | 'guarded' | 'reshaped', { count: number; why: string }>();
-  const hold = (reason: 'shape' | 'guarded' | 'reshaped', why: string): void => {
-    const known = held.get(reason);
-    held.set(reason, known === undefined ? { count: 1, why } : { ...known, count: known.count + 1 });
-  };
+  const { hold, heldBack } = heldByReason<'shape' | 'guarded' | 'reshaped'>();
   const routes = db.nodesByType('entry', 'http').sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   for (const route of routes) {
     const callers = [...new Set(db.edgesTo(route.id, ['http_calls', 'hits']).map((edge) => edge.from))].sort();
@@ -266,7 +318,7 @@ export const answerFindingsOf = (db: GraphDb): { rows: FindingRow[]; heldBack: {
         // Only a request whose client reads a field by name is a candidate: one that hands the answer on reads none here.
         if (said.answer.reads.length === 0) continue;
         const why = `what ${route.label} answers is not a shape read, so the fields its clients read were not compared`;
-        hold('shape', why);
+        hold('shape', 1, why);
         continue;
       }
       const readTops = new Set(said.answer.reads.map((read) => topField(read.field)));
@@ -275,12 +327,12 @@ export const answerFindingsOf = (db: GraphDb): { rows: FindingRow[]; heldBack: {
         // Read behind a check that it is there: the client copes without it, so nothing breaks (P395).
         if (row.guarded === true) {
           const why = `\`${row.field}\` is read behind a check that it is there (${db.node(row.id)?.label ?? row.id}, line ${row.line}): the client handles its absence`;
-          hold('guarded', why);
+          hold('guarded', 1, why);
           continue;
         }
         // An interceptor reshapes the answer in a way not read: what reaches the client is not known (P400).
         if (row.unsure !== undefined) {
-          hold('reshaped', `the answer to ${route.label} is reshaped on the way out in a way not read (${row.unsure}): \`${row.field}\` may be sent`);
+          hold('reshaped', 1, `the answer to ${route.label} is reshaped on the way out in a way not read (${row.unsure}): \`${row.field}\` may be sent`);
           continue;
         }
         const reading = db.node(row.id);
@@ -295,10 +347,11 @@ export const answerFindingsOf = (db: GraphDb): { rows: FindingRow[]; heldBack: {
           service: reading?.repo ?? db.node(call)?.repo ?? '',
           ...(file === undefined ? {} : { loc: `${file}:${row.line}` }),
           message:
-            wire === undefined
+            (wire === undefined
               ? `\`${row.field}\` of the answer to ${route.label} is read by ${reading?.label ?? row.id} and never returned: ${route.label} answers ${typeSaid(said.answer.type)} (${fields.join(', ')})`
-              : `\`${row.field}\` of the answer to ${route.label} is read by ${reading?.label ?? row.id} and is not on the wire: ${route.label} answers ${wire.said} (${(onWire ?? fields).join(', ')})`,
-          precision: precisionOf('answer-field-never-returned'),
+              : `\`${row.field}\` of the answer to ${route.label} is read by ${reading?.label ?? row.id} and is not on the wire: ${route.label} answers ${wire.said} (${(onWire ?? fields).join(', ')})`) +
+            (row.maybeChecked === true ? MAY_BE_CHECKED : ''),
+          precision: row.maybeChecked === true ? 'medium' : precisionOf('answer-field-never-returned'),
           evidence: wire === undefined ? ANSWER_EVIDENCE : WIRE_EVIDENCE,
           fix: answerFix(row, route.label, renamed, wire),
           ...(ways.seenBy.length === 0 ? {} : { seenBy: ways.seenBy }),
@@ -308,12 +361,7 @@ export const answerFindingsOf = (db: GraphDb): { rows: FindingRow[]; heldBack: {
       }
     }
   }
-  const reasons = [...held.values()];
-  const heldBack =
-    reasons.length === 0
-      ? undefined
-      : { count: reasons.reduce((sum, each) => sum + each.count, 0), why: reasons.map((each) => (reasons.length === 1 ? each.why : `${each.count}: ${each.why}`)).join('; ') };
-  return { rows, heldBack };
+  return { rows, heldBack: heldBack() };
 };
 
 /**

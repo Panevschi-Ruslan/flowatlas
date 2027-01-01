@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:21:26.613Z",
+  "builtAt": "2026-12-31T03:17:44.054Z",
   "services": [
     {
       "name": "shop-api",
       "repo": "./shop-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "staff-bot",
       "repo": "./staff-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-web",
       "repo": "./shop-web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "kiosk",
       "repo": "./kiosk",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -2039,7 +2043,7 @@
       "name": "SlashCommand",
       "kind": "object",
       "declaredIn": "staff-bot#src/staff-bot.ts",
-      "structuralHash": "3da22a2f4a1fa15d",
+      "structuralHash": "53e585b2fb69d61e",
       "fields": [
         {
           "name": "name",
@@ -2048,7 +2052,7 @@
         },
         {
           "name": "run",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+          "type": "Function",
           "optional": false
         }
       ],

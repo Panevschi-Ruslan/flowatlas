@@ -1,4 +1,4 @@
-import { hasSiteOrder, loopOfEdge, runsBeside, runsOnFailure, siteOrderOf, TAKEN_BY_META, type GraphEdge } from '@flowatlas/core';
+import { notReachedOf, PERHAPS_REACHED_SAID, perhapsReachedOf, hasSiteOrder, loopOfEdge, runsBeside, runsOnFailure, siteOrderOf, TAKEN_BY_META, type GraphEdge } from '@flowatlas/core';
 
 /**
  * What the Steps view needs of each edge beyond its two ends: where it sits
@@ -36,6 +36,11 @@ export interface PackedSites {
   because?: Array<[edge: number, reasons: string[]]>;
   /** The consumers a write onto a channel goes on to (P52), `[edge, nodes]` by node position. */
   takenBy?: Array<[edge: number, nodes: number[]]>;
+  /** The far ends of a channel an edge onto or off it does not reach (R254), `[edge, nodes]` by node position. */
+  notReached?: Array<[edge: number, nodes: number[]]>;
+  /** Those it reaches only if something not read joins the two (R254), and what a step to one then says for itself. */
+  perhapsReached?: Array<[edge: number, nodes: number[]]>;
+  perhapsSaid?: string;
 }
 
 const strings = (value: unknown): string[] =>
@@ -56,6 +61,9 @@ export const packSites = (edges: readonly GraphEdge[], position: ReadonlyMap<str
   const carries: NonNullable<PackedSites['carries']> = [];
   const because: NonNullable<PackedSites['because']> = [];
   const takenBy: NonNullable<PackedSites['takenBy']> = [];
+  const notReached: NonNullable<PackedSites['notReached']> = [];
+  const perhapsReached: NonNullable<PackedSites['perhapsReached']> = [];
+  const positions = (ids: readonly unknown[]): number[] => ids.flatMap((id) => (typeof id === 'string' && position.has(id) ? [position.get(id) as number] : []));
   const carried = new Map<string, number>();
   const word = (text: string): number => {
     let at = carried.get(text);
@@ -79,8 +87,12 @@ export const packSites = (edges: readonly GraphEdge[], position: ReadonlyMap<str
     if (edge.confidence !== 'static' && reasons.length > 0) because.push([k, reasons]);
     const taken = edge.meta?.[TAKEN_BY_META];
     if (Array.isArray(taken)) {
-      takenBy.push([k, taken.flatMap((id) => (typeof id === 'string' && position.has(id) ? [position.get(id) as number] : []))]);
+      takenBy.push([k, positions(taken)]);
     }
+    const apart = notReachedOf(edge);
+    if (apart.length > 0) notReached.push([k, positions(apart)]);
+    const perhaps = perhapsReachedOf(edge);
+    if (perhaps.length > 0) perhapsReached.push([k, positions(perhaps)]);
   });
   return {
     order,
@@ -91,5 +103,7 @@ export const packSites = (edges: readonly GraphEdge[], position: ReadonlyMap<str
     ...(carries.length === 0 ? {} : { carries, carried: [...carried.keys()] }),
     ...(because.length === 0 ? {} : { because }),
     ...(takenBy.length === 0 ? {} : { takenBy }),
+    ...(notReached.length === 0 ? {} : { notReached }),
+    ...(perhapsReached.length === 0 ? {} : { perhapsReached, perhapsSaid: PERHAPS_REACHED_SAID }),
   };
 };

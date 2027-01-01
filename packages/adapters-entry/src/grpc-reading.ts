@@ -1,5 +1,5 @@
 import { dirname } from 'node:path';
-import { evaluateExpression, packageOfSpecifier, type ProtoFieldNames, type ProtoService } from '@flowatlas/core';
+import { evaluateExpression, packageOfSpecifier, quoteOf, type ProtoFieldNames, type ProtoService } from '@flowatlas/core';
 import { Node, SyntaxKind, type ClassDeclaration, type Node as TsNode, type SourceFile } from 'ts-morph';
 import { contractsOf, type Contract, type Contracts, type ContractService } from './grpc-contracts.js';
 
@@ -360,7 +360,7 @@ export const readServiceSpelling = (expression: TsNode, contracts: Contracts): S
 
   // A generated name, with nothing of the generated code to read: the contract says which service it is.
   const name = names.length > 0 ? names[names.length - 1] : Node.isIdentifier(made) ? importedNameOf(made) : undefined;
-  if (name === undefined) return { kind: 'unread', why: `${expression.getText().slice(0, 60)} is not a service this can name` };
+  if (name === undefined) return { kind: 'unread', why: `${quoteOf(expression)} is not a service this can name` };
   const hint = Node.isIdentifier(made) ? moduleOfName(made) : undefined;
   for (const candidate of namesOfGenerated(name)) {
     const found = contracts.byShortName(candidate, hint);

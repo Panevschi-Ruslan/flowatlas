@@ -106,6 +106,14 @@ the tool reads by as well: a file one of whose name's dot-separated parts is
 and the rule does not count one, so neither can expect of the other what it
 never looked at.
 
+For a service whose reader is the Python one, the source files are its `.py`
+files and no others, without what that reader leaves out: `venv`, `env`,
+`__pycache__`, `site-packages`, build output, and tests by the names pytest
+gives them (`test_*.py`, `*_test.py`, `conftest.py`, `tests/`). A `.py` file of
+any other service is not counted. A service is a Python one by its declared
+type, or by `fastapi` in its manifest where no `package.json` with dependencies
+is beside it. See [Python](#python-what-is-read-and-what-is-not).
+
 A probe reads code, not comments. A call shown in a doc comment is somebody
 describing a declaration rather than making one, so every file of code has its
 comments blanked before a probe sees it, with every line kept where it was.
@@ -273,6 +281,109 @@ each as `<kind> document` among the services it read by. A name that is not
 one plain word, a document with no `kind` or `path`, a name given twice, or a
 list that is empty is refused before anything is cloned.
 
+## Python: what is read, and what is not
+
+A service of type `fastapi` is parsed, never run. As of the releases that hold
+these tickets:
+
+| Read | Since |
+|---|---|
+| routes on the application: every verb, `api_route` with its methods | P435 |
+| routers in other modules, `include_router` and `mount` with their prefixes, an application a function makes | P436 |
+| `Depends` and `Security`, and which of them is a guard; middleware | P436 |
+| functions, methods and the calls between them | P436 |
+| the manifest, the source of one function or method, `NOTE:` and the like in `#` comments and descriptions | P437 |
+| requests by `httpx`, `httpx2`, `requests` and `aiohttp`, on the module, a client or a session, with what they send as JSON and the model that checks the answer | P439 |
+| settings: `os.environ`, `os.getenv`, `BaseSettings` of Pydantic 1 and 2, `Config` of Starlette, `config` of decouple | P439 |
+| where the service listens: `uvicorn.run`, and `uvicorn`, `gunicorn`, `hypercorn` and `fastapi run` in a Dockerfile, a compose file or a `Procfile` | P439 |
+| tables of SQLAlchemy 1.4 and 2 and of SQLModel, and the statements on them; SQL as text, in `text(…)` or on a connection of `asyncpg`, `psycopg`, `psycopg2`, `sqlite3` or `databases` | P441 |
+| channels of Kafka (`aiokafka`, `kafka-python`, `confluent-kafka`), RabbitMQ (`aio-pika`, `pika`) and Redis (`redis`), and of FastStream on each | P440 |
+| tasks of Celery, who sends them and their schedules | P440 |
+
+A request whose address or client is not read is a row with its place. One that
+a function makes for its callers (`_request(method, path)`) is read at each call
+of that function, one step up, as a best guess; further up it is a row. A call
+that may be on one of several objects is read for each of them. What it leads to
+is certain only where each of them was read and they all ask for the same;
+otherwise it is a guess, with a row where one was not read or they differ. The
+first 200 calls are read, and a row says how many were left out. Something nobody
+knows for a client is a row where it is handed an `http` address, and a dict, a
+cache or a session of a database is nothing. An address is known only while
+nothing changes it: one set from outside its object, in a class built on the one
+that uses it, or given twice is followed where it can be one thing, and a row
+where it can be several. A class that is loaded, annotated, handed over, kept in
+a list or a dict or given another name counts as one there may be objects of,
+as one that is made does. A model is the type of an answer only where nothing
+else can be: it is the one model the function makes of that answer, with nothing
+before it but `raise_for_status()` or an `if` on a failure that raises, or
+directly in the branch of a test for `200`, `201`, `ok` or `is_success`, and the
+answer is used for nothing else. Every other answer has no type. A value that
+depends on itself in more ways than 20,000 steps go through is a row or no claim.
+Not followed: a list of addresses, one kept in a database or found in another answer, `urllib.request`, `urllib3`, generated clients, a shell script that
+starts the server, the `bind` of a `gunicorn` settings file.
+
+A client, a producer or an application of Celery that is one of several things,
+`client = Fake() if testing else httpx.Client()`, or that an `import *` which is
+not read may have replaced, is a row at each call on it. The body of a `with`
+runs to its end unless the `with` is known to stop an exception: `suppress`,
+`pytest.raises`, the scopes of `anyio` and `trio` that end by a time, an attempt
+of `tenacity` or `stamina`, and a class or a function of the service whose own
+code does so. One of another package that does is not known, and is taken to let
+it through.
+
+A table has the name written for it: in `__tablename__`, in `Table("…")`, by
+SQLModel's own rule, or by a `declared_attr` that gives `cls.__name__.lower()`.
+Where any other function works the name out there is one row, at the class, with
+the number of queries it leaves without a table. The schema is no part of the
+name, and a name in SQL text is taken in small letters. A class built on another
+with a table of its own is read from and added to both. `cls`, `cls()` and `self`
+in a method of a class with others built on it are on a table only where all of
+those are.
+
+A query is drawn where it runs, on what an annotation or what made it says is a
+session, a connection or an engine; the same methods on anything else are
+nothing. The statement is followed through variables and one step into a
+function of the service, with the methods that one goes on from by `super()`. One that goes on under many `if`s is one query with the
+table it began with; past several hundred of them it may be one row. A class chosen by a
+condition, `select(A if new else B)`, is a guess for each of the two. One of
+several statements on other tables is a row, and each of them is drawn where it
+is built, as a best guess, as is every statement that is not seen run: one
+handed to a function that runs it for its callers. A class handed to a function
+that makes the statement, `wipe(Order)`, is read at each call, one step up. A statement that changes a
+table and reads others is two queries.
+
+What these do not say is not said: `selectinload` and other options that load
+more, loading by an attribute, `ON DELETE CASCADE`, triggers, a condition that the
+function is handed, a method of a model that asks for itself, a `backref`, a table
+read from the database with `autoload_with`, a file of SQL. `MERGE`, several
+statements in one text and a `WITH` that changes something are rows. Migrations
+of Alembic are left out.
+
+A channel is known by its name alone, in every language: one name used on two
+transports, or on two brokers, is one channel. A producer handed to a function
+is read at each call of that function, one step up, as a best guess; the first
+200 calls are read, and a row says how many were left out. A producer whose type
+nobody says is nothing: annotate it. Not followed: a topic taken from a list as
+the program runs, the prefix of a FastStream router (a row says so), streams and
+lists of Redis, SQS, SNS, Pub/Sub, NATS and MQTT, and the results of tasks. A
+task is joined to a sender in another service by its name, whichever broker each
+of them is on, and a TypeScript service that sends one is not read.
+
+Not read: Django's models, Tortoise, Peewee, Beanie, Motor, Redis as a cache;
+`dramatiq`, `arq`, `rq` and `taskiq` (a row says so); Flask, Django and
+Starlette on its own; Conda files; a route on a socket (a row says so); an
+address decided when the program runs (a row says so). A project of these is
+joined by its [OpenAPI document](#services-declared-by-a-document).
+
+**A route added to a router after the router was included** is taken as served,
+as recent releases of FastAPI serve it. Older releases copy a router's routes at
+the moment of the inclusion and do not serve it. The graph then holds a route
+that service does not answer.
+
+`app.api_route(…)` is counted by no probe, so a service written with it can read
+more routes than the rule counts. A test client's `client.get("/…")` in a file
+that is no test is counted as a request.
+
 ## The read gate
 
 Every measurement is also an assertion, held in
@@ -424,3 +535,27 @@ resolves each repository's default branch to a commit and writes it back into
 `targets.local.json`. Do it deliberately and on its own: re-pinning and
 re-measuring at once produces a diff in which nobody can tell which numbers moved
 because the tool changed and which moved because somebody else's repository did.
+
+---
+
+## What is read of a Pydantic model
+
+The types of a FastAPI service come from its source alone; no Python is run. The
+rule is a list of what is recognised, and everything else is not compared, with
+the reason on the entry or the edge.
+
+| Read | Not compared, and says so |
+|---|---|
+| `BaseModel` through the service's own classes, generic ones with their argument, `RootModel`, dataclasses, `TypedDict`, `Enum`, SQLModel | a base or a decorator of another package, a metaclass, a core schema of its own, `create_model` |
+| `alias`, `validation_alias`, `serialization_alias`, `AliasChoices`, `populate_by_name`, the three generators of Pydantic | an alias or a generator that is computed, `AliasPath` |
+| defaults, `Optional`, `exclude`, `extra`, `strict`, `computed_field` | an `Optional` with no default where nothing says the version of Pydantic |
+| the standard library's and Pydantic's own types | `Any`, a type variable, a class of another package, a tuple of several types |
+| validators that run after, as a decorator or assigned (`_n = field_validator("tags")(split)`), also made by a function of the service | a field with one that runs before or around it, in requests; a model with one, all of it; what a decorator or a call in the class body that was not followed names, or all of the model |
+| fields of a plain class mixed in, under version 2 (version 1 has none of them) | a field that such a class and a model above both have, or that is given a value by such a class |
+| the settings of several bases: the rightmost wins in version 2, the leftmost in version 1 | settings where the two differ and nothing says the version, or that are under a condition |
+| a serializer that says what it returns | one that does not, `json_encoders` |
+| one body, several, `embed`, dependencies that ask for part of one | a form, a dependency or a parameter that was not found |
+| `response_model`, the return annotation, `exclude_*`, `include`, `exclude`, `by_alias`; names on a list are of its items only in version 1, and `__all__` in version 2 | names on a set, for one item alone, or that leave out every item; a response made by hand, a response class that is not JSON, a stream, a route class of its own |
+
+Limits on a value (`gt=0`, `min_length`) are not types and are not compared, nor
+are the answers of other statuses (`responses={...}`).

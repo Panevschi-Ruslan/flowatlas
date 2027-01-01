@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { normalizeFilePath, resolveFrom, startLineOf, type EmbeddedFile, type GraphEdge } from '@flowatlas/core';
+import { normalizeFilePath, quoteOf, resolveFrom, startLineOf, type EmbeddedFile, type GraphEdge } from '@flowatlas/core';
 import { NUXT_BUILT_IN_COMPONENTS, type NuxtNames } from '@flowatlas/adapters-entry';
 import type { CallExpression, ImportDeclaration, Node as TsNode, ObjectLiteralExpression, SourceFile } from 'ts-morph';
 import { Node } from 'ts-morph';
@@ -410,7 +410,7 @@ const pageMetaOf = (script: SourceFile): PageMeta | undefined => {
       return;
     }
     const literal = (value: TsNode): { name: string } | { code: string } =>
-      Node.isStringLiteral(value) || Node.isNoSubstitutionTemplateLiteral(value) ? { name: value.getLiteralValue() } : { code: value.getText() };
+      Node.isStringLiteral(value) || Node.isNoSubstitutionTemplateLiteral(value) ? { name: value.getLiteralValue() } : { code: quoteOf(value, Number.POSITIVE_INFINITY) };
     const layoutNode = propertyValue(first, 'layout');
     const layout = layoutNode === undefined ? undefined : Node.isFalseLiteral(layoutNode) ? false : literal(layoutNode);
     const middlewareNode = propertyValue(first, 'middleware');
@@ -601,7 +601,7 @@ const additionOf = (ctx: ReactExtractContext, node: CallExpression, file: string
   const label = named ?? `${file.split('/').pop()?.replace(/\.(?:[cm]?[jt]s|vue)$/, '') ?? file} middleware`;
   const fn = value === undefined || (!anonymous && named === undefined) ? undefined : middlewareValue(ctx, label, value);
   if (fn === undefined) {
-    middlewareRow(ctx, file, startLineOf(node), file, (named === undefined && !anonymous ? first : (value ?? first)).getText().slice(0, 60), 'dynamic', 'plugin');
+    middlewareRow(ctx, file, startLineOf(node), file, quoteOf(named === undefined && !anonymous ? first : (value ?? first)), 'dynamic', 'plugin');
     return undefined;
   }
   return { ...(named === undefined ? {} : { name: named }), global, fn };
@@ -713,7 +713,7 @@ const startupMiddlewareOf = (
       const [first] = (node as CallExpression).getArguments();
       const named = first !== undefined && (Node.isStringLiteral(first) || Node.isNoSubstitutionTemplateLiteral(first)) ? first.getLiteralValue() : undefined;
       if (named !== undefined) scoped.add(named);
-      middlewareRow(ctx, file, startLineOf(node), file, named ?? (first?.getText().slice(0, 60) ?? ''), 'scoped', 'call');
+      middlewareRow(ctx, file, startLineOf(node), file, named ?? (first === undefined ? '' : quoteOf(first)), 'scoped', 'call');
     });
   }
   return { added, scoped };

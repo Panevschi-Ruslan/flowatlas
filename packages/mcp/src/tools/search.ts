@@ -474,12 +474,12 @@ const fields: Finder = ({ db, text, service, limit, offset }) => {
     const typed = edges.filter((edge) => isMessageTypeNode(db.node(edge.to)));
     for (const edge of typed.length === 0 ? edges : typed) {
       const value = db.node(edge.to)?.meta?.['messageType'];
-      for (const name of shapeFields(db, edge.params?.[0], typeof value === 'string' ? value : undefined) ?? []) if (matches(name)) bump(edge.to, name, 'sent');
+      for (const name of shapeFields(db, edge.params?.[0], { type: typeof value === 'string' ? value : undefined, service: producer.repo }) ?? []) if (matches(name)) bump(edge.to, name, 'sent');
     }
   }
   for (const edge of db.allEdges()) {
     if (edge.type !== 'http_calls' || (service !== undefined && db.node(edge.from)?.repo !== service)) continue;
-    for (const name of shapeFields(db, edge.params?.[0]) ?? []) if (matches(name)) bump(edge.to, name, 'sent');
+    for (const name of shapeFields(db, edge.params?.[0], { service: db.node(edge.from)?.repo }) ?? []) if (matches(name)) bump(edge.to, name, 'sent');
   }
   const rows = [...hits.values()].sort(
     (a, b) =>

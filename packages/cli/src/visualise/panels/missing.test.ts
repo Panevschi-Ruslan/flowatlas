@@ -97,6 +97,15 @@ describe('what did not join, split by what it is (P100)', () => {
     }
   });
 
+  it('says beside each place what to do there, where the places of a cause differ (P441)', () => {
+    const table = (line: number, hint: string): Unresolved => ({ file: 'app/models.py', line, reason: 'dynamic-table-name', service: 'orders', message: `m${line}`, hint });
+    const { page, document } = mountPage(testPack('missing-hints', { unresolved: [table(1, 'Name the table of Refund.'), table(5, 'Name the table of <Fee>.')] }));
+    page.showView('missing');
+    const places = document.querySelectorAll('#cant-follow .s-unmatched li').map((each) => textOf(each));
+    expect(places.filter((said) => said.includes('app/models.py:1'))).toEqual([expect.stringContaining('Name the table of Refund.')]);
+    expect(places.filter((said) => said.includes('app/models.py:5'))).toEqual([expect.stringContaining('Name the table of <Fee>.')]);
+  });
+
   it('names no service in the command for the rest when the reason is in more than one (P141)', () => {
     const spread = testPack('missing-spread', { unresolved: [...EXTRA, ...Array.from({ length: 5 }, (_, i): Unresolved => ({
       file: `src/orders/line-${i}.ts`, line: i + 1, reason: 'type-unresolved', service: 'orders', message: `Line${i} is not resolved`,

@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { saveAccepted, SCHEMA_VERSION, type ProjectGraph } from '@flowatlas/core';
-import { DIFF_FORMAT_VERSION, writeGraphDb, type DiffReport, type LinkReport, type RuleViolation } from '@flowatlas/linker';
+import { DIFF_FORMAT_VERSION, SPEC_DIFF_FORMAT_VERSION, writeGraphDb, type DiffReport, type LinkReport, type RuleViolation } from '@flowatlas/linker';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -108,7 +108,8 @@ const diff: DiffReport = {
   ],
   contracts: { new: [], fixed: [], preexisting: [], ignored: [] },
   rules: { new: [], fixed: [], existing: [], excused: [] },
-  spec: null,
+  // Compared, as every diff is (R240), and nothing found.
+  spec: { specDiffFormatVersion: SPEC_DIFF_FORMAT_VERSION, documents: { base: 1, head: 1 }, changes: [], summary: { errors: 0, warnings: 0, infos: 0, breaking: 0, uncalled: 0 } },
   warnings: [],
   timing: { baseMs: 0, headMs: 0, diffMs: 0, totalMs: 0 },
 };
@@ -390,6 +391,13 @@ describe('what_changed', () => {
       expect(answer.because).toEqual([expect.stringMatching(/^no new contract error/)]);
       expect(answer.entries).toBeUndefined();
       expect(answer.retest[0]).toMatchObject({ id: ROUTE, changed: 1, observed: 7 });
+    });
+
+    it('is unknown of a document written without the fields compared, where a crossing changed (R240)', async () => {
+      const answer = await withDiff({ spec: null });
+      expect(answer.verdict).toBe('unknown');
+      expect(answer.because).toEqual([expect.stringMatching(/were not compared, and a crossing or a type changed; rerun flowatlas diff/)]);
+      expect((await withDiff({ spec: null, nodes: { added: [], removed: [], changed: [], moved: [] }, edges: { added: [], removed: [], changed: [] }, types: { added: [], removed: [], changed: [] } })).verdict).toBe('safe');
     });
 
     it('is unsafe for a new contract error, and hands on check_contract for it', async () => {

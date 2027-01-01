@@ -7,7 +7,6 @@ import { importsAny, repositoryExports } from './exports.js';
 import { cloudFormationFiles, templateCopies, templateFiles } from './files.js';
 import { readTemplate } from './template.js';
 
-export { readToml, TomlUnreadable } from './toml.js';
 export { deployConfigOf, parameterOverrides, CONFIG_FILES, TEMPLATE_FILES, type DeployConfig } from './config.js';
 export { Resolver, expandLoops } from './intrinsics.js';
 export { SAM_KINDS, SAM_TRANSFORM, readTemplate, transformsOf, type Dialect, type ExportSink } from './template.js';

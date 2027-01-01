@@ -95,12 +95,12 @@ describe('steps over a mapped view, an object a reduce gathers, receivers throug
       // `<FindLink terms="?q=shoes">` and `terms={search.get('again')}`: both at the finder, firmly.
       'src/components/Footer.tsx:Footer -> src/app/find/page.tsx:FindPage (/find?q=shoes) static',
       // `<SearchLink query={search.get('last')}>`, no use read: the search page as a guess.
-      "src/components/Recent.tsx:Recent -> src/app/search/page.tsx:SearchPage (/search${search.get('last')}) query guess heuristic",
+      "src/components/Recent.tsx:Recent -> src/app/search/page.tsx:SearchPage (/search${search.get('…')} …#36) query guess heuristic",
     ]);
     // The search's row stays beside the guess; the portal's, after a `/`, has no navigation though a page is at /portal.
     expect(sites(site, 'navigation-unresolved').map((row) => row.at)).toEqual([
-      "src/components/Footer.tsx Footer navigates to /portal/${search.get('to')}",
-      "src/components/Recent.tsx Recent navigates to /search${search.get('last')}",
+      "src/components/Footer.tsx Footer navigates to /portal/${search.get('…')} …#b4",
+      "src/components/Recent.tsx Recent navigates to /search${search.get('…')} …#36",
     ]);
   });
 });

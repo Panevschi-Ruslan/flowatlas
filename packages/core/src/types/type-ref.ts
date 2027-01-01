@@ -12,7 +12,7 @@
  *   intersection:= postfix ( '&' postfix )*
  *   postfix     := primary ( '[]' )*
  *   primary     := '(' ref ')'
- *                | '[' ref ( ',' ref )* ']'                  tuple
+ *                | '[' place ( ',' place )* ']'              tuple; place := '...'? ref
  *                | '{' field ( ';' field )* '}'              inline object
  *                | "'" text "'" | number | 'true' | 'false'  literal
  *                | 'type:' <repo> '#' <Name> ( '<' args '>' )?
@@ -79,7 +79,8 @@ export type TypeRefAst =
   | { kind: 'array'; element: TypeRefAst }
   | { kind: 'union'; members: TypeRefAst[] }
   | { kind: 'intersection'; members: TypeRefAst[] }
-  | { kind: 'tuple'; elements: TypeRefAst[] }
+  /** `rest` is the place that may be taken any number of times, `X` of `[string,...X[]]`. */
+  | { kind: 'tuple'; elements: TypeRefAst[]; rest?: number }
   | { kind: 'generic'; name: string; args: TypeRefAst[] }
   | { kind: 'object'; fields: TypeRefField[] };
 
@@ -268,12 +269,21 @@ class Parser {
     if (next === '[') {
       this.#at += 1;
       const elements: TypeRefAst[] = [];
+      let rest: number | undefined;
+      const place = (): void => {
+        this.#skip();
+        const isRest = this.#text.startsWith('...', this.#at);
+        if (isRest) this.#at += 3;
+        const element = this.#union();
+        if (isRest) rest = elements.length;
+        elements.push(isRest && element.kind === 'array' ? element.element : element);
+      };
       if (!this.#eat(']')) {
-        elements.push(this.#union());
-        while (this.#eat(',')) elements.push(this.#union());
+        place();
+        while (this.#eat(',')) place();
         this.#expect(']');
       }
-      return { kind: 'tuple', elements };
+      return { kind: 'tuple', elements, ...(rest === undefined ? {} : { rest }) };
     }
 
     if (next === '{') {
@@ -329,6 +339,15 @@ class Parser {
   }
 }
 
+/**
+ * An object written with no fields: `{}` in the code, sent as it is (R243).
+ * `object` is one nothing is known of, and `{}` any value that is not null.
+ */
+export const EMPTY_OBJECT_REF = 'Record<string,never>';
+
+export const isEmptyObject = (ast: TypeRefAst): boolean =>
+  ast.kind === 'generic' && ast.name === 'Record' && ast.args.length === 2 && ast.args[1]?.kind === 'primitive' && ast.args[1].name === 'never';
+
 export const parseTypeRef = (ref: TypeRef): TypeRefAst => new Parser(ref).parse();
 
 const needsParens = (ast: TypeRefAst): boolean =>
@@ -370,9 +389,10 @@ export const formatTypeRef = (ast: TypeRefAst): TypeRef => {
     case 'union':
       return ast.members.map(formatTypeRef).join('|');
     case 'intersection':
-      return ast.members.map(formatTypeRef).join('&');
+      // `(Card|Cash)&Paid` without them is `Card`, or `Cash` with what `Paid` has.
+      return ast.members.map((member) => (member.kind === 'union' ? `(${formatTypeRef(member)})` : formatTypeRef(member))).join('&');
     case 'tuple':
-      return `[${ast.elements.map(formatTypeRef).join(',')}]`;
+      return `[${ast.elements.map((element, at) => (at === ast.rest ? `...${formatTypeRef({ kind: 'array', element })}` : formatTypeRef(element))).join(',')}]`;
     case 'generic':
       return `${ast.name}<${ast.args.map(formatTypeRef).join(',')}>`;
     case 'object':
@@ -383,6 +403,16 @@ export const formatTypeRef = (ast: TypeRefAst): TypeRef => {
         )
         .join(';')}}`;
   }
+};
+
+/**
+ * The shape that is known of an open one: `{name:string}`, of `{name:string}&object` (R239).
+ * For who asks which fields there are; who asks which there are not has to look at the whole.
+ */
+export const knownPartOf = (ast: TypeRefAst): TypeRefAst => {
+  if (ast.kind !== 'intersection') return ast;
+  const known = ast.members.filter((member) => member.kind !== 'primitive' || (member.name !== 'object' && member.name !== 'unknown'));
+  return known.length === 1 ? (known[0] as TypeRefAst) : ast;
 };
 
 /** Every registry id a reference mentions, at any depth. */

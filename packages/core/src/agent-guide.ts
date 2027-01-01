@@ -141,3 +141,155 @@ export const AGENT_RULES: readonly string[] = Object.freeze([
  * says which, where it named the questions and left the tools to chains.
  */
 export const agentQuestionsLine = (): string => `${AGENT_QUESTIONS.map((question) => `${question.short}: ${question.tool}`).join('; ')}.`;
+
+/**
+ * How the review skill asks the graph (P431), one set of calls for the graph
+ * server and one for a terminal, so one text serves both and names only what
+ * its reader has.
+ */
+export interface ReviewCalls {
+  /** The working tree against the built graph. */
+  workingTree: string;
+  /** The same against the last commit, where the graph was already built from the edits. */
+  sinceCommit: string;
+  /** What a branch changed, after `flowatlas diff <base>` compared it. */
+  branch: string;
+  /** The ways in that reach a symbol. */
+  impact: string;
+  /** How several symbols are asked for. */
+  several: string;
+  /** Who takes a message. */
+  receivers: string;
+  /** What the graph could not follow. */
+  gaps: string;
+  /** How the rest of a cut list is read. */
+  rest: string;
+}
+
+export const REVIEW_TOOL_CALLS: ReviewCalls = Object.freeze({
+  workingTree: '`check_change({})`',
+  sinceCommit: '`check_change({base: "HEAD"})`',
+  branch: 'run `flowatlas diff <base>`, then `what_changed({verdict: true})`, which the server lists once there is a diff',
+  impact: '`impact({symbol})`',
+  several: 'several at once under `symbols`',
+  receivers: '`who_consumes({channel})`',
+  gaps: '`cant_follow({service})`',
+  rest: 'An answer with `nextOffset` has more: ask again with it as `offset`, to the end.',
+});
+
+export const REVIEW_TERMINAL_CALLS: ReviewCalls = Object.freeze({
+  workingTree: '`flowatlas check-change`',
+  sinceCommit: '`flowatlas check-change --base HEAD`',
+  branch: '`flowatlas diff <base>`, and `flowatlas check-change --base <base>` for the verdict',
+  impact: '`flowatlas impact <symbol>`',
+  several: 'one command each, in one turn',
+  receivers: '`flowatlas channel <name>`',
+  gaps: '`flowatlas doctor --unresolved`',
+  rest: 'An answer with `nextOffset` has more: `flowatlas impact` takes it as `--offset`, `flowatlas check-change` a higher `--max-nodes`.',
+});
+
+/** The graph server's tools the review skill names, for the one ToolSearch call that loads them. */
+export const REVIEW_TOOLS: readonly string[] = Object.freeze(['check_change', 'what_changed', 'impact', 'who_consumes', 'cant_follow']);
+
+export interface ReviewStep {
+  title: string;
+  /** The step's lines, as Markdown. */
+  says: (calls: ReviewCalls) => readonly string[];
+}
+
+/** What the review is for, said before its steps. */
+export const REVIEW_PURPOSE =
+  "The graph says where a change reaches. This review says what happens at each of those places, and which one fact the change is safe because of. The graph's `safe` means that none of its rules fired: a changed default, order or rounding, or an error now swallowed, fires none.";
+
+/**
+ * The review's steps in their order (P431): the graph's answer, then what it
+ * does not hold. The fact comes before the worries, so a review cannot end in
+ * a list of doubts with nothing said about what the change rests on.
+ *
+ * Two things the first step says were found by trying it: a method edited
+ * with its calls unchanged is in no list of the working tree's answer, so
+ * `impact` is asked for each; and a build made before that answer leaves
+ * nothing to compare, since the graph then holds the edits.
+ */
+export const REVIEW_STEPS: readonly ReviewStep[] = Object.freeze<ReviewStep[]>([
+  {
+    title: 'Take the subject',
+    says: (calls) => [
+      `- No subject: the working tree, ${calls.workingTree}. Where it read nothing again and git shows edits, the graph was built from them: ${calls.sinceCommit}.`,
+      `- A git ref (\`git rev-parse --verify\` takes it) is the base to compare with: ${calls.branch}.`,
+      `- Anything else is a symbol: ${calls.impact}, and the edits to it. With no edit made or described, ask which change is meant.`,
+      `- Then ${calls.impact} for every method and route the diff touches (${calls.several}): one whose calls stayed the same is in none of the lists above. For a message the changed code publishes: ${calls.receivers}.`,
+      `- ${calls.rest}`,
+      '- An answer with `stale`: `flowatlas build`, and ask again. Not before the comparison above has answered and you have asked about what the change takes out: after a build the graph holds the edits.',
+      '- Count the places: each way in, caller, receiver, lost join, contract break, new gap and API change. One in two lists is one place, and so are a removed route and the caller it loses.',
+    ],
+  },
+  {
+    title: 'Say what the change does',
+    says: () => [
+      'Read the diff and the code around it. Say what is now different for whoever calls it, and include what the diff does not spell out: a default, an order, a rounding, an error swallowed, a retry, when it runs.',
+    ],
+  },
+  {
+    title: 'Find the one fact it is safe because of',
+    says: () => [
+      'Before any list of worries, write one sentence about this code that could be false: "every reader of the message copes without the field", not "the tests pass". If it already looks false, the change is not safe: say so and go on.',
+    ],
+  },
+  {
+    title: 'Read each affected place',
+    says: () => [
+      'Open each file at its line, in its own repository, and give the place one word, with file, line and reason:',
+      '',
+      '- `breaks`: it fails or does the wrong thing after the change, or breaks an architecture rule set to `error`;',
+      '- `check`: it may; say what would settle it. A contract error of the graph that has no effect today is one;',
+      '- `cleared`: you read it, and this line shows why the change does not reach it or does no harm there.',
+      '',
+      "The three counts add up to the places counted. Never `cleared`: a place you did not read, a repository not checked out here. Such a place is `breaks` where the graph's answer shows the break, otherwise `check`, and is listed under Not read too. A gap you read may be `cleared` with the line that settles it, otherwise it is `check`; it is counted either way. A verdict of `safe`, or `reach: \"dead\"` (nothing in this project calls it), clears nothing.",
+      'With more places than you can read, read those in other repositories first.',
+    ],
+  },
+  {
+    title: 'Look where the graph does not',
+    says: (calls) => [
+      `- What it could not follow: ${calls.gaps}, and the new gaps in the comparison. Read those files.`,
+      '- Constants, configuration keys and feature flags the change touches: search every repository for each.',
+      "- A library whose behaviour the change relies on: the version the lockfile pins, and that version's source.",
+      '',
+      'Report each as a search: what you searched for, where, and what it found, nothing included.',
+    ],
+  },
+  {
+    title: 'Prove the fact',
+    says: () => [
+      'Write the smallest test or script that calls the real code, not a mock of it, and fails when the fact is false. Run it, and see it fail once too: on the code before the change, or on a copy with the fact broken. Where it needs a package the repository does not have, say where that came from. Then the fact is:',
+      '',
+      '- `proved`: code was run; give the command and its output;',
+      '- `read`: not run, but these lines show it;',
+      '- `false`: a run or these lines show it does not hold, so the change is not safe;',
+      '- `unproven`: neither. Say why it could not be run. It is a valid result; a made-up proof is not.',
+    ],
+  },
+  {
+    title: 'Report',
+    says: () => [
+      'In this order, an empty part as "nothing" on one line:',
+      '',
+      '1. **What it does.**',
+      '2. **Safe because**: the fact, and `proved`, `read`, `false` or `unproven` with what shows it.',
+      '3. **Breaks**: each place, with how likely and how bad.',
+      '4. **Check**: each place, with what would settle it.',
+      '5. **Cleared**: each place, with why. Then the count: places = breaks + check + cleared.',
+      '6. **Not read**: places, gaps and repositories, with why; and the searches made.',
+      '7. **Before merging**: the cheapest test to run.',
+    ],
+  },
+]);
+
+/** What a review never does (P431). */
+export const REVIEW_LIMITS: readonly string[] = Object.freeze([
+  'Change no source file. A proof goes in a temporary directory; offer it as a test, do not add it.',
+  'A proof touches no deployed service, shared database or real account.',
+  'Start no subagents and ask no other model.',
+  'Never make up a caller, a file or an output.',
+]);

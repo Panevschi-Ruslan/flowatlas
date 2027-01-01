@@ -51,6 +51,7 @@ export const contractFindingSchema = z.strictObject({
   actual: z.string().nullable(),
   rule: z.string().nullable(),
   impact: z.enum(STRIP_IMPACTS).optional(),
+  elsewhere: z.number().int().positive().optional(),
   message: z.string().min(1),
   ignored: z.boolean(),
   ignoredBy: z.string().nullable(),

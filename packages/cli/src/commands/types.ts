@@ -1,4 +1,4 @@
-import type { TypeEntry } from '@flowatlas/core';
+import { readingsOf, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import type { Command } from 'commander';
 import { openDbFromOptions } from '../db.js';
@@ -49,6 +49,13 @@ export const driftOf = (entries: readonly Registered[]): Drift[] => {
   }
 
   const drifted: Drift[] = [];
+  // Two types of a package that share an id: which services have the one that is not the entry's is known (R256).
+  for (const entry of entries) {
+    const others = readingsOf(entry).filter(({ type }) => type.kind !== 'external' && type.structuralHash !== entry.structuralHash);
+    if (others.length === 0) continue;
+    const said = [{ service: repoOf(entry), type: entry as TypeEntry }, ...others.map((other) => ({ service: other.in.join(', '), type: other.type }))];
+    drifted.push({ name: entry.name, declarations: said.map(({ service, type }) => ({ id: entry.id, service, structuralHash: type.structuralHash, declaredIn: type.declaredIn })) });
+  }
   for (const [name, group] of byName) {
     const services = new Set(group.map(repoOf));
     const hashes = new Set(group.map((entry) => entry.structuralHash));

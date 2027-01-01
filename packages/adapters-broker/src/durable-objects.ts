@@ -1,6 +1,7 @@
 import { findMethod, isServiceSource, readWorkerConfig, type ObjectBinding, type WorkerConfig } from '@flowatlas/core';
 import type { CallExpression, ClassDeclaration, Node as TsNode, Type } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
+import { quoteOnOneLine } from './row-site.js';
 
 /**
  * Per-scope objects of a worker (Cloudflare's Durable Objects), followed from
@@ -578,7 +579,7 @@ export const writeFilterOf = (body: TsNode, leaveOut?: ReadonlySet<TsNode>): str
           ? Node.isIdentifier(called)
             ? called.getText()
             : called.getName()
-          : test.getText().replace(/\s+/g, ' ').slice(0, 40);
+          : quoteOnOneLine(test, 40);
       return;
     }
   });

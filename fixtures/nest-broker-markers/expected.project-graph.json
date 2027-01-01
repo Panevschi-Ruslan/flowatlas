@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:54:04.891Z",
+  "builtAt": "2026-12-31T03:21:43.338Z",
   "services": [
     {
       "name": "nest-broker-markers",
       "repo": ".",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -296,7 +297,7 @@
             },
             {
               "name": "listener",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1491,7 +1492,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/orders/projections.service.ts",
@@ -1734,7 +1735,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 57,
       "reason": "channel-dynamic",
-      "message": "OrdersService.archive -> this.channelFor('archived')",
+      "message": "OrdersService.archive -> this.channelFor('…') …#6c",
       "hint": "The channel name cannot be read here. Annotate OrdersService.archive with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:57:5",
       "service": "nest-broker-markers"
@@ -1743,7 +1744,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 74,
       "reason": "channel-dynamic",
-      "message": "OrdersService.severalArguments -> this.channelFor('held-or-released')",
+      "message": "OrdersService.severalArguments -> this.channelFor('…') …#39",
       "hint": "The channel name cannot be read here. Annotate OrdersService.severalArguments with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:74:5",
       "service": "nest-broker-markers"
@@ -1752,7 +1753,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 79,
       "reason": "channel-dynamic",
-      "message": "OrdersService.aListInPlace -> this.channelFor('split-or-merged')",
+      "message": "OrdersService.aListInPlace -> this.channelFor('…') …#6d",
       "hint": "The channel name cannot be read here. Annotate OrdersService.aListInPlace with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:79:5",
       "service": "nest-broker-markers"
@@ -1761,7 +1762,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 84,
       "reason": "channel-dynamic",
-      "message": "OrdersService.aCatalogue -> this.channelFor('shipping')",
+      "message": "OrdersService.aCatalogue -> this.channelFor('…') …#fe",
       "hint": "The channel name cannot be read here. Annotate OrdersService.aCatalogue with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:84:5",
       "service": "nest-broker-markers"
@@ -1770,7 +1771,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 92,
       "reason": "channel-dynamic",
-      "message": "OrdersService.stacked -> this.channelFor('refunded-or-reopened')",
+      "message": "OrdersService.stacked -> this.channelFor('…') …#4b",
       "hint": "The channel name cannot be read here. Annotate OrdersService.stacked with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:92:5",
       "service": "nest-broker-markers"
@@ -1779,7 +1780,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 100,
       "reason": "channel-dynamic",
-      "message": "OrdersService.namesNothing -> this.channelFor('nothing')",
+      "message": "OrdersService.namesNothing -> this.channelFor('…') …#24",
       "hint": "The channel name cannot be read here. Annotate OrdersService.namesNothing with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:100:5",
       "service": "nest-broker-markers"
@@ -1788,7 +1789,7 @@
       "file": "src/orders/orders.service.ts",
       "line": 106,
       "reason": "channel-dynamic",
-      "message": "OrdersService.notAName -> this.channelFor('number')",
+      "message": "OrdersService.notAName -> this.channelFor('…') …#83",
       "hint": "The channel name cannot be read here. Annotate OrdersService.notAName with the channel it uses.",
       "symbol": "producer:nest-broker-markers#src/orders/orders.service.ts:106:5",
       "service": "nest-broker-markers"

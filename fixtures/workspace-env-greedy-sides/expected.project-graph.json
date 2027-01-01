@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:50:26.923Z",
+  "builtAt": "2026-12-31T03:30:34.987Z",
   "services": [
     {
       "name": "web",
       "repo": "./shop/packages/web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "api",
       "repo": "./shop/packages/api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "store",
       "repo": "./store",
       "type": "remix",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "files",
       "repo": "./files",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1277,7 +1281,7 @@
               {
                 "file": "src/main.ts",
                 "line": 6,
-                "symbol": "DELETE /v1/tokens/revoke@6 -> res.status(204).end"
+                "symbol": "DELETE /v1/tokens/revoke@6 -> res.status(…).end …#fa"
               },
               {
                 "file": "src/main.ts",

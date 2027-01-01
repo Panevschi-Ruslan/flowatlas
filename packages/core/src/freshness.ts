@@ -23,6 +23,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { listRepoSources, SCRIPT_EXTENSIONS, SOURCE_EXTENSIONS, type SourceRootOptions } from './project.js';
+import { shellPath } from './shell-path.js';
+import { noAddressFor } from './submodules.js';
 import { isNoRepositoryDir } from './upward-walk.js';
 
 /** The file beside `graph.db`. */
@@ -63,7 +65,24 @@ const selectionSchema = z.object({
   readTestDirectories: z.array(z.string()).optional(),
   /** The services nested inside it, left out of its reading (R205). */
   excluded: z.array(z.string()).optional(),
+  /** The submodules below it the build found to be no part of it; absent where it has none (R233). */
+  apart: z.array(z.string()).optional(),
+  /** Whether each submodule below it was found to start by itself, by path (R233): what a comparison with this build decides by. */
+  starts: z.record(z.string(), z.boolean()).optional(),
+  /** What a reader of another language lists by (P435). */
+  extensions: z.array(z.string()).optional(),
+  skipDirectories: z.array(z.string()).optional(),
+  testFiles: z.array(z.string()).optional(),
 });
+
+/**
+ * The flowatlas that read a service, where it is not the one that wrote this file (R242): a build of some services
+ * takes the others as they were read before, and a pulled graph is as it came. Null where nothing says which.
+ */
+const readBySchema = z.string().nullable().optional();
+
+/** What the configuration it was read under hashes to (`hashReading`), where it is not the one this graph was built under (R261), for the same reasons. Null where nothing says. */
+const readUnderSchema = z.string().nullable().optional();
 
 const serviceSchema = checkoutSchema.extend({
   /** The service's directory, absolute. */
@@ -78,12 +97,24 @@ const serviceSchema = checkoutSchema.extend({
   dirs: z.record(z.string(), z.number()).optional(),
   /** How its files were chosen (P413). Absent in version 1. */
   select: selectionSchema.optional(),
+  /** The submodules that are part of it and were not checked out, by path, each with the command that brings it, run in `dir` (R233). */
+  absent: z.record(z.string(), z.string()).optional(),
+  readBy: readBySchema,
+  readUnder: readUnderSchema,
 });
 
 export const freshnessSchema = z.object({
   freshnessFormatVersion: z.union([z.literal(1), z.literal(FRESHNESS_FORMAT_VERSION)]),
   builtAt: z.string(),
   services: z.record(z.string(), serviceSchema),
+  /**
+   * The services taken from the team's pulled graph, not read here (P236, R236):
+   * the commit CI read each at, when it built the graph, and when it was pulled.
+   * Absent where there is none.
+   */
+  pulled: z.record(z.string(), z.object({ commit: z.string().nullable(), builtAt: z.string(), pulledAt: z.string(), readBy: readBySchema, readUnder: readUnderSchema })).optional(),
+  /** What the link read beside the services' graphs (R236): one hash of the settings files give, and one of each declared document, by service; and when the build began to look at the repositories, where it looked at all of them. */
+  inputs: z.object({ settings: z.string(), documents: z.record(z.string(), z.string()), surveyedAt: z.number().optional() }).optional(),
 });
 
 export type Checkout = z.infer<typeof checkoutSchema>;
@@ -367,11 +398,17 @@ export const dirStamps = (dir: string, files: readonly string[]): Record<string,
   return dirs;
 };
 
-/** One service holding source files the build would read and did not: added since it ran. */
+/** One service holding source files the build would read and did not: added since it ran, or in a submodule that was not here. */
 export interface UnreadService {
   service: string;
-  /** Repository-relative, sorted. */
+  /** Repository-relative, sorted; none where only a submodule was missing. */
   files: string[];
+  /** The submodules that are part of it and were not checked out when it was built (R233). */
+  absent?: string[];
+  /** The commands that bring them, as one line; none where nothing says where they come from. */
+  bring?: string;
+  /** What to do about those no command brings, in the words of the build's own row. */
+  unnamed?: string;
   /** Directories past {@link MAX_UNREAD_DIRS} that were not listed. */
   dirsLeft: number;
 }
@@ -383,14 +420,21 @@ export interface Unread {
   since: string;
   /** Present when some directories were not listed ({@link MAX_UNREAD_DIRS}): `files` is then at least that many. */
   dirsLeft?: number;
+  /** Submodules that are part of a service and were not checked out when it was built, as `service/path` (R233). */
+  absent?: string[];
+  /** The commands that bring every one of them, as one line, wherever it is run. */
+  bring?: string;
+  /** What to do about those no command brings, in the words of the build's own row. */
+  unnamed?: string;
 }
 
 /** What may be a source file by its name alone; the build's own listing decides. */
-const mayBeSource = (name: string, companions: readonly string[]): boolean =>
-  [...SOURCE_EXTENSIONS, ...SCRIPT_EXTENSIONS, ...companions].some((extension) => name.endsWith(extension));
+const mayBeSource = (name: string, { extensions, companions }: FileSelection): boolean =>
+  [...(extensions ?? [...SOURCE_EXTENSIONS, ...SCRIPT_EXTENSIONS]), ...(companions ?? [])].some((extension) => name.endsWith(extension));
 
 /** A walk is never sent into these: an install and the hidden directories are no service's own code. */
-const neverListed = (name: string): boolean => name === 'node_modules' || name.startsWith('.');
+const neverListed = (name: string, { skipDirectories }: FileSelection): boolean =>
+  name === 'node_modules' || name.startsWith('.') || skipDirectories?.includes(name) === true;
 
 /** The build's listing for one service, kept while the same directories have the same new files. */
 const listed = new Map<string, { key: string; files: ReadonlySet<string> }>();
@@ -413,11 +457,30 @@ const byName = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  * the selection the build recorded), once while the same names are new, so a
  * README, a test or a declaration file is never unread (D2).
  *
+ * And the submodules of each that the build found not checked out (R233),
+ * whose files it never saw either: read off what it wrote down.
+ *
  * A directory or file the build read and that is gone is P230's: `stale`. A
  * version 1 file, or a service not checked out here, says nothing.
  */
 export const unreadByService = (freshness: Freshness | undefined, list: ListSources = listRepoSources): UnreadService[] => {
   if (freshness === undefined) return [];
+  const added = addedByService(freshness, list);
+  const found: UnreadService[] = [...added];
+  for (const [service, known] of Object.entries(freshness.services)) {
+    const absent = Object.keys(known.absent ?? {}).sort(byName);
+    if (absent.length === 0 || !existsSync(known.dir)) continue;
+    const commands = absent.flatMap((path) => known.absent?.[path] || []);
+    const unnamed = absent.filter((path) => !known.absent?.[path]).map((path) => `${service}/${path}: ${noAddressFor(path)}`);
+    const missing = { absent, ...(commands.length === 0 ? {} : { bring: [`cd ${shellPath(known.dir)}`, ...commands].join(' && ') }), ...(unnamed.length === 0 ? {} : { unnamed: unnamed.join(' ') }) };
+    const at = found.findIndex((item) => item.service === service);
+    if (at === -1) found.push({ service, files: [], dirsLeft: 0, ...missing });
+    else found[at] = { ...(found[at] as UnreadService), ...missing };
+  }
+  return found.sort((a, b) => byName(a.service, b.service));
+};
+
+const addedByService = (freshness: Freshness, list: ListSources): UnreadService[] => {
   const found: UnreadService[] = [];
   for (const [service, known] of Object.entries(freshness.services).sort(([a], [b]) => byName(a, b))) {
     const recorded = known.dirs;
@@ -431,7 +494,6 @@ export const unreadByService = (freshness: Freshness | undefined, list: ListSour
     if (moved.length === 0) continue;
     // A directory made since the survey has a time past every one it recorded (one clock: the file system's).
     const newest = Math.max(...Object.values(recorded));
-    const companions = select.companions ?? [];
     const candidates: string[] = [];
     const queue = moved.map(([rel]) => rel).sort(byName);
     let visited = 0;
@@ -454,18 +516,18 @@ export const unreadByService = (freshness: Freshness | undefined, list: ListSour
         if (entry.isDirectory()) {
           // A directory the build recorded is asked by its own time. One it did not holds nothing it read, and is
           // looked in only when its time is past every time the survey saw: new, or given an entry since.
-          if (recorded[path] !== undefined || neverListed(entry.name)) continue;
+          if (recorded[path] !== undefined || neverListed(entry.name, select)) continue;
           if ((mtimeOf(resolve(known.dir, path)) ?? 0) > newest) queue.push(path);
           continue;
         }
-        if (known.files[path] === undefined && mayBeSource(entry.name, companions)) candidates.push(path);
+        if (known.files[path] === undefined && mayBeSource(entry.name, select)) candidates.push(path);
       }
     }
     if (candidates.length === 0) continue;
     const key = JSON.stringify([freshness.builtAt, select, moved, candidates]);
     let chosen = listed.get(known.dir);
     if (chosen === undefined || chosen.key !== key) {
-      const { readTestDirectories, ...roots } = select;
+      const { readTestDirectories, starts: _starts, ...roots } = select;
       let all: string[];
       try {
         all = list(known.dir, readTestDirectories, roots);
@@ -494,15 +556,31 @@ export const unreadIn = (
   if (freshness === undefined) return undefined;
   const kept = found.filter((item) => services === undefined || services.has(item.service));
   const files = kept.reduce((sum, item) => sum + item.files.length, 0);
-  if (files === 0) return undefined;
-  const first = kept.map((item) => `${item.service}/${item.files[0] as string}`).sort(byName)[0] as string;
+  const absent = kept.flatMap((item) => (item.absent ?? []).map((path) => `${item.service}/${path}`));
+  if (files === 0 && absent.length === 0) return undefined;
+  const first = kept.flatMap((item) => (item.files[0] === undefined ? [] : [`${item.service}/${item.files[0]}`])).sort(byName)[0] ?? (absent[0] as string);
   const dirsLeft = kept.reduce((sum, item) => sum + item.dirsLeft, 0);
-  return { files, first, since: freshness.builtAt, ...(dirsLeft === 0 ? {} : { dirsLeft }) };
+  const bring = kept.flatMap((item) => item.bring ?? []).join(' && ');
+  const unnamed = kept.flatMap((item) => item.unnamed ?? []).join(' ');
+  return { files, first, since: freshness.builtAt, ...(dirsLeft === 0 ? {} : { dirsLeft }), ...(absent.length === 0 ? {} : { absent, ...(bring === '' ? {} : { bring }), ...(unnamed === '' ? {} : { unnamed }) }) };
+};
+
+/** `site: a part of it was not here when the graph was built: layers/base, a git submodule not checked out`. */
+export const absentLine = (service: string, paths: readonly string[]): string =>
+  `${service}: a part of it was not here when the graph was built: ${paths.join(', ')}, ${paths.length === 1 ? 'a git submodule' : 'git submodules'} not checked out`;
+
+/** How what was not here comes into the graph: the commands, then a build; and in words, for what no command brings. */
+export const bringingAll = ({ bring, unnamed }: Pick<Unread, 'bring' | 'unnamed'>): string | undefined => {
+  if (unnamed === undefined) return bring === undefined ? undefined : `${bring}, then run flowatlas build`;
+  return bring === undefined ? `${unnamed} Then run flowatlas build.` : `${bring}, then run flowatlas build. ${unnamed}`;
 };
 
 /** `payments: 2 source files added since the build are not in the graph (src/refund.client.ts and 1 more)`. */
 export const unreadLine = (item: UnreadService): string => {
   const count = item.files.length;
+  const how = bringingAll(item);
+  const missing = item.absent === undefined ? undefined : `${absentLine(item.service, item.absent)}${how === undefined ? '' : `: ${how}`}`;
+  if (missing !== undefined) return count === 0 ? missing : `${unreadLine({ service: item.service, files: item.files, dirsLeft: item.dirsLeft })}; ${missing}`;
   const more = count > 1 ? ` and ${count - 1} more` : '';
   const left = item.dirsLeft > 0 ? `; ${item.dirsLeft} directories not looked in` : '';
   return `${item.service}: ${count} source file${count === 1 ? '' : 's'} added since the build ${count === 1 ? 'is' : 'are'} not in the graph (${item.files[0] as string}${more}${left})`;

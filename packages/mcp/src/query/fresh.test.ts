@@ -47,6 +47,8 @@ beforeAll(async () => {
   // Every answer is checked against its tool's output schema, as a strict client checks it.
   client = new Client({ name: 'test', version: '0' }, { jsonSchemaValidator: new AjvJsonSchemaValidator() });
   await client.connect(clientSide);
+  // Listed first: a client checks an answer only against a schema it was listed (R237).
+  await client.listTools();
 });
 
 afterAll(async () => {

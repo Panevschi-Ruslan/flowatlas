@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:08.869Z",
+  "builtAt": "2026-12-31T03:24:12.883Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "widget",
       "repo": "./widget",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -232,7 +234,7 @@
               "type": "{collection:string}"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "fieldsRead": []
       }

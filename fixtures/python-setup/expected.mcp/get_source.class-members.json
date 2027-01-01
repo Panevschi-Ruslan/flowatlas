@@ -1,0 +1,4 @@
+{
+  "text": "{\"candidates\":[{\"id\":\"catalog#app/exports.py:Shelf.find\",\"line\":59},{\"id\":\"catalog#app/exports.py:Shelf.remove\",\"line\":73}],\"next\":[\"get_source({symbol: \\\"catalog#app/exports.py:Shelf.find\\\"})\",\"get_source({symbol: \\\"catalog#app/exports.py:Shelf.remove\\\"})\"]}",
+  "structuredContent": true
+}

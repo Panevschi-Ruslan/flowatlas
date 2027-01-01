@@ -89,7 +89,8 @@
       "type": "STOCK_LOW",
       "field": "reason",
       "id": "back-office#src/catalog/catalog-handlers.ts:CatalogHandlers.onCatalogEvent",
-      "line": 17
+      "line": 17,
+      "optional": true
     }
   ],
   "unused": [

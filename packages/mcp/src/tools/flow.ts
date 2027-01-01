@@ -211,6 +211,7 @@ const pathAnswer = (fromId: string, toId: string, path: PathResult, depth: numbe
       unresolvedOnPath: path.unresolvedOnPath,
       ...(path.left === 0 ? {} : { truncated: `${path.left} more nodes on a shortest path (raise maxNodes)`, stoppedBy: ['maxNodes'] }),
       ...(path.found ? {} : { none: `no path within ${path.depth} steps; searched ${path.searched} nodes` }),
+      ...(path.apart === undefined ? {} : { apart: { channel: path.apart.channel, note: path.apart.said } }),
       ...(path.reverse === undefined ? {} : { reverse: { ...path.reverse, note: `${toId} reaches ${fromId} instead` } }),
     },
     next,

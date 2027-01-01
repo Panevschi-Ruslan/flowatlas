@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:46:17.382Z",
+  "builtAt": "2026-12-31T03:26:22.474Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -686,6 +687,21 @@
       "meta": {
         "declKind": "interface",
         "exported": false
+      }
+    },
+    "type:api#in-place-2958d416d08aa5a4": {
+      "name": "in-place-2958d416d08aa5a4",
+      "kind": "unknown",
+      "declaredIn": "api#src/users/lazy.ts",
+      "structuralHash": "b23a6a8439c0dde5",
+      "meta": {
+        "uses": [
+          {
+            "at": "src/users/lazy.ts:settle",
+            "as": "0",
+            "known": "{order:unknown}"
+          }
+        ]
       }
     }
   },

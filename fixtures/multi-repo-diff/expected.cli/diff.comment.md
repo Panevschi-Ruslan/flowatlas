@@ -1,6 +1,7 @@
 <!-- flowatlas:diff config=7abf9642 -->
 **Reaches 5 ways in, in 3 services.**  
 1 new contract break · 1 new rule break · 2 docs made stale  
+**2 API changes a consumer here feels** · none to check (2 consumers in 3 repositories; consumers outside them unknown)  
 Verdict: **unsafe** (`what_changed({verdict: true})` says why).
 
 <details><summary>The whole report</summary>
@@ -17,7 +18,8 @@ Verdict: **unsafe** (`what_changed({verdict: true})` says why).
 
 ## Warnings
 
-- **ref-not-found** — gateway: ref HEAD~1 not found, so it was read as it stands and assumed unchanged Pass --service, or use a ref that exists in every repository.
+- **ref-not-found** — gateway: ref HEAD~1 not found, so it was read as it stands and assumed unchanged. Pass --service, or use a ref that exists in every repository.
+- **service-read-in-part** — billing was read in part: @nestjs/axios is not installed, so a request from it to gateway or orders may be missing here (src/invoices/orders.client.ts:10). Install it in billing, then run flowatlas build
 
 ## Impact
 
@@ -25,9 +27,9 @@ Verdict: **unsafe** (`what_changed({verdict: true})` says why).
 | --- | --- | --- |
 | `InvoicesConsumer.onOrderCreated` | billing | 2 http entries (gateway, orders), 1 consumer (billing) |
 | `ShipmentsService.track` | orders | 1 http entry (orders) |
-| `billing` | billing | no entry points and nothing reaches it — see `flowatlas dead` |
+| `billing` | billing | no entry points and nothing reaches it — see `flowatlas dead --config <scratch>/project/flowatlas.config.json` |
 | `GET /shipments/:param` | orders | 1 http entry (gateway); as of base — this node is gone in head |
-| `OrdersService.legacy` | orders | no entry points and nothing reaches it — see `flowatlas dead` (as of base) |
+| `OrdersService.legacy` | orders | no entry points and nothing reaches it — see `flowatlas dead --config <scratch>/project/flowatlas.config.json` (as of base) |
 
 <details><summary>InvoicesConsumer.onOrderCreated — ways in</summary>
 
@@ -215,7 +217,7 @@ Ways in whose steps did not change: `event order.created` (billing)
 - `docs/flows.md:33` — flow `GET /shipments/:id` (steps): **gone**
   - nearest: `entry:orders:http:GET:/shipments/:param/status`, `entry:orders:http:GET:/orders/:param`
 
-Run `flowatlas docs --write` on this branch to regenerate them.
+Run `flowatlas build --config <scratch>/project/flowatlas.config.json && flowatlas docs --write --config <scratch>/project/flowatlas.config.json` on this branch to regenerate them.
 
 ## Contract changes
 
@@ -235,6 +237,10 @@ Run `flowatlas docs --write` on this branch to regenerate them.
 | --- | --- | --- | --- |
 | extra_field | orders → billing | customerId | `billing#src/invoices/invoices.consumer.ts:InvoicesConsumer.onOrderCreated` |
 | missing_required | orders → billing | customerRef | `billing#src/invoices/invoices.consumer.ts:InvoicesConsumer.onOrderCreated` |
+
+## API changes
+
+Fields of bodies, answers and events compared: 2 breaking, 0 to check. `flowatlas diff 'HEAD~1' --spec --config <scratch>/project/flowatlas.config.json` lists each.
 
 ## Rules
 

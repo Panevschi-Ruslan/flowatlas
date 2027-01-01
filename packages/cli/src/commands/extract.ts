@@ -6,19 +6,29 @@ import {
   boundWalksAt,
   CONFIG_FILENAME,
   createLogger,
+  declaredTypesIn,
   DEFAULT_OUTPUT,
   findConfig,
+  giveStarts,
+  leaveOutBuilds,
   listRepoSources,
   loadConfig,
+  OUTSIDE_META,
+  otherServiceDirs,
+  outsideOf,
   parseConfig,
   readPackageJson,
   readResolvedPackageJson,
   readStandInsOfBuild,
   standInsFingerprintOf,
+  standInsFingerprintOfBuild,
+  standInsOfBuild as workOutStandIns,
   patternFilesFor,
   SCHEMA_VERSION,
   countsOf,
+  writtenWithoutCredentials,
   type FlowatlasConfig,
+  type OutsideRead,
   type PackageJson,
   type Logger,
   type RepoGraph,
@@ -40,6 +50,8 @@ import {
 } from '@flowatlas/extractor-nestjs';
 import { Option, type Command } from 'commander';
 import type { Project } from 'ts-morph';
+import { CliError, EXIT } from '../exit.js';
+import { realPath, samePlace } from '../git/worktree.js';
 import { partialReadNotice } from '../partial-read.js';
 import {
   emptyCache,
@@ -50,12 +62,13 @@ import {
   temporaryFor,
   stampFiles,
   type BuildCache,
+  type StandInsState,
 } from '../build/cache.js';
 import { hashGraphFile } from '../build/incremental.js';
 import { adapterNames, createRegistry, EXTRA_PASSES, readerRootsOf, sourceRootOptionsOf } from '../build/extractor.js';
 import { deploymentFiles } from '../build/deployment-files.js';
 import { stampPackageFiles } from '../build/dependencies.js';
-import { ANGULAR_EXTRACTOR, NESTJS_EXTRACTOR, READERS, REACT_EXTRACTOR } from '../readers.js';
+import { ANGULAR_EXTRACTOR, NESTJS_EXTRACTOR, PYTHON_EXTRACTOR, READERS, REACT_EXTRACTOR, readerOf } from '../readers.js';
 
 /**
  * The browser readers, by the name of the half each one reads.
@@ -146,6 +159,8 @@ export interface ExtractOptions {
   types?: boolean;
   typesDepth?: string | number;
   config?: string;
+  /** Which service of the configuration is read, where its directory alone does not say (P437). */
+  service?: string;
   tsconfig?: string;
   bootstrap?: string;
   json?: boolean;
@@ -158,6 +173,20 @@ export interface ExtractOptions {
    * out itself.
    */
   standIns?: string;
+  /** Whether each submodule below it starts by itself, by path, as JSON: what a comparison decided for both its sides (R233). */
+  submoduleStarts?: string;
+  /**
+   * The folder the project's configuration is in, when `config` is a copy
+   * written elsewhere (R236): what paths in it are relative to, and how far up
+   * a reading looks, as in a build.
+   */
+  projectRoot?: string;
+  /**
+   * Given where the graph is compared with another reading (R235): it says as
+   * well what the reading reached and left unread, and what is named here, as
+   * JSON, is read as if it were not there: a build git has none of.
+   */
+  compared?: string;
 }
 
 /**
@@ -180,10 +209,14 @@ const missed = (graph: RepoGraph): number => countsOf(graph.unresolved).missed;
 const resolveService = (
   rootDir: string,
   configPath: string | undefined,
+  name?: string,
 ): { repo: string; service?: ServiceConfig; config?: FlowatlasConfig; configDir?: string } => {
   if (configPath !== undefined) {
     try {
       const loaded = loadConfig(configPath, { checkRepos: false });
+      // By its name where one is given: two services may share one directory (P437).
+      const named = name === undefined ? undefined : loaded.config.services.find((service) => service.name === name);
+      if (named !== undefined) return { repo: named.name, service: named, config: loaded.config, configDir: loaded.rootDir };
       for (const service of loaded.config.services) {
         const candidate = isAbsolute(service.repo)
           ? service.repo
@@ -256,7 +289,7 @@ export const summarise = (graph: RepoGraph, outPath: string, rootDir?: string): 
   ...asLines('edges', countBy(graph.edges, (edge) => edge.type)),
   `leaves: db=${count('db_query')} cache=${count('cache_op')} http=${count('http_out')} config=${count('config_key')} tables=${count('table')}`,
   `brokers: channels=${count('channel')} producers=${count('producer')} consumers=${count('consumer')} markers=${graph.edges.filter((edge) => edge.confidence === 'marker').length}`,
-  `types: ${Object.keys(graph.types).length} (external ${Object.values(graph.types).filter((entry) => entry.kind === 'external').length})`,
+  `types: ${declaredTypesIn(graph.types).length} (external ${Object.values(graph.types).filter((entry) => entry.kind === 'external').length})`,
   // The rows that say something was not read, which is what `build` counts and
   // what the cache compares against. A place where nothing joins is neither.
   `unresolved: ${missed(graph)}${missed(graph) > 0 ? ` (see ${outPath}#unresolved)` : ''}`,
@@ -270,14 +303,29 @@ export const summarise = (graph: RepoGraph, outPath: string, rootDir?: string): 
 export const runExtract = async (
   repoPath: string,
   options: ExtractOptions = {},
-): Promise<{ graph: RepoGraph; outPath: string }> => {
+): Promise<{ graph: RepoGraph; outPath: string; needsNoInstall?: true }> => {
   const rootDir = resolve(repoPath);
   // A repository that carries its own configuration is described by it. Only
   // when it does not do we fall back to the one covering the whole project.
   const ownConfig = join(rootDir, CONFIG_FILENAME);
   const configPath =
     options.config ?? (existsSync(ownConfig) ? ownConfig : findConfig(process.cwd()));
-  const { repo, service, config, configDir } = resolveService(rootDir, configPath);
+  const { repo, service, config, configDir: besideConfig } = resolveService(rootDir, configPath, options.service);
+  const configDir = besideConfig === undefined ? undefined : (options.projectRoot ?? besideConfig);
+  if (options.service !== undefined && service?.name !== options.service) {
+    throw new CliError(`no service named ${JSON.stringify(options.service)} in ${configPath ?? 'a configuration: none was found'}`, EXIT.cannotRun, [
+      'Name one as services[] of flowatlas.config.json does, or leave --service out to take the one whose repo is this directory.',
+    ]);
+  }
+  // Its folder is written from where the configuration is, wherever the project's own root is said to be.
+  if (options.service !== undefined && service?.repo !== undefined && besideConfig !== undefined) {
+    const own = resolve(besideConfig, service.repo);
+    if (!samePlace(realPath(own), realPath(rootDir))) {
+      throw new CliError(`${rootDir} is not the directory of ${JSON.stringify(options.service)}, which is ${own}`, EXIT.cannotRun, [
+        `Run flowatlas extract ${own} --service ${options.service}, or leave --service out.`,
+      ]);
+    }
+  }
   // A walk up in a directory of no checkout stops at what this reading was
   // asked to read (P340): the repository, and where a configuration names it
   // as a service, the configuration's directory and every service's, as the
@@ -287,6 +335,8 @@ export const runExtract = async (
       ? []
       : [configDir, ...config.services.map((each) => (isAbsolute(each.repo) ? each.repo : resolve(configDir, each.repo)))];
   boundWalksAt([...configured, rootDir]);
+  if (options.submoduleStarts !== undefined) giveStarts(rootDir, JSON.parse(options.submoduleStarts) as Record<string, boolean>);
+  leaveOutBuilds(options.compared === undefined ? [] : (JSON.parse(options.compared) as string[]));
 
   const registry = createRegistry();
   const logger = createLogger(options.verbose === true ? 'debug' : 'warn');
@@ -305,6 +355,28 @@ export const runExtract = async (
     ...(options.typesDepth === undefined ? {} : { typesDepth: Number(options.typesDepth) }),
     logger,
   };
+
+  // A service in another language opens no TypeScript project, and its reader
+  // and the parser in it are loaded only for such a service (P435).
+  if (service !== undefined && config !== undefined && configDir !== undefined && readerOf(service.type) === PYTHON_EXTRACTOR) {
+    const { extractPythonRepo } = await import('@flowatlas/extractor-python');
+    const reading = extractPythonRepo({
+      rootDir,
+      service: repo,
+      roots: sourceRootOptionsOf(service, rootDir, config, configDir),
+      ...(service.readTestDirectories === undefined ? {} : { readTestDirectories: service.readTestDirectories }),
+      ...(config.docs?.commentTags === undefined ? {} : { noteTags: config.docs.commentTags }),
+    });
+    const standIns = standInsFingerprintOfBuild({
+      given: standInsOfBuild ?? workOutStandIns(config, configDir),
+      config,
+      service,
+      wants: [],
+    });
+    const used = { files: reading.files, imports: {}, globalFiles: [], packageFiles: [], ...(standIns === undefined ? {} : { standIns }) };
+    const written = await writeReading(options, { graph: reading.graph, used: () => used, repo, rootDir, registry, extractor: PYTHON_EXTRACTOR, service, config });
+    return { ...written, needsNoInstall: true };
+  }
 
   // The configured type says which extractor reads a repository. Without a
   // configuration there is only the manifest, and a frontend adapter that
@@ -333,7 +405,17 @@ export const runExtract = async (
     readBrowser === undefined
       ? await extractRepo({ ...extractOptions, project: warm.project })
       : await readBrowser.read({ ...extractOptions, project: warm.project });
+  const outside = outsideOf(warm.project, rootDir, graph.types, otherServiceDirs(extractOptions));
+  const node = options.compared === undefined || outside === undefined ? undefined : graph.nodes.find(({ id }) => id === `repo:${graph.repo}`);
+  if (node !== undefined) node.meta = { ...node.meta, [OUTSIDE_META]: outside };
 
+  const about = { graph, ...(outside === undefined ? {} : { outside }), repo, rootDir, registry, extractor: readBrowser?.extractor ?? NESTJS_EXTRACTOR, ...(configDir === undefined ? {} : { configDir }), ...(service === undefined ? {} : { service }), ...(config === undefined ? {} : { config }), ...(options.tsconfig === undefined ? {} : { tsconfig: options.tsconfig }) };
+  return writeReading(options, { ...about, used: () => usedByProject(warm, about) });
+};
+
+/** Writes the graph of a reading, and what the reading used where a cache is kept. */
+const writeReading = async (options: ExtractOptions, reading: Omit<RepoCacheOptions, 'outPath'>): Promise<{ graph: RepoGraph; outPath: string }> => {
+  const { graph, rootDir, config } = reading;
   const outDir = options.out ?? config?.output ?? DEFAULT_OUTPUT;
   const outPath = isAbsolute(outDir)
     ? join(outDir, 'graph.json')
@@ -343,23 +425,36 @@ export const runExtract = async (
   // writing it, so two runs on one repository do not take each other's.
   await mkdir(dirname(outPath), { recursive: true });
   const temporary = temporaryFor(outPath);
-  await writeFile(temporary, `${JSON.stringify(graph, null, 2)}\n`, 'utf8');
+  await writeFile(temporary, `${JSON.stringify(writtenWithoutCredentials(graph), null, 2)}\n`, 'utf8');
   await rename(temporary, outPath);
 
   if (options.cache !== false) {
-    saveBuildCache(
-      join(dirname(outPath), 'cache.json'),
-      repoCacheOf({ warm, graph, outPath, repo, rootDir, registry, extractor: readBrowser?.extractor ?? NESTJS_EXTRACTOR, ...(configDir === undefined ? {} : { configDir }), ...(service === undefined ? {} : { service }), ...(config === undefined ? {} : { config }), ...(options.tsconfig === undefined ? {} : { tsconfig: options.tsconfig }) }),
-    );
+    saveBuildCache(join(dirname(outPath), 'cache.json'), repoCacheOf({ ...reading, outPath }));
   }
 
   return { graph, outPath };
 };
 
-interface RepoCacheOptions {
-  warm: ReturnType<typeof openRepo>;
-  graph: RepoGraph;
+/** What a reading used, as the cache records it: of a parsed project, or of the files a reader opened itself. */
+interface UsedByReading {
+  readonly files: readonly string[];
+  /** What each file imports, for the files whose reader knows. */
+  readonly imports: Readonly<Record<string, string[]>>;
+  readonly globalFiles: readonly string[];
+  readonly packageFiles: readonly string[];
+  readonly standIns?: StandInsState;
+}
+
+interface RepoCacheOptions extends ReadingAbout {
+  /** Asked where a cache is written and not before: a project answers it by walking its files. */
+  used: () => UsedByReading;
   outPath: string;
+}
+
+interface ReadingAbout {
+  graph: RepoGraph;
+  /** What it reached and left unread (R235). */
+  outside?: OutsideRead;
   repo: string;
   rootDir: string;
   registry: ReturnType<typeof createRegistry>;
@@ -379,7 +474,7 @@ interface RepoCacheOptions {
  * the build with the same thing to compare against.
  */
 const repoCacheOf = (options: RepoCacheOptions): BuildCache => {
-  const { warm, graph, outPath, repo, rootDir, registry, extractor } = options;
+  const { graph, outPath, repo, rootDir, registry, extractor } = options;
   const config = options.config ?? parseConfig({});
   const cache = emptyCache(
     {
@@ -391,34 +486,31 @@ const repoCacheOf = (options: RepoCacheOptions): BuildCache => {
     graph.generatedAt,
   );
 
-  const imports = importsOf(warm);
+  const used = options.used();
   const deployed = deploymentFiles(rootDir, { config, ...(options.service === undefined ? {} : { service: options.service }) });
-  const files = stampFiles(rootDir, [...filesOfReading(options, config), ...deployed], undefined, {});
-  for (const [file, stamp] of Object.entries(files)) stamp.deps = imports[file] ?? [];
+  const files = stampFiles(rootDir, [...used.files, ...deployed], undefined, {});
+  for (const [file, stamp] of Object.entries(files)) stamp.deps = used.imports[file] ?? [];
 
   const tsconfig = findTsconfig(rootDir, options.tsconfig ?? options.service?.tsconfig);
-  const standIns =
-    options.configDir === undefined
-      ? undefined
-      : standInsFingerprintOf(warm.project, options.configDir, patternFilesFor(config, options.service, options.configDir));
   cache.repos[repo] = {
     repo: options.service?.repo ?? rootDir,
     extractor,
     adapters: adapterNames(registry, readResolvedPackageJson(rootDir) ?? {}, config, rootDir, options.service?.type),
     tsconfigHash: tsconfig === undefined ? hashText('') : hashFile(tsconfig),
     packageJsonHash: hashFile(join(rootDir, 'package.json')),
-    globalFiles: [...globalFiles(warm), ...deployed],
+    globalFiles: [...used.globalFiles, ...deployed],
     files,
-    packages: stampPackageFiles(rootDir, packageFiles(warm), undefined),
+    packages: stampPackageFiles(rootDir, used.packageFiles, undefined),
+    ...(options.outside === undefined ? {} : { outside: options.outside }),
     // What stood in and for which names (P83): the build that started this
     // reading asks the names of it and answers them from its own index.
-    ...(standIns === undefined ? {} : { standIns }),
+    ...(used.standIns === undefined ? {} : { standIns: used.standIns }),
     graphPath: outPath,
     graphHash: hashGraphFile(outPath),
     counts: {
       nodes: graph.nodes.length,
       edges: graph.edges.length,
-      types: Object.keys(graph.types).length,
+      types: declaredTypesIn(graph.types).length,
       unresolved: missed(graph),
     },
   };
@@ -434,14 +526,30 @@ const repoCacheOf = (options: RepoCacheOptions): BuildCache => {
  * and a cache built from it answered "0 files changed" to an edited template
  * (R166). A server's are the parsed project's, as the warm build records them.
  */
-const filesOfReading = (options: RepoCacheOptions, config: FlowatlasConfig): string[] => {
-  const { warm, rootDir, extractor, service } = options;
+const filesOfReading = (warm: ReturnType<typeof openRepo>, options: ReadingAbout, config: FlowatlasConfig): string[] => {
+  const { rootDir, extractor, service } = options;
   if (extractor === NESTJS_EXTRACTOR) return repoFiles(warm);
   const roots = {
     ...(service === undefined ? readerRootsOf(extractor) : sourceRootOptionsOf(service, rootDir, config, options.configDir)),
     ...(options.tsconfig === undefined ? {} : { tsconfig: options.tsconfig }),
   };
   return listRepoSources(rootDir, service?.readTestDirectories, roots);
+};
+
+/** What a parsed project answers of the cache's questions. */
+const usedByProject = (warm: ReturnType<typeof openRepo>, about: ReadingAbout): UsedByReading => {
+  const config = about.config ?? parseConfig({});
+  const standIns =
+    about.configDir === undefined
+      ? undefined
+      : standInsFingerprintOf(warm.project, about.configDir, patternFilesFor(config, about.service, about.configDir));
+  return {
+    files: filesOfReading(warm, about, config),
+    imports: importsOf(warm),
+    globalFiles: globalFiles(warm),
+    packageFiles: packageFiles(warm),
+    ...(standIns === undefined ? {} : { standIns }),
+  };
 };
 
 export const registerExtract = (program: Command): void => {
@@ -451,6 +559,7 @@ export const registerExtract = (program: Command): void => {
     .description('build the graph of one repository')
     .option('--out <dir>', `output directory (default: ${DEFAULT_OUTPUT})`)
     .option('--config <file>', 'configuration file to take the service name from')
+    .option('--service <name>', 'which service of the configuration to read, where two share the directory')
     .option('--tsconfig <file>', 'tsconfig to use instead of the one found')
     .option('--bootstrap <file>', 'application entry file, when it is not src/main.ts')
     .option('--no-types', 'skip type collection, leaving the registry empty')
@@ -460,13 +569,17 @@ export const registerExtract = (program: Command): void => {
     .option('-v, --verbose', 'log each pass')
     // What `build` hands each reading it starts (P82); not for typing by hand.
     .addOption(new Option('--stand-ins <file>', 'stand-ins worked out by the build').hideHelp())
+    // What a comparison hands the reading of each side (R233).
+    .addOption(new Option('--submodule-starts <json>', 'which submodules start by themselves').hideHelp())
+    .addOption(new Option('--project-root <dir>', 'the folder of the configuration this one is a copy of').hideHelp())
+    .addOption(new Option('--compared <json>', 'read for a comparison, without these builds').hideHelp())
     .action(async (repoPath: string, options: ExtractOptions) => {
-      const { graph, outPath } = await runExtract(repoPath, options);
+      const { graph, outPath, needsNoInstall } = await runExtract(repoPath, options);
       if (options.json === true) {
         process.stdout.write(`${JSON.stringify({ out: outPath, ...counts(graph) }, null, 2)}\n`);
         return;
       }
-      process.stderr.write(`${summarise(graph, outPath, resolve(repoPath)).join('\n')}\n`);
+      process.stderr.write(`${summarise(graph, outPath, needsNoInstall === true ? undefined : resolve(repoPath)).join('\n')}\n`);
       process.stdout.write(`${outPath}\n`);
     });
 };
@@ -474,6 +587,6 @@ export const registerExtract = (program: Command): void => {
 const counts = (graph: RepoGraph) => ({
   nodes: graph.nodes.length,
   edges: graph.edges.length,
-  types: Object.keys(graph.types).length,
+  types: declaredTypesIn(graph.types).length,
   unresolved: missed(graph),
 });

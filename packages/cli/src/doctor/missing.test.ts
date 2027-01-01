@@ -7,6 +7,7 @@ import { buildProject } from '../commands/build.js';
 import { runMissingCommand } from '../commands/doctor.js';
 import { linkSuggested } from '../commands/link.js';
 import { candidatesFor, missingEntryOf, sayMissing } from './missing.js';
+import { missingSayOf } from './render.js';
 
 // Each read of the settings the search makes, counted (R232): the configuration's directory is walked once by each.
 const reads = vi.hoisted(() => ({ count: 0 }));
@@ -213,4 +214,19 @@ describe('flowatlas link --suggested (P122)', () => {
     expect(after.report.channels.linked).toBe(1);
     expect(runMissingCommand({ config }, quiet).missing).toEqual([]);
   }, 180_000);
+});
+
+describe('a Python project nothing reads (P437)', () => {
+  it('is suggested under a name no service has yet', () => {
+    const dir = join(scratch, 'taken');
+    write(join(dir, 'web', 'package.json'), '{ "name": "web" }\n');
+    write(join(dir, 'reports', 'pyproject.toml'), '[project]\nname = "web"\ndependencies = ["flask"]\n');
+    const [found = []] = candidatesFor([group('reports', 'report')], { configured: [join(dir, 'web')], configDir: dir });
+    const entry = missingEntryOf(group('reports', 'report'), found, dir);
+    const suggested = (...names: string[]): string =>
+      sayMissing(entry, missingSayOf({ types: new Map(names.map((name) => [name, 'react'])), rootDir: dir, cwd: dir })).join('\n');
+    expect(suggested('gateway')).toContain('{ "name": "web", "document"');
+    expect(suggested('web')).toContain('{ "name": "web-api", "document"');
+    expect(suggested('web', 'web-api')).toContain('{ "name": "web-api-2", "document"');
+  });
 });

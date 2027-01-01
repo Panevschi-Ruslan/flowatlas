@@ -71,9 +71,11 @@ describe('findings and verdicts that agree (P400)', () => {
   it('gives the handler of the last else the types the channel carries that the branches before it do not choose', async () => {
     const answer = await call(AGREE, 'findings', { kind: 'field-never-sent' });
     // `reason` is read by the else's handler, which takes STOCK_LOW and PRODUCT_RETIRED: only STOCK_LOW lacks it.
-    expect(answer.rows.map((row: { message: string }) => row.message)).toEqual([
-      '`reason` is read by CatalogHandlers.onCatalogEvent on catalog_events (STOCK_LOW) and sent by none of its publishers',
-    ]);
+    const contract = await call(AGREE, 'check_contract', { channel: 'catalog_events' });
+    expect(contract.missing).toEqual([expect.objectContaining({ field: 'reason', type: 'STOCK_LOW', optional: true })]);
+    // Its one type for every message declares `reason?`, so a STOCK_LOW without it is no defect (R243).
+    expect(answer.rows).toEqual([]);
+    expect(answer.heldBack['field-never-sent']).toEqual({ count: 1, why: '`reason` is declared as one that may be left out' });
     const unselected = await call(AGREE, 'findings', { kind: 'message-type-unselected' });
     expect(unselected.rows).toEqual([]);
   });

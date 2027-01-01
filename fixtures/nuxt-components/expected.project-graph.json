@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:19:23.023Z",
+  "builtAt": "2026-12-31T03:24:40.241Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nuxt",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

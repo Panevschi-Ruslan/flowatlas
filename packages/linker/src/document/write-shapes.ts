@@ -22,7 +22,7 @@
  * component; one the wire rules render differently per side is two.
  */
 import { applyWireRules, type Side } from '@flowatlas/contracts';
-import { formatTypeRef, parseTypeRef, type TypeEntry, type TypeField, type TypeRefAst } from '@flowatlas/core';
+import { behindOf, formatTypeRef, INDEX_META, inPlaceName, isEmptyObject, makeTypeId, parseTypeRef, readingFor, unreadPartsOf, wholeEntry, writtenAt, type TypeEntry, type TypeField, type TypeRefAst } from '@flowatlas/core';
 import { stableJson } from '../diff/fingerprint.js';
 
 /** A JSON Schema, as plain data: written in a fixed key order so documents snapshot. */
@@ -36,6 +36,27 @@ export const UNREAD_KEY = 'x-flowatlas-unread';
 
 /** The key a component names the registry type it was written from with. */
 export const TYPE_KEY = 'x-flowatlas-type';
+
+/**
+ * The key a compared document has the hashes of what lies behind the end of a
+ * type's reading with (R259), by the path of the field below the schema that
+ * has it. No document that is kept has it.
+ */
+export const BEHIND_KEY = 'x-flowatlas-behind';
+
+/**
+ * What only a compared document has besides, since a kept one says as little of
+ * it as JSON Schema or an earlier flowatlas does (R259): the places of a tuple
+ * after the one that repeats, and what a generic of the language is given.
+ */
+export const LAST_KEY = 'x-flowatlas-last';
+export const HELD_KEY = 'x-flowatlas-held';
+
+/** What {@link HELD_KEY} has: a generic by its name, with the schema of each argument. */
+export interface Held {
+  readonly name: string;
+  readonly args: readonly JsonSchema[];
+}
 
 /** Where a document keeps its named schemas, in both formats. */
 export const SCHEMA_REF_PREFIX = '#/components/schemas/';
@@ -78,17 +99,34 @@ export interface ShapeSource {
   type(id: string): TypeEntry | undefined;
 }
 
+/** The types as one service has them, where another has something else under an id of theirs (R256). */
+export const typesReadBy = (source: ShapeSource, service: string): ShapeSource => ({ type: (id) => readingFor(source.type(id), service) });
+
 export interface ShapeOptions {
   /** Named types followed from a root before the cut; `DEFAULT_SPEC_DEPTH`. */
   depth?: number;
   /** Wire rules switched off, by id, as `contracts.rules.disable` says. */
   disableRules?: readonly string[];
+  /**
+   * The service whose shapes these are, for a document that is compared and
+   * not kept: it follows every type whatever `depth` is, and has what lies
+   * behind the end of a reading under {@link BEHIND_KEY} (R259).
+   */
+  comparedOf?: string;
 }
 
 /** One shape a document starts from: a body, an answer, a payload, and which end writes it. */
 export interface ShapeRoot {
   ref: string;
   side: Side;
+}
+
+/** The function a type is written in, and whether that answers for its end or calls the other. */
+export interface WrittenIn {
+  readonly symbol: string;
+  readonly isHandler: boolean;
+  /** The id of the call or the publish it is written at. */
+  readonly call?: string;
 }
 
 export const unreadSchema = (reason: SpecUnreadReason): JsonSchema => ({ [UNREAD_KEY]: reason });
@@ -122,7 +160,7 @@ const substitute = (ast: TypeRefAst, env: Env): TypeRefAst => {
     case 'intersection':
       return { kind: 'intersection', members: ast.members.map((member) => substitute(member, env)) };
     case 'tuple':
-      return { kind: 'tuple', elements: ast.elements.map((element) => substitute(element, env)) };
+      return { ...ast, elements: ast.elements.map((element) => substitute(element, env)) };
     case 'generic':
       return { kind: 'generic', name: ast.name, args: ast.args.map((arg) => substitute(arg, env)) };
     case 'object':
@@ -258,6 +296,7 @@ const PRIMITIVE_SCHEMA: Readonly<Record<string, JsonSchema | SpecUnreadReason>> 
   bigint: 'not-json',
   Buffer: 'not-json',
   symbol: 'not-json',
+  Function: 'not-json',
 };
 
 /** The generics that are the shape of their arguments, by what they make of them. */
@@ -279,7 +318,32 @@ interface Writing {
   readonly rendered: Map<string, JsonSchema | null>;
   /** `key` → the registry entry's name and the names of its arguments, for the component's name. */
   readonly names: Map<string, string>;
+  readonly comparedOf: string | undefined;
+  /** How many components are being rendered inside each other, and those that wait until these are done. */
+  inside: number;
+  readonly waiting: Array<() => void>;
 }
+
+/** Thousands of types may lead to each other in one line, which is more than a stack holds. */
+const MOST_INSIDE = 50;
+
+/** What lies behind an entry's fields that were not read to their end, by the names they are sent under. */
+const behindSchema = (writing: Writing, entry: TypeEntry | undefined, side: Side): JsonSchema => {
+  if (writing.comparedOf === undefined) return {};
+  const sentAs = new Map(
+    (entry?.fields ?? []).map((field) => {
+      const view = applyWireRules(field, side, { disable: writing.disable });
+      return [field.name, view.dropped ? undefined : view.name];
+    }),
+  );
+  const behind = Object.entries(behindOf(entry)).flatMap(([at, hash]) => {
+    const [name = '', ...rest] = at.split('.');
+    if (!sentAs.has(name)) return [[at, hash]];
+    const sent = sentAs.get(name);
+    return sent === undefined ? [] : [[[sent, ...rest].join('.'), hash]];
+  });
+  return behind.length === 0 ? {} : { [BEHIND_KEY]: Object.fromEntries(behind) };
+};
 
 const nameOfUse = (writing: Writing, ast: TypeRefAst): string => {
   switch (ast.kind) {
@@ -326,16 +390,28 @@ const objectSchema = (writing: Writing, fields: readonly TypeField[], env: Env, 
   return { type: 'object', properties, ...(required.length === 0 ? {} : { required }) };
 };
 
+/** A part of a shape that is made of several; one that was not read says which it is, so that another in its place is seen (R257). */
+const partSchema = (writing: Writing, ast: TypeRefAst, side: Side): JsonSchema => {
+  const schema = renderAst(writing, ast, side);
+  return ast.kind === 'id' && typeof schema[UNREAD_KEY] === 'string' ? { ...schema, [TYPE_KEY]: formatTypeRef(ast) } : schema;
+};
+
 /** A component's body: the shape the entry declares, its parameters bound. */
 const componentBody = (writing: Writing, entry: TypeEntry, key: string, env: Env, side: Side): JsonSchema => {
-  const said = { [TYPE_KEY]: key };
+  const said = { [TYPE_KEY]: key, ...behindSchema(writing, entry, side) };
   if (entry.kind === 'enum') return { ...enumSchema(enumValues(entry.members ?? [])), ...said };
   if (entry.kind === 'union') {
     const members = (entry.members ?? []).map((member) => parse(member));
     if (members.some((member) => member === undefined)) return { ...unreadSchema('ref-unparsed'), ...said };
     return { ...renderAst(writing, substitute({ kind: 'union', members: members as TypeRefAst[] }, env), side), ...said };
   }
-  return { ...objectSchema(writing, entry.fields ?? [], env, side), ...said };
+  const index = writing.comparedOf === undefined ? undefined : entry.meta?.[INDEX_META];
+  const own = {
+    ...objectSchema(writing, entry.fields ?? [], env, side),
+    ...(typeof index === 'string' ? { additionalProperties: fieldSchema(writing, { name: '', type: index, optional: false }, env, side)?.schema ?? unreadSchema('nothing-sent') } : {}),
+  };
+  const unread = unreadPartsOf(entry).map((part) => partSchema(writing, substitute(parse(part) ?? { kind: 'primitive', name: 'unknown' }, env), side));
+  return { ...(unread.length === 0 ? own : { allOf: [own, ...unread] }), ...said };
 };
 
 const renderId = (writing: Writing, ast: Extract<TypeRefAst, { kind: 'id' }>, side: Side): JsonSchema => {
@@ -345,7 +421,8 @@ const renderId = (writing: Writing, ast: Extract<TypeRefAst, { kind: 'id' }>, si
   if (entry.kind === 'unknown') {
     const alias = entry.meta?.['alias'];
     const aliased = typeof alias === 'string' ? parse(alias) : undefined;
-    return aliased === undefined ? unreadSchema('type-unread') : renderAst(writing, aliased, side);
+    if (aliased !== undefined) return renderAst(writing, aliased, side);
+    return { ...unreadSchema('type-unread'), ...(writing.comparedOf === undefined ? {} : { [TYPE_KEY]: key }), ...behindSchema(writing, entry, side) };
   }
   if ((writing.depths.get(key) ?? Number.MAX_SAFE_INTEGER) > writing.depth) return unreadSchema('too-deep');
   const slot = `${key}|${side}`;
@@ -354,7 +431,13 @@ const renderId = (writing: Writing, ast: Extract<TypeRefAst, { kind: 'id' }>, si
     // is a reference to itself, which is the whole of what a cycle is here (I5).
     writing.rendered.set(slot, null);
     writing.names.set(key, nameOfUse(writing, ast));
-    writing.rendered.set(slot, componentBody(writing, entry, key, envOf(entry, ast), side));
+    const render = (): void => {
+      writing.inside += 1;
+      writing.rendered.set(slot, componentBody(writing, entry, key, envOf(entry, ast), side));
+      writing.inside -= 1;
+    };
+    if (writing.inside < MOST_INSIDE) render();
+    else writing.waiting.push(render);
   }
   return { $ref: `${PLACEHOLDER}${slot}` };
 };
@@ -375,6 +458,20 @@ const renderUnion = (writing: Writing, members: readonly TypeRefAst[], side: Sid
   return nulls ? nullable(one) : one;
 };
 
+/** A tuple by its places, for a document that is compared; `items` is the one that repeats. */
+const placesSchema = (writing: Writing, { elements, rest }: Extract<TypeRefAst, { kind: 'tuple' }>, side: Side): JsonSchema => {
+  const isOptional = (ast: TypeRefAst): boolean => isUndefined(ast) || (ast.kind === 'union' && ast.members.some(isUndefined));
+  const [before, after] = rest === undefined ? [elements, []] : [elements.slice(0, rest), elements.slice(rest + 1)];
+  const written = (each: TypeRefAst): JsonSchema => renderAst(writing, each, side);
+  return {
+    type: 'array',
+    prefixItems: before.map(written),
+    ...(rest === undefined ? {} : { items: written(elements[rest] as TypeRefAst) }),
+    ...(after.length === 0 ? {} : { [LAST_KEY]: after.map(written) }),
+    minItems: before.reduce((count, each, place) => (isOptional(each) ? count : place + 1), 0) + after.length,
+  };
+};
+
 const renderAst = (writing: Writing, ast: TypeRefAst, side: Side): JsonSchema => {
   switch (ast.kind) {
     case 'primitive': {
@@ -390,26 +487,34 @@ const renderAst = (writing: Writing, ast: TypeRefAst, side: Side): JsonSchema =>
     case 'union':
       return renderUnion(writing, ast.members, side);
     case 'intersection':
-      return { allOf: ast.members.map((member) => renderAst(writing, member, side)) };
+      return { allOf: ast.members.map((member) => partSchema(writing, member, side)) };
     case 'tuple': {
+      if (writing.comparedOf !== undefined) return placesSchema(writing, ast, side);
       const elements = ast.elements.map((element) => renderAst(writing, element, side));
       const same = elements.every((element) => stableJson(element) === stableJson(elements[0]));
       const items = elements.length === 0 ? {} : same ? (elements[0] as JsonSchema) : { anyOf: elements };
       return { type: 'array', items, minItems: elements.length, maxItems: elements.length };
     }
     case 'generic': {
+      if (isEmptyObject(ast)) return { type: 'object', properties: {} };
       const make = Object.hasOwn(GENERICS, ast.name) ? GENERICS[ast.name] : undefined;
-      if (ast.name === 'Set' || ast.name === 'Map') return unreadSchema('not-json');
-      const made = make?.(ast.args.map((arg) => renderAst(writing, arg, side)));
-      return made ?? unreadSchema('generic-unread');
+      const args = (): JsonSchema[] => ast.args.map((arg) => renderAst(writing, arg, side));
+      const held = (): JsonSchema => (writing.comparedOf === undefined ? {} : { [HELD_KEY]: { name: ast.name, args: args() } satisfies Held });
+      if (ast.name === 'Set' || ast.name === 'Map') return { ...unreadSchema('not-json'), ...held() };
+      return make?.(args()) ?? { ...unreadSchema('generic-unread'), ...held() };
     }
-    case 'object':
-      return objectSchema(
-        writing,
-        ast.fields.map((field) => ({ name: field.name, optional: field.optional, type: formatTypeRef(field.type) })),
-        NO_ENV,
-        side,
-      );
+    case 'object': {
+      const inPlace = writing.comparedOf === undefined ? undefined : writing.source.type(makeTypeId(writing.comparedOf, inPlaceName(formatTypeRef(ast))));
+      return {
+        ...objectSchema(
+          writing,
+          ast.fields.map((field) => ({ name: field.name, optional: field.optional, type: formatTypeRef(field.type) })),
+          NO_ENV,
+          side,
+        ),
+        ...behindSchema(writing, inPlace, side),
+      };
+    }
     default:
       return unreadSchema('ref-unparsed');
   }
@@ -434,8 +539,8 @@ const replaceRefs = (value: unknown, refOf: (slot: string) => string): unknown =
 
 /** A writer over one registry, for the roots one document starts from. */
 export interface ShapeWriter {
-  /** The schema of a type reference as `side` writes it: inline, or a reference to a component. */
-  schemaOf(ref: string, side: Side): JsonSchema;
+  /** The schema of a type reference as `side` writes it: inline, or a reference to a component. `at` is the function it is written in, for a compared document. */
+  schemaOf(ref: string, side: Side, at?: WrittenIn): JsonSchema;
   /**
    * The document with every reference named, and the components it uses,
    * sorted by name. Called once, after every `schemaOf`.
@@ -447,23 +552,41 @@ export interface ShapeWriter {
  * A writer for one document. The roots are every shape the document will ask
  * for, so the depth of each type is measured once, from all of them.
  */
-export const shapeWriter = (source: ShapeSource, roots: readonly ShapeRoot[], options: ShapeOptions = {}): ShapeWriter => {
+export const shapeWriter = (given: ShapeSource, roots: readonly ShapeRoot[], options: ShapeOptions = {}): ShapeWriter => {
+  const { comparedOf } = options;
+  const source: ShapeSource =
+    comparedOf === undefined
+      ? given
+      : {
+          type: (id) => {
+            const entry = given.type(id);
+            return entry === undefined ? undefined : wholeEntry(entry);
+          },
+        };
   const writing: Writing = {
     source,
-    depth: options.depth ?? DEFAULT_SPEC_DEPTH,
+    depth: comparedOf === undefined ? (options.depth ?? DEFAULT_SPEC_DEPTH) : Number.MAX_SAFE_INTEGER,
+    comparedOf,
+    inside: 0,
+    waiting: [],
     disable: options.disableRules ?? [],
     depths: depthsOf(source, roots),
     rendered: new Map(),
     names: new Map(),
   };
   return {
-    schemaOf: (ref, side) => {
+    schemaOf: (text, side, at) => {
+      const { ref, behind } =
+        comparedOf === undefined || at === undefined ? { ref: text, behind: {} } : writtenAt(source.type, comparedOf, text, at.symbol, { isSent: side === 'sender', isHandler: at.isHandler, ...(at.call === undefined ? {} : { call: at.call }) });
       const ast = parse(ref);
       if (ast === undefined) return unreadSchema('ref-unparsed');
       // The value as a whole goes through the same rules as a field does: a
       // body that is a bare `Date` is a string on the wire too.
       const written = fieldSchema(writing, { name: '', type: ref, optional: false }, NO_ENV, side);
-      return written?.schema ?? unreadSchema('nothing-sent');
+      for (let next = writing.waiting.pop(); next !== undefined; next = writing.waiting.pop()) next();
+      const schema = written?.schema ?? unreadSchema('nothing-sent');
+      // What is known of the place is more than what is of the text, which other places have too.
+      return Object.keys(behind).length === 0 ? schema : { ...schema, [BEHIND_KEY]: behind };
     },
     finish: (document) => {
       // A type both ends render the same way is one component; one the wire
@@ -511,11 +634,11 @@ export const shapeWriter = (source: ShapeSource, roots: readonly ShapeRoot[], op
 export const typeToJsonSchema = (
   ref: string,
   source: ShapeSource,
-  options: ShapeOptions & { side?: Side } = {},
+  options: ShapeOptions & { side?: Side; at?: WrittenIn } = {},
 ): { schema: JsonSchema; components: Record<string, JsonSchema> } => {
   const side = options.side ?? 'sender';
   const writer = shapeWriter(source, [{ ref, side }], options);
-  const { document, components } = writer.finish(writer.schemaOf(ref, side));
+  const { document, components } = writer.finish(writer.schemaOf(ref, side, options.at));
   return { schema: document, components };
 };
 

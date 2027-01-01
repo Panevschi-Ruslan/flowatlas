@@ -1,4 +1,4 @@
-import { lineOf, type AnswerWrap } from '@flowatlas/core';
+import { lineOf, quoteInId, quoteOf, type AnswerWrap } from '@flowatlas/core';
 import { Node, SyntaxKind, type ClassDeclaration, type MethodDeclaration, type Type } from 'ts-morph';
 import type { NestExtractContext } from '../context.js';
 import { bare, isRx, returnedBy, type InterceptorInFront } from './interceptors.js';
@@ -63,7 +63,7 @@ const interceptOf = (declaration: ClassDeclaration, depth = 0): MethodDeclaratio
 export const answerShapeOf = (body: Node): Pick<AnswerWrap, 'envelope' | 'unread'> | undefined => {
   const calls = body.getDescendantsOfKind(SyntaxKind.CallExpression);
   const swapping = calls.find((call) => SWAPPING.some((name) => isRx(call.getExpression(), name)));
-  if (swapping !== undefined) return { unread: `${swapping.getExpression().getText()}(...) puts another value in the answer's place` };
+  if (swapping !== undefined) return { unread: `${quoteInId(swapping.getExpression(), Number.POSITIVE_INFINITY)}(...) puts another value in the answer's place` };
   const maps = calls.filter((call) => isRx(call.getExpression(), 'map'));
   if (maps.length === 0) return undefined;
   if (maps.length > 1) return { unread: 'it maps the answer more than once' };
@@ -79,7 +79,7 @@ export const answerShapeOf = (body: Node): Pick<AnswerWrap, 'envelope' | 'unread
     return Node.isIdentifier(at) && at.getSymbol()?.getDeclarations()[0] === parameter;
   };
   if (isAnswer(answer)) return undefined;
-  if (!Node.isObjectLiteralExpression(answer)) return { unread: `its map(...) answers ${answer.getText().slice(0, 60)}, not an object written out` };
+  if (!Node.isObjectLiteralExpression(answer)) return { unread: `its map(...) answers ${quoteOf(answer)}, not an object written out` };
   const fields: string[] = [];
   let into: string | undefined;
   for (const property of answer.getProperties()) {

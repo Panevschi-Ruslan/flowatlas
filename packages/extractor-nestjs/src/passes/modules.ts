@@ -2,7 +2,7 @@ import type { ClassDeclaration, Expression, MethodDeclaration, ObjectLiteralExpr
 import { Node, SyntaxKind } from 'ts-morph';
 import type { NestExtractContext } from '../context.js';
 import type { ModuleInfo, ModuleKind, ProviderRegistration } from '../modules-index.js';
-import { calledFunction, getDecorator, importOf, lineOf, whyNoClass } from '@flowatlas/core';
+import { calledFunction, getDecorator, importOf, lineOf, quotedWithoutValues, quoteOnOneLine, whyNoClass } from '@flowatlas/core';
 import { NEST_COMMON } from '../index-classes.js';
 import { isDynamicModuleExpression, resolveClassExpression, unwrapClassExpression } from '../util/resolve-class.js';
 import { tokenOf, tokensProvidedBy } from './module-tokens.js';
@@ -320,7 +320,7 @@ const reportUnreadProviders = (ctx: NestExtractContext, owner: string, unread: r
       line: lineOf(node),
       reason: 'module-providers-unread',
       hint: 'List the providers, or a name that leads to an array of them in this repository. A guard registered as APP_GUARD among providers that cannot be read is in front of every route, and nothing here can see it.',
-      symbol: `${owner} providers ${node.getText().replace(/\s+/g, ' ').slice(0, 80)}`,
+      symbol: `${owner} providers ${quoteOnOneLine(node, 80)}`,
     });
   }
 };
@@ -439,7 +439,7 @@ export const modulesPass = definePass('modules', (ctx) => {
         line: lineOf(expr),
         reason: 'module-controllers-unread',
         hint: 'List the controller classes, or a name that leads to an array of them in this repository. Which application serves an address is read from the module that declares its controller.',
-        symbol: `${indexed.name} controllers ${ref.text}`,
+        symbol: `${indexed.name} controllers ${quotedWithoutValues(ref.text, Number.POSITIVE_INFINITY)}`,
       });
     }
 
@@ -460,7 +460,7 @@ export const modulesPass = definePass('modules', (ctx) => {
       let ref = resolveClassExpression(receiver ?? expr);
       let stated: { typeName: string; package: string } | undefined;
       if (ref.kind === 'unknown') {
-        const symbol = `${indexed.name} imports ${written === expr && receiver === undefined ? ref.text : written.getText().replace(/\s+/g, ' ').slice(0, 80)}`;
+        const symbol = `${indexed.name} imports ${written === expr && receiver === undefined ? quotedWithoutValues(ref.text, Number.POSITIVE_INFINITY) : quoteOnOneLine(written, 80)}`;
         stated = statedModule(receiver ?? expr);
         if (stated === undefined) {
           ctx.report({
@@ -567,8 +567,8 @@ export const modulesPass = definePass('modules', (ctx) => {
         controllers: info.controllers
           .map((declaration) => ctx.classes.get(declaration)?.name)
           .filter((name): name is string => name !== undefined),
-        providers: info.providers.map((provider) => provider.token),
-        exports: info.exports,
+        providers: info.providers.map((provider) => quotedWithoutValues(provider.token, Number.POSITIVE_INFINITY)),
+        exports: info.exports.map((token) => quotedWithoutValues(token, Number.POSITIVE_INFINITY)),
       },
     });
 

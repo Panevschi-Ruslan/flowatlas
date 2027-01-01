@@ -1,6 +1,7 @@
 import { posix } from 'node:path';
 import type { FileSystemHost, Node as TsNode, ObjectLiteralExpression, SourceFile } from 'ts-morph';
 import { Node } from 'ts-morph';
+import { quoteOf } from '@flowatlas/core';
 import { tryParse, type Document } from './parse.js';
 import { codegenDocument } from './codegen.js';
 import { fragmentsOf, type HandedFragment, type Written } from './operations.js';
@@ -319,7 +320,7 @@ export const documentOf = (expression: TsNode | undefined, depth = 0): DocumentR
         if (file !== undefined) return file;
       }
     }
-    return { kind: 'dynamic', why: `${value.getText()} is not a document this could read` };
+    return { kind: 'dynamic', why: `${quoteOf(value, Number.POSITIVE_INFINITY)} is not a document this could read` };
   }
   return { kind: 'dynamic', why: 'the document is not written where it is used' };
 };

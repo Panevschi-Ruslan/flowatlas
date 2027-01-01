@@ -16,12 +16,14 @@ import {
   closeStandIns,
   withoutOtherServicesWaysIn,
   reportSkippedTestDirectories,
+  reportSubmodules,
   reportTsconfigReach,
   reportPatterns,
   readPatterns,
   reportStandIns,
   reportConventions,
   conventionsFor,
+  localPackagesFor,
   nestedServicesOf,
   reportUnreadableSources,
   silentLogger,
@@ -127,6 +129,8 @@ export const openProject = (options: ExtractRepoOptions): Project => {
       ? {}
       : { readTestDirectories: service.readTestDirectories }),
     ...(standIns === undefined ? {} : { standIns }),
+    sharedPackages: options.config?.sharedPackages ?? [],
+    ...localPackagesFor({ rootDir: options.rootDir, config: options.config, configDir: options.configDir, service }),
   });
 };
 
@@ -277,6 +281,7 @@ export const extractBrowser = (base: ExtractContext, options: FrontendExtractOpt
   // What its servers forward to another server, and the rules not read (P257).
   const proxy = proxiesOf(base);
   for (const row of proxy.rows) base.builder.addUnresolved(row);
+  Object.assign(ctx.stats, base.builder.messageCalls.stats(base.builder.nodes, base.builder.edges));
   base.builder.addNode({
     id: `repo:${base.repo}`,
     type: 'repo',
@@ -362,6 +367,7 @@ export const extractRepo = async (options: ExtractRepoOptions): Promise<RepoGrap
   reportUnreadableSources(base);
   reportSkippedTestDirectories(base);
   reportTsconfigReach(base);
+  reportSubmodules(base, nestedServicesOf(options.rootDir, options.config, options.configDir));
   reportStandIns(base);
   reportPatterns(base, patterns);
 

@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -117,6 +118,37 @@ describe('the checkout a directory is on, read off its files', () => {
     writeFileSync(join(gitDir, 'commondir'), '../..\n');
     writeFileSync(join(gitDir, 'HEAD'), 'ref: refs/heads/main\n');
     expect(headOf(worktree)).toEqual({ commit: SHA_A, branch: 'main' });
+  });
+
+  it('follows a submodule to its own HEAD, by the relative path its `.git` file names (R233)', () => {
+    const git = (dir: string, ...args: string[]): string =>
+      execFileSync('git', ['-C', dir, '-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', '-c', 'protocol.file.allow=always', ...args], { encoding: 'utf8', stdio: 'pipe' }).trim();
+    const upstream = join(scratch, 'upstream-api');
+    const platform = join(scratch, 'platform');
+    for (const dir of [upstream, platform]) {
+      mkdirSync(dir);
+      git(dir, 'init', '-q', '-b', 'main');
+      git(dir, 'commit', '-q', '--allow-empty', '-m', 'first');
+    }
+    git(platform, 'submodule', '--quiet', 'add', upstream, 'services/api');
+    const api = join(platform, 'services', 'api');
+    writeFileSync(join(api, 'index.ts'), 'export {};');
+    // git writes `../../.git/modules/services/api`, relative to the submodule.
+    expect(readFileSync(join(api, '.git'), 'utf8')).toMatch(/^gitdir: \.\./);
+    const first = git(api, 'rev-parse', 'HEAD');
+    expect(headOf(api)).toEqual({ commit: first, branch: 'main' });
+    const freshness: Freshness = {
+      freshnessFormatVersion: FRESHNESS_FORMAT_VERSION,
+      builtAt: 'then',
+      services: { api: { dir: api, commit: first, branch: 'main', dirty: false, files: {} } },
+    };
+    expect(checkoutsMoved(freshness)).toEqual([]);
+
+    // Moved as `git submodule update` moves it: a detached HEAD at another commit.
+    git(api, 'commit', '-q', '--allow-empty', '-m', 'second');
+    const second = git(api, 'rev-parse', 'HEAD');
+    git(api, 'checkout', '-q', '--detach');
+    expect(checkoutsMoved(freshness)).toEqual([{ service: 'api', built: { commit: first, branch: 'main' }, now: { commit: second, branch: null } }]);
   });
 
   it('is nothing outside a checkout', () => {

@@ -23,7 +23,7 @@ jobs:
   graph:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: Panevschi-Ruslan/flowatlas/action@v0.8.1
         with:
           publish: true
@@ -79,7 +79,13 @@ flowatlas diff --pulled         # what this branch does to the project as main h
 does, and takes every other one's own graph from the bundle, so a request from
 your `web` joins the `orders` route CI read. `diff --pulled` compares your
 working tree with the pulled graph: the base is read, not built, so the
-comparison costs one build of what you have.
+comparison costs one build of what you have. `check-change`, `diff <ref>` and the
+graph server's `check_change` hold a service that is not checked out the same way,
+one graph on both sides, and say how old it is: what your branch breaks in it is
+reported, and nothing else of it. A directory with no source of the service in it
+counts as not checked out. A pulled graph that is damaged stops the command, which
+names the file and `flowatlas pull`; that fetches it again even where the source has
+nothing new, since the copy here no longer matches its checksums.
 
 A checkout here that is on another commit than CI built says so, as any
 checkout does (`checkout-moved`), and an answer citing a file of yours that
@@ -90,6 +96,30 @@ does, since CI's directory times say nothing about the files on this disk. A
 checkout here behind its upstream branch, as of its last fetch, says so in
 `start_here` (`behind`) and `doctor` (`checkout-behind`), whose hint names
 `flowatlas pull` for the graph of what was merged.
+
+A bundle another version of flowatlas built is compared, and `diff --pulled` says
+so: what only the bundle has is listed as not compared, not as fixed, and no
+verdict is `safe` on it, since the two versions may read the same code
+differently (R242). A finding on a type the bundle has by its name alone, or read less
+of, is not new but not compared, and fails no `--fail-on-contract-break` (R256). The
+same where only some services in the bundle were read by another version. Keep the version in CI and on your machines the same, or build
+and publish again after an update. An older flowatlas reads a graph and a
+baseline of this one as it read its own. It does not know that values are left
+out of the code quoted there (`valuesLeftOut`, [formats](formats.md#values-in-quoted-code)),
+so it lists each row that has one as new and as gone: accept a baseline with
+the version that checks against it.
+
+The same for a bundle, or some services in it, read under another configuration
+(R261): `diff --pulled` is `unknown` and names them. A pull request that edits the
+configuration is the ordinary case, since the team's graph cannot have been read
+under it yet. Compare it with `flowatlas diff <base-ref>`, which reads both sides
+with the configuration of the branch. That needs every service checked out: one that is
+not is still taken from the team's graph, and the answer stays `unknown` and names it.
+With only your own repository here, check the others out, or have the team's graph built
+and published with this configuration. Once the change is merged and CI has published,
+`pull` brings a graph that fits. A change of a rule, an output path or a service's tags
+[changes no reading](CLI.md#flowatlas-diff-base-ref-head-ref) and is compared as before.
+`publish` warns where the graph it packs was not read under the configuration there.
 
 ## Where the bundle comes from
 

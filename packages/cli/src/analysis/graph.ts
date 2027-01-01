@@ -1,5 +1,5 @@
 import type { Confidence, GraphEdge } from '@flowatlas/core';
-import { isMessageTypeNode, isNavigationEdge, NODE_TYPES } from '@flowatlas/core';
+import { edgeAfter, notReachedOf, reachesEnd, isMessageTypeNode, isNavigationEdge, NODE_TYPES } from '@flowatlas/core';
 import { weakest, type GraphDb } from '@flowatlas/linker';
 
 /** As much of a node as an analysis needs; the rest is fetched by id. */
@@ -98,7 +98,17 @@ export interface LoadOptions {
    * walk, since a page a link reaches is reached.
    */
   withoutNavigations?: boolean;
+  /**
+   * Leave out what a consumer takes from a channel none of whose publishers
+   * reaches it (R254), for a count of what is leaned on: nothing calls it by
+   * that edge.
+   */
+  withoutUnreachedTakes?: boolean;
 }
+
+/** Whether an edge takes a consumer to a channel that has publishers, none of which reaches it. */
+export const isUnreachedTake = (db: GraphDb, edge: GraphEdge): boolean =>
+  edge.type === 'consumes' && notReachedOf(edge).length > 0 && !db.edgesTo(edge.from, ['emits']).some((publish) => reachesEnd(edge, publish.from));
 
 const toEdge = (edge: GraphEdge): AnalysisEdge => ({
   from: edge.from,
@@ -139,6 +149,7 @@ export const loadGraph = (db: GraphDb, options: LoadOptions): AnalysisGraph => {
     for (const edge of db.edgesFrom(node.id)) {
       if (!wanted.has(edge.type)) continue;
       if (options.withoutNavigations === true && isNavigationEdge(edge)) continue;
+      if (options.withoutUnreachedTakes === true && isUnreachedTake(db, edge)) continue;
       edges.push(toEdge(edge));
     }
   }
@@ -149,11 +160,12 @@ export const loadGraph = (db: GraphDb, options: LoadOptions): AnalysisGraph => {
       const consumers = db.edgesFrom(channel.id, ['consumes']);
       for (const publish of producers) {
         for (const handle of consumers) {
+          if (!reachesEnd(publish, handle.to)) continue;
           edges.push({
             from: publish.from,
             to: handle.to,
             type: 'channel',
-            confidence: weakest([publish.confidence, handle.confidence]),
+            confidence: weakest([publish.confidence, edgeAfter(publish, handle, handle.to).confidence]),
             via: channel.id,
           });
         }

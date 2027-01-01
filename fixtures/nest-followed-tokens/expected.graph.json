@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-followed-tokens",
-  "generatedAt": "2026-11-23T14:42:22.474Z",
+  "generatedAt": "2026-12-31T03:22:12.190Z",
   "nodes": [
     {
       "id": "entry:nest-followed-tokens:http:POST:/orders/:param",

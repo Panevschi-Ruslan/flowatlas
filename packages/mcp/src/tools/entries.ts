@@ -3,6 +3,7 @@ import { deadJudge, type GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { projectDetail, truncate } from '../query/detail.js';
+import { inPartLeft, reachedIn } from '../query/in-part.js';
 import { sampledIn } from '../query/observed.js';
 import { rankMatches } from '../query/names.js';
 import { MAX_NEXT, nextFor, withNext, withoutShown, withTraceFor } from '../query/next.js';
@@ -251,7 +252,7 @@ export const registerEntries = (server: McpServer, ctx: ToolContext): void => {
           return (typeof callers === 'number' && callers > 0) || (typeof links === 'number' && links > 0);
         };
         const inDeclared = declared === undefined ? undefined : new Set(declared.entries.map((entry) => entry.id));
-        const filtered = db
+        const inScope = db
           .nodesByType('entry', input.kind)
           .filter(inService(input.service))
           .filter((entry) => inDeclared === undefined || inDeclared.has(entry.id))
@@ -259,9 +260,12 @@ export const registerEntries = (server: McpServer, ctx: ToolContext): void => {
             if (prefix === undefined) return true;
             const path = normalizePath(String(entry.meta?.['path'] ?? ''));
             return path === prefix || path.startsWith(prefix === '/' ? '/' : `${prefix}/`);
-          })
-          // Judged last, so only the rows the other filters kept are judged.
-          .filter((entry) => input.called === undefined || isCalled(entry) === input.called);
+          });
+        // Judged last, so only the rows the other filters kept are judged.
+        const filtered = inScope.filter((entry) => input.called === undefined || isCalled(entry) === input.called);
+        // A way in no caller joins may be called from a service read in part (R265): wrong among the uncalled, or
+        // missing among the called. Not said where the answer says nothing of callers.
+        const inPart = unjudged ? [] : inPartLeft(db, reachedIn(db, inScope.filter((entry) => !isCalled(entry))));
         const all = filtered.filter((entry) => input.reach === undefined || reachOf(entry) === input.reach).sort(inReadingOrder);
         // Asked for the dead, the ways in no caller joins either that are judged a maybe (a request read in part could
         // reach it, one a segment off) are no less uncalled (P381): counted, and `called: false` lists every one.
@@ -303,6 +307,7 @@ export const registerEntries = (server: McpServer, ctx: ToolContext): void => {
               pageLeft(total, items.length, input.offset, nextOffset),
               uncalledElse > 0 &&
                 `uncalled: ${uncalledElse} more way${uncalledElse === 1 ? ' in no caller joins is' : 's in no caller joins are'} judged maybe, not dead: called: false lists every one`,
+              ...inPart,
             ]),
             ...(note === undefined ? {} : { note }),
           },

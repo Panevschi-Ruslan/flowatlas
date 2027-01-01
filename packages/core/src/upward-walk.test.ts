@@ -119,6 +119,27 @@ describe('walks and installs bounded by what a run reads (P340)', () => {
     boundWalksAt([]);
   });
 
+  it('reads the install a link inside the repository leads to, and nothing else beside that link (R235)', () => {
+    // As the tree a commit is read in has the checkout's `node_modules`.
+    const dir = tree({
+      'checkout/node_modules/kept/package.json': '{ "name": "kept", "types": "index.d.ts" }',
+      'checkout/node_modules/kept/index.d.ts': "export { kept } from 'below';\n",
+      'checkout/node_modules/below/package.json': '{ "name": "below", "types": "index.d.ts" }',
+      'checkout/node_modules/below/index.d.ts': 'export declare const kept: number;\n',
+      'node_modules/decoy/package.json': '{ "name": "decoy", "types": "index.d.ts" }',
+      'node_modules/decoy/index.d.ts': 'export declare const decoy: number;\n',
+      'repo/.git/': '',
+      'repo/package.json': '{ "name": "repo" }',
+      'repo/src/app.ts': "import { decoy } from 'decoy';\nimport { kept } from 'kept';\nexport const none = decoy;\nexport let one = kept;\n",
+    });
+    symlinkSync(join(dir, 'checkout', 'node_modules'), join(dir, 'repo', 'node_modules'), 'junction');
+    expect(resolvedOf(join(dir, 'repo')).imports).toEqual([undefined, 'index.d.ts']);
+    const project = createProject({ rootDir: join(dir, 'repo') });
+    // What that package imports is read there too: the type comes from the one below it.
+    const one = project.getSourceFileOrThrow(join(dir, 'repo', 'src', 'app.ts')).getVariableDeclarationOrThrow('one').getType().getText();
+    expect(one).toBe('number');
+  });
+
   it('bounds a service in no checkout by what the run was asked to read', () => {
     const dir = tree(DECOY);
     const root = join(dir, 'repo');

@@ -19,6 +19,22 @@ const page = [
 ].join('\n');
 
 describe('parseDocs (P120)', () => {
+  it('reads a block an earlier version wrote without the secret in it, and says so (R249)', () => {
+    const channel = 'channel:redis://shop:hush@bus.example.test/orders?a=1&amp;token=hush';
+    const marked = [
+      `<!-- flowatlas:channel id="${channel}" -->`,
+      '<!-- /flowatlas:channel fingerprint="f3a9c1d0"',
+      '["emits","shop","billing","redis://shop:hush@bus.example.test/orders"]',
+      '-->',
+      `<!-- flowatlas:ref id="${channel}" -->`,
+    ].join('\n');
+    const { blocks } = parseDocs(marked);
+    expect(JSON.stringify(blocks.map(({ id, recorded }) => [id, recorded]))).not.toContain('hush');
+    expect(blocks.map((block) => block.id)).toEqual(Array(2).fill('channel:redis://bus.example.test/orders?a=1&token=…'));
+    expect(blocks[0]).toMatchObject({ cleaned: true, recorded: [{ label: 'redis://bus.example.test/orders' }] });
+    expect(parseDocs(page).blocks.some((block) => block.cleaned)).toBe(false);
+  });
+
   it('reads blocks, their attributes, their fingerprint and the steps it covered', () => {
     const { blocks, problems } = parseDocs(page);
     expect(problems).toEqual([]);

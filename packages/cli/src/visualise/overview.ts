@@ -1,3 +1,4 @@
+import { reachesEnd } from '@flowatlas/core';
 import type { GraphEdge, GraphNode } from '@flowatlas/core';
 
 /**
@@ -104,7 +105,7 @@ export const packOverview = (
       } else if (edge.type === 'emits') {
         for (const c of consumesFrom.get(edge.to) ?? []) {
           const consumed = edges[c]!;
-          if (repoOf(consumed.to) !== from) say(`${k}:${c}`, verdictOf(edge, consumed));
+          if (repoOf(consumed.to) !== from && reachesEnd(edge, consumed.to)) say(`${k}:${c}`, verdictOf(edge, consumed));
         }
       }
     });

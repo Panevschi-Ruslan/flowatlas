@@ -94,6 +94,20 @@ describe("the browser's half of a socket", () => {
     expect(labels(graph, 'producer')).toEqual(['event orders/order:cancel']);
   });
 
+  it('says of an empty name that it is one, and of any other that it is not read', () => {
+    const { unresolved } = extract(`
+  private readonly socket: Socket = io(environment.apiUrl);
+  cancel(of: string): void {
+    this.socket.emit('', {});
+    this.socket.emit(of.trim(), {});
+  }
+`);
+    expect(unresolved.filter(({ reason }) => reason === 'channel-dynamic').map(({ hint = '' }) => hint.split('. ')[0])).toEqual([
+      'The name is an empty text, which is the name of no channel',
+      'The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end',
+    ]);
+  });
+
   it('names the bare event when the socket was opened on the root namespace', () => {
     const graph = extract(`
   private readonly socket: Socket = io(environment.apiUrl);
@@ -224,6 +238,20 @@ class Unused {
 `);
     expect(nodesOf(graph, 'channel')).toEqual([]);
     expect(graph.unresolved.map((row) => row.reason)).toEqual(['channel-dynamic']);
+  });
+
+  it('takes an empty name as one that was not read, and reads the one beside it', () => {
+    const graph = extract(`
+  private readonly socket: Socket = io(environment.apiUrl);
+  cancel(): void {
+    this.socket.emit('', 1);
+    this.socket.emit(['order:hold', ''], 1);
+    this.socket.on('', () => this.done());
+  }
+  done(): void {}
+`);
+    expect(labels(graph, 'channel')).toEqual(['order:hold']);
+    expect(graph.unresolved.filter(({ reason }) => reason === 'channel-dynamic').map(({ line }) => line)).toEqual([10, 11, 12]);
   });
 
   it('reads nothing at all from an emit on something no package declared', () => {

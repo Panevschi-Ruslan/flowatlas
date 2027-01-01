@@ -27,6 +27,12 @@
  * whatever state the clone is in, and the same file list is counted whether the
  * dependencies are installed or not.
  *
+ * A service the Python reader reads (P437) is counted by its `.py` files
+ * instead, with the names that reader skips (`isPythonSource`): the scripts
+ * lying in it are opened by nothing. The probes are the same for both, so a
+ * route written `@app.get("/orders")` is found by the probe that finds
+ * `app.get('/orders', …)`, and one written `@app.api_route(…)` by none.
+ *
  * The extent - a service's own directory plus the workspace packages it declares
  * - is worked out in `extent.mjs`, from the repository's own manifests and from
  * nothing else. It is a fact about the files, in the same way that the extension
@@ -74,6 +80,7 @@
  * against the pattern that produced it in one step.
  */
 import { isTestFile } from '@flowatlas/core';
+import { PYTHON_SOURCE_ROOTS } from '../../packages/extractor-python/dist/sources.js';
 
 /** Extensions a probe may look at. */
 export const SOURCE_EXTENSIONS = [
@@ -596,6 +603,60 @@ export const isSourceFile = (path) => {
 };
 
 /**
+ * The extension of a service whose reader is the Python one (P437), and what
+ * is no source of it. The names are those the tool lists such a service by:
+ * the three every walk skips, and `PYTHON_SOURCE_ROOTS` for the rest. None of
+ * `SKIPPED_SEGMENTS` applies: that reader opens an `examples` directory. The
+ * two lists of files are compared by `check-coverage-extent.mjs` (I14).
+ */
+const PYTHON_EXTENSION = '.py';
+const PYTHON_SKIPPED = new Set(['node_modules', 'dist', 'build', ...(PYTHON_SOURCE_ROOTS.skipDirectories ?? [])]);
+const PYTHON_TESTS = (PYTHON_SOURCE_ROOTS.testFiles ?? []).map((pattern) => new RegExp(pattern));
+
+/** Whether a path, relative to a Python service, is source of it. */
+export const isPythonSource = (path) => {
+  if (extensionOf(path) !== PYTHON_EXTENSION) return false;
+  const directories = path.split('/');
+  const name = directories.pop();
+  if (directories.some((segment) => segment.startsWith('.') || PYTHON_SKIPPED.has(segment))) return false;
+  return !isTestFile(path) && !PYTHON_TESTS.some((pattern) => pattern.test(name));
+};
+
+const holds = (dir, path) => dir === '.' || path.startsWith(`${dir}/`);
+
+/** The length of the innermost of some directories that holds a path; -1 where none does. */
+const innermost = (dirs, path) =>
+  dirs.reduce((longest, dir) => (holds(dir, path) ? Math.max(longest, dir === '.' ? 0 : dir.length) : longest), -1);
+
+/**
+ * Whether a file is counted, by the service it is in: the innermost directory
+ * that holds it says whose it is. `python` are the directories of the services
+ * the Python reader reads, `others` those of every other one. A Python
+ * service has its `.py` files counted and its declaration files, and no
+ * script that lies in it, which nothing opens.
+ */
+export const isCounted = (path, python, others) => {
+  const own = innermost(python, path);
+  if (own === -1 || innermost(others, path) > own) return isSourceFile(path);
+  const within = own === 0 ? path : path.slice(own + 1);
+  if (isPythonSource(within)) return true;
+  // A directory configured twice, under two names, is counted by both.
+  return innermost(others, path) === own ? isSourceFile(path) : DECLARATION_FILES.test(path) && isSourceFile(path);
+};
+
+/**
+ * A Python file with its comments and its descriptions blanked, each character
+ * a space and every line break kept: a `#` outside a text, and a text in
+ * three quotes that is a statement by itself, where a route is often shown
+ * and none is declared.
+ */
+export const withoutPythonComments = (text) =>
+  text.replace(
+    /(^[ \t]*)[rRuU]?("""|''')[\s\S]*?\2|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|#[^\n]*/gm,
+    (found, margin) => (margin !== undefined || found.startsWith('#') ? found.replace(/[^\n]/g, ' ') : found),
+  );
+
+/**
  * Where a slash is a regular expression rather than a division: where an
  * operand is due. After an operator, an opening bracket, a comma or a
  * semicolon, after a keyword that takes an expression, and at the start of the
@@ -685,12 +746,12 @@ const withoutHashComments = (text) => text.replace(/(^|\s)#[^\n]*/g, (comment, b
 
 /** What a probe reads: the file, with its comments blanked where it has any. */
 const codeOf = (path, text) =>
-  COMMENTED.has(extensionOf(path)) ? withoutComments(text) : DECLARATION_FILES.test(path) && !path.endsWith('.json') ? withoutHashComments(text) : text;
+  extensionOf(path) === PYTHON_EXTENSION ? withoutPythonComments(text) : COMMENTED.has(extensionOf(path)) ? withoutComments(text) : DECLARATION_FILES.test(path) && !path.endsWith('.json') ? withoutHashComments(text) : text;
 
 const countLine = (probe, path, text) => {
   if (probe.path !== undefined && !probe.path.test(path)) return 0;
   // A declaration file is not code: a probe of code that names no path does not look in one.
-  if (probe.path === undefined && !SOURCE_EXTENSIONS.includes(extensionOf(path))) return 0;
+  if (probe.path === undefined && extensionOf(path) !== PYTHON_EXTENSION && !SOURCE_EXTENSIONS.includes(extensionOf(path))) return 0;
   probe.pattern.lastIndex = 0;
   let sites = 0;
   while (probe.pattern.exec(text) !== null) sites += 1;

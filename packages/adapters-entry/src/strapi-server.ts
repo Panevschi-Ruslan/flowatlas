@@ -10,6 +10,11 @@ import {
   makeHttpEntryKey,
   namedFunction,
   normalizeFilePath,
+  quoteInId,
+  quotedWithoutValues,
+  quoteOf,
+  quoteOfCallee,
+  shortened,
   readConfigLiteral,
   startLineOf,
   toPosixPath,
@@ -1104,8 +1109,7 @@ const unreadServerWhy = (entry: SourceFile, stopped: TsNode | undefined, repoDir
   const at = file === entryFile ? `line ${startLineOf(stopped)}` : `${file}:${startLineOf(stopped)}`;
   const required = Node.isCallExpression(stopped) && stopped.getExpression().getText() === 'require' ? textOf(stopped.getArguments()[0]) : undefined;
   if (required !== undefined) return `${where} what require('${required}') loads at ${at}, ${required.startsWith('.') ? 'which is no file there' : 'a package not followed from it'}`;
-  const text = stopped.getText().replace(/\s+/g, ' ');
-  const shown = text.length > 60 ? `${text.slice(0, 57)}...` : text;
+  const shown = shortened(stopped.getText(), 60);
   const bundled = BUNDLED.test(stopped.getSourceFile().getFullText()) || holdsBundlerHelpers(stopped.getSourceFile()) ? ', a bundled build whose module wrappers were followed as far as they are read' : '';
   return `${where} ${shown} at ${at}${bundled}, which is not an object of the server's keys nor a function returning one`;
 };
@@ -1186,7 +1190,7 @@ const pluginsOf = (ctx: ExtractContext): { readonly plugins: readonly Plugin[]; 
       continue;
     }
     if (resolve !== undefined && dir === undefined) {
-      unread.push({ name, file: configFile, why: `config/plugins resolves it from ${resolve instanceof NotLiteral ? resolve.text : 'a value'} not written as a path` });
+      unread.push({ name, file: configFile, why: `config/plugins resolves it from ${resolve instanceof NotLiteral ? quotedWithoutValues(resolve.text, Number.POSITIVE_INFINITY) : 'a value'} not written as a path` });
       continue;
     }
     const root = dir ?? unused?.at.dir;
@@ -1441,7 +1445,7 @@ const extensionOf = (sourceFile: SourceFile, plugin: string, file: string): Exte
         continue;
       }
       said.push(`${route.method} ${route.path}`);
-      if (router === null) unread.push(`${route.method} ${route.path} into ${callee.getExpression().getText()}`);
+      if (router === null) unread.push(`${route.method} ${route.path} into ${quoteOf(callee.getExpression(), Number.POSITIVE_INFINITY)}`);
       else pushed.push({ ...(router === undefined ? {} : { router }), route });
     }
   }
@@ -1480,7 +1484,7 @@ const extensionOf = (sourceFile: SourceFile, plugin: string, file: string): Exte
       const whole = controllersWritten(write.value, handed, file);
       if (!whole.keeps) controllers.push({ file, value: write.value, holds: whole.writes.flatMap((each) => (each.controller === undefined ? [] : [each.controller])) });
       controllers.push(...whole.writes);
-    } else if (keys[1] === 'routes') unread.push(`its write of ${write.assigned === true ? `${write.left.getText()}.${keys[keys.length - 1]}` : write.left.getText()}`);
+    } else if (keys[1] === 'routes') unread.push(`its write of ${write.assigned === true ? `${quoteInId(write.left, Number.POSITIVE_INFINITY)}.${keys[keys.length - 1]}` : quoteInId(write.left, Number.POSITIVE_INFINITY)}`);
   }
   return { plugin, file, pushed, said, unread, controllers };
 };
@@ -1908,7 +1912,7 @@ export const strapiServerAdapter: EntryAdapter = {
         const path = textOf(args[named ? 1 : 0]);
         const fns = args.slice(named ? 2 : 1);
         if (path === undefined || fns.length === 0) {
-          unreadRoutes(file, `the path of the route ${call.getExpression().getText()} registers is not written as a literal`, startLineOf(call));
+          unreadRoutes(file, `the path of the route ${quoteOfCallee(call.getExpression())} registers is not written as a literal`, startLineOf(call));
           continue;
         }
         emit({ method: each.method, path, at: call, handler: fns[fns.length - 1], policies: [], middlewares: fns.slice(0, -1) }, file, owner, '', undefined);

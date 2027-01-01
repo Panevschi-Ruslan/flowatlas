@@ -1,4 +1,5 @@
 import { Node, VariableDeclarationKind, type Node as TsNode } from 'ts-morph';
+import { quoteOf } from './quoted-values.js';
 import { evaluateExpression } from './static-value.js';
 
 /**
@@ -121,11 +122,11 @@ const entriesOf = (record: TsNode, depth = 0): RecordEntries => {
       }),
     };
   }
-  if (!Node.isObjectLiteralExpression(value)) return { why: `${record.getText().slice(0, 60)} is not a record written out.` };
+  if (!Node.isObjectLiteralExpression(value)) return { why: `${quoteOf(record)} is not a record written out.` };
   const entries: { key: string; value?: TsNode }[] = [];
   for (const property of value.getProperties()) {
     if (Node.isSpreadAssignment(property)) {
-      if (depth >= MOST_LINKS) return { why: `${property.getText().slice(0, 60)} spreads too deep to read.` };
+      if (depth >= MOST_LINKS) return { why: `${quoteOf(property)} spreads too deep to read.` };
       const inner = entriesOf(property.getExpression(), depth + 1);
       if ('why' in inner) return inner;
       for (const each of inner.entries) {
@@ -136,7 +137,7 @@ const entriesOf = (record: TsNode, depth = 0): RecordEntries => {
       continue;
     }
     const key = keyText(property.getNameNode());
-    if (key === undefined) return { why: `${property.getNameNode().getText().slice(0, 60)} is a key worked out when the code runs.` };
+    if (key === undefined) return { why: `${quoteOf(property.getNameNode())} is a key worked out when the code runs.` };
     const held = Node.isPropertyAssignment(property)
       ? property.getInitializer()
       : Node.isShorthandPropertyAssignment(property)
@@ -160,11 +161,11 @@ type Element = { readonly name?: string; readonly value?: TsNode; readonly pair?
 
 type Elements = { readonly elements: readonly Element[] } | { readonly why: string };
 
-const tooMany = (source: TsNode): Elements => ({ why: `${source.getText().slice(0, 60)} holds more elements than are read.` });
+const tooMany = (source: TsNode): Elements => ({ why: `${quoteOf(source)} holds more elements than are read.` });
 
 /** The elements a list written out holds, in order. */
 const elementsOf = (list: TsNode, depth = 0): Elements => {
-  if (depth > MOST_LINKS) return { why: `${list.getText().slice(0, 60)} is built too deep to read.` };
+  if (depth > MOST_LINKS) return { why: `${quoteOf(list)} is built too deep to read.` };
   const value = written(list);
   if (Node.isArrayLiteralExpression(value)) {
     const out: Element[] = [];
@@ -222,7 +223,7 @@ const elementsOf = (list: TsNode, depth = 0): Elements => {
   if (read.resolved && Array.isArray(read.value) && read.value.every((each) => typeof each === 'string')) {
     return read.value.length > MOST_ELEMENTS ? tooMany(list) : { elements: (read.value as string[]).map((name) => ({ name })) };
   }
-  return { why: `${list.getText().slice(0, 60)} is not a list written out.` };
+  return { why: `${quoteOf(list)} is not a list written out.` };
 };
 
 /** Where a loop's variables are declared, and the list it walks. */

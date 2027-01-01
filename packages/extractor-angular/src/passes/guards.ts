@@ -7,6 +7,7 @@ import {
   makeSymbolId,
   namedFunction,
   packageOfFile,
+  quoteOf,
   resolveClassOfExpression,
   type NamedFunction,
 } from '@flowatlas/core';
@@ -72,7 +73,7 @@ const guardTarget = (ctx: AngularExtractContext, guard: RouteGuard, depth = 0): 
     const ref = made ? undefined : resolveClassOfExpression(named as never);
     if (ref?.kind === 'local') return methodOf(ctx, ref.declaration, guard.kind);
     if (ref?.kind === 'external') return { kind: 'package' };
-    return { kind: 'unread', why: `${named.getText()} names nothing this reading resolves` };
+    return { kind: 'unread', why: `${quoteOf(named, Number.POSITIVE_INFINITY)} names nothing this reading resolves` };
   }
   if (inPackage(declaration)) return { kind: 'package' };
   if (!made && Node.isClassDeclaration(declaration)) return methodOf(ctx, declaration, guard.kind);
@@ -83,7 +84,7 @@ const guardTarget = (ctx: AngularExtractContext, guard: RouteGuard, depth = 0): 
     const initializer = declaration.getInitializer();
     if (initializer !== undefined) return guardTarget(ctx, { kind: guard.kind, value: initializer }, depth + 1);
   }
-  return { kind: 'unread', why: `${named.getText()} is not a function or a class this reading reads` };
+  return { kind: 'unread', why: `${quoteOf(named, Number.POSITIVE_INFINITY)} is not a function or a class this reading reads` };
 };
 
 /** The class `inject(X)` asks for, where `X` is a class written in the repository. */

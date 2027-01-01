@@ -436,6 +436,16 @@ describe('the one write of its router left open among guarded ones (P401)', () =
     expect(rows[0]).not.toHaveProperty('level');
   });
 
+  it('says of a guard its siblings have that it is only probable, where it is (P437)', () => {
+    const claims = controller([
+      ['POST', '/claims', true],
+      ['PUT', '/claims/:param', true],
+      ['DELETE', '/claims/:param', false],
+    ]);
+    const edges = claims.edges.map((each) => ({ ...each, confidence: 'heuristic' as const }));
+    expect(auditRoutes(claims.nodes, edges, OPTIONS)[0]?.message).toContain('have StaffGuard (probable) in front.');
+  });
+
   it('names a write whose guard a decorator switches off with no word that it is public, never one marked public', () => {
     const skip = { ...OPTIONS, skipGuardDecorators: { SkipStaffCheck: ['StaffGuard'] } };
     const skipped = controller([

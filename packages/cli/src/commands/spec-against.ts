@@ -15,7 +15,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
-import { DocumentSyntaxError, loadConfig, readDocument, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
+import { DocumentSyntaxError, loadConfig, readDocument, writtenWithoutCredentials, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
 import type { GraphLookup } from '@flowatlas/contracts';
 import {
   DEFAULT_SPEC_DEPTH,
@@ -212,7 +212,8 @@ export const runSpecAgainst = (options: SpecAgainstOptions, io: QueryIo = proces
   const { db, close } = openProjectDb({ ...(options.config === undefined ? {} : { config: options.config }), ...(options.db === undefined ? {} : { db: options.db }) });
   let report: SpecAgainstReport;
   try {
-    report = againstReport(loaded, db, committed, depth);
+    // What a document promises is quoted from the document, a password in an address included (R247).
+    report = writtenWithoutCredentials(againstReport(loaded, db, committed, depth));
   } finally {
     close();
   }

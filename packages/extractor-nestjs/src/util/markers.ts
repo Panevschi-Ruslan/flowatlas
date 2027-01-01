@@ -5,6 +5,7 @@ import {
   decoratorName,
   findDecorators,
   jsDocCallsMarkers,
+  quotedWithoutValues,
   type RecordedMarker,
 } from '@flowatlas/core';
 
@@ -32,7 +33,7 @@ export const readMarkers = (node: { getDecorators(): Decorator[] }): RecordedMar
     (decorator) => ({
       name: decoratorName(decorator),
       args: decoratorArgs(decorator).map((value) =>
-        value.resolved ? value.value : { unresolved: value.text },
+        value.resolved ? value.value : { unresolved: quotedWithoutValues(value.text, Number.POSITIVE_INFINITY) },
       ),
     }),
   ),
@@ -52,6 +53,6 @@ export const otherDecorators = (
     .map((decorator) => ({
       name: decoratorName(decorator),
       args: decoratorArgs(decorator).map((value) =>
-        value.resolved ? value.value : { unresolved: value.text },
+        value.resolved ? value.value : { unresolved: quotedWithoutValues(value.text, Number.POSITIVE_INFINITY) },
       ),
     }));

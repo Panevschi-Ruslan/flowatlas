@@ -121,10 +121,27 @@ describe('check_change', () => {
     expect(answer.generatedAt).toBeUndefined();
   });
 
+  it('is not safe of a base that was read otherwise, and of one of another configuration not unsafe either (R242, R261)', () => {
+    const quiet = { ...diff, nodes: { added: [], removed: [], changed: [], moved: [] }, edges: { added: [], removed: [], changed: [] }, joins: { lost: [] }, impact: [], spec: { changes: [], uncompared: [] } } as never as DiffReport;
+    const verdictOver = (over: DiffReport, reasons: readonly string[], notNow?: string[]): unknown => {
+      const warnings = reasons.map((reason) => ({ reason, service: null, message: reason, hint: '' })) as DiffReport['warnings'];
+      return (checkChangeAnswer({ ...check, report: { ...over, warnings }, ...(notNow === undefined ? {} : { notNow }) }, { maxNodes: 10 }) as { verdict: string }).verdict;
+    };
+    expect(verdictOver(quiet, [])).toBe('safe');
+    expect([verdictOver(quiet, ['base-of-another-version']), verdictOver(quiet, ['base-of-another-configuration']), verdictOver(quiet, [], ['the last build failed'])]).toEqual(['unknown', 'unknown', 'unknown']);
+    expect([verdictOver(diff, ['base-of-another-version']), verdictOver(diff, ['base-of-another-configuration']), verdictOver(diff, [], ['the last build failed'])]).toEqual(['unsafe', 'unknown', 'unsafe']);
+  });
+
   it('says what it could not check, and is then not complete', () => {
     const answer = checkChangeAnswer({ ...check, unchecked: ['shop: the build wrote no stamps for its files, so it was read whole'] }, { maxNodes: 10 }) as Record<string, any>;
     expect(answer.complete).toBe(false);
     expect(answer.left).toEqual(['unchecked: shop: the build wrote no stamps for its files, so it was read whole']);
+    expect(answer).not.toHaveProperty('settingsNotCompared');
+  });
+
+  it('lists by path the settings files it counts in one line (R261)', () => {
+    const answer = checkChangeAnswer({ ...check, unchecked: ['1 settings file'], settingsNotCompared: { shop: ['.env'] } }, { maxNodes: 10 }) as Record<string, any>;
+    expect([answer.left, answer.settingsNotCompared]).toEqual([['unchecked: 1 settings file'], { shop: ['.env'] }]);
   });
 
   it('is listed only when the server was handed the checker and a configuration, and calls it with the bound asked', async () => {

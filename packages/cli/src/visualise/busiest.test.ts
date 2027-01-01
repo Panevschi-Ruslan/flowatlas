@@ -1,4 +1,4 @@
-import type { GraphEdge, GraphNode } from '@flowatlas/core';
+import { NOT_REACHED_META, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
 import { likelyLoops, packBusiest, reachOfRows } from './busiest.js';
 
@@ -95,6 +95,18 @@ describe('Busiest reach, worked out for the rows shown (P84)', () => {
         expect([ways, depth]).toEqual([old.ways.get(id) ?? 0, old.depth.get(id) ?? -1]);
       }
     }
+  });
+
+  it('counts no way in whose publish does not reach the handler (R254)', () => {
+    const of = (id: string, type: GraphNode['type']): GraphNode => ({ id, type, label: id, repo: 'shop' });
+    const nodes = [of('near', 'entry'), of('far', 'entry'), of('a', 'producer'), of('b', 'producer'), of('orders', 'channel'), of('taken', 'consumer'), of('missed', 'consumer')];
+    const to = (from: string, end: string, type: GraphEdge['type'], ...apart: string[]): GraphEdge => ({ from, to: end, type, confidence: 'static', meta: { [NOT_REACHED_META]: apart } });
+    const edges = [to('near', 'a', 'calls'), to('far', 'b', 'calls'), to('a', 'orders', 'emits', 'missed'), to('b', 'orders', 'emits', 'taken', 'missed'), to('orders', 'taken', 'consumes', 'b'), to('orders', 'missed', 'consumes', 'a', 'b')];
+    expect([...reachOfRows(['taken', 'missed', 'orders'], nodes, edges)]).toEqual([
+      ['taken', { ways: 1, depth: 3 }],
+      ['missed', { ways: 0, depth: -1 }],
+      ['orders', { ways: 2, depth: 2 }],
+    ]);
   });
 
   it('searches once per row asked about, and only from those', () => {

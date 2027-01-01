@@ -1,4 +1,4 @@
-import { DECLARED_CONFIDENCE, makeEntryId, makeHttpEntryKey, makeSymbolId, SCHEMA_VERSION, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
+import { DECLARED_CONFIDENCE, makeEntryId, makeHttpEntryKey, makeSymbolId, SCHEMA_VERSION, VALUES_LEFT_OUT, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
 import {
   apiSchemaOf,
   GraphqlSyntaxError,
@@ -182,7 +182,7 @@ const readRouter = (text: string, options: ReadDocumentOptions, supergraph: Docu
   ];
   return {
     declared: 1,
-    graph: { schemaVersion: SCHEMA_VERSION, repo: service, generatedAt: options.generatedAt ?? new Date().toISOString(), nodes, edges: [], types: {}, unresolved, meta: { ...declared } },
+    graph: { schemaVersion: SCHEMA_VERSION, ...VALUES_LEFT_OUT, repo: service, generatedAt: options.generatedAt ?? new Date().toISOString(), nodes, edges: [], types: {}, unresolved, meta: { ...declared } },
   };
 };
 
@@ -249,6 +249,6 @@ export const readGraphqlDocument = (raw: unknown, options: ReadDocumentOptions):
   }
   return {
     declared: entries,
-    graph: { schemaVersion: SCHEMA_VERSION, repo: service, generatedAt: options.generatedAt ?? new Date().toISOString(), nodes, edges, types: {}, unresolved: [], meta: { ...declared } },
+    graph: { schemaVersion: SCHEMA_VERSION, ...VALUES_LEFT_OUT, repo: service, generatedAt: options.generatedAt ?? new Date().toISOString(), nodes, edges, types: {}, unresolved: [], meta: { ...declared } },
   };
 };

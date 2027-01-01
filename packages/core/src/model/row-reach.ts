@@ -16,6 +16,12 @@ export const waysInOf = (row: ReachedRow): number | undefined => {
   return typeof ways === 'number' ? ways : undefined;
 };
 
+/** The ways in a row is about, where it is one row for several of them (P436): the ids in `meta.ways`. */
+export const sharedWaysOf = (row: ReachedRow): readonly string[] => {
+  const ways = row.meta?.['ways'];
+  return Array.isArray(ways) ? ways.filter((way): way is string => typeof way === 'string') : [];
+};
+
 /**
  * The rows that record their ways in (as `waysOf` reads them), most first,
  * each in a place one of them held; every other row keeps its place. Stable, so rows reached alike

@@ -9,11 +9,11 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -34,13 +34,13 @@ jobs:
   action:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -62,6 +62,20 @@ jobs:
       # The docs check read the graph diff built, rather than finding none.
       - run: test -s fixtures/multi-repo/.flowatlas/pull-request-graph.db
 
+      # The same action as the repository the Marketplace lists holds it (P433):
+      # written by the release's script, and used from a folder's root.
+      - run: node scripts/action-mirror.mjs --preview --out .action-mirror
+      - id: mirror
+        uses: ./.action-mirror
+        with:
+          config: fixtures/multi-repo/flowatlas.config.json
+          base: HEAD~1
+          version: installed
+          comment: 'off'
+          fail-on: ''
+
+      - run: test -n "${{ steps.mirror.outputs.verdict }}"
+
   # The team's graph (P236), published by the action from this checkout over the
   # demo project: built, bundled and uploaded as the artifact `flowatlas-graph`.
   # A run on a push to main is the one `flowatlas pull gh:…` reads; a pull
@@ -69,11 +83,11 @@ jobs:
   team-graph:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -99,11 +113,11 @@ jobs:
   windows-unit:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: pnpm
@@ -111,4 +125,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r build
       - run: node scripts/fixtures-run.mjs
-      - run: pnpm -r test
+      - run: pnpm -r --no-bail test

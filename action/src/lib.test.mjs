@@ -179,6 +179,17 @@ describe('what the action reads and decides', () => {
     assert.equal(versionOf('0.6.0', 'v0.7.0'), '0.6.0');
   });
 
+  it('installs what its copy was released with where the ref is no exact tag (P433)', () => {
+    const commit = '4f1c2a9d0b7e6c5a4f3e2d1c0b9a8f7e6d5c4b3a';
+    for (const ref of [commit, 'main', 'v1', '', undefined]) {
+      assert.equal(versionOf('', ref, '0.7.0'), '0.7.0', `${ref}, released`);
+      assert.equal(versionOf('', ref), 'latest', `${ref}, not released`);
+    }
+    // The input and an exact tag still come first.
+    assert.equal(versionOf('0.6.0', commit, '0.7.0'), '0.6.0');
+    assert.equal(versionOf('', 'v0.8.0', '0.7.0'), '0.8.0');
+  });
+
   it('comments only from this repository, never from a fork', () => {
     assert.equal(canComment({ pull_request: { head: { repo: { full_name: 'acme/shop' } } } }, 'acme/shop'), true);
     assert.equal(canComment({ pull_request: { head: { repo: { full_name: 'someone/shop' } } } }, 'acme/shop'), false);
@@ -206,7 +217,7 @@ describe('what the action reads and decides', () => {
 describe('cloning the other repositories (P231)', () => {
   it('keeps the token out of the address, so the clone\'s .git/config never holds it', () => {
     const clone = cloneOf({ repo: 'acme/orders', ref: 'main', dir: '/w/orders' }, 'ghs_secret', {});
-    assert.deepEqual(clone.args, ['clone', '--quiet', '--depth=1', '--branch', 'main', 'https://github.com/acme/orders.git', '/w/orders']);
+    assert.deepEqual(clone.args, ['clone', '--quiet', '--depth=1', '--branch', 'main', '--', 'https://github.com/acme/orders.git', '/w/orders']);
     assert.equal(clone.args.join(' ').includes('ghs_secret'), false);
     assert.equal(clone.secret, Buffer.from('x-access-token:ghs_secret').toString('base64'));
     assert.deepEqual(clone.env, {
@@ -218,7 +229,7 @@ describe('cloning the other repositories (P231)', () => {
 
   it('adds to configuration the runner already hands git, and sends no header without a token', () => {
     assert.equal(cloneOf({ repo: 'a/b', dir: '/w/b' }, 't', { GIT_CONFIG_COUNT: '2' }).env.GIT_CONFIG_KEY_2, 'http.https://github.com/.extraheader');
-    assert.deepEqual(cloneOf({ repo: 'a/b', dir: '/w/b' }, '', {}), { args: ['clone', '--quiet', '--depth=1', 'https://github.com/a/b.git', '/w/b'], env: {} });
+    assert.deepEqual(cloneOf({ repo: 'a/b', dir: '/w/b' }, '', {}), { args: ['clone', '--quiet', '--depth=1', '--', 'https://github.com/a/b.git', '/w/b'], env: {} });
   });
 });
 

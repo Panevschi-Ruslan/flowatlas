@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T11:34:27.849Z",
+  "builtAt": "2026-12-31T03:30:48.194Z",
   "services": [
     {
       "name": "reports",
       "repo": "./apps/reports",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "storefront",
       "repo": "./apps/storefront",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "warehouse",
       "repo": "./apps/warehouse",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -370,7 +373,7 @@
           "params": [
             {
               "name": "event",
-              "type": "type:store-workspace#StockLow"
+              "type": "type:reports#StockLow"
             }
           ],
           "returns": "void"
@@ -574,7 +577,7 @@
           "params": [
             {
               "name": "event",
-              "type": "type:store-workspace#StockLow"
+              "type": "type:storefront#StockLow"
             }
           ],
           "returns": "void"
@@ -802,7 +805,7 @@
           "params": [
             {
               "name": "event",
-              "type": "type:store-workspace#StockLow"
+              "type": "type:warehouse#StockLow"
             }
           ],
           "returns": "void"
@@ -885,7 +888,7 @@
       "type": "handles",
       "confidence": "static",
       "params": [
-        "type:store-workspace#StockLow"
+        "type:reports#StockLow"
       ],
       "returns": "void",
       "file": "../../libs/catalog/src/restock.consumer.ts",
@@ -897,7 +900,7 @@
       "type": "handles",
       "confidence": "static",
       "params": [
-        "type:store-workspace#StockLow"
+        "type:warehouse#StockLow"
       ],
       "returns": "void",
       "file": "../../libs/catalog/src/restock.consumer.ts",
@@ -909,7 +912,7 @@
       "type": "handles",
       "confidence": "static",
       "params": [
-        "type:store-workspace#StockLow"
+        "type:reports#StockLow"
       ],
       "returns": "void",
       "file": "../../libs/catalog/src/restock.consumer.ts",
@@ -976,7 +979,7 @@
       "type": "handles",
       "confidence": "static",
       "params": [
-        "type:store-workspace#StockLow"
+        "type:warehouse#StockLow"
       ],
       "returns": "void",
       "file": "../../libs/catalog/src/restock.consumer.ts",
@@ -988,7 +991,7 @@
       "type": "emits",
       "confidence": "static",
       "params": [
-        "type:store-workspace#StockLow"
+        "type:storefront#StockLow"
       ],
       "file": "src/basket.controller.ts",
       "line": 19
@@ -1303,14 +1306,91 @@
     }
   ],
   "types": {
-    "type:store-workspace#StockLow": {
+    "type:reports#StockLow": {
       "name": "StockLow",
-      "kind": "external",
-      "declaredIn": "store-workspace",
-      "structuralHash": "35f07f645f6904b9",
+      "kind": "object",
+      "declaredIn": "reports#../../libs/catalog/src/restock.consumer.ts",
+      "structuralHash": "9faa823e41cb8606",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "left",
+          "type": "number",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "store-workspace"
+        "declKind": "interface",
+        "exported": true,
+        "declared": {
+          "shape": "af5bfbade3e134c5",
+          "text": "58acf636c4701dcd",
+          "annotated": true,
+          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts",
+          "reading": "2b6eae1c9ee95f14"
+        }
+      }
+    },
+    "type:storefront#StockLow": {
+      "name": "StockLow",
+      "kind": "object",
+      "declaredIn": "storefront#../../libs/catalog/src/restock.consumer.ts",
+      "structuralHash": "9faa823e41cb8606",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "left",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "declared": {
+          "shape": "af5bfbade3e134c5",
+          "text": "58acf636c4701dcd",
+          "annotated": true,
+          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts",
+          "reading": "2b6eae1c9ee95f14"
+        }
+      }
+    },
+    "type:warehouse#StockLow": {
+      "name": "StockLow",
+      "kind": "object",
+      "declaredIn": "warehouse#../../libs/catalog/src/restock.consumer.ts",
+      "structuralHash": "9faa823e41cb8606",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "left",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "declared": {
+          "shape": "af5bfbade3e134c5",
+          "text": "58acf636c4701dcd",
+          "annotated": true,
+          "at": "fixtures/workspace-shared-library/libs/catalog/src/restock.consumer.ts",
+          "reading": "2b6eae1c9ee95f14"
+        }
       }
     }
   },
@@ -1319,7 +1399,7 @@
       "file": "src/main.ts",
       "line": 9,
       "reason": "application-root-unread",
-      "message": "the root module of an application created here could not be read, so its addresses cannot be told apart from another application's in this service: NestFactory.create(roots[process.env.REPORTS_MODE ?? 'full'])",
+      "message": "the root module of an application created here could not be read, so its addresses cannot be told apart from another application's in this service: NestFactory.create(roots[process.env.REPORTS_MODE ?? '…']) …#85",
       "hint": "Pass the root module class itself. An application nobody can name shares an address space with every other one in the service, and the file that loses a shared address contributes no node.",
       "symbol": "NestFactory",
       "adapter": "nestjs-http",

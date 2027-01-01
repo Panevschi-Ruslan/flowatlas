@@ -5,6 +5,7 @@ import {
   lineOf,
   namedByProperty,
   packageOfPath,
+  quoteOfCallee,
   startLineOf,
   tableDispatchOf,
   tableDispatchOfName,
@@ -370,7 +371,7 @@ export const callsPass = definePass('calls', (ctx: ReactExtractContext) => {
         reason: 'call-dynamic-receiver',
         level: 'info',
         hint: tableUnreadHint(dispatch, unreadValues),
-        symbol: `${indexed.name} -> ${(at as TsNode & { getExpression(): TsNode }).getExpression().getText()}`,
+        symbol: `${indexed.name} -> ${quoteOfCallee((at as TsNode & { getExpression(): TsNode }).getExpression())}`,
         ...causeMeta({ cause: 'table-rows-unread' }),
       });
     };

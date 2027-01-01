@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
   boundedPackageFiles,
+  declarationAdded,
   dependencyChange,
   MAX_PACKAGE_FILES,
   packageChange,
@@ -55,6 +56,19 @@ describe('what a service has installed', () => {
     mkdirSync(join(root, 'node_modules'), { recursive: true });
     mkdirSync(join(root, 'apps/api/node_modules'), { recursive: true });
     expect(surveyDependencies(join(root, 'apps/api')).installed).toEqual(['.', '../..']);
+  });
+
+  it('takes a lockfile or manifest that is only laid out otherwise for the same, and none that says something else', () => {
+    const root = join(scratch, 'laid-out');
+    write(join(root, 'package.json'), '{}');
+    const stateOf = (texts: Record<string, string>): Record<string, string> => {
+      for (const [file, text] of Object.entries(texts)) write(join(root, file), text);
+      return surveyDependencies(root, ['requirements.txt']).lockfiles;
+    };
+    const was = stateOf({ 'package-lock.json': '{"a":{"version":"1.0.0"}}', 'pnpm-lock.yaml': 'a:\n  b: 1\n', 'requirements.txt': 'flask==3.0\n', 'bun.lockb': 'a\nb' });
+    expect(stateOf({ 'package-lock.json': '\n{ "a": {\n  "version": "1.0.0" } }\n\n', 'pnpm-lock.yaml': '# made by pnpm\n\na:\n  b: 1  \r\n\n', 'requirements.txt': '# web\n\nflask==3.0' })).toEqual(was);
+    const now = stateOf({ 'package-lock.json': '{"a":{"version":"1.0.1"}}', 'pnpm-lock.yaml': 'a:\nb: 1\n', 'requirements.txt': 'flask==3.1\n', 'bun.lockb': 'a\n\nb' });
+    for (const file of Object.keys(was)) expect(now[file], file).not.toBe(was[file]);
   });
 
   it('says nothing at all about a bare directory that is nobody else\'s member', () => {
@@ -129,5 +143,26 @@ describe('the installed declarations a reading used', () => {
     const kept = boundedPackageFiles([...hoisted, 'node_modules/z/index.d.ts']);
     expect(kept).toHaveLength(MAX_PACKAGE_FILES);
     expect(kept[0]).toBe('node_modules/z/index.d.ts');
+  });
+
+  it('keeps every file of no install, whatever the installs are (R261)', () => {
+    const own = Array.from({ length: MAX_PACKAGE_FILES }, (_, i) => `node_modules/a/${i}.d.ts`);
+    const kept = boundedPackageFiles([...own, 'src/place.d.ts', '../kit/src/item.ts']);
+    expect(kept).toHaveLength(MAX_PACKAGE_FILES + 2);
+    expect(kept.slice(0, 2)).toEqual(['src/place.d.ts', '../kit/src/item.ts']);
+  });
+
+  it('says which declaration file of the service itself is new (R261)', () => {
+    expect(declarationAdded(['a.d.ts'], ['a.d.ts', 'b.d.ts'])).toBe('declaration file b.d.ts added');
+    expect(declarationAdded(undefined, ['a.d.ts'])).toBe('declaration file a.d.ts added');
+    expect([declarationAdded(['a.d.ts', 'b.d.ts'], ['a.d.ts']), declarationAdded(undefined, undefined)]).toEqual([undefined, undefined]);
+  });
+
+  it('keeps every file under no install, however many installed ones there are (R256)', () => {
+    const hoisted = Array.from({ length: MAX_PACKAGE_FILES + 1 }, (_, i) => `../../node_modules/a/${i}.d.ts`);
+    const own = Array.from({ length: MAX_PACKAGE_FILES + 1 }, (_, i) => `../../packages/contracts/src/${i}.ts`);
+    const kept = boundedPackageFiles([...hoisted, ...own]);
+    expect(kept.filter((file) => file.includes('node_modules'))).toHaveLength(MAX_PACKAGE_FILES);
+    expect(kept.filter((file) => file.includes('packages'))).toHaveLength(own.length);
   });
 });

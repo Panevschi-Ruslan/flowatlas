@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "express-wrapped-handler",
-  "generatedAt": "2026-11-23T14:34:58.797Z",
+  "generatedAt": "2026-12-31T03:15:51.840Z",
   "nodes": [
     {
       "id": "entry:express-wrapped-handler:http:GET:/api/v1/videos/:param",
@@ -176,7 +177,7 @@
               "type": "'dislike'|'like'"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "fieldsRead": [],
         "fieldsUnread": [

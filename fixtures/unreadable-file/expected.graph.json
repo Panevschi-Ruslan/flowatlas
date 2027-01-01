@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "unreadable-file",
-  "generatedAt": "2026-11-23T14:50:16.808Z",
+  "generatedAt": "2026-12-31T03:30:19.299Z",
   "nodes": [
     {
       "id": "entry:unreadable-file:http:GET:/orders",

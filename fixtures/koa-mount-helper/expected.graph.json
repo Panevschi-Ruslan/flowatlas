@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "koa-mount-helper",
-  "generatedAt": "2026-11-23T14:37:02.936Z",
+  "generatedAt": "2026-12-31T03:18:34.497Z",
   "nodes": [
     {
       "id": "entry:koa-mount-helper:http:GET:/health",

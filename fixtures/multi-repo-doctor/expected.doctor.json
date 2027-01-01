@@ -19,7 +19,7 @@
     "total": 26,
     "rows": 28,
     "sites": 28,
-    "notes": 0,
+    "notes": 3,
     "findings": 3,
     "info": {
       "rows": 5,
@@ -279,7 +279,7 @@
             "service": "gateway",
             "file": "src/clients/orders.client.ts",
             "line": 40,
-            "symbol": "this.http.delete(this.endpoint(`orders/${id}/cancel`))",
+            "symbol": "this.http.delete(this.endpoint(`…${id}…`)) …#09",
             "level": "action",
             "sites": 1,
             "message": "dynamic-http-url",
@@ -289,7 +289,7 @@
             "service": "gateway",
             "file": "src/clients/orders.client.ts",
             "line": 49,
-            "symbol": "this.http.post(this.endpoint('restock'), { sku })",
+            "symbol": "this.http.post(this.endpoint('…'), { sku }) …#3d",
             "level": "action",
             "sites": 1,
             "message": "dynamic-http-url",
@@ -399,7 +399,7 @@
             "service": "gateway",
             "file": "src/clients/orders.client.ts",
             "line": 31,
-            "symbol": "this.http.post<OrderDto>(this.endpoint('orders'), body)",
+            "symbol": "this.http.post<OrderDto>(this.endpoint('…'), body) …#35",
             "level": "info",
             "sites": 1,
             "message": "dynamic-http-url",
@@ -409,7 +409,7 @@
             "service": "gateway",
             "file": "src/clients/orders.client.ts",
             "line": 96,
-            "symbol": "this.http.post<OrderDto>(this.endpoint('replay'), body)",
+            "symbol": "this.http.post<OrderDto>(this.endpoint('…'), body) …#2c",
             "level": "info",
             "sites": 1,
             "message": "dynamic-http-url",
@@ -419,11 +419,53 @@
             "service": "gateway",
             "file": "src/clients/orders.client.ts",
             "line": 102,
-            "symbol": "this.http.post<OrderDto>(this.endpoint('replay-legacy'), body)",
+            "symbol": "this.http.post<OrderDto>(this.endpoint('…'), body) …#26",
             "level": "info",
             "sites": 1,
             "message": "dynamic-http-url",
             "hint": "The address is built at run time, and an annotation on this method already says where it goes — orders. Nothing to do here."
+          }
+        ]
+      },
+      {
+        "reason": "outside-code-unread",
+        "level": "info",
+        "kind": "note",
+        "count": 3,
+        "sites": 3,
+        "known": true,
+        "excluded": false,
+        "hint": "Declare the package it is in among the service's dependencies, or make it a package of the workspace first, and it is read as part of the service.",
+        "rows": [
+          {
+            "service": "gateway",
+            "file": "../../../packages/markers/src/index.ts",
+            "line": 1,
+            "symbol": "files",
+            "level": "info",
+            "sites": 1,
+            "message": "gateway imports packages/markers/src/index.ts from elsewhere in its repository, which no manifest makes part of it, so what it serves and calls is not read",
+            "hint": "Declare the package it is in among the service's dependencies, or make it a package of the workspace first, and it is read as part of the service."
+          },
+          {
+            "service": "orders",
+            "file": "../../../packages/markers/src/index.ts",
+            "line": 1,
+            "symbol": "files",
+            "level": "info",
+            "sites": 1,
+            "message": "orders imports packages/markers/src/index.ts from elsewhere in its repository, which no manifest makes part of it, so what it serves and calls is not read",
+            "hint": "Declare the package it is in among the service's dependencies, or make it a package of the workspace first, and it is read as part of the service."
+          },
+          {
+            "service": "billing",
+            "file": "../../../packages/markers/src/index.ts",
+            "line": 1,
+            "symbol": "files",
+            "level": "info",
+            "sites": 1,
+            "message": "billing imports packages/markers/src/index.ts from elsewhere in its repository, which no manifest makes part of it, so what it serves and calls is not read",
+            "hint": "Declare the package it is in among the service's dependencies, or make it a package of the workspace first, and it is read as part of the service."
           }
         ]
       },
@@ -605,12 +647,12 @@
         "code": "marker-unknown-arg",
         "severity": "error",
         "marker": "Emits",
-        "argument": "channelFor('archived')",
+        "argument": "channelFor('…') …#6c",
         "symbol": "orders#src/orders/orders.service.ts:OrdersService.archive",
         "service": "orders",
         "file": "src/orders/orders.service.ts",
         "line": 99,
-        "message": "@Emits on OrdersService.archive was given channelFor('archived'), which could not be read",
+        "message": "@Emits on OrdersService.archive was given channelFor('…') …#6c, which could not be read",
         "hint": "Marker arguments must be string literals, or consts from a package listed in sharedPackages."
       },
       {

@@ -1,5 +1,6 @@
 import { Node, SyntaxKind, type CallExpression, type ClassDeclaration, type Node as TsNode } from 'ts-morph';
 import { walkFields, type FieldEscape, type FieldReadOptions, type FieldsRead, type FieldWalk, type ValueState } from './field-reads.js';
+import { quoteOnOneLine } from './quoted-values.js';
 import type { SwitchedOver } from './switch-cases.js';
 import { functionLikeOf, type FunctionLike } from './types/signatures.js';
 
@@ -199,7 +200,7 @@ const calleeName = (call: CallExpression): string => {
   return Node.isPropertyAccessExpression(callee) ? callee.getName() : callee.getText();
 };
 
-const short = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 50);
+const short = (node: TsNode): string => quoteOnOneLine(node, 50);
 
 /** Whether a function hands back a promise of whatever it returns. */
 const isAsync = (fn: FunctionLike): boolean => fn.getModifiers().some((modifier) => modifier.getKind() === SyntaxKind.AsyncKeyword);

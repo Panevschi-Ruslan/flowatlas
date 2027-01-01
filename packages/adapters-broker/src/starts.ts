@@ -21,15 +21,16 @@ import {
   type TypeRef,
   packageOfSpecifier,
   lineAndColumnAt,
+  withoutMarks,
 } from '@flowatlas/core';
 import type { Holder, PassContext } from '@flowatlas/extract-scopes';
 import { Node, type CallExpression, type Node as TsNode, type ParameterDeclaration, type SourceFile } from 'ts-morph';
-import { addressOf, collapsed, messageValue, readAddress, readWritten, type AddressedElement } from './address.js';
+import { addressOf, collapsed, messageValue, readAddress, readWritten, withoutEmptyElements, type AddressedElement } from './address.js';
 import { STARTING_CLIENTS, type StartingClient } from './adapters/aws.js';
 import type { BrokerSpec } from './adapters/types.js';
 import type { ReceiverEvidence } from './call-site.js';
 import { isResolved } from './channel-name.js';
-import { rowAbout, type RowSite } from './row-site.js';
+import { quoteOf, rowAbout, type RowSite } from './row-site.js';
 import { importOf } from './stated-origin.js';
 
 /**
@@ -247,7 +248,7 @@ const START_SHAPES: readonly {
       const record = earlierRecord(call, pkg);
       if (record === undefined) return undefined;
       return {
-        why: `it is handed ${record.value.getText().slice(0, 60)}, read off what ${calleeOf(record.producer).fn} returned earlier in the same body`,
+        why: `it is handed ${quoteOf(record.value)}, read off what ${calleeOf(record.producer).fn} returned earlier in the same body`,
         target: 'workflow',
       };
     },
@@ -297,7 +298,8 @@ const descriptionOf = (call: CallExpression, pkg: string, fn: string, target: St
     function: fn,
     target,
     name: [locator],
-    ...(literal ? {} : { names: { [said.getText()]: '<deployed name>' } }),
+    // To be written as the code has it: without the values it would stand for every other call of the form.
+    ...(literal ? {} : { names: { [withoutMarks(quoteOf(said, Number.POSITIVE_INFINITY))]: '<deployed name>' } }),
   };
 };
 
@@ -344,7 +346,7 @@ export const startReader = (ctx: PassContext, holderAt: (site: TsNode) => Holder
     const { starts } = pattern;
     const { line, column } = lineColOf(site);
     const file = holder.file;
-    const named = elements.map((element) => namedBy(element, starts.names));
+    const named = withoutEmptyElements(elements).map((element) => namedBy(element, starts.names));
     const names = [...new Set(named.flatMap((each) => ('names' in each ? each.names : [])))];
     const declared = named.some((each) => 'names' in each && each.declared);
     const unread = named.flatMap((each) => ('unread' in each ? [each.unread] : []));
@@ -449,7 +451,7 @@ export const startReader = (ctx: PassContext, holderAt: (site: TsNode) => Holder
       return;
     }
     const parts = addressOf(pattern);
-    const elements = readAddress(call, parts, pattern.payload, context, ctx.config, call.getText().slice(0, 60));
+    const elements = readAddress(call, parts, pattern.payload, context, ctx.config, quoteOf(call));
     const [only] = elements;
     const [part] = parts;
     // What the call hands over, read where it is written: past `JSON.stringify`,

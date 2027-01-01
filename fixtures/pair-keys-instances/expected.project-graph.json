@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:53:49.187Z",
+  "builtAt": "2026-12-31T03:25:53.142Z",
   "services": [
     {
       "name": "console",
       "repo": "./console",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

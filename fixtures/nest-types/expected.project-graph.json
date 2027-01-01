@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:44:49.015Z",
+  "builtAt": "2026-12-31T03:23:51.839Z",
   "services": [
     {
       "name": "nest-types",
       "repo": ".",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1494,7 +1495,10 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "behind": {
+          "inline.a.b": "6bec55d1e422cf08"
+        }
       }
     },
     "type:nest-types#L1": {

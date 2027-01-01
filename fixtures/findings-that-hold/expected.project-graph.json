@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:23:51.914Z",
+  "builtAt": "2026-12-31T03:16:09.159Z",
   "services": [
     {
       "name": "stores-api",
       "repo": "./stores-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "back-office",
       "repo": "./back-office",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-web",
       "repo": "./shop-web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1030,7 +1033,8 @@
             "column": 84,
             "through": "listener.subscribe"
           }
-        ]
+        ],
+        "takesUnread": true
       }
     },
     {
@@ -1661,7 +1665,7 @@
             },
             {
               "name": "onEvent",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1685,7 +1689,7 @@
             },
             {
               "name": "onEvent",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -2649,7 +2653,8 @@
             "field": "distance",
             "in": "shop-web#src/screens/StorePage.tsx:distanceLabel",
             "line": 20,
-            "guarded": true
+            "guarded": true,
+            "whenAbsent": "returns"
           },
           {
             "field": "address",
@@ -3541,7 +3546,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/screens/AuditLog.tsx",
@@ -3554,7 +3559,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/screens/AuditLog.tsx",

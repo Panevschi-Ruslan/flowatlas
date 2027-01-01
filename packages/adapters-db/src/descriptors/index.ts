@@ -27,6 +27,17 @@ import type { EntityDecorator, TableLocator } from './table.js';
 export interface TableReading {
   locators: readonly TableLocator[];
   entityInTypeArgs: boolean;
+  /**
+   * Where a write or a delete names its table, when that is not every place a
+   * read does: the `from` of `update(archive).set(…).from(orders)` is a table
+   * it reads (R253).
+   */
+  changeLocators?: readonly TableLocator[];
+  /**
+   * The method that hands an insert the query it is filled from:
+   * `insert(archive).select(…)` is one write, though `select` alone reads (R253).
+   */
+  filledBy?: string;
 }
 
 /**
@@ -566,6 +577,8 @@ export const tableReadings: ReadonlyMap<string, TableReading> = new Map([
         { kind: 'argument', index: 0 },
         { kind: 'chain-call', method: 'from', index: 0 },
       ],
+      changeLocators: [{ kind: 'argument', index: 0 }],
+      filledBy: 'select',
       entityInTypeArgs: true,
     },
   ],

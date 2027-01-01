@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:47:15.608Z",
+  "builtAt": "2026-12-31T03:28:15.640Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -956,7 +958,7 @@
               {
                 "file": "index.js",
                 "line": 11,
-                "symbol": "POST /orders@10 -> res.status(201).json"
+                "symbol": "POST /orders@10 -> res.status(…).json …#80"
               },
               {
                 "file": "index.js",

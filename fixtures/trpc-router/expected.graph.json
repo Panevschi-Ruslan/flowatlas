@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "trpc-router",
-  "generatedAt": "2026-11-23T14:50:08.258Z",
+  "generatedAt": "2026-12-31T03:30:06.397Z",
   "nodes": [
     {
       "id": "entry:trpc-router:http:ALL:/api/trpc/:param",
@@ -262,7 +263,7 @@
               "type": "type:@trpc/server#Router"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "fieldsRead": [],
         "fieldsUnread": [
@@ -581,9 +582,9 @@
       "file": "src/pages/api/trpc/reports/[trpc].ts",
       "line": 4,
       "reason": "procedure-router-unread",
-      "message": "src/pages/api/trpc/reports/[trpc].ts serves reportsRouterFor('daily'), a tree of ways in that could not be followed from here, so nothing says which ways in this file answers.",
+      "message": "src/pages/api/trpc/reports/[trpc].ts serves reportsRouterFor('…') …#9c, a tree of ways in that could not be followed from here, so nothing says which ways in this file answers.",
       "hint": "Import the tree from a file inside this service, or add the package it comes from to sharedPackages, so the ways in it serves can be read.",
-      "symbol": "reportsRouterFor('daily')",
+      "symbol": "reportsRouterFor('…') …#9c",
       "adapter": "trpc-procedures"
     },
     {

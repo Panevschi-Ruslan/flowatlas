@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "medusa-fs-router",
-  "generatedAt": "2026-11-23T14:38:24.036Z",
+  "generatedAt": "2026-12-31T03:19:57.549Z",
   "nodes": [
     {
       "id": "entry:medusa-fs-router:http:GET:/admin/orders",
@@ -300,7 +301,7 @@
         "fieldsUnread": [
           {
             "line": 16,
-            "why": "handed to res.status(201).json"
+            "why": "handed to res.status(…).json …#80"
           }
         ]
       }

@@ -76,6 +76,10 @@ const NOTES: readonly string[] = [
   // and a binding read by the type another service declares its exchange with (R201)
   'queue-bound-in-another-service',
   'exchange-type-in-another-service',
+  // One channel name whose publishers and consumers no message passes between: two transports, a key and a queue (R254)
+  'channel-ends-apart',
+  // And such ends that something not read may join: kept joined, as a guess
+  'channel-ends-unsure',
   // A navigation out of the application, to an address with a host (P265)
   'navigation-external',
   // A navigation joined to a page under the locale segment a middleware puts in front (P291)
@@ -104,6 +108,8 @@ const NOTES: readonly string[] = [
   // written description won over, and one nothing in its services matches
   'pattern-shadowed',
   'pattern-unmatched',
+  // An entry of services[].baseUrlAt no request with an unread address is at (R245)
+  'base-url-at-unmatched',
   // A described broker whose calls a reader built in reads already, read once by that reader (R203)
   'description-redundant',
   // Calls read on values a client handed back, by the package the source names, with it not installed (R206)
@@ -160,6 +166,10 @@ const NOTES: readonly string[] = [
   'openapi-document-age',
   // A store more than one service writes (cli/doctor/shared-store.ts, P228): sometimes the design.
   'store-shared',
+  // Code of its repository a service imports that is no part of it (outside-files.ts, R235): often a helper that calls nobody.
+  'outside-code-unread',
+  // A local package whose types are known by name alone (outside-files.ts, R235): the project's choice until it lists it.
+  'shared-package-unlisted',
   // A checkout that moved since the build (cli/doctor/checkout.ts, P230): the graph is of another commit.
   'checkout-moved',
   // Source files added since the build that it never read (cli/doctor/checkout.ts, P413).
@@ -190,6 +200,8 @@ const FINDINGS: readonly string[] = [
   // The one write of its router left open where every other write is guarded (P401)
   'route-unguarded-among-guarded',
   'route-shadowed',
+  // A group of routes nothing puts into the application, so none of them answers (P436)
+  'router-not-included',
   // A decision said with no reason to review it by (P90)
   'marker-reason-missing',
   // Two declarations where the framework takes one, or one it never serves
@@ -280,6 +292,10 @@ const GAPS: readonly string[] = [
   // An edge a reader drew to a node it never wrote, left out (core/builder.ts, R180)
   'edge-end-missing',
   'test-directory-skipped',
+  // A git submodule that is an application of its own, left out of the service around it (R233)
+  'submodule-read-apart',
+  // One that is part of the service and is not checked out (R233)
+  'submodule-not-checked-out',
   // What a tsconfig names above the directory the reading is bounded by and that is not read (P357)
   'tsconfig-not-read-above-root',
   'tsconfig-extends-installed-above',
@@ -292,6 +308,7 @@ const GAPS: readonly string[] = [
   'pattern-ambiguous',
   // Types (core/types)
   'type-unresolved',
+  'model-alias-unread',
   'type-generic-uninstantiated',
   'type-depth-exceeded',
   // Dependency injection and calls
@@ -319,6 +336,11 @@ const GAPS: readonly string[] = [
   'fails-interceptor-unread',
   // Routes and registries (the entry adapters)
   'route-path-dynamic',
+  // A group of routes that is put into the application by something not read, and a way in of a kind that is not drawn (P436)
+  'router-include-unread',
+  'route-dependency-chosen',
+  'route-middleware-conditional',
+  'route-kind-unread',
   'route-mount-unread',
   'route-handler-anonymous',
   'route-handler-unread',
@@ -376,6 +398,8 @@ const GAPS: readonly string[] = [
   'exchange-by-headers',
   // A queue's binding to an exchange whose queue, exchange or key is not read (P417)
   'queue-binding-unread',
+  // A service asks for a library that sends tasks and is not read (P440)
+  'broker-library-unread',
   // A stream of server-sent events whose relayed channel, or whose handler on
   // the screen, is not read (P359)
   'stream-relay-unread',
@@ -534,6 +558,7 @@ const GAPS: readonly string[] = [
   'body-already-serialised',
   'type-missing',
   'type-kind-unsupported',
+  'type-unread',
   'ambiguous-handler',
   'channel-without-producer',
   'channel-without-consumer',
@@ -629,6 +654,7 @@ const RISK_OF: ReadonlyArray<readonly [Risk, readonly string[]]> = [
     'wiring',
     [
       'route-claimed-twice',
+      'router-not-included',
       'route-shadowed-by-earlier',
       'graphql-field-resolved-twice',
       'grpc-method-unimplemented',
@@ -813,6 +839,8 @@ export const ROUTES_UNREAD_REASONS: ReadonlySet<string> = new Set([
   'route-verb-unread',
   'route-mount-unread',
   'route-mount-assumed-empty',
+  'router-include-unread',
+  'route-kind-unread',
   'route-registry-unread',
   'route-module-not-found',
   'route-base-path-unread',
@@ -837,6 +865,7 @@ export const ROUTES_UNREAD_REASONS: ReadonlySet<string> = new Set([
   'proxy-rule-unread',
   'proxy-chain-unfollowed',
   'manifest-unread',
+  'submodule-not-checked-out',
 ]);
 
 /**
@@ -852,4 +881,5 @@ export const DEPLOYMENT_UNREAD_REASONS: ReadonlySet<string> = new Set([
   'environment-value-unread',
   'construct-conditional',
   'deployment-copy-not-read',
+  'submodule-not-checked-out',
 ]);

@@ -1,7 +1,11 @@
 import {
+  addressWithoutCredentials,
   constantPropertyValue,
   continuesHost,
+  deref,
   endsAtHost,
+  joinedByRule,
+  nameOfBase,
   normalizePath,
   numberAfterHost,
   resolveStaticString,
@@ -10,13 +14,16 @@ import {
   settingKeyIn,
   takenMember,
   UNREAD_SPAN,
+  urlMadeOf,
   valueAfterHost,
   valueAtPort,
   writtenNumber,
   writtenSpan,
+  type BasePathDropped,
   type NumberAfterHost,
   type SettingBehind,
   type SpanReader,
+  type UrlMade,
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node } from 'ts-morph';
@@ -162,6 +169,12 @@ export interface ApiUrl {
   baseUrlEither?: readonly string[];
   /** The settings of `baseUrlAlso` in the tiers they are read in, where a tier holds more than one (P325). */
   baseUrlAlsoTiers?: readonly (readonly string[])[];
+  /** What of the setting's own path the request's takes the place of (R248). */
+  basePathDropped?: BasePathDropped;
+  /** What stands where the base should and was not read, as the code writes it; empty where that has no name (R245). */
+  baseUnread?: string;
+  /** A whole address, its base read or not: no client puts another in front (R245). */
+  isWhole?: true;
   /** Host, when the address names one outright. */
   host: string | null;
   /** How the address was arrived at, for the reader of the node. */
@@ -278,6 +291,9 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
     });
   }
 
+  const made = urlMadeOf(node);
+  if (made !== undefined) return made === 'moved' ? EMPTY : readUrlMade(made, options);
+
   /** A span of the template the caller settled, read as the string it is. */
   const spanRead = (span: TsNode): string | null => {
     const settled = boundTo(span, bindings);
@@ -389,7 +405,10 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
         : 'const';
 
   const guessed = resolved.guessed === true;
-  const absolute = ABSOLUTE.exec(resolved.value);
+  // The user name and the password first, while what they end at can be told (R247).
+  const address = addressWithoutCredentials(resolved.value);
+  if (address === undefined) return EMPTY;
+  const absolute = ABSOLUTE.exec(address);
   if (absolute !== null) {
     const authority = absolute[2] ?? '';
     // `'https://shop.example' + path`, `` `https://shop.example${path}` ``
@@ -409,7 +428,7 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
     const hostOnly = before !== undefined && (rest === '' || !hostWrittenAfterHost(node, bindings, resolveSpan)) ? before : undefined;
     const noColon = gluedAt();
     return {
-      url: resolved.value,
+      url: address,
       path: hostOnly === undefined ? routePathOf(rest) : rest === '' ? UNREAD_SPAN : routePathOf(`/${UNREAD_SPAN}${rest}`),
       baseUrlEnv: null,
       host: (hostOnly ?? authority).toLowerCase(),
@@ -419,14 +438,44 @@ export const analyzeApiUrl = (node: TsNode, options: ReadAddressOptions = {}): A
     };
   }
 
+  // `${url}/orders`: what is asked is written, and only the base is not (R245).
+  const opening = baseUrlEnv === undefined && address.startsWith(`${UNREAD_SPAN}/`) ? openingOf(node) : undefined;
   return {
-    url: baseUrlEnv === undefined ? resolved.value : `\${${baseUrlEnv}}${resolved.value}`,
-    path: routePathOf(resolved.value),
+    url: baseUrlEnv === undefined ? address : `\${${baseUrlEnv}}${address}`,
+    path: routePathOf(address),
+    ...(opening === undefined ? {} : { baseUnread: nameOfBase(opening) ?? '' }),
     baseUrlEnv: baseUrlEnv ?? null,
     ...(baseUrlEnv === undefined ? {} : fallbackOf({ otherwise: resolved.fallback, otherwiseFile: resolved.fallbackFile, also: resolved.also, either: resolved.either, alsoTiers: resolved.alsoTiers })),
     host: null,
     via,
     guessed,
+  };
+};
+
+/** The value a template begins with, where it does. */
+const openingOf = (node: TsNode): TsNode | undefined => {
+  const written = deref(node);
+  return Node.isTemplateExpression(written) && written.getHead().getLiteralText() === '' ? written.getTemplateSpans()[0]?.getExpression() : undefined;
+};
+
+/** The page's own address, which a path from the root is asked of as `fetch('/orders')` is. */
+const OF_THE_PAGE = /^(?:(?:window|globalThis|self|document)\.)?location(?:\.(?:origin|href))?$|^(?:window\.)?document\.baseURI$/;
+
+/** `new URL(path, base)` (R245, R248), joined by the platform's own rule. */
+const readUrlMade = ({ written, base }: UrlMade, options: ReadAddressOptions): ApiUrl => {
+  const asked = analyzeApiUrl(written, options);
+  if (base === undefined) return asked;
+  if (OF_THE_PAGE.test(base.getText()) && asked.host === null && asked.baseUrlEnv === null && asked.url !== null && /^\/(?!\/)/.test(asked.url)) return asked;
+  const under = analyzeClientBase(base, options);
+  const joined = joinedByRule(under, asked);
+  if (joined === undefined) return EMPTY;
+  const isUnread = joined.host === null && joined.baseUrlEnv === null && joined.path !== null;
+  return {
+    ...joined,
+    via: joined.baseUrlEnv === null ? 'literal' : 'template-env',
+    guessed: under.guessed || asked.guessed,
+    isWhole: true,
+    ...(isUnread ? { baseUnread: under.baseUnread ?? nameOfBase(base) ?? '' } : {}),
   };
 };
 
@@ -480,8 +529,9 @@ export const analyzeClientBase = (node: TsNode, options: ReadAddressOptions = {}
       guessed: behind.guessed === true,
     };
   }
-  const literal = constantPropertyValue(node, { allowHost: true });
-  if (literal === null) return EMPTY;
+  const constant = constantPropertyValue(node, { allowHost: true });
+  const literal = constant === null ? undefined : addressWithoutCredentials(constant);
+  if (literal === undefined) return EMPTY;
   const absolute = ABSOLUTE.exec(literal);
   return {
     url: literal,

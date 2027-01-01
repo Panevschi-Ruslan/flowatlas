@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-mongoose",
-  "generatedAt": "2026-11-23T14:44:11.863Z",
+  "generatedAt": "2026-12-31T03:22:49.440Z",
   "nodes": [
     {
       "id": "db_query:nest-mongoose#src/orders/orders.service.ts:11:12",

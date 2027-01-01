@@ -63,6 +63,11 @@ export interface TestGraph {
   edges: GraphEdge[];
   types?: TypeRegistry;
   unresolved?: Unresolved[];
+  /** The routes the build's report says nothing calls, and the channels it says nothing takes from: what `dead` lists. */
+  uncalled?: string[];
+  noConsumers?: string[];
+  /** The services beside `orders`. */
+  alsoServices?: string[];
 }
 
 const directory = mkdtempSync(join(tmpdir(), 'flowatlas-mcp-'));
@@ -87,13 +92,16 @@ export const writeTestDb = (graph: TestGraph, path: string): void => {
   const project: ProjectGraph = {
     schemaVersion: SCHEMA_VERSION,
     builtAt: FIXED,
-    services: [{ name: 'orders', repo: './orders', type: 'nestjs', extractor: null }],
+    services: ['orders', ...(graph.alsoServices ?? [])].map((name) => ({ name, repo: `./${name}`, type: 'nestjs', extractor: null })),
     nodes: graph.nodes,
     edges: graph.edges,
     types: graph.types ?? {},
     unresolved: graph.unresolved ?? [],
   };
-  writeGraphDb(project, emptyReport(), path);
+  const report = emptyReport();
+  report.routes.uncalled = graph.uncalled ?? [];
+  report.channels.noConsumers = graph.noConsumers ?? [];
+  writeGraphDb(project, report, path);
 };
 
 /** Every database {@link buildTestDb} opened, so the directory can be let go of whole. */

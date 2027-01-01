@@ -14,6 +14,8 @@ import {
   isResolved,
   isUnreadable,
   methodMatches,
+  noteUnreadMessages,
+  quoteOf,
   receiverIsFrom,
   replyAt,
   resolveChannelName,
@@ -22,6 +24,7 @@ import {
   socketio,
   targetOfHandler,
   unreadableEndpointRow,
+  withoutEmptyNames,
   type ChannelResolution,
   type EndpointShaping,
   type RowSite,
@@ -57,6 +60,7 @@ import { definePass } from './types.js';
 const SPEC = socketio;
 
 export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) => {
+  noteUnreadMessages(ctx);
   // The browser only ever holds a socket if the repository installed a client
   // for one, which is the same question the service half asks of its own
   // manifest and the same answer the same description gives.
@@ -88,12 +92,15 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
     line: number,
     site: RowSite,
   ): void => {
-    if (isResolved(resolution)) return;
+    if (isResolved(resolution)) {
+      for (const each of resolution.beside ?? []) reportChannel(each, file, line, site);
+      return;
+    }
     ctx.report({
       file,
       line,
       reason: resolution.unresolved,
-      hint: `The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end. Annotate ${site.named} with the channel it uses.`,
+      hint: `${resolution.why ?? 'The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end.'} Annotate ${site.named} with the channel it uses.`,
       ...rowAbout(site, resolution.text),
     });
   };
@@ -140,8 +147,8 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
     const channelArg = args[pattern.channelArg];
     const resolution: ChannelResolution =
       channelArg === undefined
-        ? { unresolved: 'channel-dynamic', text: call.getText().slice(0, 60) }
-        : resolveChannelName(channelArg, ctx.config);
+        ? { unresolved: 'channel-dynamic', text: quoteOf(call) }
+        : withoutEmptyNames(resolveChannelName(channelArg, ctx.config));
     const shaping = endpointShapingAt(SPEC, owner, receiver);
     const names = channelsOf(resolution, shaping);
     // Everything this call names belongs to the library, not the application.
@@ -162,7 +169,7 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
     // publish expects nothing back and is given nothing (R151, R159).
     const reply = kind === 'rpc' ? replyAt(call, acknowledgedKind !== undefined) : undefined;
     const replyType =
-      reply === undefined ? undefined : ctx.types.collectType(ctx.types.unwrapAsync(reply), call);
+      reply === undefined ? undefined : ctx.types.collectAnswer(ctx.types.unwrapAsync(reply), call);
 
     const payloadArg = pattern.payloadArg === undefined ? undefined : args[pattern.payloadArg];
     // A socket's `emit` is typed as `(event: string, ...args: any[])`, so the
@@ -195,10 +202,7 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
       line,
     });
 
-    if (names.length === 0) {
-      reportUnjoined(resolution, shaping, file, line, { named: symbol, node: producerId });
-      return;
-    }
+    reportUnjoined(resolution, shaping, file, line, { named: symbol, node: producerId });
     for (const name of names) {
       const channel = channelNodeOf(name, file, line);
       ctx.builder.addEdge({
@@ -230,8 +234,8 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
     const channelArg = args[pattern.channelArg];
     const resolution: ChannelResolution =
       channelArg === undefined
-        ? { unresolved: 'channel-dynamic', text: call.getText().slice(0, 60) }
-        : resolveChannelName(channelArg, ctx.config);
+        ? { unresolved: 'channel-dynamic', text: quoteOf(call) }
+        : withoutEmptyNames(resolveChannelName(channelArg, ctx.config));
     const shaping = endpointShapingAt(SPEC, owner, receiver);
     const names = channelsOf(resolution, shaping);
     // `socket.on('connect', …)` listens to the library, not to a service.
@@ -274,10 +278,7 @@ export const socketsPass = definePass('sockets', (ctx: AngularExtractContext) =>
       line,
     });
 
-    if (names.length === 0) {
-      reportUnjoined(resolution, shaping, file, line, { named: symbol });
-      return;
-    }
+    reportUnjoined(resolution, shaping, file, line, { named: symbol });
     for (const name of names) {
       const channel = channelNodeOf(name, file, line);
       ctx.builder.addEdge({

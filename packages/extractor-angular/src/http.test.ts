@@ -815,6 +815,19 @@ export abstract class AdminBase {
 `;
 
 describe('a request made through a wrapper', () => {
+  it('is read without the user name and the password the wrapper is handed, and not at all where it cannot be told where they end (R247)', () => {
+    const through = (origin: string) =>
+      only(
+        extract(`
+  private load<T>(base: string): Observable<T> { return this.http.get<T>(\`\${base}/orders/open\`); }
+  open(): Observable<OrderDto> { return this.load<OrderDto>('${origin}'); }
+`),
+      ).meta;
+    expect(through('http://user:secret@api.test')).toMatchObject({ url: 'http://api.test/orders/open', path: '/orders/open', host: 'api.test' });
+    // Left as the wrapper writes it, its base unread: nothing of what the caller hands it.
+    expect(through('http://user:sec/ret@api.test')).toMatchObject({ url: '${…}/orders/open', path: '/${…}/orders/open' });
+  });
+
   it('reads the request at every call site of a client that takes the path', () => {
     const graph = extract(
       '',

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T15:58:20.984Z",
+  "builtAt": "2026-12-31T03:28:44.334Z",
   "services": [
     {
       "name": "members",
       "repo": "./members",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

@@ -1,0 +1,1282 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-30T20:49:51.488Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:30:43",
+        "to": "entry:catalog:http:GET:/prices/pairs",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:30:43|http_calls|entry:catalog:http:GET:/prices/pairs",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PricePair",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.pairs"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#PricePair",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.pairs"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:35:43",
+        "to": "entry:catalog:http:GET:/prices/rows",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:35:43|http_calls|entry:catalog:http:GET:/prices/rows",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceRow",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.rows"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#PriceRow",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.rows"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:40:43",
+        "to": "entry:catalog:http:GET:/prices/boxes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:40:43|http_calls|entry:catalog:http:GET:/prices/boxes",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceBox",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.boxes"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#PriceBox",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.boxes"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:45:26",
+        "to": "entry:catalog:http:POST:/prices/maps",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:45:26|http_calls|entry:catalog:http:POST:/prices/maps",
+      "direction": "request",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#PriceMap",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.maps"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceMap",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.maps"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:45:26",
+        "to": "entry:catalog:http:POST:/prices/maps",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:45:26|http_calls|entry:catalog:http:POST:/prices/maps",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.maps"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.maps"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:49:26",
+        "to": "entry:catalog:http:POST:/prices/tables",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:49:26|http_calls|entry:catalog:http:POST:/prices/tables",
+      "direction": "request",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#PriceTable",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.tables"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceTable",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.tables"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:49:26",
+        "to": "entry:catalog:http:POST:/prices/tables",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:49:26|http_calls|entry:catalog:http:POST:/prices/tables",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.tables"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.tables"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:53:26",
+        "to": "entry:catalog:http:POST:/prices/sides",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:53:26|http_calls|entry:catalog:http:POST:/prices/sides",
+      "direction": "request",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#PriceSides",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.sides"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceSides",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.sides"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:53:26",
+        "to": "entry:catalog:http:POST:/prices/sides",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:53:26|http_calls|entry:catalog:http:POST:/prices/sides",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.sides"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.sides"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:57:26",
+        "to": "entry:catalog:http:POST:/prices/indexes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:57:26|http_calls|entry:catalog:http:POST:/prices/indexes",
+      "direction": "request",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#PriceIndex",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.indexes"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PriceIndex",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.indexes"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:57:26",
+        "to": "entry:catalog:http:POST:/prices/indexes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:57:26|http_calls|entry:catalog:http:POST:/prices/indexes",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:PricesController.indexes"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:PricesClient.indexes"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:69:43",
+        "to": "entry:catalog:http:GET:/stocks/pairs",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:69:43|http_calls|entry:catalog:http:GET:/stocks/pairs",
+      "direction": "response",
+      "status": "hash_differs",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockPair",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.pairs"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockPair",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.pairs"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:69:43",
+            "to": "entry:catalog:http:GET:/stocks/pairs",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:69:43|http_calls|entry:catalog:http:GET:/stocks/pairs",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockPair",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.pairs"
+          },
+          "receiver": {
+            "service": "orders",
+            "typeId": "type:orders#StockPair",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.pairs"
+          },
+          "typeId": "type:orders#StockPair",
+          "field": "pair[1].units",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `pair[1].units` as `number`; receiver orders declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:69:43",
+            "to": "entry:catalog:http:GET:/stocks/pairs",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:69:43|http_calls|entry:catalog:http:GET:/stocks/pairs",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockPair",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.pairs"
+          },
+          "receiver": {
+            "service": "orders",
+            "typeId": "type:orders#StockPair",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.pairs"
+          },
+          "typeId": "type:orders#StockPair",
+          "field": "pairs[][1].units",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `pairs[][1].units` as `number`; receiver orders declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:74:43",
+        "to": "entry:catalog:http:GET:/stocks/rows",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:74:43|http_calls|entry:catalog:http:GET:/stocks/rows",
+      "direction": "response",
+      "status": "hash_differs",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockRow",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.rows"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockRow",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.rows"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:74:43",
+            "to": "entry:catalog:http:GET:/stocks/rows",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:74:43|http_calls|entry:catalog:http:GET:/stocks/rows",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockRow",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.rows"
+          },
+          "receiver": {
+            "service": "orders",
+            "typeId": "type:orders#StockRow",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.rows"
+          },
+          "typeId": "type:orders#StockRow",
+          "field": "last[-1].units",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `last[-1].units` as `number`; receiver orders declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:74:43",
+            "to": "entry:catalog:http:GET:/stocks/rows",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:74:43|http_calls|entry:catalog:http:GET:/stocks/rows",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockRow",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.rows"
+          },
+          "receiver": {
+            "service": "orders",
+            "typeId": "type:orders#StockRow",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.rows"
+          },
+          "typeId": "type:orders#StockRow",
+          "field": "row[].units",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `row[].units` as `number`; receiver orders declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:79:43",
+        "to": "entry:catalog:http:GET:/stocks/boxes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:79:43|http_calls|entry:catalog:http:GET:/stocks/boxes",
+      "direction": "response",
+      "status": "hash_differs",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockBox",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.boxes"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockBox",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.boxes"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:79:43",
+            "to": "entry:catalog:http:GET:/stocks/boxes",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:79:43|http_calls|entry:catalog:http:GET:/stocks/boxes",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockBox",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.boxes"
+          },
+          "receiver": {
+            "service": "orders",
+            "typeId": "type:orders#StockBox",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.boxes"
+          },
+          "typeId": "type:orders#StockBox",
+          "field": "box.held[0].units",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `box.held[0].units` as `number`; receiver orders declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:79:43",
+            "to": "entry:catalog:http:GET:/stocks/boxes",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:79:43|http_calls|entry:catalog:http:GET:/stocks/boxes",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockBox",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.boxes"
+          },
+          "receiver": {
+            "service": "orders",
+            "typeId": "type:orders#StockBox",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.boxes"
+          },
+          "typeId": "type:orders#StockBox",
+          "field": "box.held[1].units",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `box.held[1].units` as `number`; receiver orders declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:84:26",
+        "to": "entry:catalog:http:POST:/stocks/maps",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:84:26|http_calls|entry:catalog:http:POST:/stocks/maps",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockMap",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.maps"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockMap",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.maps"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:84:26",
+            "to": "entry:catalog:http:POST:/stocks/maps",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:84:26|http_calls|entry:catalog:http:POST:/stocks/maps",
+          "direction": "request",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#StockMap",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.maps"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockMap",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.maps"
+          },
+          "typeId": "type:catalog#StockMap",
+          "field": "byCode.*.units",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `byCode.*.units` as `string`; receiver catalog declares it `number`",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:84:26",
+            "to": "entry:catalog:http:POST:/stocks/maps",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:84:26|http_calls|entry:catalog:http:POST:/stocks/maps",
+          "direction": "request",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#StockMap",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.maps"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockMap",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.maps"
+          },
+          "typeId": "type:catalog#StockMap",
+          "field": "lists.*[].units",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `lists.*[].units` as `string`; receiver catalog declares it `number`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:84:26",
+        "to": "entry:catalog:http:POST:/stocks/maps",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:84:26|http_calls|entry:catalog:http:POST:/stocks/maps",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.maps"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.maps"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:88:26",
+        "to": "entry:catalog:http:POST:/stocks/tables",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:88:26|http_calls|entry:catalog:http:POST:/stocks/tables",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockTable",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.tables"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockTable",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.tables"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:88:26",
+            "to": "entry:catalog:http:POST:/stocks/tables",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:88:26|http_calls|entry:catalog:http:POST:/stocks/tables",
+          "direction": "request",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#StockTable",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.tables"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockTable",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.tables"
+          },
+          "typeId": "type:catalog#StockTable",
+          "field": "table.*.*.units",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `table.*.*.units` as `string`; receiver catalog declares it `number`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:88:26",
+        "to": "entry:catalog:http:POST:/stocks/tables",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:88:26|http_calls|entry:catalog:http:POST:/stocks/tables",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.tables"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.tables"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:92:26",
+        "to": "entry:catalog:http:POST:/stocks/sides",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:92:26|http_calls|entry:catalog:http:POST:/stocks/sides",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockSides",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.sides"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockSides",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.sides"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:92:26",
+            "to": "entry:catalog:http:POST:/stocks/sides",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:92:26|http_calls|entry:catalog:http:POST:/stocks/sides",
+          "direction": "request",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#StockSides",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.sides"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockSides",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.sides"
+          },
+          "typeId": "type:catalog#StockSides",
+          "field": "sides.left.units",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `sides.left.units` as `string`; receiver catalog declares it `number`",
+          "ignored": false,
+          "ignoredBy": null
+        },
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:92:26",
+            "to": "entry:catalog:http:POST:/stocks/sides",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:92:26|http_calls|entry:catalog:http:POST:/stocks/sides",
+          "direction": "request",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#StockSides",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.sides"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockSides",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.sides"
+          },
+          "typeId": "type:catalog#StockSides",
+          "field": "sides.right.units",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `sides.right.units` as `string`; receiver catalog declares it `number`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:92:26",
+        "to": "entry:catalog:http:POST:/stocks/sides",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:92:26|http_calls|entry:catalog:http:POST:/stocks/sides",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.sides"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.sides"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:96:26",
+        "to": "entry:catalog:http:POST:/stocks/indexes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:96:26|http_calls|entry:catalog:http:POST:/stocks/indexes",
+      "direction": "request",
+      "status": "hash_differs",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockIndex",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.indexes"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockIndex",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.indexes"
+      },
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:orders#src/catalog.client.ts:96:26",
+            "to": "entry:catalog:http:POST:/stocks/indexes",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:orders#src/catalog.client.ts:96:26|http_calls|entry:catalog:http:POST:/stocks/indexes",
+          "direction": "request",
+          "sender": {
+            "service": "orders",
+            "typeId": "type:orders#StockIndex",
+            "symbol": "orders#src/catalog.client.ts:StocksClient.indexes"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#StockIndex",
+            "symbol": "catalog#src/forms.controller.ts:StocksController.indexes"
+          },
+          "typeId": "type:catalog#StockIndex",
+          "field": "*.units",
+          "expected": "number",
+          "actual": "string",
+          "rule": null,
+          "message": "sender orders sends `*.units` as `string`; receiver catalog declares it `number`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:96:26",
+        "to": "entry:catalog:http:POST:/stocks/indexes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:96:26|http_calls|entry:catalog:http:POST:/stocks/indexes",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.indexes"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.indexes"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:69:43",
+        "to": "entry:catalog:http:GET:/stocks/pairs",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:69:43|http_calls|entry:catalog:http:GET:/stocks/pairs",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockPair",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.pairs"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockPair",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.pairs"
+      },
+      "typeId": "type:orders#StockPair",
+      "field": "pair[1].units",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `pair[1].units` as `number`; receiver orders declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:69:43",
+        "to": "entry:catalog:http:GET:/stocks/pairs",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:69:43|http_calls|entry:catalog:http:GET:/stocks/pairs",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockPair",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.pairs"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockPair",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.pairs"
+      },
+      "typeId": "type:orders#StockPair",
+      "field": "pairs[][1].units",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `pairs[][1].units` as `number`; receiver orders declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:74:43",
+        "to": "entry:catalog:http:GET:/stocks/rows",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:74:43|http_calls|entry:catalog:http:GET:/stocks/rows",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockRow",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.rows"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockRow",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.rows"
+      },
+      "typeId": "type:orders#StockRow",
+      "field": "last[-1].units",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `last[-1].units` as `number`; receiver orders declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:74:43",
+        "to": "entry:catalog:http:GET:/stocks/rows",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:74:43|http_calls|entry:catalog:http:GET:/stocks/rows",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockRow",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.rows"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockRow",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.rows"
+      },
+      "typeId": "type:orders#StockRow",
+      "field": "row[].units",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `row[].units` as `number`; receiver orders declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:79:43",
+        "to": "entry:catalog:http:GET:/stocks/boxes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:79:43|http_calls|entry:catalog:http:GET:/stocks/boxes",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockBox",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.boxes"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockBox",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.boxes"
+      },
+      "typeId": "type:orders#StockBox",
+      "field": "box.held[0].units",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `box.held[0].units` as `number`; receiver orders declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:79:43",
+        "to": "entry:catalog:http:GET:/stocks/boxes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:79:43|http_calls|entry:catalog:http:GET:/stocks/boxes",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockBox",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.boxes"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#StockBox",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.boxes"
+      },
+      "typeId": "type:orders#StockBox",
+      "field": "box.held[1].units",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `box.held[1].units` as `number`; receiver orders declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:84:26",
+        "to": "entry:catalog:http:POST:/stocks/maps",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:84:26|http_calls|entry:catalog:http:POST:/stocks/maps",
+      "direction": "request",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockMap",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.maps"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockMap",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.maps"
+      },
+      "typeId": "type:catalog#StockMap",
+      "field": "byCode.*.units",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `byCode.*.units` as `string`; receiver catalog declares it `number`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:84:26",
+        "to": "entry:catalog:http:POST:/stocks/maps",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:84:26|http_calls|entry:catalog:http:POST:/stocks/maps",
+      "direction": "request",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockMap",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.maps"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockMap",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.maps"
+      },
+      "typeId": "type:catalog#StockMap",
+      "field": "lists.*[].units",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `lists.*[].units` as `string`; receiver catalog declares it `number`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:88:26",
+        "to": "entry:catalog:http:POST:/stocks/tables",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:88:26|http_calls|entry:catalog:http:POST:/stocks/tables",
+      "direction": "request",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockTable",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.tables"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockTable",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.tables"
+      },
+      "typeId": "type:catalog#StockTable",
+      "field": "table.*.*.units",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `table.*.*.units` as `string`; receiver catalog declares it `number`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:92:26",
+        "to": "entry:catalog:http:POST:/stocks/sides",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:92:26|http_calls|entry:catalog:http:POST:/stocks/sides",
+      "direction": "request",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockSides",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.sides"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockSides",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.sides"
+      },
+      "typeId": "type:catalog#StockSides",
+      "field": "sides.left.units",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `sides.left.units` as `string`; receiver catalog declares it `number`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:92:26",
+        "to": "entry:catalog:http:POST:/stocks/sides",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:92:26|http_calls|entry:catalog:http:POST:/stocks/sides",
+      "direction": "request",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockSides",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.sides"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockSides",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.sides"
+      },
+      "typeId": "type:catalog#StockSides",
+      "field": "sides.right.units",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `sides.right.units` as `string`; receiver catalog declares it `number`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:96:26",
+        "to": "entry:catalog:http:POST:/stocks/indexes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:96:26|http_calls|entry:catalog:http:POST:/stocks/indexes",
+      "direction": "request",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#StockIndex",
+        "symbol": "orders#src/catalog.client.ts:StocksClient.indexes"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#StockIndex",
+        "symbol": "catalog#src/forms.controller.ts:StocksController.indexes"
+      },
+      "typeId": "type:catalog#StockIndex",
+      "field": "*.units",
+      "expected": "number",
+      "actual": "string",
+      "rule": null,
+      "message": "sender orders sends `*.units` as `string`; receiver catalog declares it `number`",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:30:43",
+        "to": "entry:catalog:http:GET:/prices/pairs",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:30:43|http_calls|entry:catalog:http:GET:/prices/pairs",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:PricesClient.pairs declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:35:43",
+        "to": "entry:catalog:http:GET:/prices/rows",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:35:43|http_calls|entry:catalog:http:GET:/prices/rows",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:PricesClient.rows declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:40:43",
+        "to": "entry:catalog:http:GET:/prices/boxes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:40:43|http_calls|entry:catalog:http:GET:/prices/boxes",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:PricesClient.boxes declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:69:43",
+        "to": "entry:catalog:http:GET:/stocks/pairs",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:69:43|http_calls|entry:catalog:http:GET:/stocks/pairs",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:StocksClient.pairs declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:74:43",
+        "to": "entry:catalog:http:GET:/stocks/rows",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:74:43|http_calls|entry:catalog:http:GET:/stocks/rows",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:StocksClient.rows declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/catalog.client.ts:79:43",
+        "to": "entry:catalog:http:GET:/stocks/boxes",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/catalog.client.ts:79:43|http_calls|entry:catalog:http:GET:/stocks/boxes",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/catalog.client.ts:StocksClient.boxes declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 22,
+    "shared": 0,
+    "identical": 15,
+    "hash_differs": 7,
+    "unchecked": 6,
+    "errors": 12,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

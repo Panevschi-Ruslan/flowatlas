@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "react-router-config",
-  "generatedAt": "2026-11-23T14:46:32.196Z",
+  "generatedAt": "2026-12-31T03:27:09.266Z",
   "nodes": [
     {
       "id": "entry:react-router-config:http:DELETE:/api/projects/:param/tasks/:param",

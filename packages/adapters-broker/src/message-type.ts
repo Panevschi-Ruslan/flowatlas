@@ -51,6 +51,7 @@ import {
   type Type,
 } from 'ts-morph';
 import { functionBehind } from './constructed.js';
+import { quoteOnOneLine } from './row-site.js';
 
 /**
  * The types of message a channel carries, read at both ends (P358).
@@ -129,7 +130,7 @@ const valuesOf = (expression: TsNode): { values: string[]; exact: boolean } | un
 };
 
 /** Short text of an expression for a row. */
-const textOf = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 60);
+const textOf = (node: TsNode): string => quoteOnOneLine(node);
 
 /** Whether a declaration is the repository's own code rather than a package's. */
 const isOwnCode = (declaration: TsNode, repoDir: string): boolean => {

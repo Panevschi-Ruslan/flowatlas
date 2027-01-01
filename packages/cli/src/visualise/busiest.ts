@@ -1,4 +1,4 @@
-import { rowKindOf, waysInOf, type GraphEdge, type GraphNode, type KindedRow } from '@flowatlas/core';
+import { reachesEnd, visitKeyOf, rowKindOf, waysInOf, type GraphEdge, type GraphNode, type KindedRow } from '@flowatlas/core';
 import { inDegree } from '../analysis/degree.js';
 import { buildGraph } from '../analysis/graph.js';
 import { HOTSPOT_EDGES } from '../analysis/hotspots.js';
@@ -74,27 +74,29 @@ export const reachOfRows = (
   nodes: readonly GraphNode[],
   edges: readonly GraphEdge[],
 ): Map<string, { ways: number; depth: number }> => {
-  const into = new Map<string, string[]>();
+  const into = new Map<string, GraphEdge[]>();
   for (const edge of edges) {
     if (!REACHES.has(edge.type)) continue;
     const list = into.get(edge.to);
-    if (list === undefined) into.set(edge.to, [edge.from]);
-    else list.push(edge.from);
+    if (list === undefined) into.set(edge.to, [edge]);
+    else list.push(edge);
   }
   const doors = new Set(nodes.filter((node) => DOORS.has(node.type)).map((node) => node.id));
   const out = new Map<string, { ways: number; depth: number }>();
   for (const id of ids) {
     const at = new Map([[id, 0]]);
-    const queue = [id];
+    const queue: Array<{ id: string; visit: string; came?: GraphEdge }> = [{ id, visit: id }];
     let ways = 0;
     let depth = -1;
     for (let head = 0; head < queue.length; head += 1) {
-      const from = queue[head] as string;
-      const hops = at.get(from) as number;
-      for (const next of into.get(from) ?? []) {
-        if (at.has(next)) continue;
-        at.set(next, hops + 1);
-        queue.push(next);
+      const from = queue[head]!;
+      const hops = at.get(from.visit) as number;
+      for (const edge of into.get(from.id) ?? []) {
+        const next = edge.from;
+        const visit = visitKeyOf(next, edge);
+        if (at.has(next) || at.has(visit) || !reachesEnd(from.came, next)) continue;
+        at.set(visit, hops + 1);
+        queue.push({ id: next, visit, came: edge });
         if (!doors.has(next)) continue;
         ways += 1;
         // Breadth first, so the first way in met is the nearest.

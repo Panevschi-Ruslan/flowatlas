@@ -3,6 +3,8 @@ import {
   DATA_REACH,
   failsWithAny,
   failuresOf,
+  guardNamed,
+  isProbableGuard,
   matchesRoutePattern,
   shadowsByPath,
   type Failure,
@@ -246,7 +248,7 @@ export const auditRoutes = (
     if (application.length > 0 && worker.length > 0 && entry.meta?.['registration'] !== undefined) {
       const names = (list: readonly GraphEdge[]): string =>
         list.map((edge) => nodes.get(edge.to)?.label ?? edge.to).join(', ');
-      const guards = gates.map((edge) => nodes.get(edge.to)?.label ?? edge.to).sort(cmp);
+      const guards = gates.map((edge) => guardNamed(nodes.get(edge.to)?.label ?? edge.to, isProbableGuard(edge))).sort(cmp);
       const [first] = worker;
       rows.push({
         service: entry.repo,
@@ -497,8 +499,8 @@ const unguardedAmongGuarded = (
     // Two guarded writes at least: one guarded write beside one open one says
     // as much that the guarded one is the odd one as that the open one is.
     if (siblings.length < 2) continue;
-    const guards = [...new Set(siblings.flatMap((other) => (state.get(other.id)?.gates ?? []).map((edge) => edge.to)))];
-    out.set(lone.id, { siblings: siblings.length, guards: [...new Set(guards.map(labelOf))].sort(cmp), router: routerOf(lone) });
+    const guards = siblings.flatMap((other) => (state.get(other.id)?.gates ?? []).map((edge) => guardNamed(labelOf(edge.to), isProbableGuard(edge))));
+    out.set(lone.id, { siblings: siblings.length, guards: [...new Set(guards)].sort(cmp), router: routerOf(lone) });
   }
   return out;
 };

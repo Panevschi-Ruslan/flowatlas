@@ -6,6 +6,7 @@
  * a finding whose wording changes with where it is read is a finding nobody can
  * search for.
  */
+import { isOfNameCase } from './stated.js';
 import type { FieldDiff, FindingKind } from './types.js';
 
 /** Who the two ends are, when the caller knows. `the sender` when it does not. */
@@ -44,6 +45,12 @@ const shown = (field: string, type: string | null): string =>
 /** `` `items[].price` ``, or `the whole shape` at the top of the type. */
 const named = (field: string): string => (field === '' ? 'the whole shape' : `\`${field}\``);
 
+const apart = (diff: FieldDiff, parties: Parties): string => {
+  const [wanted, sent] = [diff.expected, diff.actual].map((names) => (names ?? '').split(', '));
+  const pairs = (wanted ?? []).map((name, i) => `\`${sent?.[i] ?? ''}\` for \`${name}\``);
+  return `${sender(parties)} writes ${pairs.length} names of ${named(diff.path)} in another case than ${receiver(parties)} takes them: ${pairs.join(', ')}`;
+};
+
 const SENTENCE: Record<FindingKind, (diff: FieldDiff, parties: Parties) => string> = {
   missing_required: (diff, parties) =>
     `${receiver(parties)} requires ${shown(diff.path, diff.expected)}; ${sender(parties)} does not send it`,
@@ -74,6 +81,9 @@ const SENTENCE: Record<FindingKind, (diff: FieldDiff, parties: Parties) => strin
 
 /** The sentence for one disagreement, with the two services named when known. */
 export const describeDiff = (diff: FieldDiff, parties: Parties = {}): string => {
-  const sentence = SENTENCE[diff.kind](diff, parties);
-  return diff.note === null || diff.note === undefined ? sentence : `${sentence}; ${diff.note}`;
+  const sentence = isOfNameCase(diff.rule) ? apart(diff, parties) : SENTENCE[diff.kind](diff, parties);
+  return `${sentence}${diff.note === null || diff.note === undefined ? '' : `; ${diff.note}`}${diff.elsewhere === undefined ? '' : `; ${alsoAt(diff.elsewhere, diff.places?.isMore === true)}`}`;
 };
+
+/** That a type is at other places too, which are not listed (R259). */
+export const alsoAt = (count: number, isMore: boolean): string => `the same type is at ${count}${isMore ? ' or more' : ''} other place${count === 1 && !isMore ? '' : 's'}`;

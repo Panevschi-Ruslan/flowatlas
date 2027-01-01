@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { partialReadNotice } from './partial-read.js';
+import { lacksInstall, partialReadNotice, readRepoOf } from './partial-read.js';
 
 const nothingInstalled = (): boolean => false;
 const allInstalled = (): boolean => true;
@@ -47,6 +47,13 @@ describe('the partial-read notice', () => {
     );
     expect(notice).toContain('orders');
     expect(notice).not.toContain('web');
+  });
+
+  it('tells nobody to install anything for a Python service, whose reader looks at nothing installed (P437)', () => {
+    const [python, web] = [readRepoOf('stock', '/p/stock', 'fastapi'), readRepoOf('web', '/p/web', 'react')];
+    expect(partialReadNotice([python], 5, nothingInstalled)).toBeUndefined();
+    expect(partialReadNotice([python, web], 5, nothingInstalled)).not.toContain('stock');
+    expect([lacksInstall(python, nothingInstalled), lacksInstall(web, nothingInstalled)]).toEqual([false, true]);
   });
 
   it('ignores a repository it cannot locate, rather than guessing at its state', () => {

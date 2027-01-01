@@ -36,7 +36,12 @@
       "removed": 0
     },
     "lostJoins": 0,
-    "flows": 3
+    "flows": 3,
+    "api": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1
+    }
   },
   "nodes": {
     "added": [
@@ -79,7 +84,8 @@
   ],
   "breaks": [],
   "warnings": [
-    "gateway: ref HEAD~1 not found, so it was read as it stands and assumed unchanged"
+    "gateway: ref HEAD~1 not found, so it was read as it stands and assumed unchanged",
+    "billing was read in part: @nestjs/axios is not installed, so a request from it to gateway or orders may be missing here (src/invoices/orders.client.ts:10). Install it in billing, then run flowatlas build"
   ],
   "next": [
     "get_flow({entry: \"entry:billing:event:order.created\"})",

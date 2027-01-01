@@ -23,9 +23,10 @@ export const writeSpecs = (
   const wanted = options.kind ?? 'both';
   const written: WrittenSpec[] = [];
   for (const service of services) {
-    if (wants(wanted, 'openapi')) written.push(...writeOpenapiDocuments(lookup, service, options));
+    const own = options.isCompared === true ? { ...options, comparedOf: service } : options;
+    if (wants(wanted, 'openapi')) written.push(...writeOpenapiDocuments(lookup, service, own));
     if (wants(wanted, 'asyncapi')) {
-      const document = writeAsyncapiDocument(lookup, service, options);
+      const document = writeAsyncapiDocument(lookup, service, own);
       if (document !== undefined) written.push(document);
     }
   }

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-forwarded-verb",
-  "generatedAt": "2026-11-23T14:42:26.521Z",
+  "generatedAt": "2026-12-31T03:22:13.218Z",
   "nodes": [
     {
       "id": "external_api:api.example.com",
@@ -951,7 +952,7 @@
       "line": 34,
       "reason": "api-method-dynamic",
       "hint": "The verb is handed in by the caller and is not a literal, a const or an enum member here. Write it as one, or annotate the call with @CallsService.",
-      "symbol": "this.stock.call(final ? 'PUT' : 'POST', '/items/settlement')"
+      "symbol": "this.stock.call(final ? '…' : '…', '…') …#b5"
     },
     {
       "file": "src/main.ts",

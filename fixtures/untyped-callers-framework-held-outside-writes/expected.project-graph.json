@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:15:57.521Z",
+  "builtAt": "2026-12-31T03:30:21.667Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "infra",
       "repo": "./infra",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1602,7 +1607,7 @@
       "name": "RecentFeed",
       "kind": "object",
       "declaredIn": "web#js/elements.js",
-      "structuralHash": "b77eca2943c31cb6",
+      "structuralHash": "aaf29b95b3c1b61d",
       "fields": [
         {
           "name": "accessKey",
@@ -1771,12 +1776,12 @@
         },
         {
           "name": "onfullscreenchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onfullscreenerror",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
@@ -2301,172 +2306,172 @@
         },
         {
           "name": "onabort",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationcancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationiteration",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onauxclick",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onbeforeinput",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onbeforematch",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onbeforetoggle",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onblur",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncanplay",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncanplaythrough",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onclick",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onclose",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncommand",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncontextlost",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncontextmenu",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncontextrestored",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncopy",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncuechange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncut",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondblclick",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondrag",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragenter",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragleave",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragover",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondrop",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondurationchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onemptied",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onended",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
@@ -2476,262 +2481,262 @@
         },
         {
           "name": "onfocus",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onformdata",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ongotpointercapture",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oninput",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oninvalid",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onkeydown",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onkeypress",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onkeyup",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onload",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onloadeddata",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onloadedmetadata",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onloadstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onlostpointercapture",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmousedown",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseenter",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseleave",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmousemove",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseout",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseover",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseup",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpaste",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpause",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onplay",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onplaying",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointercancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerdown",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerenter",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerleave",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointermove",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerout",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerover",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerrawupdate",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerup",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onprogress",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onratechange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onreset",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onresize",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onscroll",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onscrollend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onsecuritypolicyviolation",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onseeked",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onseeking",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onselect",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onselectionchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onselectstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onslotchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onstalled",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onsubmit",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onsuspend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontimeupdate",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontoggle",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontouchcancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -2739,7 +2744,7 @@
         },
         {
           "name": "ontouchend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -2747,7 +2752,7 @@
         },
         {
           "name": "ontouchmove",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -2755,7 +2760,7 @@
         },
         {
           "name": "ontouchstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -2763,57 +2768,57 @@
         },
         {
           "name": "ontransitioncancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontransitionend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontransitionrun",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontransitionstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onvolumechange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwaiting",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkitanimationend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkitanimationiteration",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkitanimationstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkittransitionend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwheel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
@@ -2841,7 +2846,7 @@
         "declKind": "class",
         "exported": false,
         "extends": [
-          "HTMLElement<this>"
+          "HTMLElement<unknown&this>"
         ]
       }
     },
@@ -2849,7 +2854,7 @@
       "name": "Ticker",
       "kind": "object",
       "declaredIn": "web#js/elements.js",
-      "structuralHash": "b77eca2943c31cb6",
+      "structuralHash": "aaf29b95b3c1b61d",
       "fields": [
         {
           "name": "accessKey",
@@ -3018,12 +3023,12 @@
         },
         {
           "name": "onfullscreenchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onfullscreenerror",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
@@ -3548,172 +3553,172 @@
         },
         {
           "name": "onabort",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationcancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationiteration",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onanimationstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onauxclick",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onbeforeinput",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onbeforematch",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onbeforetoggle",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onblur",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncanplay",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncanplaythrough",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onclick",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onclose",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncommand",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncontextlost",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncontextmenu",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncontextrestored",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncopy",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncuechange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oncut",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondblclick",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondrag",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragenter",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragleave",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragover",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondragstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondrop",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ondurationchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onemptied",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onended",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
@@ -3723,262 +3728,262 @@
         },
         {
           "name": "onfocus",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onformdata",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ongotpointercapture",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oninput",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "oninvalid",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onkeydown",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onkeypress",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onkeyup",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onload",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onloadeddata",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onloadedmetadata",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onloadstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onlostpointercapture",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmousedown",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseenter",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseleave",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmousemove",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseout",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseover",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onmouseup",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpaste",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpause",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onplay",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onplaying",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointercancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerdown",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerenter",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerleave",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointermove",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerout",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerover",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerrawupdate",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onpointerup",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onprogress",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onratechange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onreset",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onresize",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onscroll",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onscrollend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onsecuritypolicyviolation",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onseeked",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onseeking",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onselect",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onselectionchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onselectstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onslotchange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onstalled",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onsubmit",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onsuspend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontimeupdate",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontoggle",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontouchcancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -3986,7 +3991,7 @@
         },
         {
           "name": "ontouchend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -3994,7 +3999,7 @@
         },
         {
           "name": "ontouchmove",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -4002,7 +4007,7 @@
         },
         {
           "name": "ontouchstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": true,
           "meta": {
             "optionalBy": "question"
@@ -4010,57 +4015,57 @@
         },
         {
           "name": "ontransitioncancel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontransitionend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontransitionrun",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "ontransitionstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onvolumechange",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwaiting",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkitanimationend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkitanimationiteration",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkitanimationstart",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwebkittransitionend",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
           "name": "onwheel",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}|null",
+          "type": "Function|null",
           "optional": false
         },
         {
@@ -4088,7 +4093,7 @@
         "declKind": "class",
         "exported": false,
         "extends": [
-          "HTMLElement<this>"
+          "HTMLElement<unknown&this>"
         ]
       }
     }

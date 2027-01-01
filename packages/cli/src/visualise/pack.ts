@@ -15,6 +15,7 @@ import {
   type Risk,
   type RowKind,
   type TypeEntry,
+  sharedWaysOf,
   waysInOf,
 } from '@flowatlas/core';
 import {
@@ -205,12 +206,13 @@ export interface PackedGraph {
    */
   rowKinds?: Record<string, RowKind>;
   /**
-   * Every finding, `[node, repo, file, line, reason, level, sites, message, hint, waysIn?]`.
+   * Every finding, `[node, repo, file, line, reason, level, sites, message, hint, waysIn?, ways?]`.
    *
    * `node` is the position of the node the row names, or -1 when it names none;
    * `repo`, `file`, `reason`, `level` and `hint` are indices, -1 for absent,
    * and `repo` the service's name where no node is in that service.
-   * `waysIn` is there only on a row that counts the ways in reaching it (P89).
+   * `waysIn` is there only on a row that counts the ways in reaching it (P89),
+   * and `ways` only on one that is about several of them, by position (P436).
    */
   rows: unknown[][];
   /**
@@ -690,6 +692,8 @@ export const packGraph = (input: PackInput): PackedGraph => {
     ];
     const waysIn = waysInOf(row);
     if (waysIn !== undefined) packed.push(waysIn);
+    const shared = sharedWaysOf(row).flatMap((way) => position.get(way) ?? []);
+    if (shared.length > 0) packed.push(...(waysIn === undefined ? [null] : []), shared);
     return packed;
   });
 

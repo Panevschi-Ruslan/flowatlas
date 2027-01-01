@@ -53,8 +53,8 @@ Type-checked, never executed:
 | Kind | Row | Nearest fix |
 |---|---|---|
 | `call-to-missing-route` (high) | `CatalogClient.release` sends `POST /products/:param/release` | `POST /products/:param/publish (one segment off: release for publish)`, met through `POST /shop/products/:param/release` |
-| `field-never-sent` (high) | `name` of the body of `POST /products`, read by `ProductsController.create` | `likely renamed: productName is sent, name is read` |
-| `field-never-sent` (high) | `productTitle`, read under `PRODUCT_CREATED` | `likely renamed: title is sent, productTitle is read` |
+| `field-never-sent` (medium: declared `name?`, and it looks renamed) | `name` of the body of `POST /products`, read by `ProductsController.create` | `likely renamed: productName is sent, name is read` |
+| `field-never-sent` (medium: declared `productTitle?`, and it looks renamed) | `productTitle`, read under `PRODUCT_CREATED` | `likely renamed: title is sent, productTitle is read` |
 | `type-never-published` (high) | `LISTING_CANCELED` on `catalog_events` | `likely renamed: LISTING_CANCELLED is published, LISTING_CANCELED is handled` |
 | `unguarded-among-guarded` (medium) | `DELETE /products/:param`, while 3 of the 3 other routes of `ProductsController` have `StaffGuard` | |
 | `annotation-to-missing-route` (high) | `@CallsService points at GET /products/:id/reviews` | `GET /products/:param (one segment off: reviews added)` |

@@ -33,7 +33,7 @@ inputs:
     description: Also upload the new and fixed findings to code scanning (needs security-events write).
     default: 'false'
   api:
-    description: 'Compare the API documents too and weigh each change by the consumers it meets, with the flows to them (`false` leaves the section out).'
+    description: 'List the API changes, each weighed by the consumers it meets, with the flows to them (`false` leaves the list out, unless `fail-on` has `api-break`; the changes are still counted and weighed in the verdict).'
     default: 'true'
   docs-check:
     description: Also run `flowatlas docs --check` against the branch's graph, as annotations; it fails nothing by itself.
@@ -83,9 +83,11 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: '22'
+        # On by default since v5, for a package.json that names npm: the action reads the repository, it does not install it.
+        package-manager-cache: false
     - id: prepare
       shell: bash
       run: node "$GITHUB_ACTION_PATH/src/prepare.mjs"
@@ -99,10 +101,11 @@ runs:
         INPUT_VERSION: ${{ inputs.version }}
         GITHUB_ACTION_REF: ${{ github.action_ref }}
     - if: ${{ inputs.publish != 'true' }}
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: ${{ steps.prepare.outputs.cache-path }}
         key: ${{ steps.prepare.outputs.cache-key }}
+        restore-keys: ${{ steps.prepare.outputs.cache-restore-key }}
     - id: publish
       if: ${{ inputs.publish == 'true' }}
       shell: bash
@@ -110,7 +113,7 @@ runs:
       env:
         FLOWATLAS_CONFIG: ${{ steps.prepare.outputs.config }}
     - if: ${{ inputs.publish == 'true' }}
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: flowatlas-graph
         path: ${{ steps.publish.outputs.bundle-path }}
@@ -123,6 +126,9 @@ runs:
       env:
         FLOWATLAS_CONFIG: ${{ steps.prepare.outputs.config }}
         FLOWATLAS_BASE: ${{ steps.prepare.outputs.base }}
+        FLOWATLAS_BASE_REF: ${{ steps.prepare.outputs.base-ref }}
+        FLOWATLAS_UNSEEN: ${{ steps.prepare.outputs.unseen }}
+        FLOWATLAS_OLD_CLONES: ${{ steps.prepare.outputs.old-clones }}
         INPUT_TOKEN: ${{ inputs.token }}
         INPUT_COMMENT: ${{ inputs.comment }}
         INPUT_COMMENT_WHEN: ${{ inputs.comment-when }}
@@ -132,7 +138,7 @@ runs:
         INPUT_DOCS_CHECK: ${{ inputs.docs-check }}
         INPUT_MAX_CHARS: ${{ inputs.max-chars }}
     - if: ${{ always() && inputs.sarif == 'true' && hashFiles(steps.prepare.outputs.sarif-file) != '' }}
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ steps.prepare.outputs.sarif-file }}
         category: flowatlas

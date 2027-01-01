@@ -1,0 +1,35 @@
+{
+  "services": [
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "express"
+    },
+    {
+      "name": "stock",
+      "repo": "./stock",
+      "type": "express"
+    },
+    {
+      "name": "billing",
+      "repo": "./billing",
+      "type": "worker"
+    },
+    {
+      "name": "screens",
+      "repo": "./screens",
+      "type": "worker"
+    },
+    {
+      "name": "relay",
+      "repo": "./relay",
+      "type": "worker"
+    },
+    {
+      "name": "refunds",
+      "repo": "./refunds",
+      "type": "worker"
+    }
+  ],
+  "output": ".flowatlas"
+}

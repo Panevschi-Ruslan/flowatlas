@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 import {
+  quotedWithoutValues,
+  quoteOfCallee,
   resolveTypeOrigin,
   startLineOf,
   statedOrigin,
@@ -106,7 +108,11 @@ export const placesOfRow = (row: Unresolved): Place[] => {
 export const siteNamed = (sites: readonly (CallExpression | Decorator)[], symbol: string | undefined): CallExpression | Decorator | undefined => {
   const callee = symbol?.split(' -> ')[1]?.trim();
   if (callee !== undefined) {
-    const named = sites.find((site) => Node.isCallExpression(site) && site.getExpression().getText().replace(/\s+/g, '') === callee.replace(/\s+/g, ''));
+    const packed = (text: string): string => text.replace(/\s+/g, '');
+    const calls = sites.filter((site) => Node.isCallExpression(site));
+    const reads = (as: (text: string) => string): CallExpression | undefined => calls.find((site) => packed(as(site.getExpression().getText())) === packed(callee));
+    // A row about a channel has the values out of what it quotes, and their mark beside it (R264).
+    const named = reads((text) => text) ?? reads(quotedWithoutValues) ?? calls.find((site) => packed(quoteOfCallee(site.getExpression())) === packed(callee));
     if (named !== undefined) return named;
   }
   return sites[0];

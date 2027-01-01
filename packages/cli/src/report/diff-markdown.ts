@@ -8,21 +8,29 @@
 import type { Confidence, GraphNode } from '@flowatlas/core';
 import type { ContractFinding } from '@flowatlas/contracts';
 import {
+  endOfReadingSaid,
   flowChanged,
   NEVER_PRODUCED,
+  otherConfigurationSaid,
+  otherVersionSaid,
   sayCounts,
   sayStep,
+  perhapsBroken,
+  perhapsSaid,
   servicesCrossed,
+  settledSaid,
   type BlastEntry,
   type BlastRow,
   type DiffReport,
   type FlowChange,
   type LostJoin,
   type RuleViolation,
+  type SpecDiffReport,
   type TypeChange,
 } from '@flowatlas/linker';
 import { groupEntries, reachableSummary } from '../query/callers.js';
 import { foldSteps, notWalked, renderSequenceDiagram } from '../render/sequence.js';
+import { printedCommands, type PrintedCommands } from './printed-commands.js';
 import { staleDocLines, type StaleDocs } from './stale-docs.js';
 import { specDiffLines } from './spec.js';
 
@@ -43,8 +51,12 @@ export interface DiffMarkdownOptions {
   maxChars?: number;
   /** False for step lists without the Mermaid. */
   diagrams?: boolean;
+  /** The commands the document names, as they work for the run that made it (R240); from its two refs alone when absent. */
+  commands?: PrintedCommands;
   /** The doc blocks the head side holds, checked on both sides (P120); absent, the section is left out. */
   docs?: StaleDocs;
+  /** List the API and message changes (`--spec`); without, the ones a consumer may feel are counted, since the verdict weighs them (R240). */
+  api?: boolean;
   /**
    * Lines in place of the `## flowatlas diff` heading and its refs: what
    * `check` (P117) puts above the same body, its verdict first.
@@ -68,17 +80,18 @@ export type DiffSection = (typeof DIFF_SECTIONS)[number];
  * 65,536 characters a pull-request comment on GitHub may hold, with room for
  * whatever a workflow adds around it.
  */
-export const DIFF_MARKDOWN_DEFAULTS: Readonly<Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections'>>> = Object.freeze({
+export const DIFF_MARKDOWN_DEFAULTS: Readonly<Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections' | 'commands'>>> = Object.freeze({
   maxRows: 50,
   maxDiagrams: 5,
   context: 3,
   maxChars: 60_000,
   diagrams: true,
+  api: false,
 });
 
 const DEFAULTS = DIFF_MARKDOWN_DEFAULTS;
 
-type Settings = Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections'>> & DiffMarkdownOptions;
+type Settings = Required<Omit<DiffMarkdownOptions, 'file' | 'docs' | 'lead' | 'sections' | 'commands'>> & DiffMarkdownOptions;
 
 const escape = (text: string): string => text.replace(/\|/g, '\\|');
 
@@ -132,7 +145,7 @@ const more = (dropped: number, what: string, file?: string): string[] =>
 
 /** `main a1b2c3d → HEAD e4f5a6b`, per repository, on one line each. */
 const sideLines = (report: DiffReport): string[] => {
-  const names = Object.keys(report.head.services).sort();
+  const names = [...new Set([...Object.keys(report.head.services), ...Object.keys(report.base.services)])].sort();
   if (names.length === 0) return [];
   return [
     row(['service', 'base', 'head', 'read']),
@@ -142,7 +155,9 @@ const sideLines = (report: DiffReport): string[] => {
       const head = report.head.services[name];
       const how =
         base?.cached === true ? 'base from cache' : base?.sha === head?.sha ? 'unchanged' : 'read';
-      return row([code(name), short(base?.sha ?? null), short(head?.sha ?? null), how]);
+      // A side with no source has no such service: a submodule added or removed between the two (R233).
+      const at = (side: typeof base): string => (side === undefined ? 'not there' : short(side.sha));
+      return row([code(name), at(base), at(head), how]);
     }),
     '',
   ];
@@ -174,7 +189,7 @@ const impactLines = (report: DiffReport, options: Required<Pick<DiffMarkdownOpti
   const shown = cut(report.impact, options.maxRows);
   lines.push(row(['changed', 'service', 'reachable from']), row(['---', '---', '---']));
   for (const item of shown.rows) {
-    lines.push(row([code(item.label), item.service, escape(summaryOf(item))]));
+    lines.push(row([code(item.label), item.service, escape(summaryOf(item, options.commands?.dead ?? 'flowatlas dead'))]));
   }
   lines.push('');
   lines.push(...more(shown.dropped, 'changed nodes', options.file));
@@ -309,7 +324,7 @@ const flowLines = (report: DiffReport, settings: Settings, room: FlowRoom): stri
 };
 
 /** The one sentence, with every qualifier it has earned and no more. */
-const summaryOf = (item: BlastRow): string => {
+const summaryOf = (item: BlastRow, dead: string): string => {
   const head = reachableSummary(item.entries.map(asNode), item.servicesWithoutEntry).replace(
     'Reachable from: ',
     '',
@@ -319,7 +334,7 @@ const summaryOf = (item: BlastRow): string => {
   if (item.truncated > 0) parts.push(`${item.truncated} more not listed`);
   if (item.partial) parts.push('the walk was cut short, so these counts are a floor');
   if (item.entries.length === 0 && item.reached === 0) {
-    return `no entry points and nothing reaches it — see \`flowatlas dead\`${item.side === 'base' ? ' (as of base)' : ''}`;
+    return `no entry points and nothing reaches it — see \`${dead}\`${item.side === 'base' ? ' (as of base)' : ''}`;
   }
   return parts.join('; ');
 };
@@ -340,11 +355,17 @@ const findingRows = (findings: readonly ContractFinding[]): string[] => [
   '',
 ];
 
+/** What went with this revision; of a base another version built, nothing says it was fixed (R242). */
+const goneSaid = ({ fixed, notCompared }: { fixed: readonly unknown[]; notCompared?: readonly unknown[] }): string =>
+  `${fixed.length} fixed${notCompared === undefined ? '' : `, ${notCompared.length} not compared`}`;
+
+const NOT_COMPARED = 'In the base alone, which another version of flowatlas built: fixed, or read otherwise by this one.';
+
 const contractLines = (report: DiffReport, options: DiffMarkdownOptions & { maxRows: number }): string[] => {
   const { contracts } = report;
   const lines = ['## Contract changes', ''];
   const counts =
-    `${contracts.new.length} new, ${contracts.fixed.length} fixed, ` +
+    `${contracts.new.length} new, ${goneSaid(contracts)}, ` +
     `${contracts.preexisting.length} already there, ${contracts.ignored.length} excused`;
   lines.push(counts, '');
 
@@ -358,6 +379,10 @@ const contractLines = (report: DiffReport, options: DiffMarkdownOptions & { maxR
   if (contracts.fixed.length > 0) {
     const shown = cut(contracts.fixed, options.maxRows);
     lines.push('### Fixed', '', ...findingRows(shown.rows), ...more(shown.dropped, 'fixed findings', options.file));
+  }
+  if (contracts.notCompared !== undefined && contracts.notCompared.length > 0) {
+    const shown = cut(contracts.notCompared, options.maxRows);
+    lines.push('### Not compared', '', NOT_COMPARED, '', ...findingRows(shown.rows), ...more(shown.dropped, 'findings not compared', options.file));
   }
   if (contracts.preexisting.length > 0) {
     const shown = cut(contracts.preexisting, options.maxRows);
@@ -410,11 +435,11 @@ const ruleRows = (violations: readonly RuleViolation[]): string[] => [
  */
 const ruleLines = (report: DiffReport, options: DiffMarkdownOptions & { maxRows: number }): string[] => {
   const { rules } = report;
-  if (rules.new.length + rules.fixed.length + rules.existing.length + rules.excused.length === 0) return [];
+  if (rules.new.length + rules.fixed.length + rules.existing.length + rules.excused.length + (rules.notCompared?.length ?? 0) === 0) return [];
   const lines = [
     '## Rules',
     '',
-    `${rules.new.length} new, ${rules.fixed.length} fixed, ${rules.existing.length} already there, ${rules.excused.length} excused`,
+    `${rules.new.length} new, ${goneSaid(rules)}, ${rules.existing.length} already there, ${rules.excused.length} excused`,
     '',
   ];
   if (rules.new.length === 0) lines.push('This revision breaks no architecture rule it did not already break.', '');
@@ -427,6 +452,10 @@ const ruleLines = (report: DiffReport, options: DiffMarkdownOptions & { maxRows:
   if (rules.fixed.length > 0) {
     const shown = cut(rules.fixed, options.maxRows);
     lines.push('### Fixed', '', ...ruleRows(shown.rows), ...more(shown.dropped, 'fixed violations', options.file));
+  }
+  if (rules.notCompared !== undefined && rules.notCompared.length > 0) {
+    const shown = cut(rules.notCompared, options.maxRows);
+    lines.push('### Not compared', '', NOT_COMPARED, '', ...ruleRows(shown.rows), ...more(shown.dropped, 'violations not compared', options.file));
   }
   if (rules.existing.length > 0) {
     const shown = cut(rules.existing, options.maxRows);
@@ -456,15 +485,20 @@ const LOST_SAY: Readonly<Record<LostJoin['kind'], (lost: LostJoin) => string>> =
 
 /**
  * The calls this revision left with nothing to join (P96): the one thing a
- * renamed route breaks that no compiler on either side sees.
+ * renamed route breaks that no compiler on either side sees. Two ends of a
+ * channel that are apart now and that it did not part are a line each reason,
+ * and those only a guess joins, on one side or the other, a line each channel
+ * (R254).
  */
 const joinLines = (report: DiffReport, options: DiffMarkdownOptions & { maxRows: number }): string[] => {
-  const lost = report.joins.lost;
-  if (lost.length === 0) return [];
+  const { lost, settled, perhaps } = report.joins;
+  const said = [...perhapsSaid(perhaps), ...settledSaid(settled)].flatMap((each) => [`${each.charAt(0).toUpperCase()}${each.slice(1)}.`, '']);
+  if (lost.length === 0) return said.length === 0 ? [] : [perhaps === undefined ? '## Channel ends that are apart' : '## Channel ends joined by a guess, or apart', '', ...said];
   const shown = cut(lost, options.maxRows);
   return [
     '## Calls that stopped joining',
     '',
+    ...said,
     row(['caller', 'joined', 'what happened']),
     row(['---', '---', '---']),
     ...shown.rows.map((item) => row([code(item.caller), code(item.target), LOST_SAY[item.kind](item)])),
@@ -482,7 +516,7 @@ const gapLines = (report: DiffReport, options: DiffMarkdownOptions & { maxRows: 
   const added = report.unresolved.added;
   const removed = report.unresolved.removed;
   if (added.length === 0 && removed.length === 0) return [];
-  const lines = ['## Gaps and findings', '', `${added.length} new, ${removed.length} gone`, ''];
+  const lines = ['## Gaps and findings', '', `${added.length} new, ${removed.length} ${(otherVersionSaid(report) ?? otherConfigurationSaid(report)) === undefined ? 'gone' : 'not compared'}`, ''];
   if (added.length > 0) {
     const shown = cut(added, options.maxRows);
     lines.push(
@@ -563,7 +597,7 @@ const graphLines = (report: DiffReport): string[] => {
  * Both readings warn about a service neither of them could read, so a project
  * of four services produced eight identical lines and then four more.
  */
-const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings'] => {
+export const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings'] => {
   const seen = new Set<string>();
   return warnings.filter((warning) => {
     const key = `${warning.reason}\u0000${warning.service ?? ''}\u0000${warning.message}`;
@@ -573,15 +607,21 @@ const distinct = (warnings: DiffReport['warnings']): DiffReport['warnings'] => {
   });
 };
 
+/** Whether a warning is that a service was not compared, or not whole: it could not be read at the ref it was given, or something it imports changed and is not read (R235). */
+export const saysNotCompared = ({ reason }: { reason: DiffReport['warnings'][number]['reason'] }): boolean => reason === 'not-a-git-repo' || reason === 'ref-not-found' || reason === 'package-not-read';
+
 /** Services the comparison could not read at the ref it was given. */
 const unread = (report: DiffReport): string[] => [
   ...new Set(
     report.warnings
-      .filter((warning) => warning.reason === 'not-a-git-repo' || warning.reason === 'ref-not-found')
+      .filter(saysNotCompared)
       .map((warning) => warning.service ?? '')
       .filter((name) => name !== ''),
   ),
 ];
+
+/** A warning and what to do about it, as two sentences: a message has no full stop of its own. */
+export const warningSaid = ({ message, hint }: { message: string; hint: string }): string => (hint === '' ? message : `${message}${/[.!?]$/.test(message) ? '' : '.'} ${hint}`);
 
 /**
  * What could not be read, said before anything computed without it.
@@ -597,7 +637,7 @@ const warningLines = (report: DiffReport): string[] => {
   return [
     '## Warnings',
     '',
-    ...rows.map((warning) => `- **${warning.reason}** — ${warning.message} ${warning.hint}`),
+    ...rows.map((warning) => `- **${warning.reason}** — ${warningSaid(warning)}`),
     '',
   ];
 };
@@ -625,6 +665,35 @@ const footer = (report: DiffReport): string[] => {
 };
 
 /**
+ * What the comparison of the fields came to, in a line (R240): said at zero
+ * too, since silence reads as "not compared", with what was not compared
+ * where a type was not read.
+ */
+const fieldsSaid = ({ summary: { errors, warnings }, uncompared = [] }: SpecDiffReport): string => {
+  const [first] = uncompared;
+  const compared = `Fields of bodies, answers and events compared: ${errors} breaking, ${warnings} to check.`;
+  if (first === undefined) return compared;
+  const where = { base: 'in base', head: 'in head', both: 'on either side' }[first.side];
+  const more = uncompared.length === 1 ? '' : `, and ${uncompared.length - 1} more`;
+  return `${compared} Not compared: ${code(`${first.operation} ${first.field}`)}, ${first.behind === undefined ? `not read ${where}` : endOfReadingSaid(first)}${more}.`;
+};
+
+/** The section when the changes are not listed: the line, and the command that lists them where there are any. */
+const apiCountLines = (report: SpecDiffReport, commands: PrintedCommands): string[] => {
+  const { errors, warnings } = report.summary;
+  return ['## API changes', '', `${fieldsSaid(report)}${errors + warnings === 0 ? '' : ` ${code(commands.spec)} lists each.`}`, ''];
+};
+
+/** The table of them, under the same line. */
+const apiListLines = (report: SpecDiffReport, settings: Settings): string[] => {
+  const [heading = '', ...rest] = specDiffLines(report, { maxRows: settings.maxRows, ...(settings.file === undefined ? {} : { file: settings.file }) });
+  return [heading, '', fieldsSaid(report), ...rest];
+};
+
+/** A document an earlier flowatlas wrote without comparing them. */
+const API_NOT_COMPARED = ['## API changes', '', 'Fields of bodies, answers and events were not compared.', ''];
+
+/**
  * The whole document, under `maxChars`: the changed flows' diagrams are
  * dropped from the last one back, then the flows themselves, each said in a
  * line, before anything else is; every table is already bounded by `maxRows`.
@@ -634,6 +703,8 @@ export const renderDiffMarkdown = (report: DiffReport, options: DiffMarkdownOpti
   const changed = report.flows.filter(flowChanged).length;
   const drawn = Math.min(changed, settings.maxDiagrams);
   const picked = settings.sections === undefined || settings.sections.length === 0 ? undefined : new Set(settings.sections);
+  const commands = settings.commands ?? printedCommands({ ...(report.base.ref === null ? {} : { base: report.base.ref }), head: report.head.ref });
+  const isApiListed = settings.api === true || picked?.has('api') === true;
   const only = (section: DiffSection, lines: () => string[]): string[] => (picked === undefined || picked.has(section) ? lines() : []);
   const render = (room: FlowRoom): string => {
     const lines = [
@@ -649,9 +720,9 @@ export const renderDiffMarkdown = (report: DiffReport, options: DiffMarkdownOpti
       ...warningLines(report),
       ...only('impact', () => impactLines(report, settings)),
       ...only('flows', () => flowLines(report, settings, room)),
-      ...only('docs', () => staleDocLines(settings.docs, settings.maxRows)),
+      ...only('docs', () => staleDocLines(settings.docs, settings.maxRows, commands)),
       ...only('contracts', () => contractLines(report, settings)),
-      ...only('api', () => (report.spec === null ? [] : specDiffLines(report.spec, { maxRows: settings.maxRows, ...(settings.file === undefined ? {} : { file: settings.file }) }))),
+      ...only('api', () => (report.spec === null ? API_NOT_COMPARED : isApiListed ? apiListLines(report.spec, settings) : apiCountLines(report.spec, commands))),
       ...only('rules', () => ruleLines(report, settings)),
       ...only('joins', () => joinLines(report, settings)),
       ...only('gaps', () => gapLines(report, settings)),
@@ -674,15 +745,16 @@ export const renderDiffMarkdown = (report: DiffReport, options: DiffMarkdownOpti
 /** The same thing in one line, for a terminal and for the top of a CI log. */
 export const summariseDiff = (report: DiffReport): string => {
   const { nodes, edges, types, contracts } = report;
+  const perhaps = perhapsBroken(report.joins.perhaps).length;
   return (
     `nodes +${nodes.added.length}/-${nodes.removed.length}/~${nodes.changed.length}` +
     ` (${nodes.moved.length} moved) · edges +${edges.added.length}/-${edges.removed.length}/~${edges.changed.length}` +
     ` · types +${types.added.length}/-${types.removed.length}/~${types.changed.length}` +
-    ` · contracts ${contracts.new.length} new, ${contracts.fixed.length} fixed, ${contracts.preexisting.length} already there` +
-    ` · lost joins ${report.joins.lost.length} · gaps +${report.unresolved.added.length}/-${report.unresolved.removed.length}` +
+    ` · contracts ${contracts.new.length} new, ${goneSaid(contracts)}, ${contracts.preexisting.length} already there` +
+    ` · lost joins ${report.joins.lost.length}${perhaps === 0 ? '' : `, ${perhaps} perhaps`} · gaps +${report.unresolved.added.length}/-${report.unresolved.removed.length}` +
     ` · impact ${report.impact.length} node(s)` +
     ` · flows ${report.flows.filter(flowChanged).length} changed` +
-    ` · rules ${report.rules.new.length} new, ${report.rules.fixed.length} fixed` +
+    ` · rules ${report.rules.new.length} new, ${goneSaid(report.rules)}` +
     (report.spec === null ? '' : ` · api ${report.spec.summary.errors} breaking, ${report.spec.summary.warnings} to check`)
   );
 };

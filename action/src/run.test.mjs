@@ -8,6 +8,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const FIXTURES = join(ROOT, 'fixtures');
@@ -29,6 +30,9 @@ const defaultsOf = (yaml) => {
 
 // Beside the fixtures, as the command's own tests keep theirs, and its own, because it makes git repositories.
 const scratch = mkdtempSync(join(FIXTURES, '.scratch-action-'));
+// Only files for git, and nobody's configuration or passwords: a mistake in a test cannot reach github.com.
+writeFileSync(join(scratch, 'gitconfig'), `[url "${pathToFileURL(join(scratch, 'no-hub')).href}/"]\n\tinsteadOf = https://github.com/\n[credential]\n\thelper =\n`);
+Object.assign(process.env, { GIT_ALLOW_PROTOCOL: 'file', GIT_TERMINAL_PROMPT: '0', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(scratch, 'gitconfig') });
 const project = join(scratch, 'project');
 const config = join(project, 'flowatlas.config.json');
 
@@ -113,6 +117,30 @@ describe('the run step, with the inputs it defaults to (P231)', () => {
       assert.match(api.outputs, /^api-breaks=[1-9]\d*$/m);
     } finally {
       writeFileSync(controller, was);
+    }
+  });
+
+  it('counts a renamed event field with the API changes left out of the comment, and lists it where the job fails on it (R240)', () => {
+    // `billing` reads `total` of the event `orders` publishes, and nothing sends it any more.
+    const service = join(project, 'orders', 'src', 'orders', 'orders.service.ts');
+    const was = readFileSync(service, 'utf8');
+    const summary = join(scratch, 'summary.md');
+    try {
+      const renamed = was.replace("emit('order.created', dto)", "emit('order.created', { id: dto.id, customerId: dto.customerId, status: dto.status, sum: dto.total })");
+      assert.notEqual(renamed, was);
+      writeFileSync(service, renamed);
+      writeFileSync(summary, '');
+      const counted = runStep({ api: 'false', 'fail-on': '' });
+      assert.equal(counted.status, 0, counted.log);
+      assert.match(counted.outputs, /^verdict=unsafe$/m);
+      assert.match(counted.outputs, /^api-breaks=[1-9]\d*$/m);
+      assert.doesNotMatch(readFileSync(summary, 'utf8'), /payload\.total/);
+      writeFileSync(summary, '');
+      const listed = runStep({ api: 'false', 'fail-on': 'api-break' });
+      assert.equal(listed.status, 1, listed.log);
+      assert.match(readFileSync(summary, 'utf8'), /payload\.total/);
+    } finally {
+      writeFileSync(service, was);
     }
   });
 

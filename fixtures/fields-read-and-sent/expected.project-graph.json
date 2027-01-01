@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:12:59.093Z",
+  "builtAt": "2026-12-31T03:15:55.083Z",
   "services": [
     {
       "name": "shop-api",
       "repo": "./shop-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "ops-bot",
       "repo": "./ops-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -521,7 +523,8 @@
             "line": 23,
             "when": [
               "ORDER_CANCELLED"
-            ]
+            ],
+            "maybeChecked": true
           },
           {
             "field": "reason",
@@ -529,7 +532,8 @@
             "line": 23,
             "when": [
               "ORDER_CANCELLED"
-            ]
+            ],
+            "guarded": true
           },
           {
             "field": "label",
@@ -537,7 +541,8 @@
             "line": 17,
             "when": [
               "ORDER_READY"
-            ]
+            ],
+            "guarded": true
           }
         ]
       }
@@ -830,7 +835,8 @@
           {
             "field": "userRef",
             "in": "shop-api#src/auth/client.guard.ts:ClientGuard.clientRef",
-            "line": 17
+            "line": 17,
+            "guarded": true
           }
         ]
       }
@@ -1755,7 +1761,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": false
+        "exported": false,
+        "known": {
+          "fields": {
+            "headers": "Record<string,string>"
+          }
+        },
+        "knownHash": "3409d8f34552e0f3"
       }
     },
     "type:shop-api#OrderCancelledFrame": {

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "sveltekit-server-routes",
-  "generatedAt": "2026-11-23T14:49:58.662Z",
+  "generatedAt": "2026-12-31T03:29:55.018Z",
   "nodes": [
     {
       "id": "entry:sveltekit-server-routes:http:DELETE:/api/orders/:param",

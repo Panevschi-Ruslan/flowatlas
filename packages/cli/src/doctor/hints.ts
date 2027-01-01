@@ -184,6 +184,9 @@ const flowatlasCalls = (context: HintContext): string | undefined => {
 };
 
 
+/** Whether the linker wrote who may be asked and how to say who is, where only the base was not read (R245). */
+const saysWhoseBase = (row: Unresolved): boolean => row.hint?.includes('services[].baseUrlAt') === true;
+
 /**
  * Hints that only the joined graph can write, which therefore beat the row's own.
  *
@@ -194,8 +197,9 @@ const flowatlasCalls = (context: HintContext): string | undefined => {
  */
 export const SHARPENERS: Readonly<Record<string, (row: Unresolved, context: HintContext) => string | undefined>> =
   Object.freeze({
-    'dynamic-http-url': (_row, context) => callsService(context),
-    'api-path-dynamic': (_row, context) => flowatlasCalls(context),
+    // The decorator is TypeScript's; a Python service's row says itself what to do (P439).
+    'dynamic-http-url': (row, context) => (row.file.endsWith('.py') || saysWhoseBase(row) ? undefined : callsService(context)),
+    'api-path-dynamic': (row, context) => (saysWhoseBase(row) ? undefined : flowatlasCalls(context)),
     // A request between services whose verb a caller hands in (P91) keeps the
     // hint its reader wrote, which names the annotation a server takes.
     'api-method-dynamic': (_row, context) => (context.node?.type === 'http_out' ? undefined : flowatlasCalls(context)),
@@ -211,7 +215,7 @@ export const SHARPENERS: Readonly<Record<string, (row: Unresolved, context: Hint
 export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   // Reading (core/project.ts)
   'file-not-parsed': () =>
-    'The parser could not read this file, so nothing in it is in the graph — no node, no edge, and no row but this one. Fix the syntax, or keep the file out of the globs the reader is given.',
+    'The parser could not read this file, or not all of it, and what it could not read is not in the graph: the row says how much that is. Fix the syntax, or keep the file out of what the reader is given.',
   // What the graph refused to write (core/builder.ts, R180)
   'edge-end-missing': () =>
     'A reader drew an edge to a node it never wrote, so the edge is left out and the rest of the service is read. A defect of flowatlas rather than of the code: report it with this row, which names the edge.',
@@ -281,6 +285,9 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'pattern-unmatched': () =>
     'A rule matches nothing in the services it applies to. Check its on.receiverType or function and its pattern against a call (flowatlas patterns explain <file:line>), or remove it.',
 
+  'base-url-at-unmatched': () =>
+    'An entry of services[].baseUrlAt names a place where no request has an address that was not read (R245), so nothing is decided by it. Check its service, file and variable against the row of the request it is meant for, which gives the entry to copy, or remove it: a request whose address was read is joined by what was read.',
+
   // The build itself (cli/commands/build.ts)
   'service-read-nothing': () =>
     'A reader ran over this service and produced no node, so nothing about it is in the graph and every question asked about it answers nothing. Check its type in flowatlas.config.json against what its manifest declares, or write an adapter for the framework it is built on.',
@@ -288,6 +295,8 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   // Types (core/types/collector.ts)
   'type-unresolved': () =>
     'The checker could not resolve this type. Install the dependencies of the repository, or fix the paths in its tsconfig.',
+  'model-alias-unread': () =>
+    'The name of a field in JSON is made as the program runs, so the field is not compared. Write the alias as a string, or use a generator of the framework that is known here.',
   'type-generic-uninstantiated': () =>
     'The type argument is not known here, so the reference names the parameter. Nothing to fix.',
   'type-depth-exceeded': () =>
@@ -336,6 +345,17 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   // Routes (adapters-entry)
   'route-path-dynamic': () =>
     'Write the path as a literal, a const, or a + or template of them, and every path of a list the same way; a path that needs a call or a run-time value to compute is not recorded as a route at all, so no caller can reach it.',
+  // Routers of a Python service (extractor-python, P436)
+  'router-not-included': () =>
+    'The router has routes and nothing in the service includes it, so none of them answers. Include it in the application, or remove it. If another package includes it, nothing here can say at what address.',
+  'router-include-unread': () =>
+    'A router is included by a name or in something that could not be read, so its routes are not in the graph and a request to one is not joined. Include it by the name it is imported under, or in a loop over a list written out.',
+  'route-dependency-chosen': () =>
+    'Nothing to do where every choice protects the route. Where one does not, decide it in one function that refuses, and depend on that.',
+  'route-middleware-conditional': () =>
+    'Nothing to do where the condition is about how the service is run. To have the front of the routes behind it read, install the middleware always and let it decide by a setting inside.',
+  'route-kind-unread': () =>
+    'Nothing to fix. The route answers a socket and not a request with a method, and the graph has no way in for one, so what opens it is not joined to it.',
   'fs-route-handler-not-read': () =>
     'The file serves a route and its default export is not a handler written in place. Export defineEventHandler((event) => ...) as the default, or describe the route in flowatlas.config.json.',
   'route-mount-unread': () =>
@@ -518,10 +538,16 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     "The handler is bound on an exchange that routes by the message's headers, so which messages reach it is decided by the headers a publish sets and the binding's arguments, not by the key. It is joined by the key as written; check the headers where the join matters.",
   'queue-binding-unread': () =>
     "A queue is bound to an exchange, and the queue, the exchange or the key of the binding is not read (P417). Where the exchange is not read, the key is joined as a name, and as a pattern only as a guess; where the key is not read, the binding is joined to nothing; where the queue is not read, and is not held in the same variable a consumer of it reads, the binding is joined to no consumer. Write each as a literal or a const, and declare a queue the broker names in the function or class that consumes it.",
+  'broker-library-unread': () =>
+    'The service asks for a library that sends tasks and is not read (P440): none of its tasks, and nothing that sends one, is in the graph. Take what the service says of its tasks for incomplete: a function only a task runs looks unused. Nothing to fix.',
   'queue-bound-in-another-service': () =>
     "A consumer of a queue is joined to the queue's bindings read in another service of the project (R201): a binding is the broker's, so one written in a setup or publishing service feeds the queue's consumer wherever it runs. The same broker is assumed, as it is for every channel's name; each edge says the service and the place its binding was read at. Nothing to fix.",
   'exchange-type-in-another-service': () =>
     "A binding is on an exchange its own service declares nowhere, so the exchange's type is taken from the services that declare it (R201): a key is read as a pattern on a topic exchange, a name on a direct one, nothing on a fanout one. The same broker is assumed. Declare the exchange in this service too, with the same type, where the two may run against different brokers.",
+  'channel-ends-unsure': () =>
+    'One name is published on one transport and consumed on another, or is a routing key in one place and a queue in another with no binding read between them, and something that was not read may carry the messages over (R254). So the two stay joined, as a guess: a path through them is heuristic, and what a contract says of them is no error. The note names what was not read. Where that has nothing to do with it, they are different things; to have it read, install the dependencies of its service, or name the client and the channel so that they can be followed.',
+  'channel-ends-apart': () =>
+    'One name is published on one transport and consumed on another, or is a routing key in one place and a queue in another with no binding read between them (R254). They stay one channel, and no path is drawn from one end to the other. Nothing to fix where they are different things; where a relay carries the messages over, add its repository to the configuration, and where a binding does, write its queue, exchange and key as literals or constants. A hand-over through a file is not looked at, nor is one inside an installed package unless the call names both transports and the channel, so there the two do reach each other and no path says it.',
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'bus-instance-unread': () =>
@@ -574,6 +600,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'The directory is above what the run reads: give the run a root that holds it, or name it as a service of its own.',
   'tsconfig-extends-installed-above': () =>
     'The package the tsconfig extends is installed only above what the run reads: install it inside the repository, or give the run a root that holds the install.',
+  'submodule-read-apart': () =>
+    'The submodule is an application of its own, holds services that are, or is put apart in the configuration, so the service around it is read without its code. If it is part of the service, set `submodules: { "<its path>": "part" }` in the service entry in flowatlas.config.json; to read it as a service, run `flowatlas link <its directory>`.',
+  'submodule-not-checked-out': () =>
+    'A part of the service is in a git submodule whose files are not here, so nothing in it is in the graph. Run `git submodule update --init -- <its path>` in the service directory and build again; if it is no part of the service, set `submodules: { "<its path>": "apart" }` in the service entry in flowatlas.config.json.',
   'test-directory-skipped': () =>
     'If the directory holds code the application runs, name it under readTestDirectories in the service entry in flowatlas.config.json.',
   'db-handover-unstated': () =>
@@ -805,6 +835,14 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'store-shared': () =>
     'Two services write this store, so a change to its shape in one is a change under the other. If that is the design, accept it; if only one should write it, an `only` rule says so and flowatlas rules lists every other writer.',
 
+  // Code of its repository a service imports that is no part of it (core/outside-files.ts, R235), asked at doctor time.
+  'outside-code-unread': () =>
+    'The routes and calls in code a service imports are read when a manifest makes it part of the service: a package of the workspace, declared among its dependencies. Until then they are in no graph, and a comparison answers unknown when that code changes.',
+
+  // A package of the repository `sharedPackages` does not list, with `types.localPackages` off (core/outside-files.ts, R235, R256), asked at doctor time.
+  'shared-package-unlisted': () =>
+    'types.localPackages is off in the configuration, so a type of a package of the repository is read with its fields only where sharedPackages lists the package. Until then a service that takes one has its name alone, no contract is checked on its fields, and a comparison answers unknown when that package changes. Take the setting out, or list the package.',
+
   // A checkout that moved since the build (doctor/checkout.ts, P230), asked at doctor time.
   'checkout-moved': () =>
     'The graph describes the commit each repository was on when it was built. Run flowatlas build after a checkout or a merge, or flowatlas hook install to have it rebuilt in the background every time.',
@@ -1031,6 +1069,7 @@ export const FINDING_LABELS: Readonly<Record<string, readonly [one: string, many
   'marker-reason-missing': ['public marker with no reason', 'public markers with no reason'],
   'route-shadowed': ['route a worker answers first', 'routes a worker answers first'],
   'route-claimed-twice': ['route claimed twice', 'routes claimed twice'],
+  'router-not-included': ['router nothing includes', 'routers nothing includes'],
   'route-shadowed-by-earlier': ['route an earlier route always answers first', 'routes an earlier route always answers first'],
   'graphql-field-resolved-twice': ['GraphQL field resolved twice', 'GraphQL fields resolved twice'],
   'grpc-method-unimplemented': ['gRPC method its server does not implement', 'gRPC methods their servers do not implement'],

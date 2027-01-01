@@ -120,7 +120,7 @@ describe('flowatlas check --env (P117)', () => {
     const report = only(await check({ env: ['prod'] }));
     expect(report.moved.map((move) => move.service)).toEqual(['billing']);
     // Nothing deployed calls POST /invoices yet, so the required currency breaks nobody.
-    expect(report.verdict.verdict).toBe('deployable');
+    expect(report.verdict).toMatchObject({ verdict: 'deployable', undecided: [] });
   }, 300_000);
 
   it('lays --pin and FLOWATLAS_PIN_* over the file, and says whose ref it used', async () => {

@@ -1,5 +1,8 @@
 import { FlowatlasError } from '@flowatlas/core';
 import { Command } from 'commander';
+import './address-schemes.js';
+import './framework-starts.js';
+import { forgetRepository } from './git/superproject.js';
 import { registerAccept } from './commands/accept.js';
 import { registerBuild } from './commands/build.js';
 import { registerChannel } from './commands/channel.js';
@@ -87,6 +90,8 @@ export const createProgram = (): Command => {
 
 /** Parses and runs. Reports a failure on stderr and sets the exit code. */
 export const run = async (argv: string[] = process.argv): Promise<void> => {
+  // Before anything asks git: a hook hands over its own repository, whatever is asked about.
+  forgetRepository();
   try {
     await createProgram().parseAsync(argv);
   } catch (error) {
@@ -132,7 +137,7 @@ export type { WatchHandle, WatchOptions } from './build/watch.js';
 export { runExtract, summarise } from './commands/extract.js';
 export { EXPORT_DIR, EXPORT_KINDS, EXPORT_WALK_NODES, registerExport, runExport } from './commands/export.js';
 export type { ExportCommandOptions, ExportFileState, ExportKind, ExportRun } from './commands/export.js';
-export { runInit, scanCandidates } from './commands/init.js';
+export { runInit, scanCandidates, scanDirectory } from './commands/init.js';
 export { linkRepos, linkSuggested, unlinkRepos } from './commands/link.js';
 export type { SuggestedOptions, SuggestedResult } from './commands/link.js';
 export type { LinkOptions, LinkResult, UnlinkResult } from './commands/link.js';

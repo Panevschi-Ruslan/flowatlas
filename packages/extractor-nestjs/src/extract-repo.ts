@@ -10,6 +10,7 @@ import {
   countSources,
   conventionsFor,
   createProject,
+  localPackagesFor,
   nestedServicesOf,
   reportConventions,
   declarationShapesOf,
@@ -21,6 +22,7 @@ import {
   withoutOtherServicesWaysIn,
   placeSharedWaysIn,
   reportSkippedTestDirectories,
+  reportSubmodules,
   reportTsconfigReach,
   reportPatterns,
   readPatterns,
@@ -163,6 +165,8 @@ export const createRepoProject = (options: ExtractRepoOptions): Project => {
     ...(options.deployed === undefined ? {} : { deployed: options.deployed }),
     ...(excluded === undefined ? {} : { excluded }),
     ...(standIns === undefined ? {} : { standIns }),
+    sharedPackages: options.config?.sharedPackages ?? [],
+    ...localPackagesFor({ rootDir: options.rootDir, config: options.config, configDir: options.configDir, service: options.service }),
   });
 };
 
@@ -186,6 +190,8 @@ const foldStats = (existing: unknown, mine: NestStats): Record<string, unknown> 
   const explained =
     (typeof prior['receiversExplainedByEdge'] === 'number' ? prior['receiversExplainedByEdge'] : 0) +
     (mine.receiversExplainedByEdge ?? 0);
+  // Noted on the builder both halves write to, so what is left at the end is that of both (R254).
+  const { messageCallsUnread: _before, messageTransports: _transports, messageBridges: _bridges, ...counted } = prior;
   // Loops set aside are each half's own too, summed by why (P89).
   const loopsBounded: Record<string, number> = { ...((prior['loopsBounded'] ?? {}) as Record<string, number>) };
   for (const [by, count] of Object.entries(mine.loopsBounded ?? {})) {
@@ -193,7 +199,7 @@ const foldStats = (existing: unknown, mine: NestStats): Record<string, unknown> 
   }
   return {
     ...mine,
-    ...prior,
+    ...counted,
     skippedExternalCalls,
     ...(explained === 0 ? {} : { receiversExplainedByEdge: explained }),
     ...(Object.keys(loopsBounded).length === 0 ? {} : { loopsBounded }),
@@ -309,6 +315,7 @@ export const extractRepo = async (options: ExtractRepoOptions): Promise<RepoGrap
   reportUnreadableSources(base);
   reportSkippedTestDirectories(base);
   reportTsconfigReach(base);
+  reportSubmodules(base, nestedServicesOf(options.rootDir, options.config, options.configDir));
   reportStandIns(base);
   reportPatterns(base, patterns);
   const sources = countSources(project);
@@ -377,6 +384,7 @@ export const extractRepo = async (options: ExtractRepoOptions): Promise<RepoGrap
   // when no other half ran, and folding those into themselves would count every
   // skipped call twice.
   const priorStats = builder.getNode(repoId)?.meta?.['stats'];
+  Object.assign(ctx.stats, builder.messageCalls.stats(builder.nodes, builder.edges));
   // Where the service's server listens, as the adapters that start it say
   // (P250): what a request to this machine's port is joined by.
   const listen = listeningOf(base);

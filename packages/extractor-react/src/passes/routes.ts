@@ -1,5 +1,5 @@
 import { APP_PAGES, PAGES_SCREENS, routePathOfFile } from '@flowatlas/adapters-entry';
-import { addScreenEntry, hasDependency, normalizePath, startLineOf } from '@flowatlas/core';
+import { addScreenEntry, hasDependency, normalizePath, quoteOnOneLine, startLineOf } from '@flowatlas/core';
 import type { JsxAttributeLike, Node as TsNode, ObjectLiteralExpression } from 'ts-morph';
 import { Node } from 'ts-morph';
 import type { ReactExtractContext } from '../context.js';
@@ -115,7 +115,7 @@ export const listedRoutes = (
   const listed = listedKey(pathValue);
   if (listed === undefined) return undefined;
   const read = listedEntries(listed);
-  const list = listed.list.getText().replace(/\s+/g, ' ').slice(0, 80);
+  const list = quoteOnOneLine(listed.list, 80);
   if (read === undefined) return { routes: [], unread: 1, why: [`${list} is not read as a list`], list, notes: [] };
   const screen = screenValue === undefined ? undefined : screenListedOf(screenValue, listed.parameter);
   const routes = entriesOf(read).map((entry) => {
@@ -149,10 +149,10 @@ const listedRow = (
   for (const route of listed.routes) {
     if (routePathsOf(route.path, route.bound) === undefined) {
       unread += 1;
-      why.add(route.path === undefined ? "an entry writes no path" : `an entry's path ${route.path.getText().replace(/\s+/g, ' ').slice(0, 60)} is not read`);
+      why.add(route.path === undefined ? "an entry writes no path" : `an entry's path ${quoteOnOneLine(route.path)} is not read`);
     } else if (route.screen !== undefined && route.screen !== screenValue && routeScreenOf(ctx, route.screen, route.bound) === undefined) {
       unread += 1;
-      why.add(`an entry's screen ${route.screen.getText().replace(/\s+/g, ' ').slice(0, 60)} is not read`);
+      why.add(`an entry's screen ${quoteOnOneLine(route.screen)} is not read`);
     }
   }
   const read = listed.routes.length - (unread - listed.unread);

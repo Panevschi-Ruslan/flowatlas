@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "job-queue-layers",
-  "generatedAt": "2026-11-23T14:36:55.133Z",
+  "generatedAt": "2026-12-31T03:18:24.869Z",
   "nodes": [
     {
       "id": "channel:archive-order",
@@ -1296,7 +1297,8 @@
         "fieldsRead": [
           {
             "field": "orders",
-            "line": 50
+            "line": 50,
+            "guarded": true
           }
         ]
       }
@@ -2361,7 +2363,7 @@
       "file": "src/jobs/job-queue.ts",
       "line": 58,
       "params": [
-        "object"
+        "Record<string,never>"
       ]
     },
     {
@@ -2607,7 +2609,7 @@
       "line": 54,
       "reason": "call-dynamic-receiver",
       "level": "info",
-      "hint": "The method is chosen at run time; nothing static to point at.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "JobQueue.init -> processors[type]",
       "meta": {
         "causes": [
@@ -2618,7 +2620,7 @@
               {
                 "file": "src/server.ts",
                 "line": 13,
-                "symbol": "POST /signup@11 -> res.status(202).end"
+                "symbol": "POST /signup@11 -> res.status(…).end …#08"
               },
               {
                 "file": "src/server.ts",
@@ -2628,7 +2630,7 @@
               {
                 "file": "src/server.ts",
                 "line": 18,
-                "symbol": "POST /orders/:orderId/invoice@16 -> res.status(202).end"
+                "symbol": "POST /orders/:orderId/invoice@16 -> res.status(…).end …#08"
               }
             ]
           },

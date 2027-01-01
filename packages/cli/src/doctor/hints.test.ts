@@ -62,6 +62,15 @@ describe('the advice beside a row', () => {
   });
 });
 
+describe('a request of a Python service whose address is not read (P439)', () => {
+  it('keeps the advice of its reader, and is told of no decorator', () => {
+    const node = { id: 'http_out:catalog#app/orders.py:3:5', type: 'http_out', label: 'GET ?', repo: 'catalog', meta: { method: 'GET', path: null } } as GraphNode;
+    const said = 'Write the address from text and settings where the request is made.';
+    expect(hintFor(row({ file: 'app/orders.py', hint: said }), { node })).toBe(said);
+    expect(hintFor(row({ hint: said }), { node })).toContain('@CallsService');
+  });
+});
+
 describe('the sentence a whole group is headed with', () => {
   it('says something about every reason it knows, with nothing of one place in it', () => {
     for (const reason of KNOWN_REASONS) {

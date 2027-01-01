@@ -5,6 +5,7 @@ import {
   grpcEntryKey,
   hasAnyDependency,
   makeLeafId,
+  quoteOf,
   siteOf,
   writtenKeysOf,
   type GraphBuilder,
@@ -17,7 +18,7 @@ import { Node, SyntaxKind, type CallExpression, type Node as TsNode, type Projec
 import { declaredSpelling, methodNamed, type Contracts } from './grpc-contracts.js';
 import { bare, calleeNameOf, contractsFor, GRPC_PACKAGES, valueOf, type ServiceReading } from './grpc-reading.js';
 import { grpcTransportOptions, nestServiceNamed, type GrpcTransportOptions } from './grpc-services.js';
-import { sentType, typeRefOf, type LinkAddress, type ProcedureCallHolder, type ReadProcedureCall } from './procedure-calls.js';
+import { answerRefOf, sentType, type LinkAddress, type ProcedureCallHolder, type ReadProcedureCall } from './procedure-calls.js';
 import { readServiceSpelling } from './grpc-reading.js';
 
 /** What the half reading a server hands the gRPC calls reader (P274). */
@@ -33,7 +34,7 @@ export interface GrpcCallReading {
   addressOf(address: TsNode): LinkAddress;
   report(row: Unresolved): void;
   /** What a call hands and reads back is typed with this, where the half has one (P287). */
-  readonly types?: Pick<TypeCollector, 'collectType' | 'unwrapAsync'>;
+  readonly types?: Pick<TypeCollector, 'collectType' | 'collectAnswer' | 'unwrapAsync'>;
 }
 
 /**
@@ -48,7 +49,7 @@ export interface GrpcCallReading {
 const exchangedAt = (
   call: CallExpression,
   declared: ProtoMethod | undefined,
-  types: Pick<TypeCollector, 'collectType' | 'unwrapAsync'> | undefined,
+  types: Pick<TypeCollector, 'collectType' | 'collectAnswer' | 'unwrapAsync'> | undefined,
 ): Record<string, unknown> => {
   if (declared?.requestStream === true) return { inputLater: true };
   const args = call.getArguments();
@@ -62,12 +63,12 @@ const exchangedAt = (
     if (callback !== undefined && (Node.isArrowFunction(callback) || Node.isFunctionExpression(callback))) {
       const answer = callback.getParameters()[1];
       const type = answer?.getType();
-      if (answer !== undefined && type !== undefined && !type.isAny() && !type.isUnknown()) outputType = typeRefOf(types, type, answer);
+      if (answer !== undefined && type !== undefined && !type.isAny() && !type.isUnknown()) outputType = answerRefOf(types, type, answer);
     } else if (callback === undefined) {
       const returned = types.unwrapAsync(call.getType());
       const name = returned.getSymbol()?.getName() ?? '';
       // A call object of the library's own (`ClientUnaryCall`) is not the answer.
-      if (!returned.isAny() && !returned.isUnknown() && !returned.isVoid() && !/^Client\w*Call$|Stream$/.test(name)) outputType = typeRefOf(types, returned, call);
+      if (!returned.isAny() && !returned.isUnknown() && !returned.isVoid() && !/^Client\w*Call$|Stream$/.test(name)) outputType = answerRefOf(types, returned, call);
     }
   }
   return {
@@ -153,7 +154,7 @@ export const readGrpcCalls = (holders: Iterable<ProcedureCallHolder>, reading: G
     if (Node.isCallExpression(made) && calleeNameOf(made) === 'getService' && nest) {
       const [name] = made.getArguments();
       const value = name === undefined ? undefined : evaluateExpression(valueOf(name));
-      if (value?.resolved !== true || typeof value.value !== 'string') return { why: `the service is named by ${name?.getText().slice(0, 40) ?? 'nothing'}, a value decided at run time` };
+      if (value?.resolved !== true || typeof value.value !== 'string') return { why: `the service is named by ${name === undefined ? 'nothing' : quoteOf(name, 40)}, a value decided at run time` };
       const named = nestServiceNamed(value.value, contracts, transportOptions());
       if ('why' in named) return { why: named.why };
       const pkg = named.fullName.slice(0, named.fullName.lastIndexOf('.'));
@@ -227,9 +228,9 @@ export const readGrpcCalls = (holders: Iterable<ProcedureCallHolder>, reading: G
         file: reading.fileOf(made) || file,
         line: at.line,
         reason: 'grpc-service-unread',
-        message: `${made.getText().slice(0, 80)} makes a gRPC client of a service this cannot name: ${found.why}, so no call made through it is drawn.`,
+        message: `${quoteOf(made, 80)} makes a gRPC client of a service this cannot name: ${found.why}, so no call made through it is drawn.`,
         hint: 'Keep the .proto file the client is generated from in the repository, or name the service as text, so its calls can be named and joined.',
-        symbol: made.getText().slice(0, 80),
+        symbol: quoteOf(made, 80),
         meta: { why: 'client' },
       });
     }

@@ -89,6 +89,7 @@ const graphBodySchema = {
 export const repoGraphSchema = z.object({
   ...graphBodySchema,
   repo: z.string().min(1),
+  valuesLeftOut: z.literal(true).optional(),
 });
 
 export const serviceSummarySchema = z.object({
@@ -97,6 +98,7 @@ export const serviceSummarySchema = z.object({
   type: z.string().min(1),
   extractor: z.string().nullable(),
   skipped: z.enum(['no-extractor', 'extract-failed']).optional(),
+  valuesLeftOut: z.literal(true).optional(),
 });
 
 const { generatedAt: _generatedAt, ...projectBodySchema } = graphBodySchema;

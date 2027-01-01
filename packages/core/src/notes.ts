@@ -1,9 +1,9 @@
 /**
  * What a comment above a declaration says about why (P234).
  *
- * A comment that starts with a tag - `// WHY:`, `/** DECISION: … *\/`, `#
- * NOTE:` is not TypeScript, so only `//` and block comments - is kept on the
- * node it stands above, by position, which is a fact: the author put it there.
+ * A comment that starts with a tag - `// WHY:`, `/** DECISION: … *\/`, and
+ * where the file's extension says so `# NOTE:` (`note-syntax.ts`) - is kept on
+ * the node it stands above, by position, which is a fact: the author put it there.
  * Its words are quoted, never summarised, and bounded: at most `MAX_NOTES`
  * per node, each at most `MAX_NOTE_CHARS`. A comment inside a body is about a
  * line, not the declaration, and is never read. An `@see path.md` in a doc
@@ -13,6 +13,9 @@
  * line above the declaration upward, over decorators, to the first line that
  * is neither a comment nor a decorator.
  */
+import { withoutCredentials } from './address-credentials.js';
+import { commentAbove, documentedInside, noteSyntaxOf, type NoteSyntax } from './note-syntax.js';
+
 export const DEFAULT_NOTE_TAGS: readonly string[] = Object.freeze(['WHY', 'NOTE', 'DECISION', 'HACK', 'SEE']);
 
 export const MAX_NOTES = 3;
@@ -39,12 +42,8 @@ const wordsOf = (line: string): string =>
     .replace(/^\*+\s?/, '')
     .trim();
 
-/**
- * The notes of the comment directly above `line` (1-based) in `text`: each
- * tagged paragraph as `TAG: words`, an untagged comment none.
- */
-export const leadingNotes = (text: string, line: number, tags: readonly string[] = DEFAULT_NOTE_TAGS): string[] => {
-  const lines = text.split(/\r?\n/);
+/** The words of the comment directly above `line`, a string a line. */
+const wordsAbove = (lines: readonly string[], line: number): string[] => {
   const above: string[] = [];
   for (let at = line - 2; at >= 0; at -= 1) {
     const trimmed = (lines[at] ?? '').trim();
@@ -52,13 +51,32 @@ export const leadingNotes = (text: string, line: number, tags: readonly string[]
     if (!isCommentLine(trimmed)) break;
     above.unshift(wordsOf(trimmed));
   }
+  return above;
+};
+
+/** The same for a file whose comments are written another way, and where there is none, what documents the declaration from inside (P437). */
+const wordsBy = (lines: readonly string[], line: number, syntax: NoteSyntax): string[] => {
+  const above = commentAbove(lines, line - 1, syntax);
+  return above.length === 0 ? documentedInside(lines, line - 1, syntax) : above;
+};
+
+/**
+ * The notes of the comment directly above `line` (1-based) in `text`: each
+ * tagged paragraph as `TAG: words`, an untagged comment none. `file` is the
+ * name the text is kept under, whose extension says how comments are written.
+ */
+export const leadingNotes = (text: string, line: number, tags: readonly string[] = DEFAULT_NOTE_TAGS, file?: string): string[] => {
+  const lines = text.split(/\r?\n/);
+  const syntax = noteSyntaxOf(file);
+  const above = syntax === undefined ? wordsAbove(lines, line) : wordsBy(lines, line, syntax);
   if (above.length === 0) return [];
   const tagged = new RegExp(`^(${tags.map((tag) => tag.replace(/[^A-Za-z]/g, '')).join('|')}):\\s*(.*)$`, 'i');
   const notes: string[] = [];
   let current: { tag: string; words: string[] } | undefined;
   const flush = (): void => {
     if (current === undefined) return;
-    const said = current.words.join(' ').replace(/\s+/g, ' ').trim();
+    // Cleaned before it is cut: of a password cut in half nothing says what it is (R247).
+    const said = withoutCredentials(current.words.join(' ').replace(/\s+/g, ' ').trim());
     if (said !== '') notes.push(`${current.tag}: ${said.length > MAX_NOTE_CHARS ? `${said.slice(0, MAX_NOTE_CHARS - 1)}…` : said}`);
     current = undefined;
   };
@@ -103,7 +121,7 @@ export const attachNotes = (
       texts.set(node.file, text);
     }
     if (text === undefined) continue;
-    const notes = leadingNotes(text, node.line, tags);
+    const notes = leadingNotes(text, node.line, tags, node.file);
     if (notes.length > 0) node.meta = { ...node.meta, [NOTES_META]: notes };
   }
 };

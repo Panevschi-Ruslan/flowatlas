@@ -2,7 +2,7 @@ import { isServiceSource } from '@flowatlas/core';
 import type { PassContext } from '@flowatlas/extract-scopes';
 import type { CallExpression, Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
-import { isResolved, resolveChannelName } from './channel-name.js';
+import { isResolved, resolveChannelName, withoutEmptyNames } from './channel-name.js';
 import type { FeedCall, FeedLookup } from './hub-feeders.js';
 
 /** The name a call is made by: the method's, or the function's. */
@@ -119,7 +119,7 @@ export const feedLookupFor = (ctx: PassContext): FeedLookup => {
         .map((call) => ({ call }));
     },
     named: (argument) => {
-      const resolution = resolveChannelName(argument, ctx.config);
+      const resolution = withoutEmptyNames(resolveChannelName(argument, ctx.config));
       return isResolved(resolution) ? resolution.names : undefined;
     },
     nameOf: functionName,

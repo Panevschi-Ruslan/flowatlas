@@ -1,6 +1,5 @@
-import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import type { DefinitionFormat } from '@flowatlas/core';
+import { deploymentEntriesOf, type DefinitionFormat } from '@flowatlas/core';
 
 /**
  * Definition files a repository keeps standing on their own, beside whatever
@@ -26,7 +25,7 @@ export const definitionFiles = (repoDir: string): string[] => {
     if (depth > MAX_DEPTH) return;
     let entries;
     try {
-      entries = readdirSync(dir, { withFileTypes: true });
+      entries = deploymentEntriesOf(dir);
     } catch {
       return;
     }

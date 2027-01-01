@@ -1,4 +1,4 @@
-import { compareChoices, findDecorators, lineOf, type Failure, type FailureChoice } from '@flowatlas/core';
+import { compareChoices, findDecorators, lineOf, quotedWithoutValues, type Failure, type FailureChoice } from '@flowatlas/core';
 import { Node, SyntaxKind, type ClassDeclaration, type MethodDeclaration } from 'ts-morph';
 import type { NestExtractContext } from '../context.js';
 import { NEST_COMMON } from '../index-classes.js';
@@ -324,7 +324,7 @@ export const readFilters = (ctx: NestExtractContext): FilterReading => {
   /** A filter named at a registration: a class written here, or one this reader cannot open. */
   const ofRef = (ref: WrapperRef['ref'], file: string, line: number, text: string): FilterInFront => {
     if (ref.kind === 'local') return ofClass(ref.declaration);
-    const name = ref.kind === 'external' ? ref.typeName : text;
+    const name = ref.kind === 'external' ? ref.typeName : quotedWithoutValues(text, Number.POSITIVE_INFINITY);
     unread({ file, line, name, why: ref.kind === 'external' ? `it comes from ${ref.package}` : 'it does not name a class' });
     return everything(name);
   };

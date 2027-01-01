@@ -1,13 +1,18 @@
 import { createHash } from 'node:crypto';
 import {
+  basePathDroppedOf,
   CONFIDENCE_RANK,
+  declaredTypesIn,
   ENVIRONMENT_META,
   ORIGINLESS_META,
+  ROW_REQUEST_META,
   SAME_CALL_META,
+  graphWithoutCredentials,
   hostOf,
   namesGivenTo,
   SCHEMA_VERSION,
   serviceNamesOf,
+  VALUES_LEFT_OUT,
   wasRead,
   countsOf,
   type Confidence,
@@ -22,6 +27,7 @@ import {
   type ServiceSummary,
   type TypeEntry,
   type Unresolved,
+  valueWithoutCredentials,
 } from '@flowatlas/core';
 import { baseUrlOf, settingsAfter, variableOfSetting, hostIndexOf, offeredHostsOf, servicesAt, takenMeta, whereFound, type FoundValue, type HostIndex } from './base-url-value.js';
 import {
@@ -35,6 +41,7 @@ import {
   type RouteIndex,
 } from './http-link.js';
 import { servedAtFinding } from './served-at-link.js';
+import { declaredBasesOf, mayBeAskedOf, unmatchedBases, unreadBaseSaid } from './unread-base.js';
 import { pathsUnder, servesProcedure, servesRequest, type ProceduresDeclared } from './request-served.js';
 import { sendsOperation } from './graphql-value.js';
 import { joinDeployments } from './deployment-link.js';
@@ -60,6 +67,7 @@ import { spreadClassBuses } from './instance-bus-link.js';
 import { joinSubscribedPatterns } from './subscribed-pattern-link.js';
 import { joinExchangeBindings } from './exchange-bindings-link.js';
 import { matchTakenPublishes } from './takes-link.js';
+import { partChannelEnds } from './channel-ends-link.js';
 import { joinReferences } from './reference-link.js';
 import { joinStreamRelays } from './stream-relay-link.js';
 import { auditRoutes } from './route-audit.js';
@@ -118,6 +126,11 @@ export interface LinkOptions {
    * type's name is written: read by whoever can see the files.
    */
   sources?: TypeNameSources;
+  /**
+   * The services whose graph tells when it was built and not how old the code
+   * in it is: one that was pulled, or read at a commit (R262).
+   */
+  undated?: readonly string[];
 }
 
 const configHashOf = (config: FlowatlasConfig): string =>
@@ -133,6 +146,7 @@ const configHashOf = (config: FlowatlasConfig): string =>
           // Only where there are any, so a configuration without aliases
           // keeps the fingerprint it always had (P91).
           ...((s.aliases ?? []).length === 0 ? {} : { aliases: s.aliases }),
+          ...((s.baseUrlAt ?? []).length === 0 ? {} : { baseUrlAt: s.baseUrlAt }),
         })),
         sharedPackages: [...config.sharedPackages].sort(),
       }),
@@ -528,7 +542,9 @@ const mountMeta = (mountAssumed: readonly string[] | undefined): Record<string, 
  */
 const JOINED_AS: Readonly<Record<Extract<CallOutcome, { kind: 'linked' }>['via'], (call: GraphNode) => Confidence>> = {
   marker: () => 'marker',
-  baseUrlEnv: () => 'static',
+  // A path in place of the last part of what the setting holds, whose value
+  // nobody read: taken to end in a slash (R248).
+  baseUrlEnv: (call) => (basePathDroppedOf(call) === 'last' ? 'heuristic' : 'static'),
   // One API of several at one address, chosen by the setting's name (P59).
   apiName: () => 'heuristic',
   // The service the value a setting is given names (P77): a guess unless the
@@ -563,6 +579,8 @@ const JOINED_AS: Readonly<Record<Extract<CallOutcome, { kind: 'linked' }>['via']
   inProcess: () => 'static',
   // The one API of the project served where the address is written, its id not read (P284).
   servedAt: () => 'heuristic',
+  // A base nobody read, which the configuration says is this service (R245): told, not found.
+  declaredBase: () => 'marker',
 };
 
 /** The edge a resolved call becomes. */
@@ -614,7 +632,7 @@ const callEdge = (call: GraphNode, outcome: Extract<CallOutcome, { kind: 'linked
 const uiEdge = (call: GraphNode, outcome: Extract<UiOutcome, { kind: 'linked' }>): GraphEdge => {
   const params = call.meta?.['bodyType'];
   const returns = call.meta?.['responseType'];
-  const asserted = call.meta?.['via'] === 'marker';
+  const asserted = call.meta?.['via'] === 'marker' || outcome.via === 'declared-base';
   const guessed =
     call.meta?.['guessed'] === true ||
     outcome.via === 'unique-route' ||
@@ -838,7 +856,7 @@ const baseUrlLookup = (
         ? servesProcedure(procedures, procedure)
         : stated === null
         ? undefined
-        : servesRequest(routesOf, { method: typeof stated === 'string' ? stated : 'GET', paths: pathsUnder(address, call.meta?.['path']), operation: sendsOperation(call), call });
+        : servesRequest(routesOf, { method: typeof stated === 'string' ? stated : 'GET', paths: pathsUnder(address, call.meta?.['path'], basePathDroppedOf(call)), operation: sendsOperation(call), call });
     const found = atLocalPort(address, ports, serves);
     if (found?.kind === 'shared') return found.services;
     return found?.kind === 'service' && found.listening?.devServer !== true ? [found.service] : undefined;
@@ -928,10 +946,14 @@ const partlyReadFinding = (call: GraphNode, reason: 'api-path-dynamic' | 'dynami
   };
 };
 
+const sentence = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
+
 /** A request between services that may still reach a route of the service it was aimed at. */
-const nearMissOf = (call: GraphNode, outcome: CallOutcome): Unjoined | undefined => {
+const nearMissOf = (call: GraphNode, outcome: CallOutcome, mayBeAsked: readonly string[]): Unjoined | undefined => {
   const read = partlyRead(call);
   if (read === undefined) return undefined;
+  // Its base unread, each service serving its path may be the one asked (R245).
+  if (outcome.kind === 'dynamic' && outcome.targetService === undefined && mayBeAsked.length > 0) return { call, services: mayBeAsked, ...read };
   if (outcome.kind === 'dynamic' && outcome.targetService !== undefined) return { call, services: [outcome.targetService], ...read };
   if (outcome.kind === 'unknownEnv' && outcome.claiming.length > 0) return { call, services: outcome.claiming, ...read };
   return undefined;
@@ -989,7 +1011,7 @@ export const linkGraphs = (
   // Before the merge: what one repository imports from another's outputs is
   // renamed to what the other says it is, so the merge joins the two (P249).
   const imported = joinImports(graphs);
-  const merged = mergeGraphs(imported.graphs, config);
+  const merged = mergeGraphs(imported.graphs, config, options.undated);
   const { nodes, edges, types } = merged;
   // Before anything reads a route's address: a route hanging from another
   // repository's API only has its full path once both repositories are here.
@@ -1045,6 +1067,32 @@ export const linkGraphs = (
   // The procedures each service declares, asked where a link names a port only a framework assumes (P305).
   const procedures = buildProcedureIndex(nodes, config, servicesByEnv);
   const valuedBaseUrlOf = baseUrlLookup(nodes, edges, config, settings, hosts, (service) => routesByService.get(service), procedures);
+  const declaredBases = declaredBasesOf(config);
+  found.push(...unmatchedBases(config, nodes.values(), new Set((options.services ?? []).flatMap(({ name, skipped }) => (skipped === undefined ? [] : [name]))), merged.unresolved));
+  const servingHttp = [...routesByService.keys()].sort(cmp);
+  /** The row its reader wrote about one request, by the request it names and never by its line: another may be there (R245). */
+  const rowAbout = (call: GraphNode): number => merged.unresolved.findIndex((row) => row.meta?.[ROW_REQUEST_META] === call.id);
+  /**
+   * A row about an address read in part, with who may be asked where its base
+   * is all that was not read (R245). Where the reader said why it was not, its
+   * own row says the rest.
+   */
+  const recordUnread = (call: GraphNode, finding: Finding, mayBeAsked: readonly string[]): void => {
+    const more = unreadBaseSaid(call, mayBeAsked, declaredBases(call));
+    if (more === undefined) {
+      record(call, finding);
+      return;
+    }
+    const at = rowAbout(call);
+    const told = merged.unresolved[at];
+    if (told === undefined) record(call, { ...finding, message: `${finding.message}: ${more.message}`, hint: `${more.hint} ${finding.hint}` });
+    else if (told.message?.includes(more.message) !== true) merged.unresolved[at] = { ...told, message: `${told.message ?? finding.message} ${sentence(more.message)}`, hint: `${more.hint} ${told.hint ?? finding.hint}` };
+  };
+  /** What its reader said of an address nobody read, once the configuration says whose it is (R245). */
+  const settleUnread = (call: GraphNode): void => {
+    const at = rowAbout(call);
+    if (at >= 0) merged.unresolved.splice(at, 1);
+  };
   const index: RouteIndex = {
     ...buildRouteIndex(nodes, edges.values(), config, routesByService, servicesByEnv),
     functionUrlsOf: (callId) => urls.get(callId) ?? [],
@@ -1055,6 +1103,7 @@ export const linkGraphs = (
     ingressOf: ways.ingressOf,
     ownOrigin: (service) => ownOrigins.has(service),
     services: () => [...routesByService.keys()].sort(cmp),
+    declaredBasesOf: declaredBases,
   };
   const uiIndex: UiIndex = {
     ...buildUiIndex(config, routesByService, servicesByEnv),
@@ -1063,6 +1112,7 @@ export const linkGraphs = (
     forwardOf: proxied.forwardOf,
     ingressOf: ways.ingressOf,
     publicHostsOf: ways.publicHostsOf,
+    declaredBasesOf: declaredBases,
   };
   const procedureIndex: ProcedureIndex = {
     ...procedures,
@@ -1129,6 +1179,7 @@ export const linkGraphs = (
   const joinUi = (call: GraphNode, outcome: Extract<UiOutcome, { kind: 'linked' }>, path: string): void => {
     const edge = uiEdge(call, outcome);
     edges.set(edgeKey(edge), edge);
+    if (outcome.via === 'declared-base') settleUnread(call);
     // The host was a configured service's, so it is no third party: the edge
     // the reader drew to it, not knowing whose it was, goes (P239).
     const host = call.meta?.['host'];
@@ -1298,6 +1349,7 @@ export const linkGraphs = (
       }
       httpOut.linked += 1;
       if (outcome.via === 'marker') httpOut.byMarker += 1;
+      if (outcome.via === 'declaredBase') settleUnread(call);
       const routes = routesByService.get(outcome.entry.repo) ?? [];
       if (outcome.via !== 'functionUrl' && answeredOnlyByWildcard(outcome.entry, routes) && !browserTwinned(call)) record(call, wildcardFinding(call, outcome.entry));
     } else {
@@ -1325,10 +1377,11 @@ export const linkGraphs = (
         record(call, proxiedOutFinding(outcome.proxied.service, outcome.proxied.forward));
       }
     }
-    const partial = nearMissOf(call, outcome);
+    const mayBeAsked = outcome.kind === 'dynamic' ? mayBeAskedOf(call, servingHttp, (service) => routesByService.get(service)) : [];
+    const partial = nearMissOf(call, outcome, mayBeAsked);
     if (partial !== undefined) partials.push(partial);
     const unread = outcome.kind === 'dynamic' && !browserTwinned(call) ? partlyReadFinding(call, 'dynamic-http-url') : undefined;
-    if (unread !== undefined) record(call, unread);
+    if (unread !== undefined) recordUnread(call, unread, mayBeAsked);
 
     const aim = aimOf(outcome);
     if (aim !== undefined) call.meta = { ...call.meta, targetService: aim };
@@ -1476,7 +1529,7 @@ export const linkGraphs = (
       const partial = uiNearMissOf(call, uiIndex);
       if (partial !== undefined) partials.push(partial);
       const unread = outcome.reason === 'api-path-partly-read' ? partlyReadFinding(call, 'api-path-dynamic') : undefined;
-      if (unread !== undefined) record(call, unread);
+      if (unread !== undefined) recordUnread(call, unread, mayBeAskedOf(call, servingHttp, (service) => routesByService.get(service)));
     }
     // An address built at run time was already reported where it was written,
     // with the annotation that would fix it; saying it again here adds nothing.
@@ -1515,6 +1568,8 @@ export const linkGraphs = (
   const typed = joinMessageTypes(nodes, edges, options.sources);
   found.push(...typed);
   const unselectedTypes = unselectedTypesOf(typed);
+  // Which ends of a channel no message passes between, once every end is joined to it (R254).
+  found.push(...partChannelEnds(nodes, edges, { rows: [...merged.unresolved, ...found], ...(options.services === undefined ? {} : { services: options.services }) }));
   const surveyedChannels = surveyChannels(nodes.values(), edges.values());
   const channels = unselectedTypes.length === 0 ? surveyedChannels : { ...surveyedChannels, unselectedTypes };
   const surveyed = surveyRoutes(nodes.values(), edges.values());
@@ -1523,6 +1578,8 @@ export const linkGraphs = (
 
   found.push(...merged.collisions);
 
+  // One with no graph of its own quotes nothing.
+  const keepingValues = new Set(graphs.filter((graph) => graph.valuesLeftOut !== true).map((graph) => graph.repo));
   const services: ServiceSummary[] = config.services.map((service) => {
     const reported = options.services?.find((item) => item.name === service.name);
     return {
@@ -1531,11 +1588,15 @@ export const linkGraphs = (
       type: service.type,
       extractor: reported?.extractor ?? null,
       ...(reported?.skipped === undefined ? {} : { skipped: reported.skipped }),
+      ...(keepingValues.has(service.name) ? {} : VALUES_LEFT_OUT),
     };
   });
 
   const builtAt = options.builtAt ?? new Date().toISOString();
-  const project: ProjectGraph = {
+  // What the linker read of the configuration and the settings files goes in
+  // here, and a repository's graph an earlier version wrote may still hold an
+  // address with its password (R247).
+  const project: ProjectGraph = graphWithoutCredentials({
     schemaVersion: SCHEMA_VERSION,
     builtAt,
     services,
@@ -1551,9 +1612,9 @@ export const linkGraphs = (
         a.line - b.line ||
         cmp(a.reason, b.reason),
     ),
-  };
+  });
 
-  const report: LinkReport = {
+  const report: LinkReport = valueWithoutCredentials({
     schemaVersion: SCHEMA_VERSION,
     builtAt,
     configHash: configHashOf(config),
@@ -1562,12 +1623,12 @@ export const linkGraphs = (
     ui: { ...ui, byReason: Object.fromEntries(Object.entries(ui.byReason).sort((a, b) => cmp(a[0], b[0]))) },
     channels,
     routes,
-    types: { total: Object.keys(types).length, sharedPackage: merged.sharedTypes },
+    types: { total: declaredTypesIn(types).length, sharedPackage: merged.sharedTypes },
     unresolved: found.sort(
       (a, b) => cmp(a.service ?? '', b.service ?? '') || cmp(a.file, b.file) || a.line - b.line,
     ),
-    totals: totalsOf(project, Object.keys(types).length),
-  };
+    totals: totalsOf(project, declaredTypesIn(types).length),
+  });
 
   return { project, report };
 };

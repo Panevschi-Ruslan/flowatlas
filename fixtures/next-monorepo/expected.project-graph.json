@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:14.019Z",
+  "builtAt": "2026-12-31T03:24:16.513Z",
   "services": [
     {
       "name": "web",
       "repo": "./apps/web",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

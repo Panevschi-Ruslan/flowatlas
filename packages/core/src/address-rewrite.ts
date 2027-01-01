@@ -1,5 +1,6 @@
 import type { Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
+import { addressWithoutCredentials } from './address-credentials.js';
 import { isSomewhere, underBase, type ReadAddress } from './under-base.js';
 
 /**
@@ -93,7 +94,10 @@ const ABSOLUTE = /^([a-z][a-z0-9+.-]*):\/\/([^/?#]+)([^?#]*)/i;
  * route it was asked for, `/https:/api.example.test/api/orders`, and joined
  * nothing.
  */
-export const literalAddress = (text: string): ReadAddress => {
+export const literalAddress = (written: string): ReadAddress => {
+  // The user name and the password first, while what they end at can be told (R247).
+  const text = addressWithoutCredentials(written);
+  if (text === undefined) return { url: null, path: null, baseUrlEnv: null, host: null, via: null, guessed: false };
   const absolute = ABSOLUTE.exec(text);
   if (absolute === null) return { url: text, path: text, baseUrlEnv: null, host: null, via: 'literal', guessed: false };
   return { url: text, path: absolute[3] === '' ? '/' : (absolute[3] ?? '/'), baseUrlEnv: null, host: (absolute[2] ?? '').toLowerCase(), via: 'literal', guessed: false };
@@ -122,7 +126,10 @@ export const prefixOfRewrite = (
   if (last === undefined || !isAddress(last.getExpression()) || last.getLiteral().getLiteralText() !== '') return undefined;
   const head = value.getHead().getLiteralText();
   const before = spans.slice(0, -1);
-  if (before.length === 0) return head === '' ? undefined : literalAddress(head);
+  if (before.length === 0) {
+    const base = head === '' ? undefined : literalAddress(head);
+    return base?.path === null ? undefined : base;
+  }
   if (before.length > 1 || head !== '') return undefined;
   const [span] = before;
   if (span === undefined) return undefined;

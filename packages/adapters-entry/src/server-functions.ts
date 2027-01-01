@@ -1,5 +1,5 @@
 import type { EntryAdapter, EntryNode, EntryWrapping, ExtractContext } from '@flowatlas/core';
-import { evaluateExpression, hasAnyDependency, makeEntryId, startLineOf } from '@flowatlas/core';
+import { evaluateExpression, hasAnyDependency, makeEntryId, quoteOf, quoteOnOneLine, startLineOf } from '@flowatlas/core';
 import type { CallExpression, Node as TsNode, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import {
@@ -129,7 +129,7 @@ const serverFunctionsIn = (sourceFile: SourceFile, ctx: ExtractContext): EntryNo
         message:
           declaration === undefined
             ? `A server function is made here and is not the whole value of a variable, so nothing names what the browser imports and calls.`
-            : `A server function's .handler(...) is handed ${work?.getText().slice(0, 40) ?? 'nothing'}, which is not a function this can point at.`,
+            : `A server function's .handler(...) is handed ${work === undefined ? 'nothing' : quoteOf(work, 40)}, which is not a function this can point at.`,
         hint: 'Declare it as `export const name = createServerFn(...).handler(async (...) => ...)`, so the boundary can be named and joined to its callers.',
         symbol: `${MAKER}(...).handler`,
         adapter: ADAPTER,
@@ -141,7 +141,7 @@ const serverFunctionsIn = (sourceFile: SourceFile, ctx: ExtractContext): EntryNo
     const method = methodOf(chain.maker);
     const line = startLineOf(declaration);
     const wrapping: EntryWrapping[] = chain.middleware.map((element) => ({
-      label: element.getText().replace(/\s+/g, ' ').slice(0, 40),
+      label: quoteOnOneLine(element, 40),
       layer: 'middleware',
       scope: 'route',
       source: `${MAKER}().middleware`,

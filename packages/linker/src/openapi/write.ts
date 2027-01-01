@@ -18,20 +18,26 @@
 import type { GraphLookup } from '@flowatlas/contracts';
 import {
   accessOf,
+  isProbableGuard,
   CLAIMED_META,
   failuresOf,
   formatTypeRef,
   groupFailures,
+  isEmptyObject,
+  knownPartOf,
   parseTypeRef,
   PARAM_PLACEHOLDER,
   REQUEST_READ_META,
   STATUS_UNKNOWN_META,
   FAILURES_META,
   wasRead,
+  wholeEntry,
+  writtenAt,
   type Confidence,
   type FailureGroup,
   type GraphEdge,
   type GraphNode,
+  type TypeEntry,
   type TypeField,
 } from '@flowatlas/core';
 import { weakest } from '../analysis/graph.js';
@@ -50,7 +56,7 @@ import {
   type SpecOptions,
   type WrittenSpec,
 } from '../document/written.js';
-import { shapeWriter, unreadCounts, UNREAD_KEY, type JsonSchema, type ShapeRoot } from '../document/write-shapes.js';
+import { shapeWriter, typesReadBy, unreadCounts, UNREAD_KEY, type JsonSchema, type ShapeRoot, type ShapeSource } from '../document/write-shapes.js';
 
 /** The version of the specification written. */
 export const OPENAPI_VERSION = '3.1.0';
@@ -113,17 +119,18 @@ const templateOf = (entry: GraphNode, path: string): { template: string; names: 
 };
 
 /** The fields of a reference that names an object: written out, or registered. */
-const fieldsOfRef = (lookup: GraphLookup, ref: string | undefined): TypeField[] | undefined => {
+const fieldsOfRef = (types: ShapeSource, ref: string | undefined): TypeField[] | undefined => {
   if (ref === undefined) return undefined;
   let ast;
   try {
-    ast = parseTypeRef(ref);
+    ast = knownPartOf(parseTypeRef(ref));
   } catch {
     return undefined;
   }
   if (ast.kind === 'object') return ast.fields.map((field) => ({ name: field.name, optional: field.optional, type: formatTypeRef(field.type) }));
+  if (isEmptyObject(ast)) return [];
   if (ast.kind !== 'id' || ast.args !== undefined) return undefined;
-  const entry = lookup.type(ast.id);
+  const entry = types.type(ast.id);
   return entry?.kind === 'object' ? entry.fields : undefined;
 };
 
@@ -257,10 +264,10 @@ const planRoutes = (lookup: GraphLookup, entries: readonly GraphNode[], omitted:
 };
 
 /** What a route is written from: its body, its answer, its parameters and its failures' bodies. */
-const rootsOf = (lookup: GraphLookup, plan: Planned): ShapeRoot[] => {
+const rootsOf = (types: ShapeSource, plan: Planned): ShapeRoot[] => {
   const meta = plan.handles?.meta ?? {};
   const receive = [bodyOf(plan.handles), text(meta['params']), text(meta['query']), text(meta['headers'])];
-  const parts = ['params', 'query', 'headers'].flatMap((part) => (fieldsOfRef(lookup, text(meta[part])) ?? []).map((field) => field.type));
+  const parts = ['params', 'query', 'headers'].flatMap((part) => (fieldsOfRef(types, text(meta[part])) ?? []).map((field) => field.type));
   const sent = [
     plan.handles?.returns,
     text(meta[STATUS_UNKNOWN_META]),
@@ -284,6 +291,7 @@ const guardsOf = (lookup: GraphLookup, entry: GraphNode): Array<Record<string, u
       where: guard.where,
       via: guard.via,
       ...(guard.skippedBy === undefined ? {} : { skippedBy: guard.skippedBy }),
+      ...(guard.confidence === undefined ? {} : { confidence: guard.confidence }),
     }));
   }
   // A reading that drew the chain but wrote no answer: the chain is still what
@@ -291,7 +299,7 @@ const guardsOf = (lookup: GraphLookup, entry: GraphNode): Array<Record<string, u
   return lookup
     .edgesFrom(entry.id, ['guarded_by'])
     .sort((a, b) => (Number(a.meta?.['order'] ?? 0) - Number(b.meta?.['order'] ?? 0)) || cmp(a.to, b.to))
-    .map((edge) => ({ name: lookup.node(edge.to)?.label ?? edge.to, layer: text(edge.meta?.['layer']) ?? 'guard' }));
+    .map((edge) => ({ name: lookup.node(edge.to)?.label ?? edge.to, layer: text(edge.meta?.['layer']) ?? 'guard', ...(isProbableGuard(edge) ? { confidence: edge.confidence } : {}) }));
 };
 
 /** An operation's id: the handler's name, made unique in its document. */
@@ -313,7 +321,8 @@ const writeOne = (
   const omitted: Record<string, number> = {};
   const plans = planRoutes(lookup, entries, omitted);
   if (plans.length === 0) return undefined;
-  const writer = shapeWriter(lookup, plans.flatMap((plan) => rootsOf(lookup, plan)), options);
+  const types = typesReadBy(lookup, service);
+  const writer = shapeWriter(types, plans.flatMap((plan) => rootsOf(types, plan)), options);
   const usedIds = new Set<string>();
   const paths: Record<string, Record<string, unknown>> = {};
   const operations: SpecOperation[] = [];
@@ -322,8 +331,18 @@ const writeOne = (
     const meta = plan.handles?.meta ?? {};
     const levels: Confidence[] = [plan.handles?.confidence ?? 'static'];
     if (plan.several) levels.push('heuristic');
+    const at = plan.handles === undefined ? undefined : { symbol: plan.handles.to, isHandler: true };
+    const partFields = (part: string): TypeField[] => {
+      const ref = text(meta[part]);
+      if (ref === undefined || at === undefined || options.comparedOf === undefined) return fieldsOfRef(types, ref) ?? [];
+      const type = (id: string): TypeEntry | undefined => {
+        const entry = types.type(id);
+        return entry === undefined ? undefined : wholeEntry(entry);
+      };
+      return fieldsOfRef({ type }, writtenAt(type, options.comparedOf, ref, at.symbol, { isSent: false, isHandler: true }).ref) ?? [];
+    };
 
-    const pathFields = fieldsOfRef(lookup, text(meta['params'])) ?? [];
+    const pathFields = partFields('params');
     const parameters: Array<Record<string, unknown>> = plan.names.map(({ name, read }) => {
       const field = pathFields.find((each) => each.name === name);
       return {
@@ -338,7 +357,7 @@ const writeOne = (
       ['query', 'query'],
       ['headers', 'header'],
     ] as const) {
-      const fields = fieldsOfRef(lookup, text(meta[part])) ?? [];
+      const fields = partFields(part);
       for (const field of [...fields].sort((a, b) => cmp(a.name, b.name))) {
         parameters.push({ name: field.name, in: place, required: !field.optional, schema: writer.schemaOf(field.type, 'receiver') });
       }
@@ -350,7 +369,7 @@ const writeOne = (
         ? undefined
         : {
             required: true,
-            content: content(writer.schemaOf(body, 'receiver')),
+            content: content(writer.schemaOf(body, 'receiver', at)),
             ...(claimed(plan.handles, 'body') ? { 'x-flowatlas-claimed': true } : {}),
           };
     if (requestBody?.['x-flowatlas-claimed'] === true) levels.push('heuristic');
@@ -364,7 +383,7 @@ const writeOne = (
     } else {
       responses[SUCCESS] = {
         description: 'Success',
-        content: content(writer.schemaOf(returns, 'sender')),
+        content: content(writer.schemaOf(returns, 'sender', at)),
         ...(claimed(plan.handles, 'response') ? { 'x-flowatlas-claimed': true } : {}),
       };
       if (claimed(plan.handles, 'response')) levels.push('heuristic');
@@ -377,7 +396,7 @@ const writeOne = (
       const unread = status === 'default';
       responses[status] = {
         description: answer.exceptions.length === 0 ? `Failure, status ${status}` : `${answer.exceptions.join(', ')}${unread ? ' (status not read)' : ''}`,
-        ...(answer.ref === undefined ? {} : { content: content(writer.schemaOf(answer.ref, 'sender')) }),
+        ...(answer.ref === undefined ? {} : { content: content(writer.schemaOf(answer.ref, 'sender', at)) }),
         ...(answer.assumed && answer.exceptions.length > 0 ? { 'x-flowatlas-assumed': true } : {}),
         ...(answer.sources.size === 0 ? {} : { 'x-flowatlas-sources': [...answer.sources] }),
         ...(unread ? { [UNREAD_KEY]: 'status-unread' } : {}),
@@ -386,7 +405,7 @@ const writeOne = (
     if (computed !== undefined && !Object.hasOwn(responses, 'default')) {
       responses['default'] = {
         description: 'Answered with a status the code works out',
-        content: content(writer.schemaOf(computed, 'sender')),
+        content: content(writer.schemaOf(computed, 'sender', at)),
         [UNREAD_KEY]: 'status-unread',
       };
     }

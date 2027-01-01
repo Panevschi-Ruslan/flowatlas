@@ -2,6 +2,7 @@ import { evaluateExpression, methodNamedOn } from '@flowatlas/core';
 import type { ArrowFunction, ClassDeclaration, FunctionDeclaration, FunctionExpression, MethodDeclaration, Node as TsNode, Statement } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { functionBehind, type HandlerTarget } from './constructed.js';
+import { quoteOnOneLine } from './row-site.js';
 
 /** A function a consumer's messages are handed to. */
 export type TopicHandlerFunction = ArrowFunction | FunctionExpression | MethodDeclaration | FunctionDeclaration;
@@ -39,7 +40,7 @@ const peel = (node: TsNode): TsNode => {
   return at;
 };
 
-const said = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 60);
+const said = (node: TsNode): string => quoteOnOneLine(node);
 
 /** A string the code states: a literal, a `const`, an enum member. */
 const stated = (node: TsNode): string | undefined => {

@@ -1,5 +1,5 @@
 import type { EntryAdapter, EntryHandler, EntryKind, EntryNode, ExtractContext } from '@flowatlas/core';
-import { hasAnyDependency, makeEntryId, resolveTypeOrigin, startLineOf, tableDispatchOf, tableKeyOf, tableMemberOf } from '@flowatlas/core';
+import { hasAnyDependency, makeEntryId, quoteOf, resolveTypeOrigin, startLineOf, tableDispatchOf, tableKeyOf, tableMemberOf } from '@flowatlas/core';
 import type { CallExpression, Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { handlerOfTarget, isSplitTableCall, tableAt, tableRouteEntries, tableRoutesIn, type TableRoutes } from './bot-table-routes.js';
@@ -69,6 +69,15 @@ const registrationOf = (call: CallExpression): Registration | undefined => {
   // object with a method called `on`, which is a great many objects.
   if (resolveTypeOrigin(callee.getExpression())?.package !== TELEGRAF) return undefined;
   return registration;
+};
+
+/** What a registration is given as its trigger, for its way in to quote. */
+const quotedTrigger = (written: TsNode | undefined): string => (written === undefined ? '' : quoteOf(written, 80));
+
+/** The same for a row about one that is not read. */
+const triggerOf = (call: CallExpression): string | undefined => {
+  const [written] = call.getArguments();
+  return written === undefined ? undefined : quoteOf(written);
 };
 
 /**
@@ -206,7 +215,7 @@ const siteOf = (call: CallExpression, ctx: ExtractContext): Site | null => {
       handlers: table.handlers,
       viaRegistration: false,
       line: startLineOf(call),
-      text: (args[0]?.getText() ?? '').slice(0, 80),
+      text: quotedTrigger(args[0]),
       ...(table.unread === 0 ? {} : { unread: table.unread, total: table.total }),
       ...(enclosingClass(call) === undefined ? {} : { updateClass: enclosingClass(call)?.getName() ?? '<anonymous>' }),
     };
@@ -232,7 +241,7 @@ const siteOf = (call: CallExpression, ctx: ExtractContext): Site | null => {
     viaRegistration: behind === undefined && inline === undefined,
     ...(inline === undefined ? {} : { inline: true }),
     line: startLineOf(call),
-    text: (implied === undefined ? (args[0]?.getText() ?? '') : name).slice(0, 80),
+    text: implied === undefined ? quotedTrigger(args[0]) : name.slice(0, 80),
     ...(owner === undefined ? {} : { updateClass: owner.getName() ?? '<anonymous>' }),
     ...(split === undefined ? {} : { split }),
   };
@@ -344,7 +353,7 @@ const reportUnreadable = (ctx: ExtractContext, call: CallExpression): boolean =>
     line: startLineOf(call),
     reason: 'dynamic-bot-trigger',
     hint: DYNAMIC_HINT,
-    symbol: call.getArguments()[0]?.getText().slice(0, 60) ?? registration.name,
+    symbol: triggerOf(call) ?? registration.name,
     adapter: ADAPTER,
   });
   return true;
@@ -360,7 +369,7 @@ const reportTableUnread = (ctx: ExtractContext, call: CallExpression, unread: nu
     line: startLineOf(call),
     reason: 'dynamic-bot-trigger',
     hint: `${unread} of ${total} elements of the table this registers are not written out, so their triggers cannot be named; the rest are ways in.`,
-    symbol: call.getArguments()[0]?.getText().slice(0, 60) ?? 'table',
+    symbol: triggerOf(call) ?? 'table',
     adapter: ADAPTER,
   });
 };

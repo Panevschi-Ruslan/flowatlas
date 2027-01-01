@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "pg-query-verb",
-  "generatedAt": "2026-11-23T14:46:04.214Z",
+  "generatedAt": "2026-12-31T03:25:56.812Z",
   "nodes": [
     {
       "id": "db_query:pg-query-verb#src/orders/orders.service.ts:10:12",

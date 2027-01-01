@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:49:21.861Z",
+  "builtAt": "2026-12-31T03:21:21.179Z",
   "services": [
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1308,7 +1311,7 @@
         "path": "/orders/:param/cancel",
         "baseUrlEnv": "ORDERS_URL",
         "responseType": null,
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "targetService": "orders"
@@ -3108,7 +3111,7 @@
       "file": "src/clients/orders.client.ts",
       "line": 27,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "meta": {
         "via": "baseUrlEnv",

@@ -1,4 +1,4 @@
-import { isMessageTypeNode, isPatternVia, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { notReachedOf, reachesEnd, isMessageTypeNode, isPatternVia, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { cmp } from './order.js';
 import { patternSelection } from './subscribed-pattern-link.js';
 
@@ -28,6 +28,18 @@ const tally = (edges: Iterable<GraphEdge>, type: string, end: 'from' | 'to'): Ma
   return counts;
 };
 
+/** The channels no publisher of which reaches a consumer of it, for all that both are there (R254). */
+export const channelsApart = (edges: readonly GraphEdge[]): Set<string> => {
+  const marked = new Set(edges.filter((edge) => edge.type === 'emits' && notReachedOf(edge).length > 0).map((edge) => edge.to));
+  if (marked.size === 0) return marked;
+  const takers = new Map<string, string[]>();
+  for (const edge of edges) if (edge.type === 'consumes' && marked.has(edge.from)) takers.set(edge.from, [...(takers.get(edge.from) ?? []), edge.to]);
+  for (const edge of edges) {
+    if (edge.type === 'emits' && marked.has(edge.to) && (takers.get(edge.to) ?? []).some((taker) => reachesEnd(edge, taker))) marked.delete(edge.to);
+  }
+  return marked;
+};
+
 /**
  * Counts what each channel has at either end.
  *
@@ -47,6 +59,8 @@ export const surveyChannels = (
   const byName = all.filter((edge) => !isPatternJoin(edge));
   const namedProducersOf = tally(byName, 'emits', 'to');
   const namedConsumersOf = tally(byName, 'consumes', 'from');
+
+  const apart = channelsApart(all);
 
   const noConsumers: string[] = [];
   const noProducers: string[] = [];
@@ -78,6 +92,12 @@ export const surveyChannels = (
     if (consumers === 0) {
       consumers = patternSelection(channel, 'consumers').reduce((sum, id) => sum + (consumersOf.get(id) ?? 0), 0);
       pattern = pattern || consumers > 0;
+    }
+    // Both ends are there and no message passes from any of one to any of the other (R254): each lacks its other end.
+    if (apart.has(channel.id)) {
+      noConsumers.push(channel.id);
+      noProducers.push(channel.id);
+      continue;
     }
     if (producers > 0 && consumers > 0) {
       linked += 1;
@@ -121,27 +141,16 @@ const filesAnswering = (caller: GraphNode | undefined, reached: GraphNode): stri
 };
 
 /**
- * Looks at every route from the outside.
- *
- * Two questions worth asking of a route once every repository is present: does
- * anything reach it, and does more than one handler claim it. One address with
- * two handlers means the framework answers with whichever it registered first
- * and the other is dead code that still type-checks.
+ * What each way in a request reaches is reached as: itself where a call goes to
+ * it, or the procedure it answers for or serves, which a call goes to.
  */
-export const surveyRoutes = (
-  nodes: Iterable<GraphNode>,
-  edges: Iterable<GraphEdge>,
-): RouteSurvey => {
-  const called = new Set<string>();
-  const handlersOf = new Map<string, number>();
-  const edgeList = [...edges];
-  for (const edge of edgeList) {
-    if (edge.type === 'http_calls' || edge.type === 'hits') called.add(edge.to);
-    if (edge.type === 'handles') handlersOf.set(edge.from, (handlersOf.get(edge.from) ?? 0) + 1);
-  }
+export const reachedAs = (all: readonly GraphNode[], edgeList: readonly GraphEdge[]): ReadonlyMap<string, string> => {
+  const called = new Map<string, string>();
+  const reach = (id: string, as: string): void => {
+    if (!called.has(id)) called.set(id, as);
+  };
+  for (const edge of edgeList) if (edge.type === 'http_calls' || edge.type === 'hits') reach(edge.to, edge.to);
 
-  const all = [...nodes];
-  const routes = all.filter((node) => node.type === 'entry' && node.kind === 'http');
   // A route that also answers for a procedure is called when the procedure is,
   // and the other way round: a client asking by the path and one asking by the
   // route reach the same code, and either one keeps it alive (P58).
@@ -156,23 +165,21 @@ export const surveyRoutes = (
     if (node.type !== 'entry' || node.kind === 'http' || typeof node.meta?.['key'] !== 'string') continue;
     const twins = procedures.get(`${node.repo}\0${node.meta['key'] as string}`) ?? [];
     if (twins.length === 0) continue;
-    if (called.has(node.id) || twins.some((twin) => called.has(twin))) {
-      called.add(node.id);
-      for (const twin of twins) called.add(twin);
-    }
+    const as = [node.id, ...twins].find((each) => called.has(each));
+    if (as !== undefined) for (const each of [node.id, ...twins]) reach(each, as);
   }
   // The file a tree of procedures is mounted in answers every request for one
   // of them that crosses the network, at whatever route the file itself is: a
   // client asking for a procedure is asking that file (P58). Only the mounts
   // of the protocol the client speaks, where both say which.
   const byId = new Map(all.map((node) => [node.id, node]));
-  const mountFiles = new Set<string>();
+  const mountFiles = new Map<string, string>();
   for (const edge of edgeList) {
     if (edge.type !== 'http_calls' && edge.type !== 'hits') continue;
     const caller = byId.get(edge.from);
     const reached = byId.get(edge.to);
     if (reached === undefined || caller?.meta?.['inProcess'] === true) continue;
-    for (const file of filesAnswering(caller, reached)) mountFiles.add(`${reached.repo}\0${file}`);
+    for (const file of filesAnswering(caller, reached)) if (!mountFiles.has(`${reached.repo}\0${file}`)) mountFiles.set(`${reached.repo}\0${file}`, reached.id);
   }
   for (const route of all) {
     if (route.type !== 'entry' || route.kind !== 'http' || typeof route.meta?.['procedure'] === 'string') continue;
@@ -182,8 +189,31 @@ export const surveyRoutes = (
     const path = typeof route.meta?.['path'] === 'string' ? (route.meta['path'] as string) : '';
     const last = path.slice(path.lastIndexOf('/') + 1);
     if (last !== '*' && !last.startsWith(':')) continue;
-    if (route.file !== undefined && mountFiles.has(`${route.repo}\0${route.file}`)) called.add(route.id);
+    const served = route.file === undefined ? undefined : mountFiles.get(`${route.repo}\0${route.file}`);
+    if (served !== undefined) reach(route.id, served);
   }
+  return called;
+};
+
+/**
+ * Looks at every route from the outside.
+ *
+ * Two questions worth asking of a route once every repository is present: does
+ * anything reach it, and does more than one handler claim it. One address with
+ * two handlers means the framework answers with whichever it registered first
+ * and the other is dead code that still type-checks.
+ */
+export const surveyRoutes = (
+  nodes: Iterable<GraphNode>,
+  edges: Iterable<GraphEdge>,
+): RouteSurvey => {
+  const handlersOf = new Map<string, number>();
+  const edgeList = [...edges];
+  for (const edge of edgeList) if (edge.type === 'handles') handlersOf.set(edge.from, (handlersOf.get(edge.from) ?? 0) + 1);
+
+  const all = [...nodes];
+  const routes = all.filter((node) => node.type === 'entry' && node.kind === 'http');
+  const called = reachedAs(all, edgeList);
   const uncalled = routes
     .filter((route) => !called.has(route.id))
     .map((route) => route.id)

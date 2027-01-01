@@ -1,11 +1,14 @@
 unresolved: total=0 (missing) · markers: errors=0 warnings=3 · desync=0 · contracts: errors=0 ignored=0 · rules: errors=0 new=0 · exit=0
 
-unresolved: 0 to act on · missed: 2 · notes: 0 · findings: 0
+unresolved: 0 to act on · missed: 2 · notes: 1 · findings: 0
   2 missed places static reading cannot see, folded into 2 rows
   type-generic-uninstantiated (info): 2 rows
     The type argument is not known here, so the reference names the parameter.
       api/src/bus/event-bus.service.ts:14  T
       worker/src/bus/event-bus.service.ts:14  T
+  outside-code-unread (note): 1 row
+    Declare the package it is in among the service's dependencies, or make it a package of the workspace first, and it is read as part of the service.
+      ../../packages/markers/src/index.ts:1  files
 
 markers: 0 errors, 3 warnings:
   severity  code                   where                                what                                                                                            to do

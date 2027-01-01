@@ -4,6 +4,7 @@ import {
   evaluateExpression,
   foldedChoices,
   isRunTimeValue,
+  listedAt,
   MOST_CHOICES,
   nameReadNowhere,
   packageNameOf,
@@ -16,6 +17,7 @@ import {
 import type { Node as TsNode } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import { lookupChoiceOf, type LookupChoice } from './chosen-name.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * Reading the name a call is addressed to.
@@ -70,6 +72,8 @@ export interface ResolvedChannel {
    * them each time, which its edges say.
    */
   readonly chosen?: Omit<LookupChoice, 'names'>;
+  /** The names written beside these that were not read, where a list has some of either (R254). */
+  readonly beside?: readonly UnresolvedChannel[];
 }
 
 export interface UnresolvedChannel {
@@ -247,12 +251,12 @@ export const resolveChannelName = (
   expr: TsNode,
   config: Pick<FlowatlasConfig, 'sharedPackages'>,
 ): ChannelResolution => {
-  const text = expr.getText();
-
   if (Node.isStringLiteral(expr) || Node.isNoSubstitutionTemplateLiteral(expr)) {
     const literal = expr.getLiteralValue();
     return { name: literal, names: [literal], via: 'literal' };
   }
+
+  const text = quoteOf(expr);
 
   if (isConfigRead(expr)) return { unresolved: 'channel-from-config', text };
 
@@ -437,7 +441,7 @@ const lookupOf = (expr: TsNode): { collection: string; key: string } | undefined
       const callee = current.getExpression();
       const [key, ...rest] = current.getArguments();
       if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== 'get' || key === undefined || rest.length > 0) return undefined;
-      return evaluateExpression(key).resolved ? undefined : { collection: callee.getExpression().getText(), key: key.getText() };
+      return evaluateExpression(key).resolved ? undefined : { collection: quoteOf(callee.getExpression()), key: quoteOf(key) };
     }
     if (Node.isParenthesizedExpression(current) || Node.isAsExpression(current) || Node.isNonNullExpression(current)) {
       current = current.getExpression();
@@ -456,6 +460,36 @@ const lookupOf = (expr: TsNode): { collection: string; key: string } | undefined
 
 export const isResolved = (resolution: ChannelResolution): resolution is ResolvedChannel =>
   'name' in resolution;
+
+/** The names of a list as one answer: every one that was read with those that were not beside them, or the first refusal where none was. */
+export const foldedNames = (all: readonly ChannelResolution[]): ChannelResolution | undefined => {
+  const resolved = all.filter(isResolved);
+  const [first] = resolved;
+  if (first === undefined) return all[0];
+  const beside = [...resolved.flatMap((each) => each.beside ?? []), ...all.flatMap((each) => (isResolved(each) ? [] : [each]))];
+  return { ...first, names: [...new Set(resolved.flatMap(({ names }) => names))], ...(beside.length === 0 ? {} : { beside }) };
+};
+
+const isEmptyName = (name: string): boolean => name.trim() === '';
+const EMPTY_NAME: UnresolvedChannel = { unresolved: 'channel-dynamic', text: "''", why: 'The name is an empty text, which is the name of no channel.' };
+
+/**
+ * An empty name is one that was not read: no channel has it. The names beside
+ * it stay. Not asked where a message goes to an exchange, whose own name an
+ * empty key stands for (`keyAddress`).
+ */
+export const withoutEmptyNames = (resolution: ChannelResolution): ChannelResolution => {
+  if (!isResolved(resolution) || !resolution.names.some(isEmptyName)) return resolution;
+  const names = resolution.names.filter((name) => !isEmptyName(name));
+  const [first] = names;
+  return first === undefined ? (resolution.beside?.[0] ?? EMPTY_NAME) : { ...resolution, name: first, names, beside: [...(resolution.beside ?? []), EMPTY_NAME] };
+};
+
+/** A list of names read one by one, for one that cannot be read as a whole; undefined where none of them was read, and for what is no list. */
+export const listedNames =(list: TsNode, config: Pick<FlowatlasConfig, 'sharedPackages'>): ResolvedChannel | undefined => {
+  const all = foldedNames((listedAt(list) ?? []).map((each) => resolveChannelName(each, config)));
+  return all !== undefined && isResolved(all) && all.names.length <= MOST_NAMES ? all : undefined;
+};
 
 /**
  * A name read for a transport, kept only where that transport can be addressed so.

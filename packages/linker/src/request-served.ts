@@ -1,4 +1,4 @@
-import { normalizePath, wasRead, type GraphNode } from '@flowatlas/core';
+import { keptOfBase, normalizePath, wasRead, type BasePathDropped, type GraphNode } from '@flowatlas/core';
 import { callingApplication, catchAllBehind, isMatch, matchRoute, type RouteResult } from './route-match.js';
 
 /** A caller may leave out a prefix the service adds to all of its routes. */
@@ -77,9 +77,9 @@ export const pathOfAddress = (address: string): string | undefined => {
  * path with the request's after it, then the request's alone, as a join
  * under a value tries them (P91).
  */
-export const pathsUnder = (address: string, path: unknown): string[] => {
+export const pathsUnder = (address: string, path: unknown, dropped?: BasePathDropped): string[] => {
   if (typeof path !== 'string') return [];
-  const start = pathOfAddress(address);
+  const start = keptOfBase(pathOfAddress(address), dropped);
   return start === undefined ? [path] : [normalizePath(`${start}/${path}`), path];
 };
 

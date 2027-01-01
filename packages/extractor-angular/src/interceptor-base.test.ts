@@ -143,7 +143,7 @@ describe("an interceptor's base, in front of every request of the framework's cl
     // An address of its own host, and a request the client does not make, are as they were.
     expect(addresses(graph)).toEqual(expect.arrayContaining(['GET /plain', 'GET https://status.example.test/health']));
     expect(rows(graph)).toMatchObject([{ file: 'api.interceptor.ts', line: 6 }]);
-    expect(rows(graph)[0]?.hint).toContain("only when req.headers.has('X-Raw')");
+    expect(rows(graph)[0]?.hint).toContain("only when req.headers.has('…')");
     expect(rows(graph)[0]?.hint).toContain('join nothing');
   });
 
@@ -290,7 +290,7 @@ describe("an interceptor's rewrite, read for the host it names and the addresses
     });
     expect(addresses(graph)).toContain('GET ${…}/orders');
     expect(rows(graph)).toHaveLength(1);
-    expect(rows(graph)[0]?.hint).toContain("by a branch (req.headers.has('X-Admin'))");
+    expect(rows(graph)[0]?.hint).toContain("by a branch (req.headers.has('…') …#bd)");
   });
 
   it('reads text joined to a value with + as the address a template would spell', () => {

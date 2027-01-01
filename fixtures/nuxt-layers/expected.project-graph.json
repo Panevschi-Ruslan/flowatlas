@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:19:28.709Z",
+  "builtAt": "2026-12-31T03:24:49.495Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nuxt",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -185,7 +186,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{refresh:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{refresh:Function}"
         }
       }
     },
@@ -215,7 +216,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{load:Function}"
         }
       }
     },
@@ -245,7 +246,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{load:Function}"
         }
       }
     },
@@ -452,7 +453,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{add:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{add:Function}"
         }
       }
     },
@@ -821,7 +822,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{load:Function}",
       "file": "../ui-layer/pages/catalog.vue",
       "line": 11
     },
@@ -831,7 +832,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{load:Function}",
       "file": "../ui-layer/pages/catalog.vue",
       "line": 16
     },
@@ -841,7 +842,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{load:Function}",
       "file": "../ui-layer/pages/catalog.vue",
       "line": 16
     },
@@ -861,7 +862,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{add:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{add:Function}",
       "file": "app/pages/cart.vue",
       "line": 18
     },
@@ -871,7 +872,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{add:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{add:Function}",
       "file": "app/pages/cart.vue",
       "line": 18
     },
@@ -905,7 +906,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{refresh:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{refresh:Function}",
       "file": "app/pages/index.vue",
       "line": 15
     },
@@ -915,7 +916,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{refresh:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{refresh:Function}",
       "file": "app/pages/index.vue",
       "line": 15
     },
@@ -1032,7 +1033,7 @@
       "level": "info",
       "sites": 2,
       "message": "../tokens/server/routes/health.get.ts would serve GET /health, and Nuxt serves server/routes/health.get.ts there instead: the application ranks above ../tokens among its layers",
-      "hint": "Nothing to do. Rename or remove the route of the lower layer to have it served.",
+      "hint": "What to do differs from place to place, and no place is listed here.",
       "symbol": "GET /health",
       "adapter": "nitro-routes",
       "meta": {

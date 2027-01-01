@@ -188,7 +188,7 @@ describe('a port that comes from defaults loaded by a path decided at run time (
     expect(listeningOf(ctx)).toEqual([]);
     const rows = builder.build().unresolved.filter((row) => row.reason === 'listen-port-unread');
     expect(rows.map((row) => `${row.file}:${row.line}`)).toEqual(['src/main.ts:4']);
-    expect(rows[0]?.message).toContain("import(path.join(__dirname, 'defaults'))");
+    expect(rows[0]?.message).toContain("import(path.join(__dirname, '…'))");
   });
 });
 

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "settings-topics-handed-queries",
-  "generatedAt": "2026-12-03T11:35:18.895Z",
+  "generatedAt": "2026-12-31T03:28:56.714Z",
   "nodes": [
     {
       "id": "channel:orders.feed",
@@ -250,7 +251,7 @@
         ],
         "package": "mongodb",
         "method": "find",
-        "receiver": "mongo.db('shop').collection('carts')",
+        "receiver": "mongo.db('…').collection('carts') …#46",
         "source": "string-arg"
       }
     },
@@ -1420,14 +1421,14 @@
       "file": "src/ledger.ts",
       "line": 15,
       "reason": "channel-const-unresolved",
-      "hint": "returnsEnv.RETURNS_TOPIC is the key RETURNS_TOPIC of returnsEnv, settings parsed from the environment whose keys are computed (Object.fromEntries(keysFor('returns').map((key) => [key, str()]))), so whether it is a variable, and which, is not read. Annotate publishLedger with the channel it uses.",
+      "hint": "returnsEnv.RETURNS_TOPIC is the key RETURNS_TOPIC of returnsEnv, settings parsed from the environment whose keys are computed (Object.fromEntries(keysFor('…').map((key) => [key, str()])) …#5b), so whether it is a variable, and which, is not read. Annotate publishLedger with the channel it uses.",
       "symbol": "producer:settings-topics-handed-queries#src/ledger.ts:15:9",
       "message": "publishLedger -> returnsEnv.RETURNS_TOPIC",
       "meta": {
         "settings": {
           "object": "returnsEnv",
           "key": "RETURNS_TOPIC",
-          "computed": "Object.fromEntries(keysFor('returns').map((key) => [key, str()]))"
+          "computed": "Object.fromEntries(keysFor('…').map((key) => [key, str()])) …#5b"
         }
       }
     },

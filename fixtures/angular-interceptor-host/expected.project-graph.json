@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:07:26.434Z",
+  "builtAt": "2026-12-31T03:12:32.966Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -505,7 +508,7 @@
         "path": "/api/sellers/:param/follow",
         "baseUrlEnv": null,
         "responseType": "type:web#Seller",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "headersUnread": true,
@@ -913,7 +916,7 @@
       "file": "src/app/catalog.service.ts",
       "line": 33,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "type:web#Seller",
       "meta": {
@@ -1071,6 +1074,26 @@
       "meta": {
         "declKind": "interface",
         "exported": true
+      }
+    },
+    "type:web#in-place-2958d416d08aa5a4": {
+      "name": "in-place-2958d416d08aa5a4",
+      "kind": "unknown",
+      "declaredIn": "web#src/app/catalog.service.ts",
+      "structuralHash": "b23a6a8439c0dde5",
+      "meta": {
+        "uses": [
+          {
+            "at": "src/app/catalog.service.ts:CatalogService.labels",
+            "as": "answer",
+            "known": "Record<string,string>"
+          },
+          {
+            "at": "src/app/catalog.service.ts:CatalogService.labels",
+            "as": "returns",
+            "known": "Record<string,string>"
+          }
+        ]
       }
     }
   },

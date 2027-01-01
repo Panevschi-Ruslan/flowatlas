@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:36.192Z",
+  "builtAt": "2026-12-31T03:20:22.059Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./contracts",
       "type": "declared",
-      "extractor": "asyncapi-document"
+      "extractor": "asyncapi-document",
+      "valuesLeftOut": true
     },
     {
       "name": "analytics",
       "repo": "./contracts",
       "type": "declared",
-      "extractor": "asyncapi-document"
+      "extractor": "asyncapi-document",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -217,7 +220,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"

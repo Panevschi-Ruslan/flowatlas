@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:25:25.374Z",
+  "builtAt": "2026-12-31T03:28:39.410Z",
   "services": [
     {
       "name": "notices",
       "repo": "./notices",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

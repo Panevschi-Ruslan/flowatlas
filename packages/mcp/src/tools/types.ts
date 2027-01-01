@@ -1,4 +1,4 @@
-import { typeIdPattern, type DetailLevel, type TypeEntry } from '@flowatlas/core';
+import { behindOf, INDEX_META, readingsOf, typeIdPattern, unreadPackagesOf, wholeEntry, type DetailLevel, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -21,9 +21,16 @@ import {
 /** The type ids a written type names: `type:a#B` and, in `type:x#Page<type:a#B>`, both. */
 export const typeIdsIn = (written: string): string[] => [...written.matchAll(typeIdPattern())].map((match) => match[0]);
 
+/** What a whole entry has under any other key than those of its fields. */
+const indexOf = (entry: TypeEntry): string | undefined => {
+  const index = entry.meta?.[INDEX_META];
+  return typeof index === 'string' ? index : undefined;
+};
+
 /** Type ids mentioned by a type's fields, so nesting can be followed. */
-export const referencedIds = (entry: TypeEntry): string[] => {
-  const found = new Set<string>();
+export const referencedIds = (stored: TypeEntry): string[] => {
+  const entry = wholeEntry(stored);
+  const found = new Set<string>(typeIdsIn(indexOf(entry) ?? ''));
   for (const field of entry.fields ?? []) for (const id of typeIdsIn(field.type)) found.add(id);
   for (const member of entry.members ?? []) for (const id of typeIdsIn(member)) found.add(id);
   return [...found];
@@ -97,13 +104,19 @@ export interface TypeView {
   declaredIn?: string;
   structuralHash?: string;
   fields?: Array<string | { name: string; type: string; optional: boolean; meta?: Record<string, unknown> }>;
+  /** What is under any key that is not one of its fields. */
+  index?: string;
   members?: string[];
   typeParams?: string[];
   meta?: Record<string, unknown>;
 }
 
-export const projectType = (entry: TypeEntry & { id?: string }, level: DetailLevel): TypeView => {
+/** A type with all that is known of it: the text of a field may be `object` where the entry knows which record it is (R259). */
+export const projectType = (stored: TypeEntry & { id?: string }, level: DetailLevel): TypeView => {
+  const entry: TypeEntry & { id?: string } = { ...wholeEntry(stored), structuralHash: stored.structuralHash };
+  const index = indexOf(entry);
   const view: TypeView = { ...(entry.id === undefined ? {} : { id: entry.id }), name: entry.name };
+  if (index !== undefined) view.index = index;
   if (level <= 0) {
     if (entry.fields !== undefined && entry.fields.length > 0) view.fields = entry.fields.map((field) => field.name);
     if (entry.members !== undefined) view.members = [...entry.members];
@@ -123,7 +136,8 @@ export const projectType = (entry: TypeEntry & { id?: string }, level: DetailLev
   if (entry.typeParams !== undefined) view.typeParams = [...entry.typeParams];
   if (level <= 1) return view;
   view.structuralHash = entry.structuralHash;
-  if (entry.meta !== undefined && Object.keys(entry.meta).length > 0) view.meta = entry.meta;
+  const { [INDEX_META]: _index, ...meta } = entry.meta ?? {};
+  if (Object.keys(meta).length > 0) view.meta = meta;
   return view;
 };
 
@@ -146,6 +160,7 @@ const typeViewOutput = z.object({
       ]),
     )
     .optional(),
+  index: z.string().optional(),
   members: z.array(z.string()).optional(),
   typeParams: z.array(z.string()).optional(),
   meta: z.record(z.string(), z.unknown()).optional(),
@@ -201,6 +216,21 @@ interface TypeAsked {
   maxNodes: number;
 }
 
+const noteOf = (notes: ReadonlyArray<string | undefined>): { note?: string } => {
+  const said = notes.filter((each) => each !== undefined);
+  return said.length === 0 ? {} : { note: said.join('; ') };
+};
+
+/** That a type has fields of a package that were not read, and what has them read (R257, R256). */
+export const unreadFieldsNote = (entry: TypeEntry | undefined): string | undefined => {
+  const unread = unreadPackagesOf(entry);
+  return unread === undefined ? undefined : `${entry?.name} has fields of ${unread.packages.join(', ')} too, which were not read; list ${unread.list.join(', ')} in sharedPackages to have them read`;
+};
+
+/** What a type is in a few words:its fields by name, its members, or that nobody read it. */
+const sayShape = ({ kind, fields = [], members }: TypeEntry): string =>
+  kind === 'external' ? 'its name alone' : (members ?? fields.map(({ name, optional }) => `${name}${optional ? '?' : ''}`)).join(', ') || 'no fields';
+
 /** One type and what it refers to. */
 const typeOne = (db: GraphDb, input: TypeAsked, asked: string): object => {
   const { detail, maxNodes, note } = bound(input);
@@ -222,6 +252,7 @@ const typeOne = (db: GraphDb, input: TypeAsked, asked: string): object => {
   const nested = Object.fromEntries(
     Object.entries(expanded.nested).map(([key, found]) => [key, withoutId(projectType(found, nestedLevel))]),
   );
+  const ended = detail === 0 ? [] : Object.keys(behindOf(entry)).map((path) => (path === '' ? entry.name : path)).sort();
   return withNext(
     {
       type: projectType({ ...entry, id }, detail),
@@ -229,8 +260,11 @@ const typeOne = (db: GraphDb, input: TypeAsked, asked: string): object => {
       ...(expanded.cut === 0
         ? {}
         : { cut: `${expanded.cut} more referenced type(s); raise maxNodes` }),
-      ...completeOf([expanded.cut > 0 && `maxNodes: ${expanded.cut} more referenced type(s)`]),
-      ...(note === undefined ? {} : { note }),
+      ...completeOf([
+        expanded.cut > 0 && `maxNodes: ${expanded.cut} more referenced type(s)`,
+        ended.length > 0 && `${ended.slice(0, 3).join(', ')}${ended.length > 3 ? ` and ${ended.length - 3} more` : ''}: more is declared there than is shown`,
+      ]),
+      ...noteOf([note, unreadFieldsNote(entry), ...readingsOf(entry).map((other) => `${other.in.join(', ')} ${other.in.length === 1 ? 'has' : 'have'} another type under this id: ${sayShape(wholeEntry(other.type))}`)]),
     },
     // Who uses it first (P95): `find_symbol` searches names, not uses.
     [`type_usage({type: ${JSON.stringify(id)}})`, `find_symbol({query: ${JSON.stringify(entry.name)}})`],

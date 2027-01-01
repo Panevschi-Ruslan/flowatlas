@@ -1,48 +1,55 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T14:01:34.721Z",
+  "builtAt": "2026-12-31T03:16:29.750Z",
   "services": [
     {
       "name": "cms",
       "repo": "./cms",
       "type": "strapi",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "gatsby",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "fastify",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "poller",
       "repo": "./poller",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1439,7 +1446,7 @@
       "level": "info",
       "sites": 4,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "api::product.product.find@5 -> strapi.documents('api::product.product').findMany",
+      "symbol": "api::product.product.find@5 -> strapi.documents('…').findMany …#0f",
       "meta": {
         "causes": [
           {
@@ -1449,7 +1456,7 @@
               {
                 "file": "src/api/product/controllers/product.ts",
                 "line": 6,
-                "symbol": "api::product.product.find@5 -> strapi.documents('api::product.product').findMany"
+                "symbol": "api::product.product.find@5 -> strapi.documents('…').findMany …#0f"
               },
               {
                 "file": "src/api/product/controllers/product.ts",
@@ -1459,7 +1466,7 @@
               {
                 "file": "src/api/product/controllers/product.ts",
                 "line": 10,
-                "symbol": "product.featured@9 -> strapi.documents('api::product.product').findMany"
+                "symbol": "product.featured@9 -> strapi.documents('…').findMany …#0f"
               }
             ]
           }
@@ -1531,7 +1538,7 @@
       "level": "info",
       "sites": 4,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "subscribe -> res.status(405).end",
+      "symbol": "subscribe -> res.status(…).end …#46",
       "meta": {
         "causes": [
           {
@@ -1542,7 +1549,7 @@
               {
                 "file": "src/api/subscribe.ts",
                 "line": 6,
-                "symbol": "subscribe -> res.status(405).end"
+                "symbol": "subscribe -> res.status(…).end …#46"
               },
               {
                 "file": "src/api/subscribe.ts",

@@ -46,6 +46,9 @@
       "why": "no deployment file of billing was read: its settings may be set where the reading does not look"
     }
   },
+  "warnings": {
+    "contract-break": 4
+  },
   "next": [
     "findings({kind: \"unguarded\", maxNodes: 2, offset: 2})",
     "get_flow({entry: \"entry:orders:http:POST:/orders\"})",

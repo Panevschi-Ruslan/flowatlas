@@ -25,6 +25,7 @@ import {
 } from 'ts-morph';
 import { isResolved, resolveChannelName, type ChannelResolution } from './channel-name.js';
 import { fieldIndex } from './forwarded.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * A worker started by a construction, read once per queue it is started on
@@ -116,7 +117,7 @@ const labelOfParameter = (parameter: ParameterDeclaration): string => {
 const unread = (expression: TsNode, why: string | undefined, bound: Bound, through: readonly string[], undecided = false): NameReading => ({
   resolution: {
     unresolved: 'channel-dynamic',
-    text: expression.getText().slice(0, 60),
+    text: quoteOf(expression),
     ...(why === undefined ? {} : { why }),
   },
   bound,
@@ -153,16 +154,16 @@ export const namesHandedTo = (
   if (held !== undefined) {
     if (held.name !== undefined) return [{ resolution: { name: held.name, names: [held.name], via: 'literal' }, bound, through, undecided: false }];
     if (held.value !== undefined) return namesHandedTo(held.value, config, bound, through, depth + 1);
-    return [unread(node, `${node.getText()} is an element nothing here writes out.`, bound, through)];
+    return [unread(node, `${quoteOf(node)} is an element nothing here writes out.`, bound, through)];
   }
   const loop = loopOver(declaration);
   if (loop !== undefined) {
-    if ('why' in loop) return [unread(node, `${node.getText()} is each element of ${loop.source.getText().slice(0, 60)}, and ${loop.why}`, bound, through)];
+    if ('why' in loop) return [unread(node, `${quoteOf(node)} is each element of ${quoteOf(loop.source)}, and ${loop.why}`, bound, through)];
     const out: NameReading[] = [];
     for (const element of loop.elements) {
-      if (!element.has(declaration)) return [unread(node, `${node.getText()} is a whole entry of ${loop.source.getText().slice(0, 60)}, not its key.`, bound, through)];
+      if (!element.has(declaration)) return [unread(node, `${quoteOf(node)} is a whole entry of ${quoteOf(loop.source)}, not its key.`, bound, through)];
       out.push(...namesHandedTo(node, config, new Map([...bound, ...element]), through, depth + 1));
-      if (out.length > MOST_READINGS) return [unread(node, `${node.getText()} stands for more queues than are read.`, bound, through)];
+      if (out.length > MOST_READINGS) return [unread(node, `${quoteOf(node)} stands for more queues than are read.`, bound, through)];
     }
     return out;
   }
@@ -194,7 +195,7 @@ export const namesHandedTo = (
         const hopped = { ...reading, hops: [...call.hops, ...(reading.hops ?? [])] };
         out.push(forwarded.undecided ? { ...hopped, undecided: true } : hopped);
       }
-      if (out.length > MOST_READINGS) return [unread(node, `${node.getText()} stands for more queues than are read.`, bound, through)];
+      if (out.length > MOST_READINGS) return [unread(node, `${quoteOf(node)} stands for more queues than are read.`, bound, through)];
     }
     return out;
   }
@@ -251,8 +252,8 @@ const builtWith = (
       out.push(...ofInstances(namesHandedTo(handed, config, bound, [...through, derived.getName() ?? '?'], depth + 1), derived));
     }
   }
-  if (out.length > MOST_READINGS) return [unread(at, `${at.getText()} stands for more queues than are read.`, bound, through)];
-  return out.length > 0 ? out : [unread(at, `${at.getText()} is what ${name} is built with, and nothing here builds it.`, bound, through)];
+  if (out.length > MOST_READINGS) return [unread(at, `${quoteOf(at)} stands for more queues than are read.`, bound, through)];
+  return out.length > 0 ? out : [unread(at, `${quoteOf(at)} is what ${name} is built with, and nothing here builds it.`, bound, through)];
 };
 
 /** Whether a class is the other or extends it, however far up. */

@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:36:03.481Z",
+  "builtAt": "2026-12-31T03:17:28.935Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "client",
       "repo": "./client",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -808,6 +810,36 @@
     }
   ],
   "types": {
+    "type:api#in-place-1d2da436a2511ac6": {
+      "name": "in-place-1d2da436a2511ac6",
+      "kind": "unknown",
+      "declaredIn": "api#src/files/files.controller.ts",
+      "structuralHash": "b23a6a8439c0dde5",
+      "meta": {
+        "uses": [
+          {
+            "at": "src/files/files.controller.ts:FilesController.any",
+            "as": "returns",
+            "known": "{params:Record<string,string>}"
+          }
+        ]
+      }
+    },
+    "type:api#in-place-2958d416d08aa5a4": {
+      "name": "in-place-2958d416d08aa5a4",
+      "kind": "unknown",
+      "declaredIn": "api#src/files/files.controller.ts",
+      "structuralHash": "b23a6a8439c0dde5",
+      "meta": {
+        "uses": [
+          {
+            "at": "src/files/files.controller.ts:FilesController.any",
+            "as": "0",
+            "known": "Record<string,string>"
+          }
+        ]
+      }
+    },
     "type:axios#AxiosResponse<unknown>": {
       "name": "AxiosResponse",
       "kind": "external",

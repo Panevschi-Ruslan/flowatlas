@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T10:04:18.324Z",
+  "builtAt": "2026-12-28T02:58:28.885Z",
   "configHash": "b73bf78a09e1",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 15,
       "types": 1,
       "unresolved": 2,
-      "durationMs": 923,
+      "durationMs": 2342,
       "packages": {
         "name": "store-workspace",
         "runtime": [
@@ -33,7 +33,7 @@
       "edges": 16,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 929,
+      "durationMs": 2328,
       "packages": {
         "name": "store-workspace",
         "runtime": [
@@ -54,7 +54,7 @@
       "edges": 10,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 913,
+      "durationMs": 2288,
       "packages": {
         "name": "store-workspace",
         "runtime": [
@@ -101,14 +101,14 @@
     "duplicated": []
   },
   "types": {
-    "total": 1,
+    "total": 3,
     "sharedPackage": 0
   },
   "unresolved": [],
   "totals": {
     "nodes": 51,
     "edges": 41,
-    "types": 1,
+    "types": 3,
     "missed": 2,
     "sites": 2,
     "notes": 0,

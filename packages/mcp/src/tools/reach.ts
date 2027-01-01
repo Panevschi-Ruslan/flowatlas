@@ -3,6 +3,7 @@ import {
   isMessageTypeNode,
   PATTERN_MAY_BE_FED_META,
   PATTERN_MAY_BE_FED_SCOPE_UNREAD_META,
+  PERHAPS_REACHED_SAID,
   SUBSCRIBED_PATTERN_META,
   wasMissed,
   type GraphNode,
@@ -19,6 +20,7 @@ import { truncationMessage, type FlowNode } from '../query/types.js';
 import { MAX_NEXT, nextFor, withNext, withoutShown, type RowShown } from '../query/next.js';
 import { annotateTree, deadOptionsOf, handledBy, reachReader, viaSaid, type ReachReader, type Walked, type WalkedFrom, type WayInFound } from '../query/ways-in.js';
 import type { DbHandle } from '../query/db.js';
+import { inPartLeft, reachedIn } from '../query/in-part.js';
 import { figuresOf, loadObservedCounts, markObserved, nodeAmbiguous, nodeRow } from '../query/observed.js';
 import { slimForest } from '../query/wire.js';
 import { withDocs } from '../query/docs.js';
@@ -440,7 +442,7 @@ const throughChannelsOf = (db: GraphDb, reader: ReachReader, walked: Walked, kee
   const met = new Set(walked.found.map((way) => way.node.id));
   const rows: ThroughChannel[] = [];
   for (const group of groups.values()) {
-    const beyond = reader.across(group.from, CHANNEL_WALK_NODES);
+    const beyond = reader.across(group.from, CHANNEL_WALK_NODES, group.consumers.map((consumer) => consumer.id));
     const ways = beyond.found.filter((way) => way.node.type === 'entry' && !met.has(way.node.id) && keep(way));
     for (const way of ways) withHandler(db, beyond, way);
     rows.push({
@@ -472,13 +474,16 @@ const withHandler = (db: GraphDb, walked: Pick<Walked, 'parents'>, way: WayInFou
 const beyondSaid = (ways: number): string =>
   `no way in calls this; ${ways} way${ways === 1 ? ' in lies' : 's in lie'} beyond a channel a consumer on the way takes messages from: throughChannels`;
 
+/** Whether of two ways to one way in this is the one to say: the one that is no guess (R254), and then the nearest. */
+const isSaidRather = (way: WayInFound, known: WayInFound): boolean => (way.guess === known.guess ? way.depth < known.depth : known.guess === true);
+
 /** The ways in beyond any of the channels, each once, nearest first (P378): a route publishing on two is one way in. */
 const distinctWays = (throughs: readonly ThroughChannel[]): WayInFound[] => {
   const ways = new Map<string, WayInFound>();
   for (const through of throughs) {
     for (const way of through.ways) {
       const known = ways.get(way.node.id);
-      if (known === undefined || way.depth < known.depth) ways.set(way.node.id, way);
+      if (known === undefined || isSaidRather(way, known)) ways.set(way.node.id, way);
     }
   }
   return [...ways.values()].sort(byDepthThenId);
@@ -526,6 +531,14 @@ const channelOfRow = (said: { channel: string; type?: string; maybe?: true }): s
     ? said.channel
     : { channel: said.channel, ...(said.type === undefined ? {} : { type: said.type }), ...(said.maybe === true ? { maybe: true as const } : {}) };
 
+/** How many of some ways in are there only as a guess, and why (R254); nothing where none is. */
+const guessedOf = (ways: readonly WayInFound[]): { guessed?: number; because?: string } => {
+  const guessed = ways.filter((way) => way.guess === true).length;
+  return guessed === 0 ? {} : { guessed, because: PERHAPS_REACHED_SAID };
+};
+
+const confidenceOf = (way: WayInFound): { confidence?: 'heuristic' } => (way.guess === true ? { confidence: 'heuristic' } : {});
+
 /**
  * One consumer's row of `throughChannels` (P378): its channels, how many
  * distinct ways in lie beyond them, and, where `sample`, the nearest few.
@@ -536,8 +549,9 @@ const throughRow = (through: ThroughConsumer, sample: boolean): object => ({
   channels: through.channels.map(channelOfRow),
   ...(through.consumers > 1 ? { consumers: through.consumers } : {}),
   ways: through.ways.length,
+  ...guessedOf(through.ways),
   ...(sample
-    ? { sample: through.ways.slice(0, CHANNEL_SAMPLE).map((way) => ({ id: way.node.id, ...(way.by === undefined ? {} : { by: way.by.id }) })) }
+    ? { sample: through.ways.slice(0, CHANNEL_SAMPLE).map((way) => ({ id: way.node.id, ...(way.by === undefined ? {} : { by: way.by.id }), ...confidenceOf(way) })) }
     : {}),
   ...(through.cut ? { walkCut: true } : {}),
 });
@@ -989,7 +1003,11 @@ const impactOn = (
   const asked = askedConsumer === undefined ? byChannel : byConsumer;
   const acrossWays: WayInFound[] = [];
   for (const through of asked ?? []) {
-    for (const way of through.ways) if (!acrossWays.some((known) => known.node.id === way.node.id)) acrossWays.push(way);
+    for (const way of through.ways) {
+      const at = acrossWays.findIndex((known) => known.node.id === way.node.id);
+      if (at === -1) acrossWays.push(way);
+      else if (acrossWays[at]!.guess === true && way.guess !== true) acrossWays[at] = way;
+    }
   }
   const listedWays = asked === undefined ? ways : acrossWays;
   const listedMaybes = asked === undefined ? maybes : [];
@@ -1026,7 +1044,7 @@ const impactOn = (
   // Whether each way in runs (P364), the crossing it reaches the target through (P367), the code that handles it
   // (P374), and the rows that reach it through this one (P375).
   const rows = items.map((way) => {
-    const row = reader.annotate(projectDetail(way.node, detail));
+    const row = { ...reader.annotate(projectDetail(way.node, detail)), ...confidenceOf(way) };
     if (detail < 1) return row;
     const viaIt = throughIt.get(way.node.id);
     return {
@@ -1112,6 +1130,7 @@ const impactOn = (
     ...(asked === undefined ? {} : askedConsumer === undefined ? { acrossChannel: input.channel } : { acrossConsumer: askedConsumer }),
     entries: rows,
     total,
+    ...guessedOf(listed),
     ...(cuts.length === 0 ? {} : { truncated: cuts.join('; ') }),
     ...(nextOffset === undefined ? {} : { nextOffset }),
     ...(entriesNone === undefined ? {} : { entriesNone }),
@@ -1161,6 +1180,9 @@ const impactOn = (
       asked === undefined &&
         mayBeFed.length > 0 &&
         `unread: ${mayBeFed.length} consumer${mayBeFed.length === 1 ? '' : 's'} on the way may be fed by a publish whose ${fedBySaid(mayBeFed)} was not read: mayBeFedBy`,
+      // A caller in a service read in part may come in by any route or consumer on the way (R265); with the rows cut to
+      // one service (`rowsIn`), only a caller in that one could be missing from them.
+      ...(asked === undefined ? inPartLeft(db, reachedIn(db, starts, walked.met), rowsIn) : []),
       ...reader.left(),
     ]),
     ...(note === undefined ? {} : { note }),
@@ -1243,6 +1265,8 @@ interface CallersWaysIn {
   filtered: number;
   /** The components on the way, by repository (P406). */
   components?: Record<string, string[]>;
+  /** The callers a service read in part may hide (R265), as `left` says them. */
+  inPart: string[];
 }
 
 /**
@@ -1253,7 +1277,8 @@ interface CallersWaysIn {
  * walk per symbol, so each way in says which of them it reaches; a chain that
  * ends before any way in, where an unread call could reach it, is a maybe.
  */
-const callersWaysIn = (db: GraphDb, reader: ReachReader, groups: readonly CallersGroup[], keep: (node: GraphNode) => boolean): CallersWaysIn => {
+const callersWaysIn = (db: GraphDb, reader: ReachReader, groups: readonly CallersGroup[], rowsIn: string | undefined): CallersWaysIn => {
+  const keep = inService(rowsIn);
   const ways = new Map<string, Reaching<WayInFound>>();
   const maybes = new Map<string, Reaching<WayInFound>>();
   const unreached = new Set<string>();
@@ -1264,6 +1289,7 @@ const callersWaysIn = (db: GraphDb, reader: ReachReader, groups: readonly Caller
   const unwalked: string[] = [];
   const filtered = new Set<string>();
   const met: GraphNode[] = [];
+  const onTheWay: GraphNode[] = [];
   let left = CALLERS_WALK_TOTAL;
   let cut = false;
   const add = (into: Map<string, Reaching<WayInFound>>, way: WayInFound, said: string): void => {
@@ -1297,6 +1323,7 @@ const callersWaysIn = (db: GraphDb, reader: ReachReader, groups: readonly Caller
       else if (!ends.has(top.node.id)) ends.set(top.node.id, top.node);
     }
     found.push(...walked.found);
+    onTheWay.push(...walked.met);
     for (const node of walked.met) if (!group.own.has(node.id) && keep(node)) met.push(node);
     for (const crossing of walked.crossings) {
       crossings.push(crossing);
@@ -1327,6 +1354,8 @@ const callersWaysIn = (db: GraphDb, reader: ReachReader, groups: readonly Caller
     groups: groups.length,
     filtered: filtered.size,
     ...componentsField(componentsOf(db, met, (node) => owns.has(node.id), filesNamed([...ways.values(), ...maybes.values()].map((way) => way.item)))),
+    // Asked of the whole way, not of the rows kept: a caller in the service kept may come in by a route of any other.
+    inPart: inPartLeft(db, reachedIn(db, groups.map((group) => group.start), onTheWay), rowsIn),
   };
 };
 
@@ -1387,6 +1416,7 @@ const callersWaysInSaid = (
       ...(found.unwalked.length === 0 ? [] : [`walk: not walked from ${found.unwalked.join(', ')}, past ${CALLERS_WALK_TOTAL} nodes read`]),
       ...(maybes === 0 ? [] : [`gaps: ${maybes} chain${maybes === 1 ? ' stops' : 's stop'} at an unread call before any way in: the maybe row${maybes === 1 ? '' : 's'}`]),
       ...(behindGap ? ['gaps: something reaches it but no way in does; its callers may be behind a gap'] : []),
+      ...found.inPart,
     ],
     ...(found.ways[0] === undefined ? {} : { first: found.ways[0].item.node }),
     ...(found.maybes[0] === undefined ? (found.ends[0] === undefined ? {} : { maybeTop: found.ends[0] }) : { maybeTop: found.maybes[0].item.node }),
@@ -1433,7 +1463,7 @@ export const registerReach = (server: McpServer, ctx: ToolContext): void => {
     const groups = groupsOf(db, target, !shared);
     const ways = shared
       ? undefined
-      : callersWaysInSaid(callersWaysIn(db, reader, groups, inService(rowsIn)), reader, detail, { rowsIn, callersIn: input.callersIn });
+      : callersWaysInSaid(callersWaysIn(db, reader, groups, rowsIn), reader, detail, { rowsIn, callersIn: input.callersIn });
     // A class's caller says the method it calls by the name `reaches` gives it, not its id again.
     if (groups.length > 1) {
       const said = new Map(groups.map((group) => [group.start.id, group.said]));
@@ -1520,7 +1550,7 @@ export const registerReach = (server: McpServer, ctx: ToolContext): void => {
       groups.push(...groupsOf(db, found.node, false));
     }
     const rowsIn = rowsInOf(nodes, input.service, input.callersIn);
-    const ways = callersWaysInSaid(callersWaysIn(db, reader, groups, inService(rowsIn)), reader, detail, { rowsIn, callersIn: input.callersIn });
+    const ways = callersWaysInSaid(callersWaysIn(db, reader, groups, rowsIn), reader, detail, { rowsIn, callersIn: input.callersIn });
     const left = [...(each.left ?? []), ...ways.left, ...reader.left()];
     const leads = [
       ...(ways.through?.cut !== true || groups.length !== 1 ? [] : [acrossCall({ symbol: groups[0]!.start.id }, ways.through)]),

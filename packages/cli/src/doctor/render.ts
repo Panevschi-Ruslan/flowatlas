@@ -9,10 +9,12 @@
 import { resolve } from 'node:path';
 import type { ContractFinding } from '@flowatlas/contracts';
 import { describeAcceptedProblem, NODE_TYPES } from '@flowatlas/core';
-import { isInstalled, partialReadNotice, type ReadRepo } from '../partial-read.js';
+import { lacksInstall, partialReadNotice, readRepoOf, type ReadRepo } from '../partial-read.js';
 import { moreRows, renderTable, section } from '../format/table.js';
+import { fileIn } from '../shell-path.js';
 import type { MarkerIssue } from './markers.js';
 import type { DoctorReport, DoctorRow } from './schema.js';
+import { guardSection } from './guards.js';
 import { findingsSaid } from './hints.js';
 import { sayMissing, type MissingSayOptions } from './missing.js';
 import { noWayInSentence } from './ways-in.js';
@@ -67,7 +69,7 @@ export const where = (
   // A row about traffic names no file (P110): its service is where it is.
   if (file === '') return service === '' ? '(no file)' : service;
   const dir = repoDirs.get(service);
-  if (dir !== undefined) return at(`${dir}/${file}`, line);
+  if (dir !== undefined) return at(fileIn(dir, file), line);
   return `${service === '' ? '' : `${service} `}${at(file, line)}`;
 };
 
@@ -324,6 +326,7 @@ const contractSection = (report: DoctorReport, file?: string): string[] => {
       ]),
     ),
     ...more(contracts.truncated, file),
+    ...(contracts.note === null ? [] : [`  ${contracts.note}`]),
   ];
 };
 
@@ -370,6 +373,7 @@ const baselineSection = (report: DoctorReport): string[] => {
     for (const key of baseline.newKeys.slice(0, 20)) lines.push(`    ${key}`);
     if (baseline.newKeys.length > 20) lines.push(`    ${moreRows(baseline.newKeys.length - 20)}`);
   }
+  if (baseline.otherVersion !== undefined) lines.push(`  ${baseline.otherVersion}`);
   if (baseline.goneKeys.length > 0) {
     lines.push(`  gone (${baseline.goneKeys.length}):`);
     for (const key of baseline.goneKeys.slice(0, 20)) lines.push(`    ${key}`);
@@ -417,7 +421,7 @@ const noWayInHead: HeadRule = {
   says: (report, repos) =>
     (report.unresolved.withoutWaysIn ?? []).map((service) => {
       const repo = repos.find((each) => each.name === service.service);
-      const uninstalled = repo !== undefined && !isInstalled(repo.dir);
+      const uninstalled = repo !== undefined && lacksInstall(repo);
       return `${noWayInSentence(service)}${uninstalled ? NOT_INSTALLED_EITHER : ''}.`;
     }),
 };
@@ -449,11 +453,12 @@ const headOf = (
   report: DoctorReport,
   repoDirs: ReadonlyMap<string, string>,
   rootDir: string | undefined,
+  types: ReadonlyMap<string, string> = NO_REPOS,
 ): string[] => {
   let left: readonly ReadRepo[] =
     rootDir === undefined
       ? []
-      : [...repoDirs.entries()].map(([name, dir]) => ({ name, dir: resolve(rootDir, dir) }));
+      : [...repoDirs.entries()].map(([name, dir]) => readRepoOf(name, resolve(rootDir, dir), types.get(name)));
   const said: string[] = [];
   for (const rule of HEAD_RULES) {
     const taken = new Set(rule.takes(report, left));
@@ -466,6 +471,8 @@ const headOf = (
 
 export interface DoctorTextOptions {
   file?: string;
+  /** Each service's type, by its name (P437): one whose reader needs no install is never told to run one. */
+  types?: ReadonlyMap<string, string>;
   repoDirs?: ReadonlyMap<string, string>;
   rootDir?: string;
   /** The configuration file, for the `flowatlas link` command a missing repository is added with (P122). */
@@ -479,12 +486,14 @@ export const missingSayOf = (options: DoctorTextOptions): MissingSayOptions => (
   ...(options.rootDir === undefined ? {} : { configDir: options.rootDir }),
   ...(options.configPath === undefined ? {} : { configPath: options.configPath }),
   ...(options.cwd === undefined ? {} : { cwd: options.cwd }),
+  ...(options.types === undefined ? {} : { taken: [...options.types.keys()] }),
   placeSaid: (place) => where(place.service ?? '', place.file ?? '', place.line ?? 0, options.repoDirs ?? NO_REPOS),
 });
 
 export const renderDoctorText = (report: DoctorReport, options: DoctorTextOptions = {}): string => {
   const blocks = [
     unresolvedSection(report, options.repoDirs ?? NO_REPOS, options.file, missingSayOf(options)),
+    guardSection(report.unresolved.guards, (service, file, line) => where(service, file, line ?? 0, options.repoDirs ?? NO_REPOS)),
     markerSection(report, options.file),
     desyncSection(report, options.file),
     contractSection(report, options.file),
@@ -500,7 +509,7 @@ export const renderDoctorText = (report: DoctorReport, options: DoctorTextOption
       : ['verdict:', ...report.verdict.reasons.map((reason) => `  ${reason}`)];
 
   return `${[
-    ...headOf(report, options.repoDirs ?? NO_REPOS, options.rootDir),
+    ...headOf(report, options.repoDirs ?? NO_REPOS, options.rootDir, options.types),
     summaryLine(report),
     '',
     ...blocks.flatMap((block) => [...block, '']),
@@ -569,7 +578,7 @@ const inRepo = (
   repoDir: GithubOptions['repoDir'],
 ): string => {
   const dir = repoDir?.(service);
-  return dir === undefined || dir === '' ? file : `${dir}/${file}`;
+  return dir === undefined || dir === '' ? file : fileIn(dir, file);
 };
 
 /**
@@ -617,6 +626,9 @@ export const renderDoctorGithub = (report: DoctorReport, options: GithubOptions 
   const problem = report.unresolved.accepted?.problem;
   if (problem !== undefined) {
     lines.push(annotation('warning', undefined, 'accepted.json cannot be read', `${describeAcceptedProblem(problem)}.`));
+  }
+  if (report.baseline.otherVersion !== undefined) {
+    lines.push(annotation('notice', undefined, 'The baseline is of another version', `${report.baseline.otherVersion}.`));
   }
   for (const issue of report.markers.issues) {
     lines.push(

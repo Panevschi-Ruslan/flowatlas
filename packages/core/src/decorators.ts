@@ -1,6 +1,6 @@
 import type { Decorator, Node as TsNode } from 'ts-morph';
-import { Node, SyntaxKind } from 'ts-morph';
-import { evaluateExpression, type StaticValue } from './static-value.js';
+import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
+import { declarationOf, evaluateExpression, type StaticValue } from './static-value.js';
 
 /**
  * Reading TypeScript decorators.
@@ -14,6 +14,24 @@ import { evaluateExpression, type StaticValue } from './static-value.js';
 /** The arguments of a decorator call, each evaluated on its own. */
 export const decoratorArgs = (decorator: Decorator): StaticValue[] =>
   decorator.getArguments().map((argument: TsNode) => evaluateExpression(argument));
+
+/**
+ * What a list is made of, where it is written in place or in the `const` that is
+ * named; of what is spread into it the list that is. Undefined for no list.
+ */
+export const listedAt = (node: TsNode): readonly TsNode[] | undefined => {
+  let at: TsNode | undefined = node;
+  for (let steps = 0; at !== undefined && steps < 8; steps += 1) {
+    if (Node.isArrayLiteralExpression(at)) return at.getElements().map((each) => (Node.isSpreadElement(each) ? each.getExpression() : each));
+    if (Node.isParenthesizedExpression(at) || Node.isAsExpression(at) || Node.isSatisfiesExpression(at) || Node.isNonNullExpression(at)) {
+      at = at.getExpression();
+      continue;
+    }
+    const declaration: TsNode | undefined = Node.isIdentifier(at) ? declarationOf(at) : undefined;
+    at = Node.isVariableDeclaration(declaration) && declaration.getVariableStatement()?.getDeclarationKind() === VariableDeclarationKind.Const ? declaration.getInitializer() : undefined;
+  }
+  return undefined;
+};
 
 /** The identifier being applied, looking through a call and a namespace access. */
 const decoratorIdentifier = (decorator: Decorator): TsNode | undefined => {

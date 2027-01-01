@@ -35,6 +35,9 @@
  * broken by orders reading its own table.
  */
 import {
+  edgeAfter,
+  reachesEnd,
+  visitKeyOf,
   CONFIDENCE_RANK,
   compileAccepted,
   DEFAULT_RULE_VIA,
@@ -43,6 +46,7 @@ import {
   routePatternOf,
   SELECTOR_KEYS,
   shapeOfRule,
+  withoutCredentials,
   type AcceptedGap,
   type Confidence,
   type GapLike,
@@ -185,8 +189,10 @@ const KEY_TESTS: Readonly<Record<string, (pattern: string, index: Index) => (nod
     return (node) => node.type === 'table' && glob.test(node.label);
   },
   channel: (pattern) => {
-    const glob = globOf(pattern);
-    return (node) => node.type === 'channel' && glob.test(channelName(node));
+    // One whose address was left out is named after what uses it too, `… of shop#src/a.ts:Orders.send`;
+    // and a graph built before addresses were cleaned names it with the secret the pattern is read without (R249).
+    const globs = pattern.includes('…') ? [globOf(pattern), globOf(`${pattern} of *`)] : [globOf(pattern)];
+    return (node) => node.type === 'channel' && [channelName(node), withoutCredentials(channelName(node))].some((name) => globs.some((glob) => glob.test(name)));
   },
   route: (pattern) => {
     const route = routePatternOf(pattern);
@@ -355,32 +361,34 @@ const walkForward = (
   maxWalk: number,
 ): Walked => {
   const sources = index.order.filter((id) => from(index.nodes.get(id)!));
-  const parent = new Map<string, { node: string; edge: GraphEdge } | null>();
+  // By visit and not by node: what a channel goes on to is what the publisher it was reached from reaches (R254).
+  const parent = new Map<string, { visit: string; edge: GraphEdge } | null>();
   const origin = new Map<string, string>();
-  const queue: string[] = [];
+  const queue: Array<{ id: string; visit: string; came?: GraphEdge }> = [];
   for (const id of sources) {
     parent.set(id, null);
     origin.set(id, id);
-    queue.push(id);
+    queue.push({ id, visit: id });
   }
   const found: Found[] = [];
   let cut = false;
   for (let at = 0; at < queue.length; at += 1) {
-    const id = queue[at]!;
+    const { id, visit: here, came } = queue[at]!;
     for (const edge of index.forward.get(id) ?? []) {
-      if (parent.has(edge.to)) continue;
+      const visit = visitKeyOf(edge.to, edge);
+      if (parent.has(edge.to) || parent.has(visit) || !reachesEnd(came, edge.to)) continue;
       if (!PLUMBING.has(edge.type) && !via.includes(edge.type)) continue;
       if (parent.size >= maxWalk) {
         cut = true;
         break;
       }
-      parent.set(edge.to, { node: id, edge });
-      const start = origin.get(id)!;
-      origin.set(edge.to, start);
+      parent.set(visit, { visit: here, edge: edgeAfter(came, edge, edge.to) });
+      const start = origin.get(here)!;
+      origin.set(visit, start);
       const node = index.nodes.get(edge.to)!;
       if (to(node) && !from(node)) {
         const path: GraphEdge[] = [];
-        for (let step = parent.get(edge.to); step != null; step = parent.get(step.node)) path.unshift(step.edge);
+        for (let step = parent.get(visit); step != null; step = parent.get(step.visit)) path.unshift(step.edge);
         const crossing = path.find((hop) => !PLUMBING.has(hop.type)) ?? path[0]!;
         const startNode = index.nodes.get(start)!;
         // A path that stays in one service is not one a rule between services is about.
@@ -400,7 +408,7 @@ const walkForward = (
         });
         continue;
       }
-      queue.push(edge.to);
+      queue.push({ id: edge.to, visit, came: edge });
     }
     if (cut) break;
   }
@@ -439,37 +447,42 @@ interface BackRule {
 const walkBack = (index: Index, from: NodeTest, to: NodeTest, rule: BackRule, maxWalk: number): Walked => {
   const follows = (edge: GraphEdge): boolean => PLUMBING.has(edge.type) || rule.via.includes(edge.type);
   const side = new Set<string>();
-  const ahead: string[] = [];
+  const visited = new Set<string>();
+  const ahead: Array<{ id: string; came?: GraphEdge }> = [];
   for (const id of index.order) {
     if (!from(index.nodes.get(id)!)) continue;
     side.add(id);
-    ahead.push(id);
+    ahead.push({ id });
   }
   for (let at = 0; at < ahead.length; at += 1) {
-    for (const edge of index.forward.get(ahead[at]!) ?? []) {
-      if (side.has(edge.to) || !follows(edge)) continue;
+    const { id, came } = ahead[at]!;
+    for (const edge of index.forward.get(id) ?? []) {
+      const visit = visitKeyOf(edge.to, edge);
+      if ((visit === edge.to ? side.has(visit) : visited.has(visit)) || !follows(edge) || !reachesEnd(came, edge.to)) continue;
       if (side.size >= maxWalk) return { found: [], cut: true };
       side.add(edge.to);
-      ahead.push(edge.to);
+      visited.add(visit);
+      ahead.push({ id: edge.to, came: edge });
     }
   }
 
   // Toward the nearest `to` node: the edge out of each node walked back to, null on a `to` node.
-  const next = new Map<string, GraphEdge | null>();
-  const back: string[] = [];
+  const next = new Map<string, { edge: GraphEdge; visit: string } | null>();
+  const back: Array<{ id: string; visit: string; came?: GraphEdge }> = [];
   for (const id of index.order) {
     const node = index.nodes.get(id)!;
     if (!to(node) || from(node)) continue;
     next.set(id, null);
-    back.push(id);
+    back.push({ id, visit: id });
   }
   const found: Found[] = [];
   let cut = false;
   for (let at = 0; at < back.length && !cut; at += 1) {
-    const id = back[at]!;
-    const intoTo = next.get(id) === null;
+    const { id, visit: here, came } = back[at]!;
+    const intoTo = next.get(here) === null;
     for (const edge of index.backward.get(id) ?? []) {
-      if (next.has(edge.from) || !follows(edge)) continue;
+      const visit = visitKeyOf(edge.from, edge);
+      if (next.has(edge.from) || next.has(visit) || !follows(edge) || !reachesEnd(came, edge.from)) continue;
       // `op` is about the hop that arrives: a table's query that does what it says.
       if (intoTo && rule.op !== undefined && !(edge.type === 'queries' && index.nodes.get(edge.from)?.meta?.['op'] === rule.op)) continue;
       const node = index.nodes.get(edge.from)!;
@@ -478,13 +491,13 @@ const walkBack = (index: Index, from: NodeTest, to: NodeTest, rule: BackRule, ma
         cut = true;
         break;
       }
-      next.set(edge.from, edge);
+      next.set(visit, { edge: edgeAfter(came, edge, edge.from), visit: here });
       if (side.has(edge.from) || node.type === 'channel') {
-        back.push(edge.from);
+        back.push({ id: edge.from, visit, came: edge });
         continue;
       }
       const path: GraphEdge[] = [];
-      for (let step: GraphEdge | null | undefined = edge; step != null; step = next.get(step.to)) path.push(step);
+      for (let step = next.get(visit); step != null; step = next.get(step.visit)) path.push(step.edge);
       const end = index.nodes.get(path[path.length - 1]!.to)!;
       // A path that stays in one service is a rule's only when it asks for one, as a direct hop is.
       const inOne = serviceOfNode(end) !== null && end.repo === node.repo && path.every((hop) => PLUMBING.has(hop.type) || hop.type === 'queries');
@@ -621,14 +634,14 @@ const SHAPES: Readonly<Record<string, ShapeRule>> = {
         // A consume joins the services that publish onto the channel; anything else joins its target's.
         const joined =
           hop.kind === 'consumes'
-            ? (index.producers.get(hop.target) ?? []).map((id) => ({ id, service: index.nodes.get(id)!.repo }))
+            ? (index.producers.get(hop.target) ?? []).filter((id) => reachesEnd(hop.edge, id)).map((id) => ({ id, service: index.nodes.get(id)!.repo }))
             : [{ id: hop.target, service: index.nodes.get(hop.target)!.repo }];
         for (const end of joined) {
           if (end.service === actor.repo || allowed(end.service)) continue;
           const reached = index.nodes.get(end.id);
           const via = `, and ${end.service} carries none of ${shape.mayReach.join(', ')}`;
           found.push({
-            ...fromHop(hop, index, `${actor.repo} (${shape.source}) ${doesSay(hop, index)} ${nodeSay(index.nodes.get(hop.target))}${hop.kind === 'consumes' ? ` from ${nodeSay(reached)}` : ''}${via}`, end.service),
+            ...fromHop({ ...hop, edge: edgeAfter(hop.edge, hop.edge, end.id) }, index, `${actor.repo} (${shape.source}) ${doesSay(hop, index)} ${nodeSay(index.nodes.get(hop.target))}${hop.kind === 'consumes' ? ` from ${nodeSay(reached)}` : ''}${via}`, end.service),
             to: end.id,
           });
         }
@@ -674,10 +687,11 @@ const SHAPES: Readonly<Record<string, ShapeRule>> = {
  * A node as a key can hold it without a line (D5): a call, a request, a
  * publish or a query is a place in a file, and its id ends `:line:column`, so
  * it is named by its file and what it says instead (`…/orders-api.ts~GET
- * /orders/:param`). Everything else is named by its id, which has no line.
+ * /orders/:param`). A statement's second query has `@2` after its place (R253).
+ * Everything else is named by its id, which has no line.
  */
 export const stableNodeKey = (id: string, label?: string): string => {
-  const cut = id.replace(/:\d+:\d+$/, '');
+  const cut = id.replace(/:\d+:\d+(?:@\d+)?$/, '');
   return cut === id || label === undefined ? cut : `${cut}~${label.replace(/\s+/g, ' ').trim()}`;
 };
 

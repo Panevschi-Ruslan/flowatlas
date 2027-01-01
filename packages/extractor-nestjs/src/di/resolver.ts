@@ -1,10 +1,14 @@
 import {
+  causeOfParameterType,
   getDecorator,
   lineOf,
   makeSymbolId,
+  markApart,
   providerIndex,
+  quotedWithoutValues,
   type DiResolution,
   type DiResolverOptions,
+  type FollowCause,
   type ProviderIndex,
   type TokenProviderKind,
 } from '@flowatlas/core';
@@ -36,6 +40,19 @@ const tokenOfInject = (parameter: ParameterDeclaration): string | undefined => {
   return expr.getText();
 };
 
+/**
+ * The package a parameter's declared type is from, where nobody installed it
+ * (R265): what is called on it is read by that type whatever provides the
+ * token, so the package is why it is not. Any other type leaves the token's
+ * own cause as it is.
+ */
+const missingPackageOf =(parameter: ParameterDeclaration): FollowCause | undefined => {
+  const cause = causeOfParameterType(parameter);
+  return cause?.cause === 'module-not-installed' ? cause : undefined;
+};
+
+const quotedToken = (token: string): string => quotedWithoutValues(token, Number.POSITIVE_INFINITY);
+
 /** Distinct classes backing a token, used to spot an ambiguous registration. */
 const distinctClasses = (
   registrations: readonly ProviderRegistration[],
@@ -64,6 +81,7 @@ const resolveToken = (
   hops = 0,
 ): DiResolution => {
   const seen = new Set<string>();
+  const [said, mark] = markApart(quotedToken(token));
   let current = token;
   for (let hop = 0; hop < MOST_HOPS; hop += 1) {
     if (seen.has(current)) break;
@@ -98,8 +116,8 @@ const resolveToken = (
       return {
         kind: 'unresolved',
         reason: 'di-token-ambiguous',
-        hint: `Token ${current} is registered with ${classes.length} different classes; the one in effect depends on module order.`,
-        text: `@Inject(${token})`,
+        hint: `Token ${quotedToken(current)} is registered with ${classes.length} different classes; the one in effect depends on module order.`,
+        text: `@Inject(${said})${mark}`,
       };
     }
     const [only] = classes;
@@ -136,11 +154,13 @@ const resolveToken = (
   const found = argument === undefined ? undefined : writtenProvider(ctx, argument, current, parameter, hops);
   if (found !== undefined) return found;
 
+  const missing = missingPackageOf(parameter);
   return {
     kind: 'unresolved',
     reason: 'di-token-unknown',
-    hint: `No module in this repository provides ${current}. Register it with { provide, useClass } or force the adapter that does.`,
-    text: `@Inject(${token}) ${parameter.getName()}`,
+    ...(missing === undefined ? {} : { cause: missing }),
+    hint: `No module in this repository provides ${quotedToken(current)}. Register it with { provide, useClass } or force the adapter that does.`,
+    text: `@Inject(${said}) ${parameter.getName()}${mark}`,
   };
 };
 

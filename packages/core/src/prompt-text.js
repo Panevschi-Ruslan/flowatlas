@@ -535,8 +535,10 @@ const promptAccessLines = (access) => {
     ...access.guards.map(
       (guard) =>
         `- ${guard.name} · ${PROMPT_WHERE_SAY[guard.where] ?? guard.where} (${guard.via})` +
-        (guard.skippedBy === undefined ? '' : `, switched off by @${guard.skippedBy}`),
+        (guard.skippedBy === undefined ? '' : `, switched off by @${guard.skippedBy}`) +
+        (guard.probable === undefined ? '' : `, only probable: ${guard.probable}`),
     ),
+    ...(access.unread ?? []).map((said) => `- not read: ${said}`),
     ...(access.optOuts ?? []).map(
       (item) =>
         `- @${item.decorator} on ${item.where === 'controller' ? 'its controller' : 'this route'}` +

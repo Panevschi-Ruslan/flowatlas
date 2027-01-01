@@ -102,9 +102,9 @@ describe('a caller view through flatMap, Array.from or reduce, an instance reach
     });
     expect(sites.sort()).toEqual([
       // `<ConsoleLink target>`, the wrapper building `/console${props.target}` in a const it hands its link.
-      "src/components/Back.tsx Back navigates to /console${search.get('back')}",
+      "src/components/Back.tsx Back navigates to /console${search.get('…')} …#88",
       // `<AreaLink path>`, the wrapper rendering `<Link href={`/area${path}`}>`.
-      "src/components/Return.tsx Return navigates to /area${search.get('next')}",
+      "src/components/Return.tsx Return navigates to /area${search.get('…')} …#0d",
     ]);
     // The fold says what both say; each place keeps its own prefix in the fold's list (P338).
     const [folded] = rows(site, 'navigation-unresolved');

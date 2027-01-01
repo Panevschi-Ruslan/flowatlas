@@ -147,6 +147,22 @@ describe('publish in CI, pull on a laptop with one checkout (P236)', () => {
     expect((refused as CliError).message).toContain('npm install -g @flowatlas/cli@9.0.0');
   });
 
+  it('installs a bundle that names no version, and says it names none (R242)', async () => {
+    const { ci, laptop, bundle } = projects();
+    runPublish({ config: ci }, quiet());
+    const { createHash } = await import('node:crypto');
+    const files = readTarGz(readFileSync(bundle)).filter((file) => file.name !== 'SHA256SUMS').map((file) => {
+      if (file.name !== 'manifest.json') return file;
+      const { flowatlasVersion: _version, ...manifest } = JSON.parse(file.data.toString('utf8'));
+      return { ...file, data: Buffer.from(JSON.stringify(manifest)) };
+    });
+    const sums = files.map((file) => `${createHash('sha256').update(file.data).digest('hex')}  ${file.name}`).join('\n');
+    writeFileSync(bundle, writeTarGz([...files, { name: 'SHA256SUMS', data: Buffer.from(`${sums}\n`) }]));
+    let said = '';
+    expect((await runPull(undefined, { config: laptop }, { ...quiet(), err: (text) => void (said += text) })).state).toBe('installed');
+    expect(said).toContain(' by a flowatlas that did not say its version: ');
+  });
+
   it('refuses a bundle naming a path outside itself as it refuses a damaged one, leaving nothing half-installed', async () => {
     const { ci, laptop, laptopDir, bundle } = projects();
     runPublish({ config: ci }, quiet());
@@ -164,6 +180,13 @@ describe('publish in CI, pull on a laptop with one checkout (P236)', () => {
     expect(existsSync(join(laptopDir, '.flowatlas', 'escaped.txt'))).toBe(false);
     // The graph pulled before still answers.
     expect(existsSync(join(laptopDir, '.flowatlas', PULLED_DIR, 'graph.db'))).toBe(true);
+  });
+
+  it('says which source failed without the password in its address (R247)', async () => {
+    const { laptop } = projects();
+    const refused = await runPull('https://user:secret@127.0.0.1:1/graph.tgz', { config: laptop }, quiet()).catch((cause: Error) => cause.message);
+    expect(refused).toMatch(/^could not pull https:\/\/127\.0\.0\.1:1\/graph\.tgz: /);
+    expect(refused).not.toMatch(/user|secret/);
   });
 
   it('says what to do when there is nothing to pull from', async () => {

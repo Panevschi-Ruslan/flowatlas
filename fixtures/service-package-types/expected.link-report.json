@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:48:12.231Z",
+  "builtAt": "2026-12-31T01:23:57.803Z",
   "configHash": "b410fd28fe29",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 8,
       "types": 1,
       "unresolved": 1,
-      "durationMs": 3533,
+      "durationMs": 1302,
       "packages": {
         "name": "@shop/api",
         "runtime": [
@@ -36,7 +36,7 @@
       "edges": 4,
       "types": 1,
       "unresolved": 1,
-      "durationMs": 3844,
+      "durationMs": 1215,
       "packages": {
         "name": "@shop/backoffice",
         "runtime": [
@@ -58,7 +58,7 @@
       "edges": 2,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 2797,
+      "durationMs": 1012,
       "packages": {
         "name": "@shop/storefront",
         "runtime": [
@@ -102,7 +102,7 @@
   },
   "types": {
     "total": 2,
-    "sharedPackage": 0
+    "sharedPackage": 1
   },
   "unresolved": [],
   "totals": {

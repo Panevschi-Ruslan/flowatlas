@@ -1,5 +1,6 @@
 import type { CallExpression, Node as TsNode, ObjectLiteralExpression, Project, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
+import { quoteOf } from '@flowatlas/core';
 import { codegenDocument, configuresSdk, generatedSdkOf, isCodegenOutput, type SdkFactory } from './codegen.js';
 import { documentOf, type DocumentReading } from './documents.js';
 
@@ -460,12 +461,12 @@ const addressOfRequester = (handed: TsNode | undefined): { endpoint?: TsNode; en
   const client = graphqlClientAddress(handed);
   if (client !== undefined) return { endpoint: client };
   const fn = functionNamed(handed);
-  if (fn === undefined) return { endpointUnread: `the requester ${handed.getText()} handed to ${FACTORY} is not a function or a GraphQLClient this could follow` };
+  if (fn === undefined) return { endpointUnread: `the requester ${quoteOf(handed, Number.POSITIVE_INFINITY)} handed to ${FACTORY} is not a function or a GraphQLClient this could follow` };
   const sends = requesterSends(fn);
-  const texts = [...new Set(sends.map((each) => each.getText()))];
+  const texts = [...new Map(sends.map((each) => [each.getText(), quoteOf(each, Number.POSITIVE_INFINITY)])).values()];
   const [first] = sends;
-  if (first === undefined) return { endpointUnread: `the requester ${handed.getText()} handed to ${FACTORY} sends no request this could find` };
-  if (texts.length > 1) return { endpointUnread: `the requester ${handed.getText()} handed to ${FACTORY} sends to ${texts.length} addresses: ${texts.join(', ')}` };
+  if (first === undefined) return { endpointUnread: `the requester ${quoteOf(handed, Number.POSITIVE_INFINITY)} handed to ${FACTORY} sends no request this could find` };
+  if (texts.length > 1) return { endpointUnread: `the requester ${quoteOf(handed, Number.POSITIVE_INFINITY)} handed to ${FACTORY} sends to ${texts.length} addresses: ${texts.join(', ')}` };
   return { endpoint: first };
 };
 

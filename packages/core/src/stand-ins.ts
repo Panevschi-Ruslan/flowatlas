@@ -29,6 +29,7 @@ import {
   type ShapeFileReading,
 } from './declaration-shapes.js';
 import { isWithinDir, normalizeFilePath, pathKey, toPosixPath } from './ids.js';
+import { isBuildLeftOut } from './installs-above.js';
 import type { Unresolved } from './model/graph.js';
 import { readResolvedPackageJson } from './adapters/manifest.js';
 import {
@@ -492,10 +493,10 @@ export const mountedFileSystem = (mounts: readonly Mount[], base: FileSystemHost
     moveSync: (from, to) => (mounted(from) || mounted(to) ? refuse(from) : base.moveSync(from, to)),
     copy: async (from, to) => (mounted(to) ? refuse(to) : base.copy(real(from), to)),
     copySync: (from, to) => (mounted(to) ? refuse(to) : base.copySync(real(from), to)),
-    fileExists: (filePath) => base.fileExists(real(filePath)),
-    fileExistsSync: (filePath) => base.fileExistsSync(real(filePath)),
-    directoryExists: async (dirPath) => isAbove(dirPath) || base.directoryExists(real(dirPath)),
-    directoryExistsSync: (dirPath) => isAbove(dirPath) || base.directoryExistsSync(real(dirPath)),
+    fileExists: async (filePath) => !isBuildLeftOut(real(filePath)) && base.fileExists(real(filePath)),
+    fileExistsSync: (filePath) => !isBuildLeftOut(real(filePath)) && base.fileExistsSync(real(filePath)),
+    directoryExists: async (dirPath) => isAbove(dirPath) || (!isBuildLeftOut(real(dirPath)) && base.directoryExists(real(dirPath))),
+    directoryExistsSync: (dirPath) => isAbove(dirPath) || (!isBuildLeftOut(real(dirPath)) && base.directoryExistsSync(real(dirPath))),
     // The virtual name is the name: the checker resolves a symlinked install
     // to where it really is, and here that would be the source's own path.
     realpathSync: (path) => (mounted(path) || isAbove(path) ? path : base.realpathSync(path)),
@@ -542,6 +543,12 @@ export const mountsOf = (project: Project): readonly Mount[] => STATE.get(projec
 const mountOf = (project: Project, filePath: string): Mount | undefined => {
   const table = STATE.get(project)?.table;
   return table === undefined ? undefined : mountOfPath(table, filePath);
+};
+
+/** Where a file held under a mount is on disk (R235); nothing for a file under none. */
+export const mountedSourceOf = (project: Project, filePath: string): string | undefined => {
+  const table = STATE.get(project)?.table;
+  return table === undefined ? undefined : realPathOf(table, filePath);
 };
 
 /** How a declaration in a file came to be readable, when a stand-in of P78 is why. */

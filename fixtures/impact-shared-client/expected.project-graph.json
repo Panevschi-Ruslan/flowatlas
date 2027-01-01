@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:26:15.259Z",
+  "builtAt": "2026-12-31T03:18:10.565Z",
   "services": [
     {
       "name": "market-api",
       "repo": "./market-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "market-web",
       "repo": "./market-web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "kiosk-web",
       "repo": "./kiosk-web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "market-bot",
       "repo": "./market-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -2585,7 +2589,7 @@
         "path": "/api/staff/desks/:param/ack-call",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -2609,7 +2613,7 @@
         "path": "/api/staff/desks/:param/call",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -2665,7 +2669,7 @@
         "path": "/api/staff/desks/:param/close",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -4086,7 +4090,7 @@
       "file": "src/app/staff-board.service.ts",
       "line": 13,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {
@@ -4102,7 +4106,7 @@
       "file": "src/app/staff-board.service.ts",
       "line": 17,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {
@@ -4131,7 +4135,7 @@
       "file": "src/app/staff-board.service.ts",
       "line": 25,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {

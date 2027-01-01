@@ -43,6 +43,8 @@
 export const NESTJS_EXTRACTOR = '@flowatlas/extractor-nestjs';
 export const ANGULAR_EXTRACTOR = '@flowatlas/extractor-angular';
 export const REACT_EXTRACTOR = '@flowatlas/extractor-react';
+/** The reader of services written in Python, which opens no TypeScript project (P435). */
+export const PYTHON_EXTRACTOR = '@flowatlas/extractor-python';
 
 /** Which half of a repository a reader is the reader of. */
 export type Half = 'server' | 'browser';
@@ -61,6 +63,7 @@ const HALF_OF_READER: Readonly<Record<string, Half>> = Object.freeze({
   [NESTJS_EXTRACTOR]: 'server',
   [ANGULAR_EXTRACTOR]: 'browser',
   [REACT_EXTRACTOR]: 'browser',
+  [PYTHON_EXTRACTOR]: 'server',
 });
 
 /**
@@ -174,6 +177,9 @@ export const READERS: readonly ReaderRow[] = [
   // manifest and no framework. Nothing declares it, so no manifest is asked
   // about it; `link` and `init` offer it for a directory of pages and scripts.
   ['browser', null, REACT_EXTRACTOR],
+  // A Python service (P435). No package.json declares it; its own manifest is
+  // asked in `python-projects.ts` (P437).
+  ['fastapi', null, PYTHON_EXTRACTOR],
 ];
 
 /**

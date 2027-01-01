@@ -1,6 +1,9 @@
 import {
+  otherServiceDirs,
+  outsideOf,
   silentLogger,
   type FlowatlasConfig,
+  type OutsideRead,
   type RepoGraph,
   type ServiceConfig,
   type StandInsOfBuild,
@@ -45,6 +48,7 @@ interface WarmExtractor<Ctx> extends IncrementalExtractor<Ctx> {
   files(ctx: Ctx): string[];
   imports(ctx: Ctx): Record<string, string[]>;
   packages(ctx: Ctx): string[];
+  outside(ctx: Ctx, graph: RepoGraph): OutsideRead | undefined;
   wants(ctx: Ctx): string[];
   useStandIns(ctx: Ctx, given: StandInsOfBuild): void;
 }
@@ -66,6 +70,7 @@ const nestjs: WarmExtractor<WarmRepo> = {
   files: repoFiles,
   imports: importsOf,
   packages: packageFiles,
+  outside: ({ project, options }, graph) => outsideOf(project, options.rootDir, graph.types, otherServiceDirs(options)),
   wants: standInWantsOf,
   useStandIns,
   extractFull: extractRepoFull,
@@ -84,6 +89,8 @@ export interface ServiceSession {
   imports(): Record<string, string[]>;
   /** Declaration files out of installed packages the open program read. */
   packages(): string[];
+  /** What its imports lead to outside its own code that the graph read from it says nothing of (R235). */
+  outside(graph: RepoGraph): OutsideRead | undefined;
   /** The package names the open program wanted something to stand in for (P83). */
   standInWants(): string[];
   /** The stand-ins a build worked out, for the next full read (P83). */
@@ -104,6 +111,7 @@ const sessionOf = <Ctx>(extractor: WarmExtractor<Ctx>, options: OpenOptions): Se
     files: () => extractor.files(ctx),
     imports: () => extractor.imports(ctx),
     packages: () => extractor.packages(ctx),
+    outside: (graph) => extractor.outside(ctx, graph),
     standInWants: () => extractor.wants(ctx),
     useStandIns: (given) => extractor.useStandIns(ctx, given),
     globalFiles: () => extractor.globalFiles(ctx),

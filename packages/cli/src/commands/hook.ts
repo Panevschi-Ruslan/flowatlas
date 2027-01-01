@@ -4,6 +4,8 @@ import { isAbsolute, join, resolve } from 'node:path';
 import { loadConfig } from '@flowatlas/core';
 import type { Command } from 'commander';
 import { cannotRun } from '../exit.js';
+import { extentOf, superprojectsOf } from '../git/superproject.js';
+import { isNotUtf8 } from '../not-utf8.js';
 import { ownBin } from '../own-path.js';
 import { isOnPath } from './mcp.js';
 
@@ -23,6 +25,13 @@ import { isOnPath } from './mcp.js';
  * `remove` takes out exactly what `install` put in. A repository whose hooks a
  * manager keeps (`core.hooksPath`: husky, lefthook, a team's folder) is not
  * written into at all; the line to add, and where, is printed instead.
+ *
+ * A service that is a git submodule has hooks of its own, under its
+ * superproject's `.git/modules`, and is also moved by its superproject: a
+ * `git checkout --recurse-submodules` there runs the superproject's hook and
+ * none of the submodule's. So the superproject gets the hooks too, once, whether
+ * or not it is a service itself (R233) - unless the whole project is inside the
+ * submodule, whose superproject is then nothing of its.
  */
 export const HOOK_EVENTS = ['checkout', 'merge', 'rewrite', 'commit'] as const;
 export type HookEvent = (typeof HOOK_EVENTS)[number];
@@ -75,8 +84,10 @@ export const withoutBlock = (existing: string): string | undefined => {
 
 /** One repository's hooks, as git would run them. */
 interface HooksDir {
-  /** The services whose repository it is. */
+  /** The services whose repository it is, or that are submodules of it. */
   services: string[];
+  /** Here for its submodules alone: no service is this repository (R233). */
+  superproject?: true;
   repoDir: string;
   /** Where git runs hooks from, or undefined when a manager keeps them (`hooksPath`). */
   dir?: string;
@@ -93,10 +104,11 @@ const git = (cwd: string, args: string[]): string | undefined => {
   }
 };
 
-/** Each repository's hooks folder, once however many services it holds. */
-const hooksDirsOf = (services: ReadonlyArray<{ name: string; dir: string }>): HooksDir[] => {
+/** Each repository's hooks folder, once however many services it holds; with the project's `extent`, those of the superprojects it reaches into after them (R233). */
+const hooksDirsOf = (services: ReadonlyArray<{ name: string; dir: string }>, extent: readonly string[] | undefined): HooksDir[] => {
   const byDir = new Map<string, HooksDir>();
-  for (const service of services) {
+  const above = extent === undefined ? [] : services.flatMap(({ name, dir }) => superprojectsOf(dir, extent).map((at) => ({ name, dir: at.dir, superproject: true as const })));
+  for (const service of [...services, ...above]) {
     const top = git(service.dir, ['rev-parse', '--show-toplevel']);
     if (top === undefined) {
       byDir.set(`not-git:${service.dir}`, { services: [service.name], repoDir: service.dir, notGit: true });
@@ -108,12 +120,13 @@ const hooksDirsOf = (services: ReadonlyArray<{ name: string; dir: string }>): Ho
     const key = hooksPath === undefined || hooksPath === '' ? (dir ?? top) : `managed:${top}`;
     const known = byDir.get(key);
     if (known !== undefined) {
-      known.services.push(service.name);
+      if (!known.services.includes(service.name)) known.services.push(service.name);
       continue;
     }
     byDir.set(key, {
       services: [service.name],
       repoDir: top,
+      ...('superproject' in service ? { superproject: true as const } : {}),
       ...(hooksPath === undefined || hooksPath === '' ? (dir === undefined ? {} : { dir }) : { hooksPath }),
     });
   }
@@ -128,17 +141,22 @@ export interface HookOptions {
   print?: (line: string) => void;
 }
 
+/** A hook that would not come back as it was once read as text (R238): never written. */
+type NotWritten = 'not UTF-8';
+
 /** One hook file and what was, or would be, done to it. */
 export interface HookChange {
   services: string[];
+  /** The hooks of the services' superproject, which is no service itself (R233). */
+  superproject?: true;
   file: string;
-  state: 'installed' | 'updated' | 'unchanged' | 'removed' | 'missing' | 'out of date' | 'not a shell script';
+  state: 'installed' | 'updated' | 'unchanged' | 'removed' | 'missing' | 'out of date' | 'not a shell script' | NotWritten;
 }
 
 export interface HookRun {
   changes: HookChange[];
   /** Repositories whose hooks a manager keeps, each with the line to add there. */
-  managed: Array<{ services: string[]; hooksPath: string; lines: string[] }>;
+  managed: Array<{ services: string[]; superproject?: true; hooksPath: string; lines: string[] }>;
   /** Repositories that are not checkouts. */
   notGit: string[];
 }
@@ -151,6 +169,7 @@ const eventsOf = (on: string | undefined): HookEvent[] => {
   return asked as HookEvent[];
 };
 
+/** Whose hooks a run is about: `--repo` is that service's repository alone, whatever its superproject holds for the others. */
 const servicesOf = (options: HookOptions) => {
   const loaded = loadConfig(options.config ?? process.cwd());
   const services = loaded.config.services
@@ -158,8 +177,13 @@ const servicesOf = (options: HookOptions) => {
     .map((service) => ({ name: service.name, dir: loaded.repoDir(service) }))
     .filter((service) => existsSync(service.dir));
   if (options.repo !== undefined && services.length === 0) throw cannotRun(`no service named ${JSON.stringify(options.repo)} with a repository on disk`);
-  return { loaded, services };
+  return { loaded, services, extent: options.repo === undefined ? extentOf(loaded) : undefined };
 };
+
+const whose = (hooks: HooksDir): Pick<HookChange, 'services' | 'superproject'> => ({
+  services: hooks.services,
+  ...(hooks.superproject === undefined ? {} : { superproject: true }),
+});
 
 const read = (path: string): string | undefined => {
   try {
@@ -172,17 +196,17 @@ const read = (path: string): string | undefined => {
 /** Writes, or with `dryRun` says it would write, the hooks of every repository of the project. */
 export const installHooks = (options: HookOptions = {}): HookRun => {
   const events = eventsOf(options.on);
-  const { loaded, services } = servicesOf(options);
+  const { loaded, services, extent } = servicesOf(options);
   const command = hookCommand(isOnPath());
   const run: HookRun = { changes: [], managed: [], notGit: [] };
-  for (const hooks of hooksDirsOf(services)) {
+  for (const hooks of hooksDirsOf(services, extent)) {
     if (hooks.notGit === true) {
       run.notGit.push(...hooks.services);
       continue;
     }
     if (hooks.hooksPath !== undefined) {
       run.managed.push({
-        services: hooks.services,
+        ...whose(hooks),
         hooksPath: hooks.hooksPath,
         lines: events.map((event) => `${HOOK_FILE[event]}: ${hookBlock(event, command, loaded.configPath).split('\n')[2]}`),
       });
@@ -193,7 +217,11 @@ export const installHooks = (options: HookOptions = {}): HookRun => {
       const file = join(hooks.dir, HOOK_FILE[event]);
       const existing = read(file);
       if (existing !== undefined && existing.trim() !== '' && !isShell(existing)) {
-        run.changes.push({ services: hooks.services, file, state: 'not a shell script' });
+        run.changes.push({ ...whose(hooks), file, state: 'not a shell script' });
+        continue;
+      }
+      if (isNotUtf8(file)) {
+        run.changes.push({ ...whose(hooks), file, state: 'not UTF-8' });
         continue;
       }
       const next = withBlock(existing, hookBlock(event, command, loaded.configPath));
@@ -203,7 +231,7 @@ export const installHooks = (options: HookOptions = {}): HookRun => {
         writeFileSync(file, next, 'utf8');
         chmodSync(file, 0o755);
       }
-      run.changes.push({ services: hooks.services, file, state });
+      run.changes.push({ ...whose(hooks), file, state });
     }
   }
   return run;
@@ -212,23 +240,25 @@ export const installHooks = (options: HookOptions = {}): HookRun => {
 /** What each repository's hooks hold now. */
 export const hookStatus = (options: HookOptions = {}): HookRun => {
   const events = eventsOf(options.on);
-  const { loaded, services } = servicesOf(options);
+  const { loaded, services, extent } = servicesOf(options);
   const command = hookCommand(isOnPath());
   const run: HookRun = { changes: [], managed: [], notGit: [] };
-  for (const hooks of hooksDirsOf(services)) {
+  for (const hooks of hooksDirsOf(services, extent)) {
     if (hooks.notGit === true) run.notGit.push(...hooks.services);
-    else if (hooks.hooksPath !== undefined) run.managed.push({ services: hooks.services, hooksPath: hooks.hooksPath, lines: [] });
+    else if (hooks.hooksPath !== undefined) run.managed.push({ ...whose(hooks), hooksPath: hooks.hooksPath, lines: [] });
     else if (hooks.dir !== undefined) {
       for (const event of events) {
         const file = join(hooks.dir, HOOK_FILE[event]);
         const existing = read(file);
         const state =
-          existing === undefined || !BLOCK.test(existing)
+          existing !== undefined && isShell(existing) && isNotUtf8(file)
+            ? 'not UTF-8'
+            : existing === undefined || !BLOCK.test(existing)
             ? 'missing'
             : existing.includes(hookBlock(event, command, loaded.configPath))
               ? 'installed'
               : 'out of date';
-        run.changes.push({ services: hooks.services, file, state });
+        run.changes.push({ ...whose(hooks), file, state });
       }
     }
   }
@@ -237,29 +267,39 @@ export const hookStatus = (options: HookOptions = {}): HookRun => {
 
 /** Takes out exactly what `install` put in; a hook left with nothing of its own goes. */
 export const removeHooks = (options: HookOptions = {}): HookRun => {
-  const { services } = servicesOf(options);
+  const { services, extent } = servicesOf(options);
   const run: HookRun = { changes: [], managed: [], notGit: [] };
-  for (const hooks of hooksDirsOf(services)) {
+  for (const hooks of hooksDirsOf(services, extent)) {
     if (hooks.dir === undefined) continue;
     for (const event of HOOK_EVENTS) {
       const file = join(hooks.dir, HOOK_FILE[event]);
       const existing = read(file);
       if (existing === undefined || !BLOCK.test(existing)) continue;
+      if (isNotUtf8(file)) {
+        run.changes.push({ ...whose(hooks), file, state: 'not UTF-8' });
+        continue;
+      }
       if (options.dryRun !== true) {
         const left = withoutBlock(existing);
         if (left === undefined) rmSync(file, { force: true });
         else writeFileSync(file, left, 'utf8');
       }
-      run.changes.push({ services: hooks.services, file, state: 'removed' });
+      run.changes.push({ ...whose(hooks), file, state: 'removed' });
     }
   }
   return run;
 };
 
+const named = (item: Pick<HookChange, 'services' | 'superproject'>): string => `${item.superproject === true ? 'the superproject of ' : ''}${item.services.join(', ')}`;
+
 const say = (run: HookRun, print: (line: string) => void, dryRun: boolean): void => {
-  for (const change of run.changes) print(`${dryRun ? 'would be ' : ''}${change.state}: ${change.file} (${change.services.join(', ')})`);
+  for (const change of run.changes) {
+    // What is not written is said as it is: nothing "would be" of another encoding.
+    const isRefused = change.state === 'not UTF-8';
+    print(`${dryRun && !isRefused ? 'would be ' : ''}${change.state}: ${change.file} (${named(change)})${isRefused ? '; not changed: save it as UTF-8 and run this again' : ''}`);
+  }
   for (const item of run.managed) {
-    print(`${item.services.join(', ')}: git runs hooks from ${item.hooksPath}, which another tool keeps; nothing written.`);
+    print(`${named(item)}: git runs hooks from ${item.hooksPath}, which another tool keeps; nothing written.`);
     for (const line of item.lines) print(`  add to ${line}`);
   }
   if (run.notGit.length > 0) print(`not a git checkout, so no hooks: ${run.notGit.join(', ')}`);

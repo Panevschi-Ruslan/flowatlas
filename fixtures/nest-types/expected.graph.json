@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-types",
-  "generatedAt": "2026-11-23T14:44:48.946Z",
+  "generatedAt": "2026-12-31T10:53:29.083Z",
   "nodes": [
     {
       "id": "entry:nest-types:http:GET:/catalog/categories",
@@ -1228,7 +1229,14 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "0cc18b13ef9b656a",
+          "text": "e84b94df095a1c55",
+          "annotated": true,
+          "file": "../shared/contracts/src/index.ts",
+          "package": "../shared/contracts"
+        }
       }
     },
     "type:@fixture/contracts#SharedOrderEvent": {
@@ -1265,7 +1273,14 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "366559d543025991",
+          "text": "a232ee1cf36702c8",
+          "annotated": true,
+          "file": "../shared/contracts/src/index.ts",
+          "package": "../shared/contracts"
+        }
       }
     },
     "type:@fixture/contracts#SharedOrderStatus": {
@@ -1280,7 +1295,14 @@
       ],
       "meta": {
         "declKind": "alias",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "6edb739b7bccf482",
+          "text": "a804b41924756338",
+          "annotated": true,
+          "file": "../shared/contracts/src/index.ts",
+          "package": "../shared/contracts"
+        }
       }
     },
     "type:@nestjs/common#Logger": {
@@ -1484,7 +1506,10 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "behind": {
+          "inline.a.b": "6bec55d1e422cf08"
+        }
       }
     },
     "type:nest-types#L1": {
@@ -1864,5 +1889,12 @@
       "symbol": "{ c: string; }",
       "level": "info"
     }
-  ]
+  ],
+  "meta": {
+    "declaredFiles": {
+      "../shared/contracts/src/index.ts": [
+        "bc5d31dbfc17c29c"
+      ]
+    }
+  }
 }

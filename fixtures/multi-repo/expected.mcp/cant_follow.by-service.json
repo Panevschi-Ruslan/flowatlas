@@ -12,7 +12,7 @@
       "reasons": [
         "dynamic-http-url"
       ],
-      "hint": "An annotation already says where this goes, so the row is a record of what could not be read. Nothing to do here.",
+      "hint": "What to do differs from place to place; each place listed says its own where there is one.",
       "services": [
         "gateway"
       ],
@@ -23,11 +23,13 @@
           "samples": [
             {
               "loc": "src/clients/billing.client.ts:33",
-              "symbol": "this.http.post<InvoiceDto>(this.registry.invoicesUrl(), {\n      orderId: order.i"
+              "symbol": "this.http.post<InvoiceDto>(this.registry.invoicesUrl(), {\n      orderId: order.i",
+              "hint": "An annotation already says where this goes, so the row is a record of what could not be read. Nothing to do here."
             },
             {
               "loc": "src/clients/orders.client.ts:59",
-              "id": "http_out:gateway#src/clients/orders.client.ts:59:12"
+              "id": "http_out:gateway#src/clients/orders.client.ts:59:12",
+              "hint": "Write the address from literals and constants, or annotate the function with /** @flowatlas-calls METHOD /path */ naming the route it reaches."
             }
           ]
         }

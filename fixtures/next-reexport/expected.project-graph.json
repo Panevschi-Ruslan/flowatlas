@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:18.029Z",
+  "builtAt": "2026-12-31T10:53:56.214Z",
   "services": [
     {
       "name": "web",
       "repo": "./apps/web",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -283,22 +284,36 @@
   "types": {
     "type:@next-reexport/handlers#LegacyRequest": {
       "name": "LegacyRequest",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "@next-reexport/handlers",
-      "structuralHash": "ea1fe258c71a92b9",
+      "structuralHash": "1475f679f3eed326",
+      "fields": [
+        {
+          "name": "method",
+          "type": "string",
+          "optional": true,
+          "meta": {
+            "optionalBy": "question"
+          }
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "@next-reexport/handlers"
+        "declKind": "interface",
+        "exported": false,
+        "sharedPackage": "@next-reexport/handlers"
       }
     },
     "type:@next-reexport/handlers#LegacyResponse": {
       "name": "LegacyResponse",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "@next-reexport/handlers",
-      "structuralHash": "21924fbad9b6263f",
+      "structuralHash": "4b1997b5476f1369",
+      "fields": [],
       "meta": {
-        "declKind": "external",
-        "package": "@next-reexport/handlers"
+        "declKind": "interface",
+        "exported": false,
+        "open": true,
+        "sharedPackage": "@next-reexport/handlers"
       }
     }
   },

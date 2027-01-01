@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:35:35.166Z",
+  "builtAt": "2026-12-31T03:16:55.495Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -2120,6 +2123,21 @@
       "meta": {
         "declKind": "class",
         "exported": true
+      }
+    },
+    "type:web#in-place-2958d416d08aa5a4": {
+      "name": "in-place-2958d416d08aa5a4",
+      "kind": "unknown",
+      "declaredIn": "web#src/backend/catalog.ts",
+      "structuralHash": "b23a6a8439c0dde5",
+      "meta": {
+        "uses": [
+          {
+            "at": "src/backend/catalog.ts:runNamed",
+            "as": "0",
+            "known": "Record<string,never>"
+          }
+        ]
       }
     }
   },

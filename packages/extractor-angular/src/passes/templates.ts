@@ -7,11 +7,14 @@ import {
   methodNamedOn,
   lineOf,
   makeLeafId,
+  markApart,
   NAVIGATES_META,
   normalizeFilePath,
   normalizePath,
   noteMarkup,
+  quoteOnOneLine,
   siteOf,
+  withoutMarks,
   type ClassMethod,
 } from '@flowatlas/core';
 import { Node, type ClassDeclaration, type Node as TsNode } from 'ts-morph';
@@ -503,7 +506,9 @@ export const templatesPass = definePass('templates', (ctx) => {
       };
       for (const path of read.paths) landNavigation(ctx, { ...landing, written: { path } });
       if (read.paths.length === 0 || read.unread.length > 0) {
-        landNavigation(ctx, { ...landing, written: { code: `${call.argument.getText().replace(/\s+/g, ' ')}${read.unread.length === 0 ? '' : ` (${read.unread.join('; ')})`}`.slice(0, 160) } });
+        const [said, mark] = markApart(quoteOnOneLine(call.argument, 160));
+        const why = read.unread.length === 0 ? '' : ` (${withoutMarks(read.unread.join('; '))})`;
+        landNavigation(ctx, { ...landing, written: { code: `${`${said}${why}`.slice(0, 160)}${mark}` } });
       }
     });
   };

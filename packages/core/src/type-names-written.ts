@@ -1,5 +1,6 @@
 import { ts } from 'ts-morph';
 import { isDiscriminatorField } from './message-types.js';
+import { quotedAround } from './quoted-values.js';
 
 /**
  * Where a message type's name is written in the code (P404).
@@ -83,8 +84,14 @@ export interface NamesInFile {
   readonly tests: readonly NameTest[];
 }
 
-/** Short text of a node for a row. */
-const short = (node: ts.Node, source: ts.SourceFile): string => node.getText(source).replace(/\s+/g, ' ').slice(0, 80);
+const TEXT = 80;
+
+/** Short text of a node for a row, with the name it is about and without any other value handed to a call in it (R264). */
+const short = (node: ts.Node, source: ts.SourceFile, ...names: readonly string[]): string => quotedAround(node.getText(source), names, TEXT);
+
+/** A line of markup, the same of the code in its attributes. */
+const shortMarkup = (line: string, name: string): string =>
+  line.trim().replace(/=(["'])(.*?)\1/g, (_all, quote: string, code: string) => `=${quote}${quotedAround(code, [name], Number.POSITIVE_INFINITY)}${quote}`).slice(0, TEXT);
 
 /** Past the wrappers that change nothing about a value. */
 const outward = (node: ts.Node): ts.Node => {
@@ -245,7 +252,7 @@ const markupSites = (text: string, words: ReadonlySet<string>, scripts: Readonly
         word,
         line: index + 1,
         kind: 'other',
-        text: line.trim().slice(0, 80),
+        text: shortMarkup(line, word),
       });
     }
   }
@@ -326,7 +333,7 @@ const testOf = (node: ts.Node, source: ts.SourceFile): NameTest | undefined => {
       if (part === 'contains' && !readsTypeField(node.expression.expression)) return undefined;
       return {
         line,
-        text: short(node, source),
+        text: short(node, source, argument.text),
         shape: { kind: part, text: argument.text },
       };
     }
@@ -336,7 +343,7 @@ const testOf = (node: ts.Node, source: ts.SourceFile): NameTest | undefined => {
       const at = regex.text.lastIndexOf('/');
       return {
         line,
-        text: short(node, source),
+        text: short(node, source, regex.text),
         shape: {
           kind: 'pattern',
           source: regex.text.slice(1, at),
@@ -350,7 +357,7 @@ const testOf = (node: ts.Node, source: ts.SourceFile): NameTest | undefined => {
     if (argument !== undefined && ts.isStringLiteralLike(argument))
       return {
         line,
-        text: short(node, source),
+        text: short(node, source, argument.text),
         shape: { kind: 'pattern', source: argument.text, flags: '' },
       };
   }
@@ -405,7 +412,7 @@ export const typeNamesIn = (fileName: string, text: string, words: ReadonlySet<s
           word: node.text,
           line,
           kind: use.kind,
-          text: short(around, source),
+          text: short(around, source, node.text),
           ...(use.alias === undefined || use.alias === node.text ? {} : { alias: use.alias }),
           ...(use.container === undefined ? {} : { container: use.container }),
           ...(of === undefined ? {} : { of }),

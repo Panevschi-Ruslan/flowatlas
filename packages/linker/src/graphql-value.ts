@@ -1,6 +1,6 @@
 import { hostOf, isInnerHost, normalizePath, type GraphNode } from '@flowatlas/core';
 import type { BaseUrlAnswer, FoundValue } from './base-url-value.js';
-import { pathOfValue } from './http-link.js';
+import { startOfValue } from './http-link.js';
 
 /** The clients that send nothing but GraphQL operations. */
 export const GRAPHQL_CLIENTS = new Set(['apollo', 'urql', 'graphql-request', 'apollo-angular', 'codegen-sdk']);
@@ -100,7 +100,7 @@ export const localGraphqlEndpoint = (
     for (const found of values) {
       const host = hostOf(found.value);
       if (host === undefined || isInnerHost(host.hostname) !== inner) continue;
-      const start = pathOfValue(found);
+      const start = startOfValue(call, found);
       if (start === undefined) continue;
       const whole = normalizePath(`${start}/${path}`);
       if (!paths.has(whole)) paths.set(whole, found);

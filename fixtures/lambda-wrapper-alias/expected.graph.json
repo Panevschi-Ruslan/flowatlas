@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "lending-library-desk",
-  "generatedAt": "2026-11-23T14:37:52.567Z",
+  "generatedAt": "2026-12-31T03:19:30.278Z",
   "nodes": [
     {
       "id": "entry:lending-library-desk:invoke:library-desk-cancel-hold",
@@ -359,10 +360,10 @@
             },
             {
               "name": "fn",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "logs": [
           {
@@ -520,9 +521,9 @@
       },
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      "returns": "Function"
     },
     {
       "from": "lending-library-desk#src/handlers/create-loan.ts:handler@15",
@@ -613,9 +614,9 @@
       },
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      "returns": "Function"
     }
   ],
   "types": {

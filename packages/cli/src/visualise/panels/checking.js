@@ -199,12 +199,17 @@ export function createChecking(page) {
         .filter(Boolean);
       return `<p><b>No path</b> ${ends} within ${plural(hood.depth, 'step', 'steps')} ${way}, ${filtersSaid()}.</p>` +
         `<p>Searched the ${plural(hood.searched, 'node', 'nodes')} ${nameOf(hood.from)} reaches that way.` +
-        (tries.length ? ' Try ' + tries.join(', or ') + '.' : '') + '</p>';
+        (tries.length ? ' Try ' + tries.join(', or ') + '.' : '') + '</p>' +
+        (hood.apart === null || hood.apart === undefined ? '' : `<p>A path would go through ${nameOf(hood.apart)}, where what is published on the way does not reach the handler on it.</p>`);
     }
+    const [turn] = hood.notThrough;
+    const more = hood.notThrough.length - 1;
     return `<p><b>${plural(hood.paths, 'shortest path', 'shortest paths')}</b> of ${plural(hood.length, 'step', 'steps')} ` +
       `${ends}, ${way}, ${filtersSaid()}.` +
       (hood.left > 0 ? ` ${plural(hood.left, 'node', 'nodes')} on them not drawn: the cap is ${state.cap}; one whole path is drawn first.` : '') +
-      '</p>';
+      '</p>' +
+      (turn === undefined ? '' : `<p>Not a way, though its edges are drawn: from ${nameOf(turn.from)} through ${nameOf(turn.at)} to ${nameOf(turn.to)}` +
+        `${more > 0 ? `, and ${more} more like it` : ''}.</p>`);
   };
 
   const impactHtml = (hood) => {

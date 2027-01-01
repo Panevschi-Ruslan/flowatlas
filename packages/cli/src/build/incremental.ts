@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import type { FileSelection, RepoGraph } from '@flowatlas/core';
-import type { BuildCache, DependencyState, FileStamp, StandInsState } from './cache.js';
+import type { BuildCache, DependencyState, FileStamp, MissingState, StandInsState } from './cache.js';
 import { diffRepoFiles, hashText } from './cache.js';
-import { dependencyChange, packageChange, standInsChange } from './dependencies.js';
+import { declarationAdded, dependencyChange, packageChange, standInsChange } from './dependencies.js';
+import { missingChange } from './missing-packages.js';
 
 /**
  * The hash of a graph file as the rebuild plan means it: its body, not its bytes.
@@ -100,6 +101,10 @@ export interface RepoSurvey {
   adapters: string[];
   tsconfigHash: string;
   packageJsonHash: string;
+  /** Which submodules below it are apart and which are not checked out (R233); absent where it has none. */
+  submodules?: string;
+  /** The ones that are part of it and not checked out, by path, with the command that brings each (R233). */
+  absent?: Record<string, string>;
   /**
    * Whether this repository's dependencies are installed, and which.
    *
@@ -109,8 +114,12 @@ export interface RepoSurvey {
    * simply absent from the graph.
    */
   dependencies: DependencyState;
+  /** What is there now for each package the last reading said is not installed (R265). */
+  missing?: MissingState;
   /** The package files the last reading recorded, as they are now. */
   packages: Record<string, FileStamp>;
+  /** The declaration files where its sources are listed (R261), read or not. */
+  declared?: string[];
   /**
    * What would stand in for this repository's missing packages now (P83): its
    * shape files as the globs expand today, and what the build's index answers
@@ -137,6 +146,8 @@ export interface PlanOptions {
   /** Names given to `--service`; every other repository comes from the cache. */
   services?: readonly string[];
   noCache?: boolean;
+  /** Read again what another version of flowatlas read (R242), or this one under another configuration (R261), whatever its files say. */
+  ownReadingsOnly?: boolean;
   /**
    * Share of a repository's files above which a re-read beats a splice.
    *
@@ -201,17 +212,23 @@ const planOne = (
 
   const entry = options.cache.repos[survey.service];
   if (entry === undefined) return full('not in cache');
+  if (options.ownReadingsOnly === true && entry.readBy !== undefined) return full('read by another version of flowatlas');
+  if (options.ownReadingsOnly === true && entry.readUnder !== undefined) return full('read under another configuration');
   if (entry.repo !== survey.repo) return full('repository moved');
   if (entry.extractor !== survey.extractor) return full('extractor changed');
   if (entry.adapters.join(',') !== survey.adapters.join(',')) return full('adapters changed');
   if (entry.tsconfigHash !== survey.tsconfigHash) return full('tsconfig changed');
   if (entry.packageJsonHash !== survey.packageJsonHash) return full('package.json changed');
+  if (entry.submodules !== survey.submodules) return full('submodules changed');
   // Before the graph is compared, because an install is the better explanation:
   // a repository whose dependencies arrived since the last build would otherwise
   // be re-read for whatever reason came next, or — the defect this fixes — not
   // re-read at all.
   const dependencies = dependencyChange(entry.dependencies, survey.dependencies);
   if (dependencies !== undefined) return full(dependencies);
+  // An install the lockfile already listed changes neither of those (R265).
+  const arrived = missingChange(entry.missing, survey.missing);
+  if (arrived !== undefined) return full(arrived);
   // Which stand-in is read at all, before the files one was read from (P83):
   // a shape file under a glob, or a directory answering an import, changes a
   // graph without changing a file the cache stamped.
@@ -221,6 +238,8 @@ const planOne = (
   // says reaches every file that uses the type.
   const installed = packageChange(entry.packages, survey.packages);
   if (installed !== undefined) return full(installed);
+  const declared = declarationAdded(entry.declared, survey.declared);
+  if (declared !== undefined) return full(declared);
   if (survey.graphHash === null) return full(`no graph at ${survey.graphPath}`);
   if (survey.graphHash !== entry.graphHash) return full('graph changed outside the build');
 

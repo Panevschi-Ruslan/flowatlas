@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-kysely",
-  "generatedAt": "2026-11-23T14:43:43.730Z",
+  "generatedAt": "2026-12-31T03:22:32.262Z",
   "nodes": [
     {
       "id": "db_query:nest-kysely#src/assets/assets.service.ts:16:12",

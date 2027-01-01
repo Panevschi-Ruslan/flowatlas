@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:41:05.311Z",
+  "builtAt": "2026-12-31T03:21:11.160Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "mailer",
       "repo": "./mailer",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1127,7 +1129,7 @@
       "line": 7,
       "reason": "module-import-not-installed",
       "hint": "BullModule is a module of @nestjs/bullmq, which is not installed; it is read by its import alone. Install the dependencies where the map is built.",
-      "symbol": "AppModule imports BullModule.registerQueue({ name: 'mail-queue' }, { name: 'image-queue' })",
+      "symbol": "AppModule imports BullModule.registerQueue({ name: '…' }, { name: '…' }) …#d4",
       "meta": {
         "package": "@nestjs/bullmq",
         "module": "BullModule"

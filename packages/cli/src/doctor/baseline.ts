@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { userInfo } from 'node:os';
-import { rowKindOf, tally, type Unresolved } from '@flowatlas/core';
+import { AS_CODE, AS_PROSE, idWithoutCredentials, markApart, namesKey, pairedWithToday, rowKindOf, shownWithoutValues, tally, type SaysOfValues, type Unresolved } from '@flowatlas/core';
 import { z } from 'zod';
 import { BASELINE_FORMAT_VERSION, type BaselineDelta } from './schema.js';
 
@@ -67,7 +67,8 @@ export interface Baseline {
   acceptedBy: string;
   graph: {
     builtAt: string;
-    services: Record<string, { sha: string | null }>;
+    /** With what its graph says of the values in the code it quotes (R264): a baseline that says nothing has them in its keys. */
+    services: Record<string, { sha: string | null } & SaysOfValues>;
   };
   unresolved: UnresolvedSnapshot;
   /** Errors are never baselined; a marker that lies is never acceptable. */
@@ -92,7 +93,7 @@ export const baselineSchema = z.object({
   acceptedBy: z.string(),
   graph: z.object({
     builtAt: z.string(),
-    services: z.record(z.string(), z.object({ sha: z.string().nullable() })),
+    services: z.record(z.string(), z.object({ sha: z.string().nullable(), valuesLeftOut: z.literal(true).optional() })),
   }),
   unresolved: z.object({
     total: z.number().int().nonnegative(),
@@ -134,8 +135,9 @@ export const rulesSnapshotOf = (report: { violations: ReadonlyArray<{ key: strin
  * a person can read a line at a time.
  */
 const flatten = (symbol: string): string => {
-  const flat = symbol.replace(/\s+/g, ' ').trim();
-  return flat.length > 120 ? `${flat.slice(0, 119)}…` : flat;
+  const [text, mark] = markApart(symbol);
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return `${flat.length > 120 ? `${flat.slice(0, 119)}…` : flat}${mark}`;
 };
 
 /**
@@ -208,9 +210,148 @@ export const snapshotOf = (
 /** Why a baseline could not be used, when it could not. */
 export type BaselineProblem = { status: 'missing' | 'invalid'; note: string };
 
-export type BaselineRead = { baseline: Baseline } | BaselineProblem;
+/**
+ * The keys an earlier version accepted, which may have a secret in them, each
+ * as it reads now and as it is written in the file: a key of today is one of
+ * them by either. Never printed, never written.
+ */
+export type KeysAsWritten = ReadonlyMap<string, readonly string[]>;
+
+export type BaselineRead = { baseline: Baseline; written?: KeysAsWritten } | BaselineProblem;
 
 export const isProblem = (read: BaselineRead): read is BaselineProblem => 'status' in read;
+
+/** What a gap's key is made of, or nothing where it is no gap's. */
+const partsOfKey = (key: string): { readonly place: string; readonly symbol: string; readonly reason: string } | undefined => {
+  const [, place, symbol, reason] = /^([^|]*\|[^|]*\|)([^]*)\|([^|]*)$/.exec(key) ?? [];
+  return place === undefined || symbol === undefined || reason === undefined ? undefined : { place, symbol, reason };
+};
+
+/** A gap's key without the values handed to a call in the code it quotes (R264), as it is printed. */
+const withoutValues = (key: string): string => {
+  const parts = partsOfKey(key);
+  if (parts === undefined) return key;
+  return `${parts.place}${shownWithoutValues(parts.symbol, OF_REQUESTS.has(parts.reason) ? 'request' : 'code')}|${parts.reason}`;
+};
+
+/** Where the row quotes a whole request or route: the address in it is what says which one it was. */
+const OF_REQUESTS: ReadonlySet<string> = new Set(['dynamic-http-url', 'api-path-dynamic', 'api-method-dynamic', 'route-path-dynamic']);
+
+/** The same of a rule's key, which names nodes: a name read in part has code in it. */
+const withoutValuesInNames = (key: string): string => shownWithoutValues(key, 'prose');
+
+/** Whether the keys about a service are of a version that kept values and credentials in them. One of no service may be about each. */
+const isOfEarlier = ({ graph }: Baseline): ((service?: string) => boolean) => {
+  const isSaid = Object.values(graph.services).some((service) => service.valuesLeftOut !== true) || Object.keys(graph.services).length === 0;
+  return (service = '') => (Object.hasOwn(graph.services, service) ? graph.services[service]?.valuesLeftOut !== true : isSaid);
+};
+
+/**
+ * A baseline whose keys hold no secret (R249). They quote code, and the file is
+ * committed: what an earlier version accepted has in it what is taken out of
+ * the graph since, and would be printed as gone. Keys that become one are one,
+ * with the places of both, as the rows they stand for became one. Those of
+ * this version are left as they are.
+ */
+const withoutSecretsInKeys = (baseline: Baseline): { baseline: Baseline; written: KeysAsWritten } => {
+  const isEarlier = isOfEarlier(baseline);
+  const written = new Map<string, string[]>();
+  const clean = (key: string, without: (key: string) => string): string => {
+    const now = without(idWithoutCredentials(key));
+    const same = written.get(now);
+    if (same === undefined) written.set(now, [key]);
+    else same.push(key);
+    return now;
+  };
+  const places = new Map<string, number>();
+  for (const { key, count } of baseline.unresolved.keys) {
+    const now = isEarlier(key.slice(0, Math.max(0, key.indexOf('|')))) ? clean(key, withoutValues) : key;
+    places.set(now, (places.get(now) ?? 0) + count);
+  }
+  const rules = Object.keys(baseline.rules ?? {}).map((key) => [isEarlier() ? clean(key, withoutValuesInNames) : key, 1 as const]);
+  const keys = [...places].map(([key, count]) => ({ key, count }));
+  return { baseline: { ...baseline, unresolved: { ...baseline.unresolved, keys }, rules: Object.fromEntries(rules) as Record<string, 1> }, written };
+};
+
+/** How two keys are compared where one was written by an earlier version: the text in them, and what else has to be the same. */
+interface ReadsKeys {
+  readonly ways: Parameters<typeof pairedWithToday>[2];
+  partsOf(key: string): { readonly group: string; readonly text: string; keyOf(text: string): string };
+}
+
+const GAPS: ReadsKeys = {
+  ways: AS_CODE,
+  partsOf: (key) => {
+    const { place, symbol, reason } = partsOfKey(key) ?? { place: '', symbol: key, reason: '' };
+    return { group: `${place}${reason}`, text: symbol, keyOf: (text) => (place === '' ? text : `${place}${text}|${reason}`) };
+  },
+};
+
+const RULES: ReadsKeys = { ways: AS_PROSE, partsOf: (key) => ({ group: '', text: key, keyOf: (text) => text }) };
+
+/** What the ids in a key were before one with nothing left to name it was named after what uses it, `channel:… of shop#x` (R249). */
+const namedBefore = (key: string): string => key.split('|').map((part) => part.replace(/(…[^|]*?) of .*$/, '$1')).join('|');
+
+/**
+ * The keys of today that were not accepted, and the accepted ones that are no
+ * longer there. A key of an earlier version stands for the one it is now, and
+ * each for one: an accepted key excuses no second.
+ */
+const compareKeys = (then: Iterable<string>, now: Iterable<string>, asWritten: KeysAsWritten, { ways, partsOf }: ReadsKeys): { fresh: Set<string>; gone: string[] } => {
+  const fresh = new Set(now);
+  const unmatched = [...then].filter((key) => !fresh.delete(key));
+  const found = new Set<string>();
+  const groups = new Map<string, { readonly before: Array<{ readonly key: string; readonly text: string }>; readonly today: string[] }>();
+  const groupOf = (group: string) => {
+    const known = groups.get(group) ?? { before: [], today: [] };
+    groups.set(group, known);
+    return known;
+  };
+  for (const key of unmatched) {
+    for (const written of asWritten.get(key) ?? []) {
+      // A graph not built again since has it as it is written.
+      const said = idWithoutCredentials(written);
+      if (fresh.delete(written) || fresh.delete(said)) found.add(key);
+      else {
+        const { group, text } = partsOf(said);
+        groupOf(group).before.push({ key, text });
+      }
+    }
+  }
+  if (groups.size > 0) {
+    for (const key of fresh) {
+      const { group, text } = partsOf(key);
+      groups.get(group)?.today.push(text);
+    }
+  }
+  const byName = new Map<string, string[]>();
+  for (const { before, today } of groups.values()) {
+    pairedWithToday(before.map(({ text }) => text), today, ways).forEach((text, index) => {
+      const { key } = before[index] as { key: string };
+      if (text !== undefined) {
+        fresh.delete(partsOf(key).keyOf(text));
+        found.add(key);
+      }
+    });
+  }
+  if (ways === AS_PROSE) {
+    for (const key of fresh) {
+      const name = namedBefore(key);
+      if (name !== key) byName.set(name, [...(byName.get(name) ?? []), key]);
+    }
+    for (const key of unmatched) {
+      const same = found.has(key) ? undefined : byName.get(namedBefore(key))?.find((each) => fresh.has(each) && namesKey(key, each));
+      if (same === undefined || !asWritten.has(key)) continue;
+      fresh.delete(same);
+      found.add(key);
+    }
+  }
+  return { fresh, gone: unmatched.filter((key) => !found.has(key)) };
+};
+
+/** Which of the rule keys of today no baseline accepted. */
+export const freshRuleKeys = (keys: readonly string[], read: BaselineRead | undefined): ReadonlySet<string> =>
+  read === undefined || isProblem(read) ? new Set(keys) : compareKeys(Object.keys(read.baseline.rules ?? {}), keys, read.written ?? new Map(), RULES).fresh;
 
 /**
  * Reads the accepted numbers, or says exactly why it could not.
@@ -251,7 +392,20 @@ export const readBaseline = (path: string): BaselineRead => {
       note: `${path} does not match the baseline format at ${where}: ${first?.message ?? 'unknown'}; regenerate it with flowatlas doctor --accept`,
     };
   }
-  return { baseline: result.data as Baseline };
+  return withoutSecretsInKeys(result.data as Baseline);
+};
+
+/**
+ * That another version accepted the baseline (R242), for a run with rows it
+ * does not hold: they may be ones this version reads and that one did not, in
+ * code nobody changed. It decides nothing; a person looks, and accepts.
+ */
+export const acceptedByOther = (read: BaselineRead | undefined, version: string | undefined, accept = 'flowatlas doctor --accept'): string | undefined => {
+  if (read === undefined || version === undefined || isProblem(read) || read.baseline.flowatlasVersion === version) return undefined;
+  return (
+    `the baseline was accepted with flowatlas ${read.baseline.flowatlasVersion} and this is ${version}, ` +
+    `so what is new may be what this version reads and not a change in the code; look at it, then accept it: ${accept}`
+  );
 };
 
 /** Writes the baseline, creating the directory if it is not there. */
@@ -333,8 +487,12 @@ export const compareBaseline = (
   }
 
   const before = read.baseline.unresolved;
-  const nowKeys = new Set(current.keys.map((entry) => entry.key));
-  const thenKeys = new Set(before.keys.map((entry) => entry.key));
+  const keys = compareKeys(
+    before.keys.map((entry) => entry.key),
+    current.keys.map((entry) => entry.key),
+    read.written ?? new Map(),
+    GAPS,
+  );
   const delta = current.total - before.total;
 
   // A baseline taken under an older graph schema is still compared: what it
@@ -350,7 +508,7 @@ export const compareBaseline = (
     note: stale,
     total: { baseline: before.total, current: current.total, delta },
     byReason: deltaRows(current.byReason, before.byReason),
-    newKeys: [...nowKeys].filter((key) => !thenKeys.has(key)).sort(),
-    goneKeys: [...thenKeys].filter((key) => !nowKeys.has(key)).sort(),
+    newKeys: [...keys.fresh].sort(),
+    goneKeys: keys.gone.sort(),
   };
 };

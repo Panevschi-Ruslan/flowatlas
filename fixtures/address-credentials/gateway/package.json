@@ -1,0 +1,28 @@
+{
+  "name": "address-credentials-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "repository": "git+https://secret-repository@code.example.test/shop/gateway.git",
+  "scripts": {
+    "notify": "curl https://user-script:secret-script@hooks.example.test/built"
+  },
+  "dependencies": {
+    "@address-credentials/names": "git+https://user-dependency:secret-dependency@code.example.test/shop/names.git",
+    "@golevelup/nestjs-rabbitmq": "^5.4.0",
+    "@nestjs/axios": "^4.0.0",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/microservices": "^11.0.0",
+    "@nestjs/mongoose": "^11.0.0",
+    "amqplib": "^0.10.4",
+    "axios": "^1.7.0",
+    "ioredis": "^5.4.0",
+    "ky": "^1.7.0",
+    "mongoose": "^8.0.0",
+    "ofetch": "^1.4.0",
+    "pg": "^8.12.0",
+    "rxjs": "^7.8.0",
+    "socket.io-client": "^4.7.0",
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "services": [
+    { "name": "desk", "repo": "./desk", "type": "nestjs" },
+    { "name": "mail", "repo": "./mail", "type": "nestjs" },
+    { "name": "shelf", "repo": "./shelf", "type": "fastapi" },
+    {
+      "name": "web",
+      "repo": "./web",
+      "type": "react",
+      "apiBaseEnv": ["VITE_DESK_URL", "VITE_SHELF_URL"],
+      "apiTarget": { "VITE_DESK_URL": "desk", "VITE_SHELF_URL": "shelf" }
+    }
+  ],
+  "output": ".flowatlas"
+}

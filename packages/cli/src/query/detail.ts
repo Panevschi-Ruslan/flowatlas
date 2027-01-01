@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { typeIdPattern, type DetailLevel, type TypeEntry } from '@flowatlas/core';
+import { codeWithoutCredentials, typeIdPattern, type DetailLevel, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
-import { endOfDeclaration, expandType, flatten, type FlowNode, type SourceRoots } from '@flowatlas/mcp';
+import { declarationStart, endOfDeclaration, expandType, flatten, type FlowNode, type SourceRoots } from '@flowatlas/mcp';
 import type { SourceBlock } from '../render/types.js';
 
 /** How deep a type's nesting is followed, per the plan's cap. */
@@ -74,7 +74,7 @@ export const collectSource = (
 ): Record<string, SourceBlock> => {
   if (detail < 3) return {};
   const blocks: Record<string, SourceBlock> = {};
-  const files = new Map<string, string[]>();
+  const files = new Map<string, { readonly lines: string[]; readonly shown: string[] }>();
 
   for (const flow of [...flatten(tree)].sort((a, b) => (a.node.id < b.node.id ? -1 : 1))) {
     if (flow.node.ref === true || blocks[flow.node.id] !== undefined) continue;
@@ -84,21 +84,23 @@ export const collectSource = (
     if (root === undefined) continue;
 
     const path = join(root, node.file);
-    let lines = files.get(path);
-    if (lines === undefined) {
+    let file = files.get(path);
+    if (file === undefined) {
       if (!existsSync(path)) continue;
-      // A file checked out with CRLF (Windows) gives the same lines (P199).
-      lines = readFileSync(path, 'utf8').split(/\r?\n/);
-      files.set(path, lines);
+      const read = readFileSync(path, 'utf8');
+      // A file checked out with CRLF (Windows) gives the same lines (P199). Shown without the password of an
+      // address, taken out of the whole file since one may be put together over two lines (R247).
+      file = { lines: read.split(/\r?\n/), shown: codeWithoutCredentials(read).split(/\r?\n/) };
+      files.set(path, file);
     }
 
-    const start = Math.max((node.line ?? 1) - 1, 0);
-    const end = endOfDeclaration(lines, start);
+    const start = declarationStart(file.lines, node);
+    const end = endOfDeclaration(file.lines, start, undefined, node.file);
     blocks[flow.node.id] = {
       file: node.file,
       line: start + 1,
       endLine: end + 1,
-      code: lines.slice(start, end + 1).join('\n'),
+      code: file.shown.slice(start, end + 1).join('\n'),
     };
   }
   return blocks;

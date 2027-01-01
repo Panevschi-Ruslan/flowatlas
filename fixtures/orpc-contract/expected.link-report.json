@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:54.006Z",
+  "builtAt": "2026-12-31T00:50:07.689Z",
   "configHash": "16b4f26f6454",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 15,
       "types": 2,
       "unresolved": 2,
-      "durationMs": 1091,
+      "durationMs": 1281,
       "packages": {
         "name": "orpc-contract-orders",
         "runtime": [
@@ -34,7 +34,7 @@
       "edges": 3,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1036,
+      "durationMs": 1238,
       "packages": {
         "name": "orpc-contract-shop",
         "runtime": [

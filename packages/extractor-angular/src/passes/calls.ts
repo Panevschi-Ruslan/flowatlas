@@ -4,6 +4,7 @@ import {
   forEachCall,
   lineOf,
   methodBodies,
+  quoteOfCallee,
   resolveReceiver,
   tableDispatchOf,
   tableDispatchOfName,
@@ -103,7 +104,7 @@ export const callsPass = definePass('calls', (ctx) => {
           reason: 'call-dynamic-receiver',
           level: 'info',
           hint: tableUnreadHint(dispatch, unreadValues),
-          symbol: `${indexed.name}.${method.getName()} -> ${(at as TsNode & { getExpression(): TsNode }).getExpression().getText()}`,
+          symbol: `${indexed.name}.${method.getName()} -> ${quoteOfCallee((at as TsNode & { getExpression(): TsNode }).getExpression())}`,
           ...causeMeta({ cause: 'table-rows-unread' }),
         });
       };

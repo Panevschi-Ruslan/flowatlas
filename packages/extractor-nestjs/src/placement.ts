@@ -1,6 +1,6 @@
 import type { CallExpression, ClassDeclaration, Project, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
-import { calledFunction, decoratorModule, decoratorName, getDecorator, isWithinDir, normalizeFilePath, startLineOf, whyNoClass, type SharedWayInJudge, type SharedWayInPlacement } from '@flowatlas/core';
+import { calledFunction, decoratorModule, decoratorName, getDecorator, isWithinDir, normalizeFilePath, quoteOnOneLine, startLineOf, whyNoClass, type SharedWayInJudge, type SharedWayInPlacement } from '@flowatlas/core';
 import { factoryCallsIn, REACH_FACTORIES } from './applications.js';
 import { NEST_COMMON } from './index-classes.js';
 import { resolveClassExpression } from './util/resolve-class.js';
@@ -823,7 +823,7 @@ export const readSharedPlacement = (options: { project: Project; rootDir: string
     return {
       file: normalizeFilePath(first.getSourceFile().getFilePath(), rootDir),
       line: startLineOf(first),
-      text: first.getText().replace(/\s+/g, ' ').slice(0, 90),
+      text: quoteOnOneLine(first, 90),
     };
   };
   return { judge, unreadAt };

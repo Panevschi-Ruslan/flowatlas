@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PackageJson } from '@flowatlas/core';
+import { hasStartingEntry, hasStartScript, importableByName, isSubmoduleDir, type PackageJson } from '@flowatlas/core';
+import './framework-starts.js';
 
 /**
  * Whether a workspace member reads as a library rather than an application,
@@ -36,15 +37,6 @@ const BUILD_OUTPUT = /^(?:\.\/)?(?:dist|lib|build)\//;
 /** The manifest keys that say where an importer enters the package. */
 const ENTRY_KEYS = ['main', 'module', 'types', 'typings'] as const;
 
-/** A script that runs an application rather than building one. */
-const STARTS = /^(?:start|dev|serve)(?::.+)?$/;
-
-/** The files an application is usually started from, relative to the member. */
-const ENTRY_FILES = ['src/main.ts', 'src/index.ts', 'src/server.ts', 'src/app.ts', 'main.ts', 'index.ts', 'server.ts', 'src/main.js', 'src/index.js', 'index.js', 'server.js'];
-
-/** What starts an application in an entry file: a Nest application created, a server listening. */
-const STARTING = /\bNestFactory\s*\.\s*create(?:Microservice)?\s*[<(]|\.listen\s*\(|\bcreateServer\s*\(/;
-
 /** Every string an `exports` field holds, however nested. */
 const exportTargets = (value: unknown): string[] => {
   if (typeof value === 'string') return [value];
@@ -72,26 +64,31 @@ const exportsBuildOutput = (pkg: PackageJson): boolean =>
     (target) => typeof target === 'string' && BUILD_OUTPUT.test(target),
   );
 
-/** Whether a script of the manifest runs the package. */
-const hasStartScript = (pkg: PackageJson): boolean => {
-  const scripts = pkg['scripts'];
-  return typeof scripts === 'object' && scripts !== null && Object.keys(scripts).some((name) => STARTS.test(name));
-};
-
-/**
- * Whether one of the usual entry files of `dir` starts an application: a Nest
- * application created, a server listening. A script is not asked, because a
- * workspace of applications keeps scripts that start its members (R192).
- */
-export const hasStartingEntry = (dir: string): boolean =>
-  ENTRY_FILES.some((file) => {
-    try {
-      return STARTING.test(readFileSync(join(dir, file), 'utf8'));
-    } catch {
-      return false;
-    }
-  });
-
 /** Whether the member at `dir`, with this manifest, reads as a library (R188). */
 export const readsAsLibrary = (dir: string, pkg: PackageJson): boolean =>
   exportsBuildOutput(pkg) && !hasStartScript(pkg) && !hasStartingEntry(dir);
+
+/**
+ * Whether the repository a submodule is reads as a library (R233).
+ *
+ * Asked more widely than of a workspace member: a repository is kept as a
+ * submodule as often to vendor a library or a theme as to hold an application,
+ * and such a library is usually entered through its source (`"main":
+ * "index.js"`), since nobody builds it in place. So any entry an importer is
+ * given counts, and nothing that starts it still decides: no script, no entry
+ * file.
+ */
+export const submoduleReadsAsLibrary = (dir: string, pkg: PackageJson): boolean =>
+  (exportsBuildOutput(pkg) || importableByName(pkg)) && !hasStartScript(pkg) && !hasStartingEntry(dir);
+
+/** Folders the frameworks that start themselves keep an application's screens and routes in. */
+const APPLICATION_FOLDERS = ['src', 'app', 'pages', 'routes'];
+
+/**
+ * Whether a repository runs an application its framework starts, where no file
+ * of it says so (R233): a script that runs it (`dev`, `start`, `serve`) and a
+ * folder of its own - not a submodule - for the framework to serve. A root that
+ * is tooling for the submodules below it has the script and not the folder.
+ */
+export const startedByFramework = (dir: string, pkg: PackageJson): boolean =>
+  hasStartScript(pkg) && APPLICATION_FOLDERS.some((folder) => existsSync(join(dir, folder)) && !isSubmoduleDir(join(dir, folder)));

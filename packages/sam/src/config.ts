@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readToml, TomlUnreadable } from '@flowatlas/core';
 import { readServiceYaml } from '@flowatlas/serverless';
 import { namedParameterFiles } from './parameter-files.js';
-import { readToml, TomlUnreadable } from './toml.js';
 
 /**
  * What a SAM template is deployed with, as `samconfig.toml` (or the newer
