@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T06:02:57.745Z",
+  "builtAt": "2026-12-31T03:26:03.820Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shipping",
       "repo": "./shipping",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "dispatch",
       "repo": "./dispatch",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "notifier",
       "repo": "./notifier",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

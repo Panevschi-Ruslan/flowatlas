@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-26T21:43:23.269Z",
+  "builtAt": "2026-12-31T03:25:34.415Z",
   "services": [
     {
       "name": "desk",
       "repo": "./desk",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "mail",
       "repo": "./mail",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shelf",
       "repo": "./shelf",
       "type": "fastapi",
-      "extractor": "@flowatlas/extractor-python"
+      "extractor": "@flowatlas/extractor-python",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -13080,7 +13084,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "known": {
+          "fields": {
+            "counts": "Record<string,string>"
+          }
+        },
+        "knownHash": "ba779f1e2bfdb3e6"
       }
     },
     "type:desk#Failed": {
@@ -13627,7 +13637,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": false
+        "exported": false,
+        "known": {
+          "fields": {
+            "counts": "Record<string,T>"
+          }
+        },
+        "knownHash": "d04491574b0d7a58"
       }
     },
     "type:web#Counted<number>": {
@@ -13652,7 +13668,13 @@
         "exported": false,
         "typeArgs": [
           "number"
-        ]
+        ],
+        "known": {
+          "fields": {
+            "counts": "Record<string,number>"
+          }
+        },
+        "knownHash": "949424b86fb45c7c"
       }
     },
     "type:web#Counted<string>": {
@@ -13677,7 +13699,13 @@
         "exported": false,
         "typeArgs": [
           "string"
-        ]
+        ],
+        "known": {
+          "fields": {
+            "counts": "Record<string,string>"
+          }
+        },
+        "knownHash": "ba779f1e2bfdb3e6"
       }
     },
     "type:web#Crate": {

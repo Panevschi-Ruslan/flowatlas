@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-03T12:18:50.733Z",
+  "builtAt": "2026-12-31T03:13:27.530Z",
   "services": [
     {
       "name": "live",
       "repo": "./live",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1028,10 +1030,10 @@
           "params": [
             {
               "name": "onMessage",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -1112,14 +1114,14 @@
             },
             {
               "name": "onLikes",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             },
             {
               "name": "onComment",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -1831,10 +1833,10 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function",
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "src/main.tsx",
       "line": 12
     },
@@ -2091,7 +2093,7 @@
       "line": 15,
       "reason": "channel-dynamic",
       "hint": "The address this socket was opened on cannot be read, so neither can the namespace its events belong to. Write the path beside the settings key rather than inside it.",
-      "symbol": "openAuthedSocket -> `${API_URL.replace(/\\/api\\/?$/, '')}${namespace}`",
+      "symbol": "openAuthedSocket -> `${API_URL.replace(/…/, '…')}${namespace}` …#78",
       "service": "web"
     },
     {

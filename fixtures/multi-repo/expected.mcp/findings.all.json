@@ -1,6 +1,7 @@
 {
   "counts": {
     "call-to-missing-route": 2,
+    "field-never-sent": 2,
     "one-ended-channel": 2,
     "unguarded": 4
   },
@@ -39,6 +40,34 @@
         "fix": "the nearest route: GET /orders/:param (one segment off: receipt added)",
         "rank": 2,
         "next": "get_source({symbol: \"ui_api_call:web#src/app/orders-api.service.ts:26:12\"})"
+      }
+    ],
+    "field-never-sent": [
+      {
+        "kind": "field-never-sent",
+        "id": "gateway#src/clients/billing.client.ts:BillingClient.requestInvoice",
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "service": "gateway",
+        "loc": "src/clients/billing.client.ts:34",
+        "message": "`id` of the body of POST /orders/:param/invoice is read by BillingClient.requestInvoice and not sent by web's request",
+        "precision": "high",
+        "evidence": "every sender on the crossing and every reader of it was read",
+        "rank": 1,
+        "next": "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:61:12\", to: \"entry:gateway:http:POST:/orders/:param/invoice\"})"
+      },
+      {
+        "kind": "field-never-sent",
+        "id": "gateway#src/clients/billing.client.ts:BillingClient.requestInvoice",
+        "from": "ui_api_call:web#src/app/orders-api.service.ts:61:12",
+        "to": "entry:gateway:http:POST:/orders/:param/invoice",
+        "service": "gateway",
+        "loc": "src/clients/billing.client.ts:35",
+        "message": "`total` of the body of POST /orders/:param/invoice is read by BillingClient.requestInvoice and not sent by web's request",
+        "precision": "high",
+        "evidence": "every sender on the crossing and every reader of it was read",
+        "rank": 2,
+        "next": "check_contract({from: \"ui_api_call:web#src/app/orders-api.service.ts:61:12\", to: \"entry:gateway:http:POST:/orders/:param/invoice\"})"
       }
     ],
     "one-ended-channel": [
@@ -128,7 +157,11 @@
       "why": "no deployment file of billing was read: its settings may be set where the reading does not look"
     }
   },
+  "warnings": {
+    "contract-break": 4
+  },
   "next": [
-    "findings({kind: \"unguarded\"})"
+    "findings({kind: \"unguarded\"})",
+    "findings({kind: \"contract-break\", severity: \"warning\"})"
   ]
 }

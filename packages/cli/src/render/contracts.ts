@@ -121,18 +121,38 @@ const trafficSaid = (traffic: TrafficReport): string => {
 /** Most crossings compared in part that are printed; the rest are counted. */
 const MOST_UNSETTLED = 10;
 
-/** The rules that kept a field from being a finding, for want of knowing (R239, P438). */
-const UNSETTLED = /^(?:open-shape|presence-unread|type-parameter-skip):(.*)$/;
+/** The rules that kept a field from being a finding, for want of knowing (R239, P438), a type not read or cut off further down among them (R244, R259), or one read in two states (R262). */
+const UNSETTLED = /^(two-states|open-shape|presence-unread|type-parameter-skip|unreadable-type|type-missing):(.*)$/;
+
+interface Unsettled {
+  readonly edge: ContractReport['edges'][number];
+  readonly at: readonly string[];
+  /** The places that are so for being read in two states, and whether there is another. */
+  readonly inTwoStates: readonly string[];
+  readonly isUnread: boolean;
+}
 
 /** The crossings where a field could not be compared, with where in the shape. */
-const unsettledCrossings = (report: ContractReport): Array<{ edge: ContractReport['edges'][number]; at: string[] }> =>
+const unsettledCrossings = (report: ContractReport): Unsettled[] =>
   report.edges.flatMap((edge) => {
-    const at = edge.rulesApplied.flatMap((rule) => {
-      const path = UNSETTLED.exec(rule)?.[1];
-      return path === undefined ? [] : [path === '.' ? '(whole type)' : path];
+    const all = edge.rulesApplied.flatMap((applied) => {
+      const [, rule, path] = UNSETTLED.exec(applied) ?? [];
+      return path === undefined ? [] : [{ isState: rule === 'two-states', at: path === '.' ? '(whole type)' : path }];
     });
-    return at.length === 0 ? [] : [{ edge, at }];
+    const states = all.filter(({ isState }) => isState);
+    return all.length === 0 ? [] : [{ edge, at: [...new Set(all.map(({ at }) => at))], inTwoStates: states.map(({ at }) => at), isUnread: states.length < all.length }];
   });
+
+/** What to do where two services read a type in two states, said for each two of them. */
+const statesSaid = (unsettled: readonly Unsettled[]): string[] => {
+  const pairs = new Map<string, Set<string>>();
+  for (const { edge, inTwoStates } of unsettled) {
+    if (inTwoStates.length === 0) continue;
+    const pair = [...new Set([edge.sender.service, edge.receiver.service])].sort().join(' and ');
+    pairs.set(pair, new Set([...(pairs.get(pair) ?? []), ...inTwoStates]));
+  }
+  return [...pairs].map(([pair, at]) => `  ${pair} read a type at ${[...at].join(', ')} in two states of its file: build ${pair} again, from one commit, to compare it`);
+};
 
 export const renderContractsText = (
   report: ContractReport,
@@ -226,7 +246,10 @@ export const renderContractsText = (
           { header: 'at', value: (row) => row.at.join(', ') },
         ]),
       ),
-      '  a shape there may have more fields than were read, or nothing told whether one may be left out, or what a type parameter stands for: that could not be compared',
+      ...(unsettled.some(({ isUnread }) => isUnread)
+        ? ['  a shape there may have more fields than were read, or nothing told whether one may be left out, or what a type parameter stands for, or a type there was not read, or only so far down: that could not be compared']
+        : []),
+      ...statesSaid(unsettled),
       ...(open.dropped > 0 ? [`  … ${open.dropped} more of these${options.file === undefined ? '' : `; the whole list is in ${options.file}, under rulesApplied`}`] : []),
     );
   }

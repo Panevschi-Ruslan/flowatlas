@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:24:55.637Z",
+  "builtAt": "2026-12-31T03:21:31.614Z",
   "services": [
     {
       "name": "circulation",
       "repo": "./circulation",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "members",
       "repo": "./members",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "catalogue",
       "repo": "./catalogue",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

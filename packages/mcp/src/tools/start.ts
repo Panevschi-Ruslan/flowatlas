@@ -1,5 +1,5 @@
 import { isMessageTypeNode } from '@flowatlas/core';
-import { missingGroupsOf, patternSelection, worthSaying, type GraphDb } from '@flowatlas/linker';
+import { channelsApart, missingGroupsOf, patternSelection, worthSaying, type GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { nextFor, withNext } from '../query/next.js';
@@ -110,14 +110,16 @@ const missingReposOf = (db: GraphDb, ctx: ToolContext, service?: string): Array<
 };
 
 /** The services at each end of every channel, read once. */
-const channelEnds = (db: GraphDb): Map<string, { producers: string[]; consumers: string[] }> => {
-  const ends = new Map<string, { producers: string[]; consumers: string[] }>();
+const channelEnds = (db: GraphDb): Map<string, { producers: string[]; consumers: string[]; isApart?: boolean }> => {
+  const ends = new Map<string, { producers: string[]; consumers: string[]; isApart?: boolean }>();
   const serviceOf = (id: string): string => db.node(id)?.repo ?? '';
   for (const channel of db.nodesByType('channel')) {
     const producers = db.edgesTo(channel.id, ['emits']).map((edge) => serviceOf(edge.from));
     const consumers = db.edgesFrom(channel.id, ['consumes']).map((edge) => serviceOf(edge.to));
     // A pattern's own channel has its other end in the channels it selects (P407), as the build counts it.
+    const isApart = channelsApart([...db.edgesTo(channel.id, ['emits']), ...db.edgesFrom(channel.id, ['consumes'])]).has(channel.id);
     ends.set(channel.id, {
+      ...(isApart ? { isApart } : {}),
       producers: producers.length > 0 ? producers : patternSelection(channel, 'producers').flatMap((id) => db.edgesTo(id, ['emits']).map((edge) => serviceOf(edge.from))),
       consumers: consumers.length > 0 ? consumers : patternSelection(channel, 'consumers').flatMap((id) => db.edgesFrom(id, ['consumes']).map((edge) => serviceOf(edge.to))),
     });

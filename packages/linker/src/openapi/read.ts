@@ -15,6 +15,7 @@
 import {
   DECLARED_CONFIDENCE,
   SCHEMA_VERSION,
+  VALUES_LEFT_OUT,
   makeEntryId,
   makeHttpEntryKey,
   makeSymbolId,
@@ -197,6 +198,7 @@ export const readOpenapiDocument = (
     declared: nodes.filter((node) => node.type === 'entry').length,
     graph: {
       schemaVersion: SCHEMA_VERSION,
+      ...VALUES_LEFT_OUT,
       repo: service,
       generatedAt: options.generatedAt ?? new Date().toISOString(),
       nodes,

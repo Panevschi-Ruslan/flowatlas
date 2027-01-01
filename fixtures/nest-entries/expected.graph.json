@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-entries",
-  "generatedAt": "2026-11-28T13:49:56.969Z",
+  "generatedAt": "2026-12-31T03:22:04.065Z",
   "nodes": [
     {
       "id": "channel:order.created",

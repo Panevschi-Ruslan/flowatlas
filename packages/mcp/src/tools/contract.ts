@@ -1,8 +1,9 @@
-import { isEntryId, isMessageTypeNode, type GraphEdge } from '@flowatlas/core';
+import { BUILD_AGAIN_META, declaredOf, LEADS_TO_UNREAD_META, PERHAPS_REACHED_SAID, perhapsReachedOf, reachesEnd, readingsOf, isEntryId, isMessageTypeNode, shapeHashOf, type GraphEdge } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { resolveChannelRef } from '../query/channel-ref.js';
+import { inPartLeft, reachedIn } from '../query/in-part.js';
 import { nearNames } from '../query/names.js';
 import { MAX_NEXT, withNext } from '../query/next.js';
 import { CLASS_TYPES, requestNodesFrom } from '../query/requests.js';
@@ -12,6 +13,7 @@ import { isResolved, resolveEntryRef } from '../query/entry-ref.js';
 import { reachReader } from '../query/ways-in.js';
 import { answerOf } from '../query/answer-fields.js';
 import { bodyReadsOf, channelContract, channelsCarrying, requestFields } from './fields-contract.js';
+import { unreadFieldsNote } from './types.js';
 import {
   callOf,
   commonInput,
@@ -145,21 +147,37 @@ export const classify = (
       note: `the ${missing} side declares no named type`,
     };
   }
-  if (left === right) {
-    const shared = db.type(left)?.meta?.['sharedPackage'];
-    return typeof shared === 'string'
-      ? { status: 'shared', ...both, note: `both sides import it from ${shared}` }
-      : { status: 'identical', ...both };
+  const others = left === right ? readingsOf(db.type(left)) : [];
+  if (others.length > 0) {
+    // One id, and to these services something else than to the rest (R256); `flowatlas contracts` compares each end's own.
+    return { status: 'unchecked', ...both, note: `${others.flatMap((other) => other.in).join(', ')} ${others.flatMap((other) => other.in).length === 1 ? 'has' : 'have'} another type of that name from the package` };
   }
   const a = db.type(left);
   const b = db.type(right);
+  // The rest of it was compared, and this part of it was not.
+  const inPart = [...new Set([unreadFieldsNote(a), unreadFieldsNote(b)])].filter((each) => each !== undefined);
+  const noted = (...said: string[]): { note?: string } => (said.length + inPart.length === 0 ? {} : { note: [...said, ...inPart].join('; ') });
+  // One file that the two services, or some with the package, read in two states (R262).
+  const [one, other] = [declaredOf(a), declaredOf(b)];
+  const states = left === right ? (a?.meta?.[BUILD_AGAIN_META] as string[] | undefined) : one?.behind?.of === other?.behind?.of && one?.reading !== other?.reading ? one?.behind?.in : undefined;
+  if (states !== undefined && (left === right || (a !== undefined && b !== undefined && shapeHashOf(a) === shapeHashOf(b)))) {
+    return { status: 'unchecked', ...both, ...noted(`${a?.name} was read in more than one state of its file; build ${states.join(', ')} again`) };
+  }
+  if (left === right) {
+    const shared = a?.meta?.['sharedPackage'];
+    return typeof shared === 'string'
+      ? { status: 'shared', ...both, ...noted(`both sides import it from ${shared}`) }
+      : { status: 'identical', ...both, ...noted() };
+  }
   if (a === undefined || b === undefined) {
     return { status: 'unchecked', ...both, note: 'a type id on the edge is not in the registry' };
   }
-  return {
-    status: a.structuralHash === b.structuralHash ? 'identical' : 'hash_differs',
-    ...both,
-  };
+  if (shapeHashOf(a) !== shapeHashOf(b)) return { status: 'hash_differs', ...both, ...noted() };
+  // Alike as far as the hash goes, which says nothing of what neither end was read for (R259).
+  if ([a, b].some(({ meta }) => meta?.[LEADS_TO_UNREAD_META] === true)) {
+    return { status: 'unchecked', ...both, ...noted('the two ends are alike as far as they were read, and one leads to a type that was not read any further') };
+  }
+  return { status: 'identical', ...both, ...noted() };
 };
 
 /** The worse of two verdicts, so one number says whether to look closer; the page reads the same order (P134). */
@@ -204,6 +222,8 @@ export interface Crossing {
   type: string;
   /** The channel a publish crosses through. */
   via?: string;
+  /** Why it is a guess that the publish crosses there at all (R254). */
+  because?: string;
   status: ContractStatus;
   check: string;
 }
@@ -251,13 +271,14 @@ export const crossingsBetween = (db: GraphDb, a: string, b: string): Crossing[] 
       });
     } else if (edge.type === 'emits') {
       for (const consumed of db.edgesFrom(edge.to, ['consumes'])) {
-        if (serviceOf(consumed.to) !== b) continue;
+        if (serviceOf(consumed.to) !== b || !reachesEnd(edge, consumed.to)) continue;
         crossings.push({
           from: edge.from,
           to: consumed.to,
           type: 'emits',
           via: edge.to,
           status: crossingStatusOf(db, edge, consumed),
+          ...(perhapsReachedOf(edge).includes(consumed.to) ? { because: PERHAPS_REACHED_SAID } : {}),
           check: callOf('check_contract', { from: edge.from, to: edge.to }),
         });
       }
@@ -421,7 +442,7 @@ const pairOf = (db: GraphDb, ctx: ToolContext, edge: GraphEdge, field: string | 
       : status === 'hash_differs'
         ? 'the two ends name types of different shapes, and no field that differs was read'
         : !agreed && fields === undefined && answer === undefined
-          ? 'no named type on both ends, and no field read on either'
+          ? ([request, response].find((side) => side.status === 'unchecked' && isTypeId(side.left) && isTypeId(side.right))?.note ?? 'no named type on both ends, and no field read on either')
           : undefined;
   return {
     status,
@@ -703,7 +724,9 @@ export const registerContract = (server: McpServer, ctx: ToolContext): void => {
               ...(kept?.none === undefined ? {} : { none: kept.none }),
               ...(compared.length === 0 ? {} : { compared: compared.map(({ edge, pair }) => comparedRow(edge, pair, body.reads, traffic)) }),
               ...(differ === undefined ? {} : { differ: differ.said }),
-              ...completeOf([...body.left, ...(answer?.left ?? [])]),
+              // `callers` counts those read; one in a service read in part is not among them (R265). With `from`, only
+              // where that is the service: a call site or symbol named there was read.
+              ...completeOf([...body.left, ...(answer?.left ?? []), ...inPartLeft(db, reachedIn(db, [node]), beside.from)]),
             },
             kept?.none !== undefined
               ? [callOf('check_contract', { edge: entry, field })]

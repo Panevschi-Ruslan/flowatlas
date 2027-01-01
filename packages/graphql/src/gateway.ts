@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
-import { readYaml, type PathStep } from '@flowatlas/core';
+import { quoteOf, readYaml, type PathStep } from '@flowatlas/core';
 import type { ObjectLiteralExpression, Node as TsNode, SourceFile } from 'ts-morph';
 import { Node } from 'ts-morph';
 import type { Composition } from './federation.js';
@@ -115,7 +115,7 @@ export const addressOf = (written: TsNode | undefined): Address => {
     const inner = first === undefined ? undefined : addressOf(first.getExpression());
     if (first !== undefined && inner?.kind === 'setting' && rest.length === 0) return { ...inner, path: first.getLiteral().getLiteralText() };
   }
-  return { kind: 'unread', written: node.getText().slice(0, 80) };
+  return { kind: 'unread', written: quoteOf(node, 80) };
 };
 
 /** An address written in a file: `${env.NAME}/graphql` in a router's or rover's configuration. */

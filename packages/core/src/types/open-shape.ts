@@ -10,6 +10,7 @@
  */
 import type { CallExpression, Node as TsNode, ObjectLiteralExpression, Symbol as TsSymbol, Type } from 'ts-morph';
 import { Node, SyntaxKind, ts } from 'ts-morph';
+import { isFunction } from './intersection-parts.js';
 
 /** Nothing is known of its fields: `any`, `unknown`, `object`, or a type nobody has put in yet. */
 const UNREAD = ts.TypeFlags.Any | ts.TypeFlags.Unknown | ts.TypeFlags.NonPrimitive | ts.TypeFlags.Instantiable;
@@ -47,7 +48,7 @@ const isOpen = (type: Type, steps: number): boolean => {
   if (!type.isObject() || type.isArray() || type.isTuple()) return false;
   if (type.getStringIndexType() !== undefined || isMappedOverUnknown(type)) return true;
   const written = writtenAs(type);
-  if (written.length === 0) return type.getProperties().length === 0 && type.getCallSignatures().length === 0;
+  if (written.length === 0) return type.getProperties().length === 0 && !isFunction(type);
   return written.some((each) => each.getProperties().some((property) => Node.isSpreadAssignment(property) && isOpenValue(property.getExpression(), steps - 1)));
 };
 
@@ -91,7 +92,7 @@ export const tellingConstraint = (type: Type): Type | undefined => {
 const isAssign = (node: TsNode): node is CallExpression => Node.isCallExpression(node) && node.getExpression().getText() === 'Object.assign';
 
 /** The expressions a function with no declared answer gives back. */
-const answersOf = (fn: TsNode): TsNode[] => {
+export const answersOf = (fn: TsNode): TsNode[] => {
   if (!Node.isFunctionLikeDeclaration(fn) || fn.getReturnTypeNode() !== undefined) return [];
   const body = Node.isArrowFunction(fn) ? fn.getBody() : undefined;
   if (body !== undefined && !Node.isBlock(body)) return [body];

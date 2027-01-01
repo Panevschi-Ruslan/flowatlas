@@ -7,7 +7,7 @@
  * to one that belongs to a function is written `unknown&T`. Any other name is a
  * type, and is compared as one.
  */
-import { formatTypeRef, isPrimitiveName, parseTypeRef, type TypeEntry, type TypeRefAst } from '@flowatlas/core';
+import { formatTypeRef, INDEX_META, isPrimitiveName, parseTypeRef, type TypeEntry, type TypeRefAst } from '@flowatlas/core';
 
 type Resolve = (id: string) => TypeEntry | undefined;
 
@@ -36,7 +36,7 @@ const replaced = (ast: TypeRefAst, by: ReadonlyMap<string, TypeRefAst>): TypeRef
     case 'array':
       return { kind: 'array', element: next(ast.element) };
     case 'tuple':
-      return { kind: 'tuple', elements: ast.elements.map(next) };
+      return { ...ast, elements: ast.elements.map(next) };
     case 'union':
     case 'intersection':
       return { kind: ast.kind, members: ast.members.map(next) };
@@ -63,10 +63,13 @@ const filledWith = (entry: TypeEntry, args: readonly TypeRefAst[]): TypeEntry =>
       return ref;
     }
   };
+  const index = entry.meta?.[INDEX_META];
+  const meta = { ...entry.meta, ...(typeof index === 'string' ? { [INDEX_META]: inRef(index) } : {}) };
   return {
     ...entry,
+    ...(entry.meta === undefined ? {} : { meta }),
     // The hash is of the template, and must not say that two of them with other arguments are one shape.
-    ...(args.length === 0 ? {} : { structuralHash: `${entry.structuralHash}<${args.map(formatTypeRef).join(',')}>`, meta: { ...entry.meta, typeArgs: args.map(formatTypeRef) } }),
+    ...(args.length === 0 ? {} : { structuralHash: `${entry.structuralHash}<${args.map(formatTypeRef).join(',')}>`, meta: { ...meta, typeArgs: args.map(formatTypeRef) } }),
     ...(entry.fields === undefined ? {} : { fields: entry.fields.map((field) => ({ ...field, type: inRef(field.type) })) }),
     ...(entry.members === undefined ? {} : { kind: 'union' as const, members: entry.members.map(inRef) }),
   };

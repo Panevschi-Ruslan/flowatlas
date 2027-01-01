@@ -1,4 +1,4 @@
-import { IN_PROCESS_META, normalizePath, wasRead, type GraphNode } from '@flowatlas/core';
+import { basePathDroppedOf, IN_PROCESS_META, keptOfBase, normalizePath, pathUnderUnread, wasRead, type GraphNode } from '@flowatlas/core';
 import {
   behindUnread,
   callingApplication,
@@ -88,6 +88,8 @@ export interface RouteIndex {
   ingressOf?(host: string, path: string): Forward | undefined;
   /** Whether a service's server resolves its own requests with no host against its own address (P260). */
   ownOrigin?(service: string): boolean;
+  /** The services the configuration says a base nobody read is (R245). */
+  declaredBasesOf?(call: GraphNode): readonly string[];
   /** Every configured service, for a GraphQL operation asked of every endpoint at a path (P281). */
   services?(): readonly string[];
 }
@@ -103,7 +105,7 @@ export type BindingAnswer =
 /** What each way a call can end carries with it. */
 interface Details {
   linked: {
-    via: 'baseUrlEnv' | 'marker' | 'functionUrl' | 'apiName' | 'baseUrlValue' | 'serviceBinding' | 'host' | 'proxy' | 'ingress' | 'ownOrigin' | 'inProcess' | 'graphqlPath' | 'externalValuePath' | 'servedAt';
+    via: 'baseUrlEnv' | 'marker' | 'functionUrl' | 'apiName' | 'baseUrlValue' | 'serviceBinding' | 'host' | 'proxy' | 'ingress' | 'ownOrigin' | 'inProcess' | 'graphqlPath' | 'externalValuePath' | 'servedAt' | 'declaredBase';
     entry: GraphNode;
     runnersUp: readonly string[];
     /** How the route was chosen among others answering too (P385). */
@@ -173,6 +175,8 @@ interface Details {
     unread: readonly string[];
     /** The root fields an operation asks for that the GraphQL endpoint at the path neither declares nor resolves (P281). */
     unserved?: readonly string[];
+    /** The address whose stage the join drops, so that the request reaches no API there (R248). */
+    stageDropped?: FoundValue;
   };
   ambiguous: {
     targetService: string;
@@ -245,6 +249,12 @@ const FINDINGS: { [K in OutcomeKind]: ((detail: Details[K]) => Finding) | null }
   noRoute: (detail) =>
     detail.unserved !== undefined
       ? unservedFinding(detail.targetService, detail.method, detail.path, detail.unserved)
+      : detail.stageDropped !== undefined
+      ? {
+          reason: 'target-route-not-found',
+          message: `${detail.method} ${detail.path} is joined to ${detail.stageDropped.variable}, which is ${detail.stageDropped.written ?? 'an address'} in ${whereFound(detail.stageDropped)}, by a rule that drops the stage at its end, so the request reaches no route of ${detail.targetService}`,
+          hint: `End ${detail.stageDropped.variable} in a slash and write the path without the one it begins with, or put the two together as text.`,
+        }
       : detail.unread.length === 0
       ? {
           reason: 'target-route-not-found',
@@ -638,14 +648,14 @@ export const resolveCall = (call: GraphNode, index: RouteIndex): Resolution => {
   const underExternalValue = (found: FoundValue, values: readonly FoundValue[]): Resolution | undefined => {
     // Only where the values agree on that path, as for a browser's request
     // (P281): two paths in front are two answers (P292).
-    if (new Set(values.map((value) => pathOfValue(value) ?? '')).size > 1) return undefined;
-    const start = pathOfValue(found);
+    if (new Set(values.map((value) => startOfValue(call, value) ?? '')).size > 1) return undefined;
+    const start = startOfValue(call, found);
     if (typeof path !== 'string' || !wasRead(path) || !verbRead || index.services === undefined) return undefined;
     // A host with no path after it (P296): the request's own path alone, as
     // a browser's request under it is asked (P280), where every value agrees
     // there is none; one service answering it is the guess, several a row.
     if (start === undefined) {
-      if (values.some((value) => pathOfValue(value) !== undefined)) return undefined;
+      if (values.some((value) => startOfValue(call, value) !== undefined)) return undefined;
       return underBarePath(found);
     }
     const whole = normalizePath(`${start}/${path}`);
@@ -804,6 +814,17 @@ export const resolveCall = (call: GraphNode, index: RouteIndex): Resolution => {
     return within(bound.service, 'serviceBinding', {});
   }
 
+  // A base nobody read that the configuration says is one service (R245):
+  // the path is written, and is asked of it. A route it does not have is no
+  // drift, since the base may have a path of its own.
+  const under = typeof env === 'string' || typeof host === 'string' ? undefined : pathUnderUnread(path);
+  const [declared, ...others] = under === undefined ? [] : (index.declaredBasesOf?.(call) ?? []);
+  if (under !== undefined && declared !== undefined) {
+    const reached = others.length > 0 ? undefined : within(declared, 'declaredBase', {}, under);
+    if (reached !== undefined && reached.outcome.kind !== 'noRoute') return reached;
+    return { outcome: { kind: 'dynamic', ...(others.length > 0 ? {} : { targetService: declared }) }, notes };
+  }
+
   if (typeof env !== 'string') {
     // A host written in the call that the configuration says a service is
     // reached at - its name, an alias, `services[].hosts` - is that service,
@@ -945,7 +966,10 @@ export const resolveCall = (call: GraphNode, index: RouteIndex): Resolution => {
   // `/items/reindex`. Where that answers nothing and the request's own path
   // does, the value's path is a mount in front of the service and the join
   // made without it stands, as it always did.
-  const start = valued?.kind === 'service' ? pathOfValue(valued.found) : undefined;
+  if (valued?.kind === 'service' && dropsStage(call, valued.found)) {
+    return { outcome: { kind: 'noRoute', targetService, method: String(method ?? '?'), path: String(path ?? '?'), verbs: [], unread: [], stageDropped: valued.found }, notes };
+  }
+  const start = valued?.kind === 'service' ? startOfValue(call, valued.found) : undefined;
   if (start !== undefined && typeof path === 'string' && wasRead(path)) {
     const whole = within(targetService, via, taken, normalizePath(`${start}/${path}`));
     if (whole.outcome.kind === 'linked') return whole;
@@ -969,6 +993,30 @@ export const externalPathSharedFinding = (found: FoundValue, method: string, pat
     `, and ${method} ${path} is served by ${services.join(' and ')}, so the request is taken as a third party's`,
   hint: `Add ${found.variable} to services[].baseUrlEnv of the service whose deployment ${found.value} is, or the host to its services[].hosts.`,
 });
+
+/**
+ * What stays of the path of a setting's value in front of a request's own: all
+ * of it, unless the join drops it or its last segment (R248).
+ */
+export const startOfValue = (call: GraphNode, found: FoundValue): string | undefined => keptOfBase(pathOfValue(found), basePathDroppedOf(call));
+
+/** What follows the host in an address as a deployment writes it, parts of the host references or not. */
+const BEHIND_HOST = /https?:\/\/[^/?#\s"']+(\/[^?#\s"']*)?/;
+
+/**
+ * Whether the join drops the stage an API is served at (R248): `new URL('/orders', …)`
+ * under `https://<id>.execute-api.<region>.amazonaws.com/dev` asks for `/orders`
+ * where only what begins with `/dev` is served. False where the address as it is
+ * written shows no stage.
+ */
+export const dropsStage = (call: GraphNode, found: FoundValue): boolean => {
+  const dropped = basePathDroppedOf(call);
+  if (dropped === undefined || found.apiPath === undefined) return false;
+  const behind = BEHIND_HOST.exec(found.written ?? '')?.[1] ?? '';
+  const segments = behind.split('/').filter((segment) => segment !== '');
+  if (segments.length <= found.apiPath.split('/').filter((segment) => segment !== '').length) return false;
+  return dropped === 'all' || (segments.length === 1 && !behind.endsWith('/'));
+};
 
 /** The path a value found for a setting carries beyond its host, when it carries one (P91). */
 export const pathOfValue = (found: FoundValue): string | undefined => {

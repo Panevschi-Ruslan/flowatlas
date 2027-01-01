@@ -88,7 +88,8 @@ flowatlas init --dir .    # look under this directory instead
 
 **Services kept as git submodules.** Run `flowatlas init` at the superproject's
 root, or inside any of its submodules. It reads `.gitmodules` and proposes each
-submodule that is an application, however deep it is kept. One that is not
+submodule that is an application, however deep it is kept, a FastAPI service
+included. One that is not
 checked out is named with the `git submodule update --init -- <path>` that brings
 it: run that, then run `init --force` to write the configuration again, or
 `flowatlas link <path>` to add that one.

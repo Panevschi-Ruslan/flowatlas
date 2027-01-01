@@ -6,7 +6,7 @@ import {
   type ContractFinding,
   type ContractReport,
 } from '@flowatlas/contracts';
-import type { ProjectGraph } from '@flowatlas/core';
+import { inPlaceName, USES_META, type ProjectGraph } from '@flowatlas/core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildProject } from './build.js';
 import { runContracts } from './contracts.js';
@@ -401,6 +401,12 @@ describe('the command', () => {
   it('answers 2 when the graph holds no types, rather than "nothing is broken"', () => {
     const empty = writeTestDb({ nodes: [], edges: [] });
     expect(() => runContracts({ db: empty }, io())).toThrow(/0 types in the registry/);
+  });
+
+  it('answers 2 where all it holds is what types written in place leave out, which declares none (R259)', () => {
+    const name = inPlaceName('object');
+    const types = { [`type:web#${name}`]: { name, kind: 'unknown' as const, declaredIn: 'web#src/page.tsx', structuralHash: '', meta: { [USES_META]: [{ at: 'src/page.tsx:Page', as: '0', known: 'Record<string,string>' }] } } };
+    expect(() => runContracts({ db: writeTestDb({ nodes: [], edges: [], types }) }, io())).toThrow(/0 types in the registry/);
   });
 
   it('says a project with no boundary has none, rather than printing an empty table', () => {

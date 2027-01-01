@@ -1,48 +1,55 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:36:31.667Z",
+  "builtAt": "2026-12-31T03:18:17.279Z",
   "services": [
     {
       "name": "cms",
       "repo": "./cms",
       "type": "strapi",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "gatsby",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "fastify",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "edge",
       "repo": "./edge",
       "type": "fastify",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "workers",
       "repo": "./workers",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "poller",
       "repo": "./poller",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1499,7 +1506,7 @@
       "level": "info",
       "sites": 3,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "send -> res.status(405).end",
+      "symbol": "send -> res.status(…).end …#46",
       "meta": {
         "causes": [
           {
@@ -1509,7 +1516,7 @@
               {
                 "file": "vendor/contact/src/api/contact/send.ts",
                 "line": 3,
-                "symbol": "send -> res.status(405).end"
+                "symbol": "send -> res.status(…).end …#46"
               },
               {
                 "file": "vendor/contact/src/api/contact/send.ts",

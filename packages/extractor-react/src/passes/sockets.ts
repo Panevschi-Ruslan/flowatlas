@@ -1,4 +1,4 @@
-import { callSitesOf, classHeldAs, lineAndColumnAt, makeChannelId, makeLeafId, quotedCode, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
+import { callSitesOf, classHeldAs, lineAndColumnAt, makeChannelId, makeLeafId, startLineOf, type Forwarder, type GraphNode, type NamedFunction } from '@flowatlas/core';
 import {
   endpointShapingAt,
   endpointUnstatedAt,
@@ -9,12 +9,15 @@ import {
   libraryEvidence,
   markBrowserDrawn,
   methodMatches,
+  noteUnreadMessages,
+  quoteOf,
   replyAt,
   resolveChannelName,
   rowAbout,
   shapeChannelNames,
   socketio,
   unreadableEndpointRow,
+  withoutEmptyNames,
   type ChannelResolution,
   type EndpointShaping,
   type ReceiverEvidence,
@@ -265,6 +268,7 @@ const pairsAt = (event: TsNode, listener: TsNode | undefined, depth = 0): Handed
 };
 
 export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
+  noteUnreadMessages(ctx);
   // The browser only holds a socket where the repository depends on a client
   // for one: the same question the service half asks of its own manifest.
   if (!SPEC.detect(ctx.pkg)) return;
@@ -412,12 +416,18 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       ctx.report(unreadableEndpointRow(shaping, SPEC, file, line, site));
       return;
     }
-    if (isResolved(resolution)) return;
+    if (isResolved(resolution)) {
+      for (const each of resolution.beside ?? []) reportUnjoined(each, shaping, file, line, site);
+      return;
+    }
     ctx.report({
       file,
       line,
       reason: resolution.unresolved,
-      hint: `The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end. Write it as a literal or a constant, or annotate ${site.named} with the channel it uses.`,
+      hint:
+        resolution.why === undefined
+          ? `The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end. Write it as a literal or a constant, or annotate ${site.named} with the channel it uses.`
+          : `${resolution.why} Annotate ${site.named} with the channel it uses.`,
       ...rowAbout(site, resolution.text),
     });
   };
@@ -426,7 +436,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     isResolved(resolution) && !isUnreadable(shaping) ? shapeChannelNames(resolution.names, shaping) : [];
 
   const resolutionOf = (value: TsNode | undefined, call: CallExpression): ChannelResolution =>
-    value === undefined ? { unresolved: 'channel-dynamic', text: quotedCode(call.getText(), 60) } : resolveChannelName(value, ctx.config);
+    value === undefined ? { unresolved: 'channel-dynamic', text: quoteOf(call) } : withoutEmptyNames(resolveChannelName(value, ctx.config));
 
   /** Where something read at `through`, or in place, is drawn from: the function it is written in. */
   const drawnIn = (through: CallExpression | undefined, written: IndexedFunction): IndexedFunction =>
@@ -447,7 +457,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
     const acknowledgedKind = SPEC.acknowledgedKind !== undefined && hasAcknowledgement(args) ? SPEC.acknowledgedKind : undefined;
     const kind = acknowledgedKind ?? pattern.kind ?? 'event';
     const reply = kind === 'rpc' ? replyAt(call, acknowledgedKind !== undefined) : undefined;
-    const replyType = reply === undefined ? undefined : ctx.types.collectType(ctx.types.unwrapAsync(reply), call);
+    const replyType = reply === undefined ? undefined : ctx.types.collectAnswer(ctx.types.unwrapAsync(reply), call);
     const payloadArg = pattern.payloadArg === undefined ? undefined : args[pattern.payloadArg];
     const payloadType = payloadArg === undefined ? undefined : ctx.types.collectType(payloadArg.getType(), payloadArg);
     const confidence = evidence === 'checked' ? 'static' : 'heuristic';
@@ -483,10 +493,7 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
         },
       });
       ctx.builder.addEdge({ from: holder.id, to: producerId, type: 'calls', confidence: names.length === 0 ? 'heuristic' : confidence, file, line });
-      if (names.length === 0) {
-        reportUnjoined(resolution, shaping, file, line, { named: holder.name, node: producerId });
-        continue;
-      }
+      reportUnjoined(resolution, shaping, file, line, { named: holder.name, node: producerId });
       for (const name of names) {
         const channel = channelNodeOf(name, file, line);
         ctx.builder.addEdge({
@@ -560,10 +567,8 @@ export const socketsPass = definePass('sockets', (ctx: ReactExtractContext) => {
       const { line } = lineColOf(at);
       // The listener as handed in where the event is read, followed on out
       // to each caller handing it in, as the event was.
-      if (names.length === 0) {
-        reportUnjoined(resolution, shaping, file, line, { named: holder.name });
-        continue;
-      }
+      reportUnjoined(resolution, shaping, file, line, { named: holder.name });
+      if (names.length === 0) continue;
       const listeners = handed === undefined ? [] : (handedAt(handed) ?? [{ value: handed }]);
       const handlers: IndexedFunction[] = [];
       let unread = handed === undefined || listeners.length === 0;

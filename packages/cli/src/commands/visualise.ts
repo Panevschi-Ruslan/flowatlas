@@ -16,7 +16,7 @@ import { diffNamesOf, minCountOf, readDiffPair } from './observe.js';
 import { packChanges, type PackedChanges } from '../visualise/changes.js';
 import { runDiff } from './diff.js';
 import { shipped } from '../own-path.js';
-import { distinct } from '../report/diff-markdown.js';
+import { distinct, warningSaid } from '../report/diff-markdown.js';
 
 /** A file the page is made of, beside the code whether that is source or build output. */
 const part = (name: string): string => {
@@ -392,7 +392,7 @@ export const changesAgainst = async (
 ): Promise<PackedChanges> => {
   const quiet = { out: () => undefined, err: () => undefined };
   const { report } = await runDiff(ref, undefined, options.config === undefined ? {} : { config: options.config }, quiet);
-  for (const warning of distinct(report.warnings)) print(`warning: ${warning.message} ${warning.hint}`);
+  for (const warning of distinct(report.warnings)) print(`warning: ${warningSaid(warning)}`);
   return packChanges(report);
 };
 

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -111,13 +111,37 @@ describe('what a service reaches outside its own code (R235)', () => {
     expect(outsideOf(project, rootDir, {})).toBeUndefined();
   });
 
-  it('is stamped by the build: a file an import led to, and the manifest and the build of a package it is in, there or not', () => {
+  it('has beside it for the build to stamp a file in the folder that no listing has and an import led to (R261)', () => {
+    const rootDir = inRepository("import type { Place } from './place';\nimport './env';\nexport const a = (place: Place) => place;\n", {
+      'apps/orders/place.d.ts': 'export interface Place { id: string }\n',
+      'apps/orders/unused.d.ts': 'export interface Unused { id: string }\n',
+      'apps/orders/env.ts': 'export {};\n',
+    });
+    expect(outsideFilesRead(createProject({ rootDir }), rootDir)).toEqual(['place.d.ts']);
+  });
+
+  it('has a declaration file of a package of the workspace, by the name of the package', () => {
+    const rootDir = inRepository("import type { Item } from '@shop/contracts';\nexport const a = (item: Item) => item;\n", {
+      'package.json': '{ "name": "shop", "workspaces": ["apps/*", "packages/*"] }',
+      'packages/contracts/package.json': '{ "name": "@shop/contracts", "types": "./index.d.ts" }',
+      'packages/contracts/index.d.ts': 'export interface Item { id: string }\n',
+    });
+    mkdirSync(join(root, 'node_modules/@shop'), { recursive: true });
+    symlinkSync(join(root, 'packages/contracts'), join(root, 'node_modules/@shop/contracts'), 'junction');
+    expect(outsideFilesRead(createProject({ rootDir }), rootDir)).toContain(above('packages/contracts/index.d.ts'));
+  });
+
+  it('is stamped by the build: a file an import led to, and the manifest, the build and the source of a package it is in, there or not', () => {
     const rootDir = inRepository(`import type { Item } from '${above('packages/contracts/src/index')}';\nimport type { Place } from '${above('lib/place')}';\nexport const a = (item: Item, place: Place) => [item, place];\n`, {
       'packages/contracts/package.json': '{ "name": "@shop/contracts", "types": "./dist/index.d.ts" }',
       'packages/contracts/src/index.ts': 'export interface Item { id: string }\n',
       'lib/place.ts': 'export interface Place { id: string }\n',
     });
-    expect(outsideFilesRead(createProject({ rootDir }), rootDir)).toEqual(['lib/place.ts', 'packages/contracts/dist/index.d.ts', 'packages/contracts/package.json', 'packages/contracts/src/index.ts'].map(above));
+    const stamped = outsideFilesRead(createProject({ rootDir }), rootDir);
+    expect(stamped).toEqual(expect.arrayContaining(['lib/place.ts', 'packages/contracts/dist/index.d.ts', 'packages/contracts/package.json', 'packages/contracts/src/index.ts', 'packages/contracts/src/index.tsx'].map(above)));
+    // The rest is where else a source could be, and none of it is there (R256).
+    const isThere = (stamped ?? []).filter((file) => existsSync(join(rootDir, file)));
+    expect(isThere).toEqual(['lib/place.ts', 'packages/contracts/package.json', 'packages/contracts/src/index.ts'].map(above));
   });
 });
 

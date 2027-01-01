@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-prisma-base-url",
-  "generatedAt": "2026-12-28T06:00:04.038Z",
+  "generatedAt": "2026-12-31T03:23:10.965Z",
   "nodes": [
     {
       "id": "db_query:nest-prisma-base-url#src/coupons/coupon-audit.ts:36:12",

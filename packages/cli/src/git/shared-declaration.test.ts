@@ -170,7 +170,8 @@ describe('one class of a local package on both ends', () => {
     const shop = makeShop(shopOf(order(optional)));
     expect(await shop.found()).toEqual([]);
     shop.write({ 'packages/contracts/src/index.ts': order(optional, 'dueOn!: string;') });
-    expect((await shop.found('web')).map(([severity, kind]) => [severity, kind])).toEqual([['error', 'type_mismatch']]);
+    // One file and no second copy: the server has the field too once it is built again, so nothing is certain (R262).
+    expect((await shop.found('web')).map(([severity, kind]) => [severity, kind])).toEqual([['warning', 'type_mismatch']]);
     expect(await shop.found()).toEqual([]);
   });
 

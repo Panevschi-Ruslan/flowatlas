@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-26T21:43:23.914Z",
+  "generatedAt": "2026-12-30T21:21:26.885Z",
   "edges": [
     {
       "edge": {
@@ -2103,38 +2103,10 @@
         "typeId": "type:desk#Wanted",
         "symbol": "desk#src/desk.controller.ts:DeskController.filledBoxUnfilled"
       },
-      "findings": [
-        {
-          "severity": "error",
-          "kind": "type_mismatch",
-          "edge": {
-            "from": "ui_api_call:web#src/filled.ts:52:52",
-            "to": "entry:desk:http:POST:/filled/box-unfilled",
-            "type": "hits"
-          },
-          "edgeKey": "ui_api_call:web#src/filled.ts:52:52|hits|entry:desk:http:POST:/filled/box-unfilled",
-          "direction": "request",
-          "sender": {
-            "service": "web",
-            "typeId": "type:web#Box",
-            "symbol": "web#src/filled.ts:boxUnfilled"
-          },
-          "receiver": {
-            "service": "desk",
-            "typeId": "type:desk#Wanted",
-            "symbol": "desk#src/desk.controller.ts:DeskController.filledBoxUnfilled"
-          },
-          "typeId": "type:desk#Wanted",
-          "field": "name",
-          "expected": "string",
-          "actual": "T",
-          "rule": null,
-          "message": "sender web sends `name` as `T`; receiver desk declares it `string`",
-          "ignored": false,
-          "ignoredBy": null
-        }
-      ],
-      "rulesApplied": []
+      "findings": [],
+      "rulesApplied": [
+        "type-parameter-skip:name"
+      ]
     },
     {
       "edge": {
@@ -3965,7 +3937,37 @@
         "typeId": "type:desk#Counts",
         "symbol": "desk#src/desk.controller.ts:DeskController.harderRecordBad"
       },
-      "findings": [],
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "ui_api_call:web#src/harder.ts:54:56",
+            "to": "entry:desk:http:POST:/harder/record-bad",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:web#src/harder.ts:54:56|hits|entry:desk:http:POST:/harder/record-bad",
+          "direction": "request",
+          "sender": {
+            "service": "web",
+            "typeId": "type:web#Counted<number>",
+            "symbol": "web#src/harder.ts:recordBad"
+          },
+          "receiver": {
+            "service": "desk",
+            "typeId": "type:desk#Counts",
+            "symbol": "desk#src/desk.controller.ts:DeskController.harderRecordBad"
+          },
+          "typeId": "type:desk#Counts",
+          "field": "counts.*",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender web sends `counts.*` as `number`; receiver desk declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
       "rulesApplied": []
     },
     {
@@ -4851,35 +4853,6 @@
       "severity": "error",
       "kind": "type_mismatch",
       "edge": {
-        "from": "ui_api_call:web#src/filled.ts:52:52",
-        "to": "entry:desk:http:POST:/filled/box-unfilled",
-        "type": "hits"
-      },
-      "edgeKey": "ui_api_call:web#src/filled.ts:52:52|hits|entry:desk:http:POST:/filled/box-unfilled",
-      "direction": "request",
-      "sender": {
-        "service": "web",
-        "typeId": "type:web#Box",
-        "symbol": "web#src/filled.ts:boxUnfilled"
-      },
-      "receiver": {
-        "service": "desk",
-        "typeId": "type:desk#Wanted",
-        "symbol": "desk#src/desk.controller.ts:DeskController.filledBoxUnfilled"
-      },
-      "typeId": "type:desk#Wanted",
-      "field": "name",
-      "expected": "string",
-      "actual": "T",
-      "rule": null,
-      "message": "sender web sends `name` as `T`; receiver desk declares it `string`",
-      "ignored": false,
-      "ignoredBy": null
-    },
-    {
-      "severity": "error",
-      "kind": "type_mismatch",
-      "edge": {
         "from": "ui_api_call:web#src/filled.ts:55:43",
         "to": "entry:desk:http:POST:/platform/error",
         "type": "hits"
@@ -5675,6 +5648,35 @@
       "actual": "number|string",
       "rule": null,
       "message": "sender web sends `name` as `number|string`; receiver desk declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "ui_api_call:web#src/harder.ts:54:56",
+        "to": "entry:desk:http:POST:/harder/record-bad",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/harder.ts:54:56|hits|entry:desk:http:POST:/harder/record-bad",
+      "direction": "request",
+      "sender": {
+        "service": "web",
+        "typeId": "type:web#Counted<number>",
+        "symbol": "web#src/harder.ts:recordBad"
+      },
+      "receiver": {
+        "service": "desk",
+        "typeId": "type:desk#Counts",
+        "symbol": "desk#src/desk.controller.ts:DeskController.harderRecordBad"
+      },
+      "typeId": "type:desk#Counts",
+      "field": "counts.*",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender web sends `counts.*` as `number`; receiver desk declares it `string`",
       "ignored": false,
       "ignoredBy": null
     }

@@ -145,6 +145,9 @@ const FOREIGN: ReadonlySet<string> = new Set(
 /** Those of them that are Pydantic, are built on it, or hand it on. */
 const OF_MODELS: ReadonlySet<string> = new Set('fastapi starlette pydantic pydantic_core pydantic_settings pydantic_extra_types fastapi_pagination sqlmodel beanie odmantic openai'.split(' '));
 
+/** Whether what a package does is known, Python's own among them. */
+export const isForeign = (name: string): boolean => FOREIGN.has(name);
+
 /** Whether a package has nothing to do with what the field of a model is (P438). */
 export const isApartFromModels = (name: string): boolean => FOREIGN.has(name) && !OF_MODELS.has(name);
 

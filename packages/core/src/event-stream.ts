@@ -1,10 +1,10 @@
 import type { CallExpression, NewExpression, Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
-import { quotedCode } from './address-credentials.js';
 import type { GraphBuilder } from './builder.js';
 import type { Confidence } from './model/edges.js';
 import type { Unresolved } from './model/graph.js';
 import { isPlatformProvided } from './platform-fetch.js';
+import { quotedWithoutValues } from './quoted-values.js';
 import type { SubjectRelay } from './stream-subjects.js';
 
 /**
@@ -318,7 +318,7 @@ export const streamHandlerUnreadRow = (file: string, line: number, symbol: strin
     why === 'none'
       ? 'Register the handler with onmessage or addEventListener on the value the stream is held in, in the function or class that opens it.'
       : 'Register a function declared by name, or one written in place that calls one.',
-  symbol: quotedCode(symbol, 80),
+  symbol: quotedWithoutValues(symbol, 80),
 });
 
 /** What a reader of a screen hands in to record the subscriptions behind a stream's consumer. */

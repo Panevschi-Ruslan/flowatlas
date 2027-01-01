@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:27:11.372Z",
+  "builtAt": "2026-12-31T03:22:55.257Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -366,7 +368,7 @@
       "file": "src/main.ts",
       "line": 9,
       "reason": "route-path-dynamic",
-      "message": "the versioning could not be read in full, so every versioned address carries a hole where the version belongs: app.enableVersioning({ type: VersioningType.URI, prefix: `${CONTEXT_PATH}v`, defaultVersio",
+      "message": "the versioning could not be read in full, so every versioned address carries a hole where the version belongs: app.enableVersioning({ type: VersioningType.URI, prefix: `${CONTEXT_PATH}…`, defaultVersio …#ef",
       "hint": "Give type, prefix and defaultVersion literal values. Under URI versioning all three are part of every address this service answers on.",
       "symbol": "enableVersioning",
       "adapter": "nestjs-http",

@@ -507,7 +507,7 @@ describe('a path in .gitmodules that is no submodule\'s', () => {
       expect((await runSpecDiff('v1', undefined, { config: at }, quiet)).exitCode).toBe(EXIT.failed);
       const printed: string[] = [];
       expect((await changesAgainst('v1', { config: at }, (line) => printed.push(line))).notCompared).toEqual([{ service: 'orders', message: expected.message, hint: MOVE }]);
-      expect(printed).toContain(`warning: ${expected.message} ${MOVE}`);
+      expect(printed).toContain(`warning: ${expected.message}. ${MOVE}`);
       for (const base of [{ base: 'v1' }, {}]) {
         const check = await checkWorkingTree(loadConfig(at), base);
         expect(check.report.warnings, JSON.stringify(base)).toContainEqual(expected);

@@ -6,6 +6,9 @@ import {
   forEachCall,
   lineOf,
   methodBodies,
+  quotedWithoutValues,
+  quoteOf,
+  quoteOfCallee,
   resolveReceiver,
   isDispatchedTableMember,
   tableDispatchOf,
@@ -135,7 +138,7 @@ const followTable = (
     reason: 'call-dynamic-receiver',
     level: 'info',
     hint: tableUnreadHint(dispatch, unreadValues),
-    symbol: `${caller.label} -> ${call.getExpression().getText()}`,
+    symbol: `${caller.label} -> ${quoteOfCallee(call.getExpression())}`,
     ...causeMeta({ cause: 'table-rows-unread' }),
   });
 };
@@ -211,7 +214,7 @@ const walkCalls = (
           reason: 'call-dynamic-receiver',
           level: 'info',
           hint: 'The method is chosen at run time; nothing static to point at.',
-          symbol: `${caller.label} -> ${callee.getText()}`,
+          symbol: `${caller.label} -> ${quoteOfCallee(callee)}`,
           ...causeMeta({ cause: 'dynamic-member' }),
         });
       }
@@ -246,7 +249,7 @@ const walkCalls = (
           line: lineOf(call),
           reason: 'call-module-ref',
           hint: 'Resolved through the container at run time; inject the class instead to make the edge visible.',
-          symbol: `${caller.label} -> ${receiver.text}.${calledName}`,
+          symbol: `${caller.label} -> ${quoteOfCallee(callee)}`,
           ...causeMeta({ cause: 'container-lookup' }),
         });
         return;
@@ -256,13 +259,15 @@ const walkCalls = (
     }
 
     if (receiver.token !== undefined) {
+      // A type from a package nobody installed (R265): the call is read by that type once it is there, whatever is provided.
+      const typed = whyNoClass(receiverExpr, caller.owner);
       ctx.report({
         file: caller.file,
         line: lineOf(call),
         reason: 'call-through-token',
-        hint: `Cannot follow a value provided for ${receiver.token}; provide it with useClass to make calls visible.`,
-        symbol: `${caller.label} -> ${receiver.text}.${calledName}`,
-        ...causeMeta({ cause: 'untyped-di-token' }),
+        hint: `Cannot follow a value provided for ${quotedWithoutValues(receiver.token, Number.POSITIVE_INFINITY)}; provide it with useClass to make calls visible.`,
+        symbol: `${caller.label} -> ${quoteOfCallee(callee)}`,
+        ...causeMeta(typed.cause === 'module-not-installed' ? typed : { cause: 'untyped-di-token' }),
       });
       return;
     }
@@ -277,7 +282,7 @@ const walkCalls = (
         reason: 'call-dynamic-receiver',
         level: 'info',
         hint: 'The receiver has no single class type; inject a class to make the edge visible.',
-        symbol: `${caller.label} -> ${receiver.text}.${calledName}`,
+        symbol: `${caller.label} -> ${quoteOfCallee(callee)}`,
         // Why it has none, as the code says it (P75): a package nobody
         // installed, a callback nobody typed, a method picked by a key.
         ...causeMeta(whyNoClass(receiverExpr, caller.owner)),
@@ -299,8 +304,8 @@ const walkCalls = (
         // written in place is read as the method it is, so what is left is a
         // field given its function from somewhere else: no one body to follow.
         level: 'info',
-        hint: `${calledName} on ${receiver.classDecl.getName() ?? receiver.text} is a field assigned a function from elsewhere, so there is no one body to follow. Declare it as a method to make the edge visible.`,
-        symbol: `${caller.label} -> ${receiver.text}.${calledName}`,
+        hint: `${calledName} on ${receiver.classDecl.getName() ?? quoteOf(receiverExpr, Number.POSITIVE_INFINITY)} is a field assigned a function from elsewhere, so there is no one body to follow. Declare it as a method to make the edge visible.`,
+        symbol: `${caller.label} -> ${quoteOfCallee(callee)}`,
         ...causeMeta({ cause: 'function-field' }),
       });
       return;

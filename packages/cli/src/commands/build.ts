@@ -11,8 +11,10 @@ import {
   FlowatlasError,
   findConfig,
   isDeclarationName,
+  listDeclarations,
   loadConfig,
   allDependencies,
+  declaredTypesIn,
   parseRepoGraph,
   readPackageJson,
   readResolvedPackageJson,
@@ -27,17 +29,15 @@ import {
   forgetPackageIndexes,
   forgetWorkspaces,
   boundWalksAt,
-  submodulesFoundApart,
-  submoduleStartsBelow,
   absentSubmodulesBelow,
   SUBMODULE_ABSENT_REASON,
+  hashReading,
   hashShapeFile,
   readFreshness,
   STAND_INS_FILENAME,
   standInsFingerprintOfBuild,
   unmatchedPatternRows,
   standInsOfBuild,
-  type FileSelection,
   type FlowatlasConfig,
   type Freshness,
   checkoutTopOf,
@@ -52,6 +52,7 @@ import {
 } from '@flowatlas/core';
 import { findTsconfig, listRepoSources } from '@flowatlas/extractor-nestjs';
 import {
+  BASE_URL_AT_UNMATCHED,
   linkGraphs,
   missedOf,
   writeGraphDb,
@@ -78,12 +79,14 @@ import {
   type CacheExpectations,
   type CacheProblem,
   type FileStamp,
+  type MissingState,
   type RepoCache,
   type StandInsState,
 } from '../build/cache.js';
 import { documentFileOf, isDeclared, readDeclaredService } from '../build/declared.js';
-import { stampPackageFiles, surveyDependencies } from '../build/dependencies.js';
+import { isInstalled, stampPackageFiles, surveyDependencies } from '../build/dependencies.js';
 import { readFailure } from '../build/failure.js';
+import { isInstalledSince, lookUpMissing, missingPackagesOf } from '../build/missing-packages.js';
 import { heapArgs, heapForReaders } from '../build/heap.js';
 import { cleanLeftovers, notCleanedLine, type NotCleaned } from '../build/leftovers.js';
 import {
@@ -111,16 +114,18 @@ import {
   type ServicePlan,
 } from '../build/incremental.js';
 import { isIncremental, type ServiceSession } from '../build/session.js';
+import { fileSelectionOf } from '../build/selection.js';
 import { spliceRepoGraph } from '../build/splice.js';
 import { isUntouchedSince } from '../build/untouched.js';
 import { EXIT } from '../exit.js';
 import { writeFreshness } from '../build/freshness.js';
+import { readHashOfGraph } from '../report/other-configuration.js';
 import { namesOf, writeNames } from '../agents/names.js';
 import { cardNamesOf, writeCardNames } from '../agents/card-names.js';
 import { writeEditIndexOrSay } from '../agents/edit-index.js';
 import { EDITS_FILE } from '../agents/edit-match.js';
 import { PULLED_DIR, pulledServiceGraphPath } from '../team/bundle.js';
-import { isElsewhere, PULLED_COPY, pulledCopyPath, pulledRecordOf, readPulledGraph, type PulledRecord } from '../team/stand-in.js';
+import { isElsewhere, PULLED_COPY, pulledCopyPath, pulledRecordsOf, readPulledGraph, type PulledRecord } from '../team/stand-in.js';
 import { acquireBuildLock, BuildBusyError, claimAgain, leaveQueue, queueAgain, rotateBuildLog, type LockHolder } from '../build/lock.js';
 import { waysInByService, waysInTotal } from '../doctor/ways-in.js';
 import { BUILD_STAMP, VERSION } from '../version.js';
@@ -444,6 +449,7 @@ const cacheExpectations = (config: FlowatlasConfig): CacheExpectations => {
     flowatlasVersion: BUILD_STAMP,
     extractors,
     configHash: hashConfig(config),
+    readHash: hashReading(config),
   };
 };
 
@@ -511,6 +517,10 @@ const manifestsOf = (extractor: string | null, repoDir: string): readonly string
 const dependenciesNow = (service: ServiceConfig, repoDir: string): RepoSurvey['dependencies'] =>
   surveyDependencies(repoDir, manifestsOf(EXTRACTORS.get(service.type) ?? null, repoDir));
 
+/** The packages the last reading said are not installed, as they are now (R265). */
+const missingNow = (repoDir: string, previous: RepoCache | undefined): Pick<RepoSurvey, 'missing'> =>
+  previous?.missing === undefined ? {} : { missing: lookUpMissing(repoDir, Object.keys(previous.missing)) };
+
 /** Everything planning needs to know about one repository, read from disk. */
 const surveyService = (options: SurveyOptions): RepoSurvey => {
   const { service, repoDir, config, configDir, previous, session, graphPath } = options;
@@ -525,26 +535,14 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
   // The reader names the environment files among what it read, where there is code to read (P436).
   const given = extractor === PYTHON_EXTRACTOR && sources.length > 0 ? pythonEnvironmentFiles(repoDir) : [];
   const files = [...sources, ...given, ...deployed];
+  const declared = extractor === null ? [] : listDeclarations(repoDir, service.readTestDirectories, roots);
   // How the files were chosen and where they are, for an answer to say a file
   // was added since (P413): the directories' times taken now, before anything
   // is read, so a file added during the build is one it did not read.
-  const apart = submodulesFoundApart(repoDir);
-  const starts = apart === undefined ? undefined : submoduleStartsBelow(repoDir);
+  const select = fileSelectionOf(service, repoDir, config, configDir, roots);
+  const { apart } = select;
   const absent = absentSubmodulesBelow(repoDir);
   const submodules = apart === undefined && absent.length === 0 ? undefined : JSON.stringify([apart ?? [], absent.map(({ path }) => path)]);
-  const select: FileSelection = {
-    ...(roots.tsconfig === undefined ? {} : { tsconfig: roots.tsconfig }),
-    ...(roots.deployed === undefined ? {} : { deployed: [...roots.deployed] }),
-    ...(roots.fallback === undefined ? {} : { fallback: roots.fallback }),
-    ...(roots.companions === undefined ? {} : { companions: [...roots.companions] }),
-    ...(roots.excluded === undefined ? {} : { excluded: [...roots.excluded] }),
-    ...(apart === undefined ? {} : { apart }),
-    ...(starts === undefined ? {} : { starts }),
-    ...(roots.extensions === undefined ? {} : { extensions: [...roots.extensions] }),
-    ...(roots.skipDirectories === undefined ? {} : { skipDirectories: [...roots.skipDirectories] }),
-    ...(roots.testFiles === undefined ? {} : { testFiles: [...roots.testFiles] }),
-    ...(service.readTestDirectories === undefined ? {} : { readTestDirectories: [...service.readTestDirectories] }),
-  };
 
   return {
     service: service.name,
@@ -560,7 +558,9 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
     ...(submodules === undefined ? {} : { submodules }),
     ...(absent.length === 0 ? {} : { absent: Object.fromEntries(absent.map(({ path, bring }) => [path, bring ?? ''])) }),
     dependencies: dependenciesNow(service, repoDir),
+    ...missingNow(repoDir, previous),
     packages: stampPackageFiles(repoDir, Object.keys(previous?.packages ?? {}), previous?.packages),
+    ...(declared.length === 0 ? {} : { declared }),
     ...(options.standIns === undefined ? {} : { standIns: options.standIns }),
     globalFiles: [...(session?.globalFiles() ?? []), ...deployed],
     files: stampFiles(repoDir, files, previous?.files, {
@@ -575,14 +575,27 @@ const surveyService = (options: SurveyOptions): RepoSurvey => {
 
 /** How the last build compares with what the disk holds now (R236). */
 export interface SinceBuild {
-  /** Why no service's graph can be taken as what a build would write now: another configuration or version, or no record of the build. */
-  problem?: CacheProblem | 'none';
+  /**
+   * Why no service's graph can be taken as what a build would write now: another configuration or version, no record of
+   * the build, or a failed build since, which left the graph as it was (R261).
+   */
+  problem?: CacheProblem | 'none' | 'failed';
   /** The services a build would read again, each with the reason it would give. */
   moved: Map<string, string>;
+  /**
+   * Those of them a package came in for (R265): whether that is all there is, no file of it being another, and the
+   * hash of each file the build read, in its folder and outside it, but for what is installed.
+   */
+  installed: Map<string, { isAlone: boolean; files: Record<string, string> }>;
   /** The files a build would read now, by service, by paths relative to it. */
   files: Map<string, string[]>;
-  /** What each service was read from that is another now, by absolute path, and what its reading reached and left unread (R235). */
-  reached: Map<string, { moved: string[]; outside: NonNullable<RepoCache['outside']> }>;
+  /** The declaration files each service had when it was built, read or not (R261). */
+  declared: Map<string, readonly string[]>;
+  /**
+   * What each service was read from beside its files, and what of all it was read from is another now, both by absolute
+   * path; and what its reading reached and left unread (R235).
+   */
+  reached: Map<string, { beside: string[]; moved: string[]; outside: NonNullable<RepoCache['outside']> }>;
   /** When the build looked. */
   builtAt?: string;
   /** The settings the repositories' files give are not the ones the build linked with. */
@@ -601,10 +614,11 @@ export const sinceBuild = (loaded: LoadedConfig): SinceBuild => {
   const { config, rootDir, outputDir } = loaded;
   const path = cachePathFor(outputDir);
   const against = loadBuildCache(path, cacheExpectations(config));
-  const problem = against === null ? 'none' : 'problem' in against ? against.problem : undefined;
+  const refused = against !== null && 'problem' in against ? against.problem : undefined;
   // Another version or configuration: each service is still asked whether its own files are the ones that were read.
-  const read = problem === undefined ? against : loadBuildCache(path);
+  const read = refused === undefined ? against : loadBuildCache(path);
   const cache = read !== null && 'cache' in read ? read.cache : null;
+  const problem = cache?.earlierGraph !== undefined ? 'failed' : against === null ? 'none' : refused;
   const standIns = standInsOfBuild(config, rootDir);
   const linked = readFreshness(join(outputDir, 'graph.db'))?.inputs;
   const tops = new Map<string, boolean>();
@@ -637,6 +651,7 @@ export const sinceBuild = (loaded: LoadedConfig): SinceBuild => {
             repo: service.repo,
             incremental: isIncremental(service.type),
             dependencies: dependenciesNow(service, repoDir),
+            ...missingNow(repoDir, previous),
             packages: stampPackageFiles(repoDir, Object.keys(previous.packages ?? {}), previous.packages),
             ...(now === undefined ? {} : { standIns: now }),
             files,
@@ -658,18 +673,33 @@ export const sinceBuild = (loaded: LoadedConfig): SinceBuild => {
       });
     });
   const plan = planRebuild(surveys, { cache });
+  const installed: SinceBuild['installed'] = new Map();
+  for (const survey of surveys) {
+    const before = cache?.repos[survey.service];
+    if (before === undefined || plan[survey.service]?.mode === 'skip' || !isInstalledSince(before, survey)) continue;
+    // The plan asked again as if nothing had been installed: what an install wrote into a lockfile goes with it.
+    const { missing: _now, ...rest } = survey;
+    const asBefore = { ...rest, dependencies: before.dependencies ?? survey.dependencies, ...(before.missing === undefined ? {} : { missing: before.missing }) };
+    installed.set(survey.service, {
+      isAlone: planRebuild([asBefore], { cache })[survey.service]?.mode === 'skip',
+      files: Object.fromEntries(Object.entries({ ...before.packages, ...before.files }).flatMap(([file, { hash }]) => (isInstalled(file) ? [] : [[file, hash]]))),
+    });
+  }
   const inputs = linkInputsOf(loaded);
   return {
     ...(problem === undefined ? {} : { problem }),
     moved: new Map(Object.entries(plan).flatMap(([name, { mode, reason }]) => (mode === 'skip' ? [] : [[name, reason] as const]))),
+    installed,
     files: new Map(surveys.map(({ service, files }) => [service, Object.keys(files)])),
+    declared: new Map(Object.entries(cache?.repos ?? {}).map(([name, { declared }]) => [name, declared ?? []])),
     reached: new Map(
       surveys.flatMap((survey) => {
         const before = cache?.repos[survey.service];
         if (before === undefined) return [];
         const now = { ...survey.packages, ...survey.files };
         const moved = Object.entries({ ...before.packages, ...before.files }).filter(([file, { hash }]) => now[file]?.hash !== hash);
-        return [[survey.service, { moved: moved.map(([file]) => resolve(loaded.repoDir(survey.service), file)), outside: before.outside ?? {} }] as const];
+        const [beside, movedNow] = [Object.keys(before.packages ?? {}), moved.map(([file]) => file)].map((files) => files.map((file) => resolve(loaded.repoDir(survey.service), file))) as [string[], string[]];
+        return [[survey.service, { beside, moved: movedNow, outside: before.outside ?? {} }] as const];
       }),
     ),
     ...(cache === null ? {} : { builtAt: cache.builtAt }),
@@ -720,7 +750,7 @@ const emptyReport = (service: ServiceConfig, extractor: string | null): ServiceR
 const repoCountsOf = (graph: RepoGraph): RepoCache['counts'] => ({
   nodes: graph.nodes.length,
   edges: graph.edges.length,
-  types: Object.keys(graph.types).length,
+  types: declaredTypesIn(graph.types).length,
   unresolved: countsOf(graph.unresolved).missed,
 });
 
@@ -1478,12 +1508,12 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
       ...(options.sessions === undefined ? {} : { trustTimestamps: true }),
     });
   });
+  const asked = options.service === undefined || options.service.length === 0 ? undefined : options.service;
   const plan = planRebuild(surveys, {
     cache,
     noCache,
-    ...(options.service === undefined || options.service.length === 0
-      ? {}
-      : { services: options.service }),
+    ownReadingsOnly: true,
+    ...(asked === undefined ? {} : { services: asked }),
   });
   const hashed = Date.now();
 
@@ -1581,6 +1611,7 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
   const result = linkGraphs(withPythonListening(graphs, loaded), loaded.config, {
     ...(options.builtAt === undefined ? {} : { builtAt: options.builtAt }),
     settings,
+    undated: extracted.filter(({ pulled }) => pulled === true).map(({ service }) => service.name),
     // Where each message type's name is written, in the files each survey listed (P404).
     sources: typeNameSourcesOf(surveys, (name) => {
       const service = loaded.config.services.find((each) => each.name === name);
@@ -1629,14 +1660,26 @@ const buildHoldingLock = async (options: BuildOptions): Promise<BuildResult> => 
   const notCleaned = keeping ? [] : cleanLeftovers(outputDir, written);
   // Written even when it was ignored: `--no-cache` means read everything now,
   // not stay slow next time.
-  const next = nextCache(expected, result.project.builtAt, surveys, extracted, standInsOf);
-  saveBuildCache(cachePath, next);
+  const keptOf = keptBy(cachePath, expected, surveys, plan, asked);
+  // A service that was not read again missed what it missed before; one that was is asked by its own rows (R265).
+  const missingOf = (service: ServiceConfig, graph: RepoGraph): MissingState | undefined =>
+    plan[service.name]?.mode === 'skip'
+      ? surveys.find((survey) => survey.service === service.name)?.missing
+      : lookUpMissing(loaded.repoDir(service), missingPackagesOf(graph), surveyedAt);
+  const next = nextCache(expected, result.project.builtAt, surveys, extracted, standInsOf, keptOf, missingOf);
+  // A graph kept from an earlier build is not what this cache says was read, nor under which configuration (R261).
+  const earlierGraph = keeping ? { readHash: readHashOfGraph(outputDir, readFreshness(dbPath)?.builtAt, loaded.config) } : undefined;
+  saveBuildCache(cachePath, earlierGraph === undefined ? next : { ...next, earlierGraph });
   // What this graph was read from, for an answer to say when the code moved
   // since (P230); about the graph that is there, so not written over a kept one.
   if (!keeping) {
     // A build of named services looked at the others and left them as they were, so it dates none.
-    const dated = options.service === undefined || options.service.length === 0 ? { surveyedAt } : {};
-    writeFreshness(outputDir, result.project.builtAt, next, (name) => loaded.repoDir(name), (name) => surveys.find((survey) => survey.service === name), await keepPulled(outputDir, extracted), { ...linkInputsOf(loaded, settings), ...dated });
+    const dated = asked === undefined ? { surveyedAt } : {};
+    // Nor does it move where their files are to what is there now: one added since they were read is still unread (R261).
+    const before = asked === undefined ? undefined : readFreshness(dbPath)?.services;
+    const foundOf = (name: string): Pick<RepoSurvey, 'dirs' | 'select' | 'absent'> | undefined =>
+      (keptOf(name)?.entry === undefined ? undefined : before?.[name]) ?? surveys.find((survey) => survey.service === name);
+    writeFreshness(outputDir, result.project.builtAt, next, (name) => loaded.repoDir(name), foundOf, await keepPulled(outputDir, loaded.config, extracted), { ...linkInputsOf(loaded, settings), ...dated });
   }
   // The pages that describe or mention a node (P120, P234), read again against the graph just
   // written, so the tools name them without a separate run. Read-only: nothing in a page changes.
@@ -1714,15 +1757,52 @@ const filesRead = (plan: RebuildPlan): string[] =>
  * build linked it (R236): a pull puts another in its place, and a comparison
  * with this build has to hold the one that is in it. Says where each came from.
  */
-const keepPulled = async (outputDir: string, extracted: readonly Extracted[]): Promise<Record<string, PulledRecord>> => {
+const keepPulled = async (outputDir: string, config: FlowatlasConfig, extracted: readonly Extracted[]): Promise<Record<string, PulledRecord>> => {
   const kept: Record<string, PulledRecord> = {};
+  const recordOf = pulledRecordsOf(outputDir, config);
   for (const { service, graph, pulled } of extracted) {
-    const record = pulled === true ? pulledRecordOf(outputDir, service.name) : undefined;
+    const record = pulled === true ? recordOf(service.name) : undefined;
     if (record === undefined) continue;
     await writeJson(pulledCopyPath(outputDir, service.name), graph);
     kept[service.name] = record;
   }
   return kept;
+};
+
+/** How the graph of a service was read that this build took as it was. */
+interface Kept {
+  /** What read it, where that is not this build of flowatlas (R242); null where nothing says. */
+  readBy?: string | null;
+  /** What the configuration it was read under hashes to, where that is another (R261); null where nothing says. */
+  readUnder?: string | null;
+  /** What it was read from, for one this build was not asked to look at. */
+  entry?: RepoCache;
+}
+
+/**
+ * How each service this build took as it was had been read, by what the cache
+ * beside it says of the graph that is there; undefined for one it read. What a
+ * service not asked for is now, its settings and packages with it, is not what
+ * its graph was read from: written down as that, the next build would pass
+ * over what changed (R261).
+ */
+const keptBy = (cachePath: string, expected: CacheExpectations, surveys: readonly RepoSurvey[], plan: RebuildPlan, asked: readonly string[] | undefined): ((service: string) => Kept | undefined) => {
+  const loaded = loadBuildCache(cachePath);
+  const before = loaded !== null && 'cache' in loaded ? loaded.cache : undefined;
+  return (name) => {
+    if (plan[name]?.mode !== 'skip') return undefined;
+    const entry = before?.repos[name];
+    if (before === undefined || entry === undefined || entry.graphHash !== surveys.find(({ service }) => service === name)?.graphHash) return { readBy: null, readUnder: null };
+    const readBy = entry.readBy === undefined ? before.flowatlasVersion : entry.readBy;
+    // A cache from before that hash still says whether it is of the same configuration.
+    const whole = before.readHash ?? (before.configHash === expected.configHash ? expected.readHash : null);
+    const readUnder = entry.readUnder === undefined ? whole : entry.readUnder;
+    return {
+      ...(readBy === BUILD_STAMP ? {} : { readBy }),
+      ...(readUnder === undefined || readUnder === expected.readHash ? {} : { readUnder }),
+      ...(asked === undefined || asked.includes(name) ? {} : { entry }),
+    };
+  };
 };
 
 /** What the next build will compare against, one entry per repository read. */
@@ -1732,29 +1812,34 @@ const nextCache = (
   surveys: readonly RepoSurvey[],
   extracted: readonly Extracted[],
   standInsOf: (service: ServiceConfig, wants: readonly string[]) => StandInsState | undefined,
+  keptOf: (service: string) => Kept | undefined,
+  missingOf: (service: ServiceConfig, graph: RepoGraph) => MissingState | undefined,
 ): BuildCache => {
   const cache = emptyCache(expected, builtAt);
   for (const item of extracted) {
     const survey = surveys.find((entry) => entry.service === item.service.name);
     if (item.pulled === true || survey === undefined || survey.extractor === null || item.graph === undefined) continue;
-    const carried = item.facts;
+    const { readBy, readUnder, entry } = keptOf(item.service.name) ?? {};
+    const carried = entry ?? item.facts;
+    const readFrom = entry ?? survey;
     // What stood in, for the names this reading wanted (P83): answered from
     // the index the build handed it, with the shape files as the survey hashed
     // them before anything was read (one hash per file a build). A reading
     // that did not say what it wanted records nothing, and the next build
     // reads it again.
-    const standIns =
-      survey.standIns === undefined || carried?.wants === undefined
-        ? undefined
-        : standInsOf(item.service, carried.wants);
+    const wants = item.facts?.wants;
+    const standIns = entry !== undefined ? entry.standIns : survey.standIns === undefined || wants === undefined ? undefined : standInsOf(item.service, wants);
+    const missing = entry === undefined ? missingOf(item.service, item.graph) : entry.missing;
     cache.repos[item.service.name] = {
-      repo: survey.repo,
-      extractor: survey.extractor,
-      adapters: survey.adapters,
-      tsconfigHash: survey.tsconfigHash,
-      packageJsonHash: survey.packageJsonHash,
-      ...(survey.submodules === undefined ? {} : { submodules: survey.submodules }),
-      dependencies: survey.dependencies,
+      repo: readFrom.repo,
+      extractor: readFrom.extractor ?? survey.extractor,
+      adapters: readFrom.adapters,
+      tsconfigHash: readFrom.tsconfigHash,
+      packageJsonHash: readFrom.packageJsonHash,
+      ...(readFrom.submodules === undefined ? {} : { submodules: readFrom.submodules }),
+      ...(readFrom.dependencies === undefined ? {} : { dependencies: readFrom.dependencies }),
+      ...(missing === undefined || Object.keys(missing).length === 0 ? {} : { missing }),
+      ...(readFrom.declared === undefined ? {} : { declared: readFrom.declared }),
       globalFiles: carried?.globalFiles ?? survey.globalFiles,
       files: carried?.files ?? survey.files,
       packages: carried?.packages ?? survey.packages,
@@ -1762,6 +1847,8 @@ const nextCache = (
       ...(standIns === undefined ? {} : { standIns }),
       graphPath: survey.graphPath,
       graphHash: hashGraphFile(survey.graphPath),
+      ...(readBy === undefined ? {} : { readBy }),
+      ...(readUnder === undefined ? {} : { readUnder }),
       counts: repoCountsOf(item.graph),
     };
   }
@@ -1973,6 +2060,7 @@ export const summariseBuild = (result: BuildResult): string[] => {
   for (const { service, path } of result.unknownSubmodules ?? []) {
     lines.push(`${service}: "submodules" in its entry names ${path}, which is no git submodule below it, so nothing is decided by it`);
   }
+  for (const row of result.project.unresolved) if (row.reason === BASE_URL_AT_UNMATCHED) lines.push(`${row.service ?? ''}: ${row.message ?? ''}`);
   // Before the count, which stays the line the eye lands on: this is about the
   // disk rather than the graph, and it is said on every build until somebody
   // deletes what it names.

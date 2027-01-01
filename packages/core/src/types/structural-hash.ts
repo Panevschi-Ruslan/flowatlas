@@ -18,6 +18,22 @@ import { formatFieldKey, formatTypeRef, parseTypeRef, type TypeRefAst } from './
 
 export const DEFAULT_HASH_DEPTH = 3;
 
+/** Where an entry names the parts it is made of whose fields were not read (R257): two of one shape with other such parts are not one. */
+export const UNREAD_PARTS_META = 'unreadParts';
+
+/** The references of those parts. */
+export const unreadPartsOf = (entry: Pick<TypeEntry, 'meta'> | undefined): readonly string[] => {
+  const found = entry?.meta?.[UNREAD_PARTS_META];
+  return Array.isArray(found) ? found.filter((part): part is string => typeof part === 'string') : [];
+};
+
+/**
+ * Where an entry says that it leads, however far, to a type that could not be
+ * read (R259). A hash is taken to a depth, and two that are equal say nothing
+ * of what is behind such a one.
+ */
+export const LEADS_TO_UNREAD_META = 'leadsToUnread';
+
 export interface StructuralHashOptions {
   /** How far to expand referenced types before writing a placeholder. */
   maxDepth?: number;
@@ -33,18 +49,45 @@ const literal = (value: string | number | boolean): string =>
 const fieldsOf = (fields: readonly TypeField[] | undefined): readonly TypeField[] =>
   [...(fields ?? [])].sort((a, b) => cmp(a.name, b.name));
 
+/** One reference being taken apart: what is on the way to it, what was met below it, and whether it met the way there again. */
+interface Frame {
+  readonly before: ReadonlySet<string>;
+  readonly met: Set<string>;
+  isTied: boolean;
+}
+
 /**
- * The text a hash is taken of.
+ * The text a hash is taken of, for each entry of one registry.
  *
- * Exported because a difference between two hashes is otherwise impossible to
- * explain: comparing pre-images shows exactly which field diverged.
+ * Many types may lead to one, each by several ways, so what a reference comes
+ * to is kept for the next that has it at the same depth (R259). It is the same
+ * there unless something on one of the ways is met again below it.
  */
-export const normalizeStructure = (
-  entry: TypeEntry,
-  registry: TypeRegistry,
-  options: StructuralHashOptions = {},
-): string => {
+export const structuresOf = (registry: TypeRegistry, options: StructuralHashOptions = {}): ((entry: TypeEntry) => string) => {
   const maxDepth = options.maxDepth ?? DEFAULT_HASH_DEPTH;
+  const known = new Map<string, { text: string; met: ReadonlySet<string> }>();
+  const frames: Frame[] = [];
+
+  const met = (key: string, isAgain: boolean): void => {
+    frames.at(-1)?.met.add(key);
+    for (let at = frames.length - 1; isAgain && at >= 0 && frames[at]!.before.has(key); at -= 1) frames[at]!.isTied = true;
+  };
+
+  const expanded = (key: string, entry: TypeEntry, depth: number, seen: ReadonlySet<string>): string => {
+    const at = `${depth}|${key}`;
+    const kept = known.get(at);
+    if (kept !== undefined && ![...seen].some((each) => kept.met.has(each))) {
+      for (const each of kept.met) frames.at(-1)?.met.add(each);
+      return kept.text;
+    }
+    const frame: Frame = { before: seen, met: new Set(), isTied: false };
+    frames.push(frame);
+    const text = shapeOfEntry(entry, depth, new Set([...seen, key]));
+    frames.pop();
+    for (const each of frame.met) frames.at(-1)?.met.add(each);
+    if (!frame.isTied) known.set(at, { text, met: frame.met });
+    return text;
+  };
 
   const shapeOfRef = (ast: TypeRefAst, depth: number, seen: ReadonlySet<string>): string => {
     switch (ast.kind) {
@@ -59,7 +102,7 @@ export const normalizeStructure = (
       case 'intersection':
         return `(${ast.members.map((member) => shapeOfRef(member, depth, seen)).sort(cmp).join('&')})`;
       case 'tuple':
-        return `[${ast.elements.map((element) => shapeOfRef(element, depth, seen)).join(',')}]`;
+        return `[${ast.elements.map((element, at) => `${at === ast.rest ? '...' : ''}${shapeOfRef(element, depth, seen)}`).join(',')}]`;
       case 'generic':
         return `${ast.name}<${ast.args.map((argument) => shapeOfRef(argument, depth, seen)).join(',')}>`;
       case 'object':
@@ -73,11 +116,12 @@ export const normalizeStructure = (
       case 'id': {
         const key = formatTypeRef(ast);
         if (options.nameOf !== undefined) return options.nameOf(key);
+        met(key, seen.has(key));
         if (seen.has(key)) return '#cycle';
         if (depth >= maxDepth) return '#ref';
         const referenced = registry[key] ?? registry[ast.id];
         if (referenced === undefined) return '#ref';
-        return shapeOfEntry(referenced, depth + 1, new Set([...seen, key]));
+        return expanded(key, referenced, depth + 1, seen);
       }
     }
   };
@@ -106,17 +150,35 @@ export const normalizeStructure = (
               `${formatFieldKey(field.name)}${field.optional ? '?' : ''}:${shapeOfRef(parseTypeRef(field.type), depth, seen)}`,
           )
           .join(';');
-        return `${prefix}{${body}}`;
+        const unread = unreadPartsOf(target).map((part) => `&${shapeOfRef(parseTypeRef(part), depth, seen)}`);
+        // Only a whole entry has one, whose hash is another than the structural one.
+        const index = target.meta?.['index'];
+        return `${prefix}{${body}}${typeof index === 'string' ? `[*]:${shapeOfRef(parseTypeRef(index), depth, seen)}` : ''}${unread.join('')}`;
       }
     }
   };
 
-  return shapeOfEntry(entry, 0, new Set());
+  return (entry) => shapeOfEntry(entry, 0, new Set());
+};
+
+/**
+ * The text a hash is taken of.
+ *
+ * Exported because a difference between two hashes is otherwise impossible to
+ * explain: comparing pre-images shows exactly which field diverged.
+ */
+export const normalizeStructure = (entry: TypeEntry, registry: TypeRegistry, options: StructuralHashOptions = {}): string => structuresOf(registry, options)(entry);
+
+const hashOf = (text: string): string => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
+/** The hash of each entry of one registry. */
+export const structuralHashesOf = (registry: TypeRegistry, options: StructuralHashOptions = {}): ((entry: TypeEntry) => string) => {
+  const structureOf = structuresOf(registry, options);
+  return (entry) => hashOf(structureOf(entry));
 };
 
 export const structuralHash = (
   entry: TypeEntry,
   registry: TypeRegistry,
   options: StructuralHashOptions = {},
-): string =>
-  createHash('sha256').update(normalizeStructure(entry, registry, options)).digest('hex').slice(0, 16);
+): string => hashOf(normalizeStructure(entry, registry, options));

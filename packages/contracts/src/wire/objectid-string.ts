@@ -15,7 +15,7 @@ const rewrite = (ast: TypeRefAst): TypeRefAst => {
     case 'intersection':
       return { kind: 'intersection', members: ast.members.map(rewrite) };
     case 'tuple':
-      return { kind: 'tuple', elements: ast.elements.map(rewrite) };
+      return { ...ast, elements: ast.elements.map(rewrite) };
     case 'generic':
       return { kind: 'generic', name: ast.name, args: ast.args.map(rewrite) };
     case 'object':

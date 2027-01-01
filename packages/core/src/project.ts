@@ -17,7 +17,9 @@ import {
   type DeclarationShape,
 } from './declaration-shapes.js';
 import { normalizeFilePath, toPosixPath } from './ids.js';
+import type { MessageBridge, MessageCallsUnread } from './message-calls.js';
 import type { Unresolved } from './model/graph.js';
+import { keepLocalPackages, localPackagesOf, type LocalPackagesRequest } from './local-packages.js';
 import { readPackageJson } from './package-json.js';
 import {
   isWithinDir,
@@ -139,6 +141,12 @@ export interface CreateProjectOptions extends SourceRootOptions {
    * whose source is in the repository is read from it, whatever was built of it.
    */
   sharedPackages?: readonly string[];
+  /**
+   * Has the types of the repository's own packages read with their fields, and
+   * from their source where an import leads into a package's build (R256). See
+   * `localPackagesFor`.
+   */
+  localPackages?: LocalPackagesRequest;
 }
 
 /** Directories that never hold sources worth reading. */
@@ -312,10 +320,14 @@ interface LanguageRules {
   readonly extensions: readonly string[];
   readonly skips: ReadonlySet<string>;
   readonly tests: readonly RegExp[];
+  /** Whether it lists the declaration files, in place of the sources. */
+  readonly isOfDeclarations?: boolean;
 }
 
 /** The rules every reader had before another language was read. */
 const OWN_LANGUAGE: LanguageRules = { extensions: SOURCE_EXTENSIONS, skips: new Set(), tests: [] };
+
+const DECLARATIONS: LanguageRules = { ...OWN_LANGUAGE, isOfDeclarations: true };
 
 const languageOf = (roots: SourceRootOptions): LanguageRules => ({
   extensions: roots.extensions ?? SOURCE_EXTENSIONS,
@@ -549,7 +561,7 @@ const walkSources = (
         continue;
       }
       if (!extensions.some((ext) => entry.name.endsWith(ext))) continue;
-      if (isDeclarationName(entry.name) || entry.name.endsWith(MINIFIED_SUFFIX) || isTestName(entry.name)) continue;
+      if (isDeclarationName(entry.name) !== (language.isOfDeclarations === true) || entry.name.endsWith(MINIFIED_SUFFIX) || isTestName(entry.name)) continue;
       if (language.tests.some((pattern) => pattern.test(entry.name))) continue;
       out.push(path);
     }
@@ -1088,15 +1100,14 @@ const isFromRegistry = (rootDir: string, top: string, name: string): boolean => 
 };
 
 /**
- * The listed packages whose source is in the service's repository (R235), by
- * name: what `sharedPackages` says is one type for every service has to be read
- * from one place by all of them, and a build is there for some and not for
- * others, is as old as whoever last made it, and has lost what its source says
- * by annotations.
+ * The packages whose source is in the service's repository, by name, of those
+ * `isWanted` says. For the listed ones (R235): what `sharedPackages` says is one
+ * type for every service has to be read from one place by all of them, and a
+ * build is there for some and not for others, is as old as whoever last made it,
+ * and has lost what its source says by annotations.
  */
-const listedMembersOf = (rootDir: string, listed: readonly string[]): ReadonlyMap<string, NamedMember> => {
+const membersWithSource = (rootDir: string, isWanted: (name: string, dir: string) => boolean): ReadonlyMap<string, NamedMember> => {
   const members = new Map<string, NamedMember>();
-  if (listed.length === 0) return members;
   const top = resolve(installCeilingOf(rootDir));
   const folders = folderDependencies(rootDir);
   const isFolder = new Set(folders.map(({ name }) => name));
@@ -1105,7 +1116,7 @@ const listedMembersOf = (rootDir: string, listed: readonly string[]): ReadonlyMa
     ...folders.flatMap(({ name, path }) => (path === undefined ? [] : [{ name, dir: resolve(rootDir, path) }])),
   ];
   for (const { name, dir } of places) {
-    if (!listed.includes(name) || members.has(name) || isWithinDir(rootDir, dir) || !isWithinDir(dir, top)) continue;
+    if (members.has(name) || isWithinDir(rootDir, dir) || !isWithinDir(dir, top) || !isWanted(name, dir)) continue;
     const manifest = readPackageJson(dir);
     // A folder under another name than it is imported by would give its types that other name.
     if (manifest?.name !== name || (!isFolder.has(name) && isFromRegistry(rootDir, top, name))) continue;
@@ -1114,11 +1125,15 @@ const listedMembersOf = (rootDir: string, listed: readonly string[]): ReadonlyMa
   return members;
 };
 
-/** Whether what a package is entered through is there as source. */
-const hasSource = (dir: string): boolean =>
-  workspaceMemberEntries(dir, '.').some((path) => candidateFiles(path).some((file) => !isDeclarationName(file) && existsSync(file)));
+/** Where the source a package is entered through would be, absolute, there or not. */
+export const sourceEntriesOf = (dir: string): string[] => [...new Set(workspaceMemberEntries(dir, '.').flatMap(candidateFiles))].filter((file) => !isDeclarationName(file));
 
-/** The directories of the listed packages each project reads from their source. */
+/** Whether what a package is entered through is there as source. */
+const hasSource = (dir: string): boolean => sourceEntriesOf(dir).some((file) => existsSync(file));
+
+const IS_SCRIPT = /\.[cm]?jsx?$/;
+
+/** The directories of the packages each project reads from their source. */
 const READ_FROM_SOURCE = new WeakMap<Project, ReadonlySet<string>>();
 
 /** Whether a package at a directory is one a project reads from its source, whatever was built of it (R235). */
@@ -1154,14 +1169,17 @@ export const isReadFromSource = (project: Project, dir: string): boolean => READ
  * the name a package of the extent is imported by
  * ({@link workspaceMemberResolution}). Last, so it only ever answers what would
  * otherwise have been nothing. A package `sharedPackages` lists is the one that
- * is asked first, for its source alone ({@link listedMembersOf}); a subpath with
- * none is the compiler's to find in the build.
+ * is asked first, for its source alone ({@link membersWithSource}); a subpath with
+ * none is the compiler's to find in the build. Any other package of the
+ * repository is asked last (R256): only where an import of it by its name led
+ * into its own folder, to what was built of it, is its source taken instead.
  */
 const workspaceResolution = (
   packages: readonly PackageAliases[],
   members: ReadonlyMap<string, NamedMember>,
   sources: ReadonlyMap<string, NamedMember> = new Map(),
   listed: ReadonlyMap<string, NamedMember> = new Map(),
+  local: ReadonlyMap<string, NamedMember> = new Map(),
 ): ResolutionHostFactory => (host) => {
   const canonical = ts.sys.useCaseSensitiveFileNames
     ? (path: string) => path
@@ -1210,10 +1228,19 @@ const workspaceResolution = (
   const byName = workspaceMemberResolution(members, (path) => host.fileExists(path));
   const bySource = workspaceMemberResolution(sources, (path) => host.fileExists(path), { source: true });
   const isRead = (file: string): boolean => !isDeclarationName(file);
-  const pick = (isMounted: boolean): Map<string, NamedMember> =>
-    new Map([...listed].filter(([name]) => sources.has(name) === isMounted).map(([name, member]) => [name, sources.get(name) ?? member]));
-  const listedOnDisk = workspaceMemberResolution(pick(false), (path) => host.fileExists(path), { isRead });
-  const listedMounted = workspaceMemberResolution(pick(true), (path) => host.fileExists(path), { source: true, isRead });
+  const pick = (from: ReadonlyMap<string, NamedMember>, isMounted: boolean): Map<string, NamedMember> =>
+    new Map([...from].filter(([name]) => sources.has(name) === isMounted).map(([name, member]) => [name, sources.get(name) ?? member]));
+  const listedOnDisk = workspaceMemberResolution(pick(listed, false), (path) => host.fileExists(path), { isRead });
+  const listedMounted = workspaceMemberResolution(pick(listed, true), (path) => host.fileExists(path), { source: true, isRead });
+  const localOnDisk = workspaceMemberResolution(pick(local, false), (path) => host.fileExists(path), { isRead });
+  const localMounted = workspaceMemberResolution(pick(local, true), (path) => host.fileExists(path), { source: true, isRead });
+  const localSource = (name: string): ts.ResolvedModuleFull | undefined => localOnDisk(name) ?? localMounted(name);
+  const localDirs = new Map([...local].map(([name, { dir }]) => [name, [dir, realpathSync.native(dir), sources.get(name)?.dir ?? dir]]));
+  const notBuilt = (name: string, found: ts.ResolvedModuleFull | undefined): ts.ResolvedModuleFull | undefined => {
+    if (found === undefined || local.size === 0 || !(isDeclarationName(found.resolvedFileName) || IS_SCRIPT.test(found.resolvedFileName))) return found;
+    const dirs = localDirs.get(splitSpecifier(name)?.name ?? '') ?? [];
+    return dirs.some((dir) => isWithinDir(found.resolvedFileName, dir)) ? (localSource(name) ?? found) : found;
+  };
 
   return {
     resolveModuleNames: (names, containingFile, _reused, redirected, options, containingSourceFile) => {
@@ -1237,9 +1264,7 @@ const workspaceResolution = (
           own !== undefined &&
           owner !== undefined &&
           Object.keys(owner.paths).some((pattern) => aliasMatches(pattern, name));
-        return (
-          (claimed ? resolve(name, own) : undefined) ?? resolve(name, service) ?? byName(name) ?? bySource(name)
-        );
+        return notBuilt(name, (claimed ? resolve(name, own) : undefined) ?? resolve(name, service) ?? byName(name) ?? bySource(name));
       });
     },
   };
@@ -1342,7 +1367,13 @@ export const createProject = (options: CreateProjectOptions): Project => {
     mounts.map((mount) => [mount.source.name, { dir: mount.virtual, manifest: mount.source.manifest }]),
   );
 
-  const listed = listedMembersOf(rootDir, options.sharedPackages ?? []);
+  const shared = options.sharedPackages ?? [];
+  const listed = shared.length === 0 ? new Map<string, NamedMember>() : membersWithSource(rootDir, (name) => shared.includes(name));
+  const localPackages = options.localPackages === undefined ? undefined : localPackagesOf(rootDir, options.localPackages);
+  const local =
+    localPackages === undefined || options.localPackages?.isOff === true
+      ? new Map<string, NamedMember>()
+      : membersWithSource(rootDir, (name, dir) => !shared.includes(name) && localPackages.isRead(dir) && hasSource(dir));
 
   // Aliases the tsconfig does not name and the repository still resolves
   // (P240): those of the projects a solution tsconfig refers to, and those a
@@ -1383,11 +1414,12 @@ export const createProject = (options: CreateProjectOptions): Project => {
     // with no package of its own to alias, none to import by name and no source
     // read in place of an install, which is every service outside a workspace,
     // keeps the compiler's own resolution untouched rather than an imitation of it.
-    ...(aliases.length === 0 && members.size === 0 && sources.size === 0 && listed.size === 0
+    ...(aliases.length === 0 && members.size === 0 && sources.size === 0 && listed.size === 0 && local.size === 0
       ? {}
-      : { resolutionHost: workspaceResolution(aliases, members, sources, listed) }),
+      : { resolutionHost: workspaceResolution(aliases, members, sources, listed, local) }),
   });
-  READ_FROM_SOURCE.set(project, new Set([...listed.values()].flatMap(({ dir }) => (hasSource(dir) ? [toPosixPath(resolve(dir))] : []))));
+  READ_FROM_SOURCE.set(project, new Set([...[...listed.values()].filter(({ dir }) => hasSource(dir)), ...local.values()].map(({ dir }) => toPosixPath(resolve(dir)))));
+  if (localPackages !== undefined) keepLocalPackages(project, localPackages);
 
   // The service's own roots first, then every other directory its code is in. A
   // test by its name is left out without a word; a directory named like a test
@@ -1434,7 +1466,7 @@ export const createProject = (options: CreateProjectOptions): Project => {
     const covered = [...roots.map((root) => join(rootDir, root)), ...extentMembers(rootDir)];
     const inLibrary = (path: string): boolean =>
       libraries.some((dir) => isWithinDir(path, dir)) && covered.some((dir) => isWithinDir(path, dir)) && !services.some((at) => isWithinDir(path, at));
-    REACHES.set(project, reachInto(project, inLibrary, ownExtensions, workspaceResolution(aliases, members, sources, listed)));
+    REACHES.set(project, reachInto(project, inLibrary, ownExtensions, workspaceResolution(aliases, members, sources, listed, local)));
     openReachedSubmoduleFiles(project);
   }
   // Once every file is open, so an import is added for a name only where the
@@ -1547,6 +1579,17 @@ export interface RepoStats extends SourceCounts {
    * visible instead of silent.
    */
   skippedExternalCalls: Record<string, number>;
+  /**
+   * Calls that publish or subscribe, by their name or their library, and that
+   * no reader drew an end for (R254): kept with where they are, so that a
+   * service nobody read the messages of is not taken for one that has none.
+   * Written only when there were any.
+   */
+  messageCallsUnread?: readonly MessageCallsUnread[];
+  /** The transports a library it imports or installs is of, beside those of the ends drawn: what one of those calls may be on where it does not say. */
+  messageTransports?: readonly string[];
+  /** The calls into a package that name two transports and what to carry from one to the other. */
+  messageBridges?: readonly MessageBridge[];
 }
 
 /**
@@ -1761,6 +1804,27 @@ export const listRepoSources = (
     }),
   ];
   return out.sort();
+};
+
+/**
+ * The declaration files (`.d.ts`) where {@link listRepoSources} lists the
+ * sources (R261). None is a source, and one the reading used is among
+ * `outsideFilesRead`; a new one can decide what an import resolves to with no
+ * other file changed, so a build has to hear of it.
+ */
+export const listDeclarations = (rootDir: string, readTestDirectories?: readonly string[], roots: SourceRootOptions = {}): string[] => {
+  if (roots.extensions !== undefined) return [];
+  const tests = testDirectoriesOf(rootDir, readTestDirectories);
+  const own = sourceRootsOf(rootDir, roots);
+  const apart = roots.apart?.map((dir) => resolve(rootDir, dir));
+  const leftOut = leftOutOf(rootDir, roots.excluded, apart);
+  return [
+    ...sourceFilesUnder(rootDir, tests, own, SOURCE_EXTENSIONS, leftOut, DECLARATIONS),
+    ...membersBeyond(rootDir, own, leftOut).flatMap((dir) => {
+      const prefix = relative(rootDir, dir).split(sep).join('/');
+      return sourceFilesUnder(dir, tests, sourceRootsOf(dir), SOURCE_EXTENSIONS, leftOutOf(dir, undefined, apart), DECLARATIONS).map((file) => `${prefix}/${file}`);
+    }),
+  ].sort();
 };
 
 /** The files of a service in another language, and the test directories left out of them. */

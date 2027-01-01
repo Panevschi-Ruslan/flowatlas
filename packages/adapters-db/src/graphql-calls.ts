@@ -1,4 +1,4 @@
-import { forEachCall, makeLeafId, normalizeFilePath, rootSettingAddress } from '@flowatlas/core';
+import { forEachCall, makeLeafId, normalizeFilePath, quoteOf, rootSettingAddress } from '@flowatlas/core';
 import { definePass, scopesOf, type NestExtractContext, type NestExtractorPass } from '@flowatlas/extractor-nestjs';
 import { callAddressOf, documentOf, GRAPHQL_META, graphqlCallOf, operationMeta, operationsOf, pageClientIn } from '@flowatlas/graphql';
 import type { CallExpression, Node as TsNode } from 'ts-morph';
@@ -53,7 +53,7 @@ export const graphqlCallsPass: NestExtractorPass = definePass('graphql-calls', (
           level: 'action',
           message: reading.why,
           hint: 'Write the document as a gql template or a .graphql file, so the fields it asks for can be joined.',
-          symbol: call.getExpression().getText().slice(0, 60),
+          symbol: quoteOf(call.getExpression()),
         });
       }
       // A `fetch` the leaves pass drew is that request; it carries the operation now.
@@ -72,7 +72,7 @@ export const graphqlCallsPass: NestExtractorPass = definePass('graphql-calls', (
           level: 'action',
           message: `the operation is sent with a client this could not follow to its address: ${chosen.why}`,
           hint: 'Make the client with its uri written where it is made, so the endpoint the operation reaches can be read.',
-          symbol: call.getExpression().getText().slice(0, 60),
+          symbol: quoteOf(call.getExpression()),
         });
       }
       const written = chosen.kind === 'address' ? chosen.node : undefined;

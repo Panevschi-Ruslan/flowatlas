@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:53:59.621Z",
+  "builtAt": "2026-12-31T03:27:22.347Z",
   "services": [
     {
       "name": "docs",
       "repo": "./docs",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "handbook",
       "repo": "./handbook",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "store",
       "repo": "./store",
       "type": "remix",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "planner",
       "repo": "./planner",
       "type": "sveltekit",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

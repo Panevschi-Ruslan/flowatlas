@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-01T15:40:07.358Z",
+  "builtAt": "2026-12-31T03:26:55.122Z",
   "services": [
     {
       "name": "setup",
       "repo": "./setup",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -649,7 +652,8 @@
         "adapter": "nestjs-rabbitmq",
         "decorator": "consume",
         "entryId": "entry:billing:event:billing.refunds",
-        "queue": "billing.refunds"
+        "queue": "billing.refunds",
+        "takesUnread": true
       }
     },
     {

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-knex-raw",
-  "generatedAt": "2026-11-23T14:43:40.159Z",
+  "generatedAt": "2026-12-31T03:22:30.871Z",
   "nodes": [
     {
       "id": "db_query:nest-knex-raw#src/reports/reports.service.ts:14:12",
@@ -150,7 +151,7 @@
         ],
         "package": "knex",
         "method": "select",
-        "receiver": "this.db('orders')\n      .where(this.db.raw('total > ?', [min]))\n      .whereIn('",
+        "receiver": "this.db('…')\n      .where(this.db.raw('…', [min]))\n      .whereIn('…', this.db.r …#11",
         "source": "string-arg"
       }
     },
@@ -169,7 +170,7 @@
         ],
         "package": "knex",
         "method": "select",
-        "receiver": "this.db('customers')",
+        "receiver": "this.db('…') …#3c",
         "source": "string-arg"
       }
     },
@@ -188,7 +189,7 @@
         ],
         "package": "knex",
         "method": "update",
-        "receiver": "this.db('orders')",
+        "receiver": "this.db('…') …#35",
         "source": "string-arg"
       }
     },

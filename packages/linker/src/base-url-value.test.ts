@@ -205,6 +205,47 @@ describe('a base address from the value its setting is given (P77)', () => {
     expect(reasons(result)).not.toContain('unknown-base-url-env');
   });
 
+  it('does not join a request whose path takes the place of the stage of an API (R248)', () => {
+    const asked = (written: string, basePathDropped: string | undefined, apiPath = '/') => {
+      const fn: GraphNode = {
+        id: 'entry:payments:invoke:refund',
+        type: 'entry',
+        kind: 'invoke',
+        label: 'refund',
+        repo: 'payments',
+        meta: { [ENVIRONMENT_META]: { LEDGER_URL: { written: JSON.stringify(written), value: 'dev-payments', kind: 'api', path: apiPath } } },
+      };
+      const request: GraphNode = {
+        id: 'http_out:payments#src/refund.ts:4:9',
+        type: 'http_out',
+        label: 'POST /payments',
+        repo: 'payments',
+        file: 'src/refund.ts',
+        line: 4,
+        meta: { method: 'POST', path: '/payments', url: '${LEDGER_URL}/payments', baseUrlEnv: 'LEDGER_URL', ...(basePathDropped === undefined ? {} : { basePathDropped }) },
+      };
+      const result = linkGraphs(
+        [graph('payments', [route('payments', 'POST', '/payments'), fn, request], [{ from: fn.id, to: request.id, type: 'calls', confidence: 'static' }])],
+        config(),
+        { builtAt: FIXED, settings: {} },
+      );
+      return { joined: callsOut(result).length, said: result.project.unresolved.find((each) => each.reason === 'target-route-not-found')?.message };
+    };
+    const API = 'https://a1b2c3d4e5.execute-api.eu-west-1.amazonaws.com';
+    for (const [written, dropped, joined] of [
+      [`${API}/dev`, undefined, 1],
+      [`${API}/dev`, 'all', 0],
+      [`${API}/dev/`, 'all', 0],
+      [`${API}/dev`, 'last', 0],
+      // The slash at its end keeps it, and an API served at no stage has none to lose.
+      [`${API}/dev/`, 'last', 1],
+      [API, 'all', 1],
+    ] as const) {
+      expect([written, dropped, asked(written, dropped).joined]).toEqual([written, dropped, joined]);
+    }
+    expect(asked(`${API}/dev`, 'all').said).toContain('by a rule that drops the stage at its end');
+  });
+
   it('says what was found where the values settle nothing', () => {
     const local = link([call('BACKEND_URL')], files({ BACKEND_URL: [{ value: 'http://localhost:9999', file: '.env.example' }] }));
     expect(local.project.unresolved).toEqual([

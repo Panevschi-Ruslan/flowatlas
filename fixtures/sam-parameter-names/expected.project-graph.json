@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T06:05:00.258Z",
+  "builtAt": "2026-12-31T03:28:04.272Z",
   "services": [
     {
       "name": "ledger",
       "repo": "./ledger",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1113,7 +1114,16 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": false
+        "exported": false,
+        "known": {
+          "fields": {
+            "dynamodb": "{NewImage:Record<string,object>}"
+          }
+        },
+        "behind": {
+          "dynamodb.NewImage.*": "b8d7d57a7cf1f954"
+        },
+        "knownHash": "c229bef100a1c5a8"
       }
     }
   },
@@ -1136,7 +1146,7 @@
               {
                 "file": "src/fanout.ts",
                 "line": 25,
-                "symbol": "handler -> Buffer.from(record.kinesis.data, 'base64').toString"
+                "symbol": "handler -> Buffer.from(record.kinesis.data, '…').toString …#fe"
               },
               {
                 "file": "src/fanout.ts",
@@ -1157,7 +1167,7 @@
               {
                 "file": "src/fanout.ts",
                 "line": 16,
-                "symbol": "discover -> url.split('/').pop"
+                "symbol": "discover -> url.split('…').pop …#8e"
               },
               {
                 "file": "src/fanout.ts",
@@ -1189,15 +1199,6 @@
       "message": "handler -> queueUrl",
       "hint": "queueUrl is looked up in teamQueues by `team-${change.team}`, a key worked out when the code runs, in a collection the code fills when it runs, so which channel it is is written nowhere. Send to an address the code or the deployment states, or annotate handler with the channels it may use.",
       "symbol": "producer:ledger#src/fanout.ts:31:11",
-      "service": "ledger"
-    },
-    {
-      "file": "src/forwarder.ts",
-      "line": 7,
-      "reason": "type-depth-exceeded",
-      "level": "info",
-      "hint": "Nesting is written out to 3 levels. Raise types.maxDepth to see further.",
-      "symbol": "Record<string, { S?: string; N?: string; }>",
       "service": "ledger"
     },
     {

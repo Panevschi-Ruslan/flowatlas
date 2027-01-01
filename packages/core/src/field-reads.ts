@@ -1,6 +1,7 @@
 import { Node, SyntaxKind, type ArrayBindingPattern, type CallExpression, type Node as TsNode, type ObjectBindingPattern } from 'ts-morph';
 import { isDiscriminatorField } from './message-types.js';
-import { absenceExit, presenceChecked, type AbsenceExit } from './presence-guards.js';
+import { absenceExit, countsOnOptional, mayBeChecked, presenceChecked, type AbsenceExit } from './presence-guards.js';
+import { quoteOf, quoteOnOneLine } from './quoted-values.js';
 import { switchedOver, type SwitchedOver } from './switch-cases.js';
 import { functionLikeOf, type FunctionLike } from './types/signatures.js';
 
@@ -64,6 +65,10 @@ export interface FieldRead {
    * it does not fail it.
    */
   whenAbsent?: AbsenceExit;
+  /** The field may be left out by its type, and is used unchecked as one that is there: `body.reason!.trim()` (R243). */
+  countedOn?: true;
+  /** No check of it was read, and there may be one: it was handed to a function before (`validate(body)`), or a `catch` around it goes on (R243). */
+  maybeChecked?: true;
   /**
    * The code switches over the field's value (P402): whether a `default`
    * handles a value no case names, and the values the cases name, so a type
@@ -164,8 +169,8 @@ export interface FieldReadOptions {
    */
   escape?: (use: FieldEscape, walk: FieldWalk) => boolean;
   /**
-   * Mark a read the code checks for presence first `guarded` (P395): a
-   * client that handles a field's absence. Off for what a handler is handed.
+   * Mark a read the code checks for presence first `guarded` (P395): code
+   * that handles a field's absence.
    */
   guards?: boolean;
 }
@@ -241,7 +246,7 @@ const stringOf = (node: TsNode | undefined): string | undefined => {
 };
 
 /** The text a row names a call by, short. */
-const calleeText = (call: CallExpression): string => call.getExpression().getText().replace(/\s+/g, ' ').slice(0, 60);
+const calleeText = (call: CallExpression): string => quoteOnOneLine(call.getExpression());
 
 interface Walk {
   options: FieldReadOptions;
@@ -279,7 +284,16 @@ const addRead = (walk: Walk, path: readonly string[], node: TsNode, when: readon
   const at = inOf(walk, node);
   const line = node.getStartLineNumber();
   const key = `${field}|${at ?? ''}|${line}`;
-  if (walk.reads.has(key)) return;
+  const known = walk.reads.get(key);
+  if (known !== undefined) {
+    // One line may read it twice, `v.at ?? '' + v.at.trim()`: the bare read is the one that counts.
+    if (known.countedOn === true || walk.options.guards !== true) return;
+    const guard = guardOf(walk, value, path.length);
+    if (bareness(guard) <= bareness(known)) return;
+    const { guarded: _guarded, whenAbsent: _whenAbsent, maybeChecked: _maybeChecked, ...bare } = known;
+    walk.reads.set(key, { ...bare, ...guard });
+    return;
+  }
   if (walk.reads.size >= (walk.options.maxReads ?? MAX_READS)) {
     walk.cut = `more than ${walk.options.maxReads ?? MAX_READS} reads`;
     return;
@@ -295,9 +309,18 @@ const addRead = (walk: Walk, path: readonly string[], node: TsNode, when: readon
   });
 };
 
+/** What was read of the checks around a read. */
+type Guard = Pick<FieldRead, 'guarded' | 'whenAbsent' | 'countedOn' | 'maybeChecked'>;
+
+/** How plainly a read counts on its field, the plainest last. */
+const bareness = (guard: Guard): number => (guard.guarded === true ? 0 : guard.maybeChecked === true ? 1 : guard.countedOn === true ? 3 : 2);
+
 /** Whether a read is checked for presence first, and what the code does without it, where guards are read (P395, P405). */
-const guardOf = (walk: Walk, value: TsNode, depth: number): { guarded?: true; whenAbsent?: AbsenceExit } => {
-  if (walk.options.guards !== true || !presenceChecked(value, depth)) return {};
+const guardOf = (walk: Walk, value: TsNode, depth: number): Guard => {
+  if (walk.options.guards !== true) return {};
+  if (!presenceChecked(value, depth)) {
+    return { ...(countsOnOptional(value, depth) ? { countedOn: true } : {}), ...(mayBeChecked(value, depth) ? { maybeChecked: true } : {}) };
+  }
   const exit = absenceExit(value, depth);
   return { guarded: true, ...(exit === undefined ? {} : { whenAbsent: exit }) };
 };
@@ -784,7 +807,7 @@ const followValue = (
       }
       if (current.kind === 'payload') {
         if (fresh(current)) addRead(walk, current.prefix, parent, whenOf(parent, fn, bindings) ?? inherited, current.sureness, field);
-        addUnread(walk, parent, `indexed by ${argument?.getText().slice(0, 40) ?? 'a value'}`, whenOf(parent, fn, bindings) ?? inherited);
+        addUnread(walk, parent, `indexed by ${argument === undefined ? 'a value' : quoteOf(argument, 40)}`, whenOf(parent, fn, bindings) ?? inherited);
       }
       return;
     }
@@ -859,7 +882,7 @@ const settle = (
       }
       return;
     }
-    addUnread(walk, parent, `stored in ${parent.getLeft().getText().slice(0, 40)}`, when);
+    addUnread(walk, parent, `stored in ${quoteOf(parent.getLeft(), 40)}`, when);
   } else if (Node.isForInStatement(parent)) {
     addUnread(walk, parent, 'its keys walked', when);
   } else if (Node.isForOfStatement(parent) && parent.getExpression() === node) {

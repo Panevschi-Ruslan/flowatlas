@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "lending-library-desk",
-  "generatedAt": "2026-11-23T14:37:51.679Z",
+  "generatedAt": "2026-12-31T03:19:29.334Z",
   "nodes": [
     {
       "id": "entry:lending-library-desk:invoke:library-desk-cancel-hold",
@@ -527,10 +528,10 @@
             },
             {
               "name": "fn",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -550,10 +551,10 @@
             },
             {
               "name": "fn",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "logs": [
           {
@@ -579,10 +580,10 @@
             },
             {
               "name": "fn",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -832,9 +833,9 @@
       },
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      "returns": "Function"
     },
     {
       "from": "lending-library-desk#src/handlers/place-hold.ts:placeHold",
@@ -874,9 +875,9 @@
       },
       "params": [
         "{attempts:number}",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      "returns": "Function"
     },
     {
       "from": "lending-library-desk#src/handlers/renew-loan.ts:renewLoan",
@@ -916,9 +917,9 @@
       },
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      "returns": "Function"
     },
     {
       "from": "lending-library-desk#src/handlers/send-reminder.ts:measured",
@@ -932,9 +933,9 @@
       },
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+      "returns": "Function"
     },
     {
       "from": "lending-library-desk#src/handlers/send-reminder.ts:sendReminders",

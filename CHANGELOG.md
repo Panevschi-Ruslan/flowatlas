@@ -6,15 +6,219 @@ only one of them moved.
 
 ## [Unreleased][unreleased]
 
+### Security
+
+- **A value handed to a call is no longer quoted in a row about code that was not
+  read (R264).** `redis.publish(nameFor('x'), v)`, where the name could not be read,
+  left the `'x'` in the row about it, whatever it was, and it may be a password. So
+  did `db.collection(nameFor('x'))`, `fetch(urlFor('x'), { headers: … })`,
+  `app.get(pathFor('x'), …)` and the like, in every kind of row of a TypeScript or
+  JavaScript service, in 0.8.1 and before. The value was in the graph, and could be
+  in `flowatlas.baseline.json`, in the page of `visualise` and in an uploaded SARIF
+  log. The row says `nameFor('…') …#3f` now: the two characters are one of 256
+  marks, by which a changed value is still seen as a change. An address, a table or
+  a channel that is written itself stays readable. What was read is still named as
+  it is written, a guard `AuthGuard('jwt')` for one, and `patterns suggest` prints
+  code as it is.
+  **What to do:** build again, run `flowatlas doctor --accept` again if you have a
+  baseline, and delete `cache/` and old reports (`doctor.json`, `diff.json`) in the
+  output directory, since a build does not take these values out of them. **Change
+  every password or token that was in a graph, a baseline, a page or a SARIF log you
+  shared, uploaded or committed:** an old commit keeps it. In code scanning, the
+  alerts of rows that quoted such a value open once more.
+  A baseline and a base graph of an earlier version are compared without their
+  values; an older row that was cut where no bracket or quote was open can be listed
+  once as new and once as gone. The graphs and a baseline say `valuesLeftOut: true`
+  of each service. An earlier flowatlas reads such files, and lists each row that
+  has a value as new and as gone, so accept a baseline with the version that checks
+  against it.
+- **A user name and password written in the address of a request were
+  kept in the graph (R247).** For `http://user:password@host/path` in code - a
+  literal, a constant, the base address of a client, the default of a setting -
+  the password was written into `project-graph.json`, `graph.db`, the services'
+  `graph.json`, `link-report.json` and `card-names.json`, and from there into
+  what `diff`, `contracts`, `doctor`, `visualise`, `spec`, `export` and
+  `publish` make, the cached graphs of commits, prompt cards and the answers of
+  the graph server. A channel named by such an address, a type that is one and
+  code quoted in a message had it too, and so had the graph of a service a
+  document declares. `stand-ins.json` kept the whole `package.json` of every
+  package of the project: the token or password of a `git+https://…` dependency,
+  of `repository` and in `scripts`; it now keeps only the fields an import is
+  resolved by. Every graph is written without them, by whichever reader it was
+  made; the scheme, host, port and path stay, so a request joins the route it
+  joined. Where it cannot be told where a password ends (an unescaped slash in
+  it), the address is left out and the request is said to be unread. Code shown
+  by `get_source` and `flow --detail 3`, and the source `pull` names, are shown
+  without them as well.
+  **Updating does not clean what is already written; a build does.** Build over the
+  output directory (`.flowatlas`) as it is, without `--service`: that writes the
+  graph and `stand-ins.json` anew and takes such secrets out of the reports and the
+  cached graphs of commits. Do not delete the directory for it: `accepted.json`, the
+  gaps you accepted with their notes, is in it. What a build does not write is yours to
+  write again or delete: `spec/`, `export/` and `flowatlas-graph.tgz` in it, the
+  page of `visualise`, and what you had written elsewhere with `--out` or
+  `--output`. Publish a published graph again: `pull` takes the
+  passwords out of one an earlier version packed as it installs it, and says so,
+  but the published file keeps them.
+  Still kept as written: a password in capitals, or in digits, before an
+  unescaped slash (`http://u:SEC/ret@orders/x`), which reads as a port; one with
+  such a slash before a host of one word with no port or path, under a scheme
+  that is not the web's nor a known store's or broker's (`own://u:sec/ret@host`;
+  `postgres://`, `redis://`, `amqp://` and the like are left out); and in code
+  that is shown, an address put together otherwise than with `+` or a template
+  (`.concat`, `.join`, `url.password = …`).
+- **A token in the query of an address, and a key in quoted code, were
+  kept in the graph (R249).** `http://host/items?token=secret&page=1` was written
+  whole into the graph and shown; it is `?token=…&page=1` now, in every place the
+  entry above names. The names stay, and so do the values of `page`, `sort` and any
+  other name that is not a secret's, and a value that is code (`?token=${token}`);
+  what a request joins and what a contract is held against does not change. In
+  quoted code and in code that is shown the same goes for a header
+  (`'x-api-key': '…'`, `Authorization: 'Bearer …'`), a field written among
+  `headers`, `params`, `query` or `auth` (`auth: { username, password: '…' }`),
+  `curl -u user:…` and `curl -d 'token=…'`, and what stands in for a setting
+  (`config.get('DB_PASS', '…')`, `process.env.DB_PASS ?? '…'`,
+  `const { DB_PASS = '…' } = process.env`, `DB_PASS: z.string().default('…')`,
+  `DB_PASS: str({ default: '…' })`, `env.get('DB_PASS').default('…')`), and
+  `request.auth('user', '…')`. The secret in the path of a webhook's address
+  (`https://hooks.example.com/services/…`) is left out too. **Python is read the same
+  way (R258):** the default of a field or a parameter with a type
+  (`db_password: str = "…"`, `= Field(default="…")`, `= SecretStr("…")`),
+  an argument given by its name (`connect(password="…")`, `Client(api_key="…")`,
+  `def connect(password="…")`), `os.getenv("API_KEY", default="…")`,
+  `os.environ.get("API_KEY") or "…"`, the same with `if … else "…"`,
+  `os.environ["API_KEY"] = "…"`, headers, `auth=("user", "…")` and
+  `BasicAuth("user", "…")`, in texts such as `f"…"`, `b"…"` and `"""…"""`, and an
+  address of texts with nothing between them (`"http://user:" "secret@host"`).
+  Still kept in Python: a statement of its own (`password = "…"`,
+  `app.config["SECRET_KEY"] = "…"`), a field of a dictionary that is no header or
+  query (`{"password": "…"}`), an argument given without its name
+  (`connect("orders", "…")`), and one whose name says nothing (`code="…"`) or is
+  `key` alone. A value over several lines that is left out keeps its lines, so the code after it is shown where it is.
+  The graph server no longer says a password back that it was asked with. A call of
+  your own named `auth` is read as a request's is: `service.auth('orders', 'read')` is shown as
+  `service.auth('orders', '…')`. One list of words decides for settings, queries
+  and headers; it learned `sig`, `sas`, `accesskey`, `secretkey`,
+  `privatekey`, `clientsecret`, `accesstoken`,
+  `authtoken`, `sessionid`, `session_id`, `appid`, `session`, `hmac` and `bearer` at
+  the end of a name, and `sasl` without its mechanism, protocol and `enabled`. `key`
+  is one of its words, so `?key=orders` is `?key=…`. A name that says something of
+  a secret is none, and its value is kept now: one that ends in `path`, `prefix`,
+  `host`, `url`, `ttl`, `expires`, `max_age`, `type`, `header`, `algorithm` and the like
+  (`ACCESS_TOKEN_MAX_AGE`, `CERT_PATH`, `JWT_ALGORITHM`; the address and the path of
+  a webhook stay secrets), and `next_token`, `page_token`, `sort_key`,
+  `partition_key`, `primary_key`, `foreign_key`, `routing_key`, `queue_key`, `start_key`, `last_key`, `cache_key`,
+  `idempotency-key` and `webhook-id`. Where the value under such a name reads like a
+  secret all the same, twelve letters and digits or more in a row with both in it
+  (`TOKEN_PATH ?? 'a1b2c3d4e5f6'`), it is left out; a short one, one of letters
+  alone, one with a slash, a dot or a colon in it, or one that dashes cut into
+  shorter pieces is not, nor under a host, a name or a prefix words with a short
+  number after them (`TOKEN_SERVICE_HOST ?? 'tokenservice01'`).
+  Also of the entry above: a password with an escaped quote in it, or beside a `}`
+  in a text of a template's value, was kept; and `http://%s:%s/a@b`,
+  `http://{{host}}:{{port}}/a@b`, `https://a.test,b:c@d`, `oci://img:1.2@sha256:…`
+  and `bus://eu:orders@v2` were changed though nothing in them is a secret.
+  **As above, what is already written is not cleaned by updating.** Every command
+  leaves these secrets, passwords in addresses and secret defaults out of what it shows
+  of a `graph.db` of an earlier version; the file keeps them until you build again.
+  Build over the directory as it is, and do not delete it, since `accepted.json` is in
+  it. That build writes the graph anew and cleans the reports flowatlas left there
+  (`doctor.json`, `diff.json` and the like), the cached graphs of commits
+  and, after `build --service`, the graphs of the services
+  it was not asked for; it touches no other file in it, follows no link, keeps in
+  `leftovers.json` what it looked at, and names a file it could not clean. What is
+  in `pulled/` is cleaned by a new `flowatlas pull`, not by a build. A piece of a
+  password at which 0.8.1 or earlier had cut an address in two reads like any path
+  and stays in those reports and cached graphs. If an address of yours has a
+  password with a slash in it, copy `accepted.json` elsewhere, delete the
+  directory, put the file back in it and build. For the same reason **a bundle
+  published by 0.8.0 can hold a piece of a password also after `pull`: publish it
+  again**, and pull that one.
+  **`flowatlas.baseline.json` lies outside the output directory and is committed,
+  and its keys quote code:** one accepted by an earlier version may hold a password
+  or a token. It is read without them, so nothing is new or gone because of
+  that, and no command shows them. After updating, build, run
+  `flowatlas doctor --accept` and commit the file. The same goes for a page
+  `flowatlas docs` writes into (run `docs --write`), and for an address with a
+  password in `rules`, `contracts.ignoreEdges` or `accepted.json`: each goes on
+  naming what it named, and the file is yours to correct. `docs --check` may ask for
+  one `docs --write` where a walk inside a service passed such an address.
+  Still kept: a secret in an address whose name says nothing (`?code=…`,
+  `?auth=…`), or in the path of one that is no webhook's, or of a webhook's whose host
+  is a setting; and in code that is shown, one in a field of any other object
+  (`{ password: '…' }`), in a list of pairs (`[['x-api-key', '…']]`) or in a constant
+  named after it.
+- **The default of a setting named as a secret was kept in the graph
+  (R247).** `config.get('DB_PASSWORD', 'dev-password')` wrote `dev-password` as the
+  setting's `defaultValue`. That there is a default is still said (`fallback`), and
+  not what it is, for every name that reads as a secret, `DB_PASS` and `ADMIN_PW` now
+  among them; deployment files follow the same names. The name decides, so the
+  default of `ORDER_KEY` is no longer shown either. `publish` and `pull` take such
+  a default out of a graph an earlier version made too, and `pull` says so.
+- **The GitHub Action refuses a `base` that is not the name of a
+  commit, a branch or a tag.** It was handed to git as it was, and a value
+  written for the purpose could make git run a command or write a branch. It
+  matters where a workflow fills `base` from something other people write, such
+  as a pull request's title or its branch name. Earlier versions of the action
+  have the fault; until you upgrade, give `base` only fixed values. The refs in
+  `repositories` are now checked the same way; those did not have the fault.
+
 ### Added
 
+- **`services[].baseUrlAt`: whose an address is that the code does not say (R245).**
+  `[{ "service": "shop", "file": "src/scores.ts", "variable": "url" }]` on the
+  service that answers joins every request made there under an address nobody can
+  read - from a row of a table, a list, a parameter - in TypeScript and Python, as
+  declared (`marker`). An entry no such request is at is a `base-url-at-unmatched`
+  note and a line of the build's output. Without an entry nothing is joined, but the
+  row about such a request, `dynamic-http-url` or `api-path-dynamic`, keeps the method
+  and the path, `url + '/predict'` in a TypeScript server among them, names the
+  services that serve them and gives the entry to copy. 0.8.1 and earlier reject a
+  configuration that has the key, so update everywhere the file is read first.
+- **`types.localPackages` (R256).** On by default: the types of the repository's own
+  packages are read with their fields (see Changed). `false` leaves them their names
+  alone, as before. 0.8.1 and earlier refuse a configuration with it, so update
+  everywhere the file is read first.
+- **`{}` sent is an object with no fields (R243).** Written where it is sent, or
+  in a `const` with no declared type that the code names nowhere else, as a
+  body, an event or an answer. A call beside it, `sign(body)`, may fill it, and
+  then nothing is claimed. It is `Record<string,never>` in the graph, and a
+  field the other side requires is `missing_required`; before, it was read as any
+  object and nothing was said. A value declared as `{}` or `object` stays one
+  nothing is known of.
+- **Two notes on a channel whose ends use different transports (R254)**, at most one of
+  each per channel: `channel-ends-apart` says which ends no message passes between, and
+  `channel-ends-unsure` which are joined only as a guess, with the calls, packages, tables
+  and files that may join them. `channel`, `who_emits`, `who_consumes` and
+  `check_contract` say it beside the ends they list, `impact` marks a way in that is
+  there only as a guess, and a written AsyncAPI document counts such ends under
+  `x-flowatlas-guessed`. In a service's `stats`, `messageCallsUnread` lists the calls that
+  may be a message and that no reader drew, `messageBridges` the calls into a package that
+  names two transports and a channel, both without the values they are handed, and
+  `messageTransports` the transports it has a library of.
+- **A comparison says where two channel ends were joined only by a guess (R254).** Where
+  a call the guess rested on is gone or changed, `diff`, `check` and `check-change` say
+  "perhaps broken" with the publisher, the consumer and the call, also where another call
+  keeps the two joined. The verdict is `unknown`; `check --env` says `undecided` and exits
+  2, and `diff --fail-on-broken-call` still exits 0, since it is a guess. A new guess is
+  said with the call that makes it. A guess is settled only where all it rested on, and
+  every service on the way, is read now in unchanged code, by the same version of
+  flowatlas and under the same configuration; a change in a neighbouring service of the
+  same repository, or a pulled base, keeps it from being settled. A base made by an older
+  flowatlas did not keep the calls it could not read, so the first comparison after the
+  update may say "perhaps broken" for a service that changed.
+- **`doctor --strict` says when another version accepted the baseline (R242).** After
+  an update, new rows may be what the new version reads in code nobody changed. One
+  line beside them names both versions and the command that accepts them after a look.
+  The exit code is what it was. In `doctor.json` it is `baseline.otherVersion`, and
+  `--format github` prints a notice.
 - **`flowatlas agents install --review-skill`: a skill that reviews a change
   past its callers (P431).** Writes `/flowatlas-review-change` for Claude Code
   (`.claude/skills/flowatlas-review-change/SKILL.md`), which only a person
   starts, on the working tree, a git ref or a symbol. It asks the graph what
   the change reaches, reads the code at each place and says `breaks`, `check`
   or `cleared` with file, line and reason, looks where the graph does not, and
-  names the one fact the change is safe because of: `proved`, `read` or
+  names the one fact the change is safe because of: `proved`, `read`, `false` or
   `unproven`. Off by default, and nothing `install` writes changes without the
   flag; one installed before is kept up to date by any later `install`.
   `agents status` lists it only where it is, `agents remove` takes it out,
@@ -29,10 +233,12 @@ only one of them moved.
   configuration entry is a removed one whose callers are broken, and a moved or
   renamed one is compared with where it was (`service-moved`). What cannot be read
   is still `unknown`, with the command that helps. So is a service that imports
-  something outside its folder that changed and is not read (`package-not-read`): the
-  types of a local package `sharedPackages` does not list, with the line to add; code
-  no manifest declares; an installed copy of a folder; a package that does not resolve; or a shared package
-  the lockfile moves to another version. A comment, a test, a page or a linter's
+  something outside its folder that changed and is not read (`package-not-read`): code
+  no manifest declares; an installed copy of a folder; a package that does not resolve; a shared package
+  the lockfile moves to another version; or, with `types.localPackages: false`, the
+  types of a local package `sharedPackages` does not list. `diff --pulled` asks the same
+  of the commit the team's graph was built at, and is `unknown` where that commit is
+  not here (R256). A comment, a test, a page or a linter's
   settings are no such change. `doctor` lists the code that is not
   read before it changes (`outside-code-unread`). `--env` still takes services that are
   repositories only.
@@ -40,12 +246,17 @@ only one of them moved.
   are submodules at the commits the superproject records on each side, and fetches
   the base's into a shallow submodule. It answered `unknown`. A submodule checked
   out at another commit than the pull request records is still not compared.
-- **Services kept as git submodules (R233).** `init` reads `.gitmodules` and
-  proposes each submodule that is an application, at any depth, from the
-  superproject's root or from inside any submodule. The root is proposed only
-  when something of its own starts an application, and a submodule with no
+- **Services kept as git submodules (R233, R260).** `init` reads `.gitmodules` and
+  proposes each submodule that is an application, npm or FastAPI, at any depth, from the
+  superproject's root, from inside any submodule or with `--dir` at a folder of the
+  superproject. A Python submodule of another framework is named with how to join it by
+  its document. The root is proposed only when something of its own starts an
+  application, or when it is pages with their scripts, and a submodule with no
   checkout is named with the command that brings it, written for the directory
-  `init` was run in. A service no longer reads the code of submodules below it
+  `init` was run in. An npm application further down in a folder of the superproject
+  itself, such as `services/api`, is named with the command that adds it; more than five
+  are counted, and `--list-unknown` names each. Two submodules of one name are told
+  apart by the folder each is in. A service no longer reads the code of submodules below it
   that are applications - configured services, or ones that certainly start by
   themselves - but for the files its imports reach; one that is not configured is
   said in a `submodule-read-apart` row, and what deploys it is still read. Any
@@ -74,8 +285,6 @@ only one of them moved.
   on disk, makes that service not comparable, said the same way. Whether a
   submodule is an application is decided once for both sides. A service whose submodule is not checked out is
   not compared either, and `check-change` answers `unknown` for it. `hook install` writes the superproject's hooks too, under the same condition.
-  `diff.json` may hold two new warning reasons, `own-ref-used` and
-  `service-absent`, which an earlier flowatlas does not read.
 - **`scripts/action-mirror.mjs` writes the action as a repository of its own
   (P433)**, which is what a Marketplace listing needs: `action.yml` at the root,
   a README, the licence, and the version it was released with. That copy
@@ -146,7 +355,7 @@ only one of them moved.
   `undeclared-refused`; names that differ only by case are one finding,
   `names-differ-by-case`, or `names-differ-by-case-refused` where the request
   fails by them. A new reason under `unchecked`, `type-unread`, carries
-  why. Findings between two TypeScript services do not change.
+  why. None of this changes a finding between two TypeScript services.
 - **One new row, `model-alias-unread` (P438):** the name of a field in JSON is
   made as the program runs, so it is not compared.
 - **The requests of a FastAPI service are followed (P439).** `httpx` and its
@@ -232,13 +441,15 @@ only one of them moved.
   its description. `NOTE:`, `WHY:` and the
   like are read in `#` comments and in the first paragraph of a description. No
   report tells the owner of such a service to install npm packages.
-- **An answer says which guards are only probable (P437).** `get_flow` gives
+- **An answer says which guards are only probable, and why (P437, P439).** `get_flow` gives
   `confidence: "heuristic"` on such a guard, the tree `~heuristic`, and `check_contract` the
   same on a field it reads; the pages, `findings`, `spec` and `diff --spec` say so
   in words, and `doctor` lists them under `guards:`, in `doctor.json` under
   `unresolved.guards`. `explain` and the prompts read a route's checks from what
-  the reader writes on the route (`meta.access`), and mark them where it is
-  written; the Python reader does not write it yet. A guard means that the
+  the reader writes on the route (`meta.access`). A Python route has it as a NestJS
+  one does: each check with where it was put, why it is only probable, with file and
+  line, and what in front of the route was not read; `doctor`, the page and the
+  written OpenAPI document say them. A guard means that the
   code was recognised as a check in front of the route that turns away a caller
   without a credential, and is no proof that nobody gets past it. Answers about
   guards that are certain did not change.
@@ -248,37 +459,211 @@ only one of them moved.
 
 ### Changed
 
+- **Build every service again after the update**, with one `flowatlas build` without
+  `--service`, before you compare or check anything. What a type leads to, which
+  names of a generic are its parameters, which class two services share and which
+  calls were not read are in no graph of an earlier version, so beside a new one such
+  a graph leaves places uncompared or `unknown`. Types that are a function, are made
+  with `&`, or hold an object written in place are written otherwise than before. Then
+  look at what is new, run `flowatlas doctor --accept`, and `flowatlas publish` where
+  the team's graph is built.
+- **What a check can newly fail on by the update alone, your code unchanged:**
+  - `doctor --strict` and `contracts --fail-on`: contract findings that
+    were there and not said, on types of the repository's own packages (R256), of
+    several applications under one `package.json` (R235), in a tuple, a `Promise` or a
+    record (R259), on an empty `{}` (R243), and of a client that names a service's
+    `dist` by a path, where the build is older than a required field (R262). They are
+    errors at once and in no baseline. `contracts` and `doctor` say in one line how many
+    are on types of packages nothing lists. Fix them, excuse them with `@ContractIgnore`
+    or `contracts.ignoreEdges`, or set `types.localPackages: false` for those of local
+    packages.
+  - `diff --fail-on-api-break`: a new required field in a type of a local package that
+    both ends import and the client sends as it is. It is an `error` under **API
+    changes**, and `diff` and `check-change` answer `unsafe` (R256). The type was a name
+    before, and the field in no answer. Deeper in the type it is a `warning`, which
+    fails nothing.
+  - `diff --fail-on-contract-break`, `check-change` and SARIF: a contract warning that
+    the branch makes an error is a new error, `(a warning before)` (R262). It counted as
+    already there. A client's request that nothing called and that something calls now
+    is one such case. An error that becomes a warning is not counted as fixed.
+  - `check --env` weighs the fields of events (R241, below), and `doctor --strict`,
+    `findings --fail-on` and `rules --fail-on` can count SQL statements that were not
+    drawn (R253, under Fixed).
+
+  `diff --pulled` against a graph an earlier version built does not call a finding new
+  where that graph had less of the type: it is not compared, the verdict is `unknown`,
+  and `--fail-on-contract-break` passes with a line for each (R256).
+- **0.8.1 and earlier refuse every `diff.json` this version writes**, and a
+  `check.<env>.json`, which holds one. They take no field they do not know: `config` and
+  `inputs` are always there (R236, R241), and where there is something to say
+  `notCompared`, `flowatlasVersion` and `configuration` (R242, R261), `joins.perhaps`,
+  `joins.settled` and `because` (R254), `behind`, `type` and `build` of a row of
+  `spec.uncompared` (R259, R262), and new warning reasons such as `own-ref-used`,
+  `service-absent`, `pulled-graph-used`, `ignored-files-read` and
+  `service-read-in-part` (R265). A `spec-diff.json` with
+  such a row is refused too. The format stays 5, so the message names the fields and not
+  the version. Update everywhere such a file is read first.
+- **The database is at format 4 (R244).** `types.type_params` keeps the names a
+  generic is written with. A database of an earlier version is still read.
+- **In code scanning, every alert of a contract finding opens once more with this
+  version.** Its fingerprint had the line in it, so an alert closed and opened again when
+  a line was added above the call, and one that was dismissed came back. It is made of the
+  two ends and the functions they stand in now, in `contracts`, `diff`, `check` and
+  `doctor` with `--format sarif`. Dismiss again what you had dismissed. One whose function
+  gets another name opens anew. The `key` of a contract reason in `check.<env>.json` is
+  the same key without the line.
+- **The types of a repository's own packages are read without `sharedPackages` (R235,
+  R256).** A type two services share through a workspace package was a name alone unless
+  the configuration listed the package, and what differed on it was not said. It is now
+  compared like a type of the service.
+  - *From its source*, also where a `dist` is there, in a build and in a comparison, and
+    where no manifest declares the package; from its `dist` only where it has no source.
+    Before, whichever its manifest named and was on disk was read, so an old `dist` hid a
+    change and a `.d.ts` lost the decorators. A field of a class known only from a `dist`
+    is a warning where it is missing, since a build shows no `@IsOptional()`.
+  - *If you list a local package today*, expect its fields as the source has them now:
+    with `@IsOptional`, `@Exclude` and `@Expose` counted, new fields an old `dist` lacked,
+    and the contract findings that follow or go. An installed package is read as before,
+    only when it is listed.
+  - *A type with more than 64 fields of an installed package* has its own alone, unless
+    `sharedPackages` lists the package it is in: the props of a component, with some 260
+    fields of `@types/react`. A break in a field of its own is found, and what was not
+    read is said by `contracts`, `get_type` and `check_contract`.
+  - *Two types of one name* in one package, or in two repositories, are compared by their
+    fields, each end by its own. A listed package in two repositories still says that they
+    do not hold the same copy.
+  - *A graph grows with it*, since a type that is read leads on to those it is made of: a
+    service that took one type out of each of 100 packages, each at the head of a chain of
+    100, went from 139 KB to 10 MB. Nothing is written that no crossing, signature or field
+    leads to.
+  - *New rows for information*, which fail nothing: `type-unread` for such a type of many
+    installed fields, and `outside-code-unread` also for a package that is built.
+- **A type two services read from one file at different builds is a warning (R262)**, not an
+  error, and names the service to build again: after `build --service api`, and on a pulled
+  graph, where it names both. A break that a full build has too is an error as before: a
+  list where one is wanted, an object a client writes itself. This holds for a listed
+  package too, where it was a `type_mismatch` at `error`. Where only one of the two states
+  has a finding, `contracts` says what to build, and `diff` and `check-change` answer
+  `unknown` where a build of both would show it, unless the base has it too.
+- **No path is drawn through a channel between two transports (R254).** A publish
+  with Kafka and a listener of Redis that use one name were a path, a contract and a
+  live handler. The channel stays one node; its edges name the ends they do not reach
+  (`meta.notReached`), and `flow`, `impact`, `path`, `dead`, the contracts, the
+  rules, `diff`, `check --env`, the page and the MCP tools follow that. A handler that
+  only such a publish reached is now dead, with the reason. The same goes for a RabbitMQ
+  key and a queue of one name where the bindings that were read do not bring it that key
+  from that exchange.
+  They stay joined where a transport is not known, and where a service takes the message
+  on one transport and publishes on the other. Where something may carry the message over
+  they stay joined as a guess: the path is `heuristic` and a contract over it is at most a
+  warning (`meta.perhapsReached`). That is a publish or a subscription whose name was not
+  read, a call to a library of messages that no reader drew, a call on a client nobody
+  could follow in a service that has one of the two transports, a call into a package that
+  names both and the channel (`bridge({ from: 'kafka', to: 'redis', topic: 'stock' })`), a
+  table of one name that is written on one side and read on the other, a service or a file
+  that was not read, or a queue none of whose bindings was read. A relay that hands over
+  through a file, or inside a package that is not told the channel by name, is not looked
+  at.
+- **What went away against a base another version built is not called fixed (R242).**
+  `diff --pulled` against a bundle of another version of flowatlas, or one that names
+  none, and `check-change` against a graph built before an update, list such contract
+  findings and rule violations as not compared, and the verdict is never `safe` on
+  them. One line says so, with both versions and the command that builds the base
+  again: in the report, `diff.json`, the pull request comment, the notes of the SARIF
+  and `what_changed`. With one version on both sides nothing of the output changes. The
+  version is known for each service: after `build --service` or `build --on-pulled` over
+  what another version read, and in a bundle published from that, the line names those
+  services.
+- **A comparison with a graph read under another configuration is `unknown` (R261).**
+  `diff --pulled` said `safe` where the team's graph had been read without an adapter the
+  configuration here has, and `unsafe` with no code changed the other way round. The
+  bundle says what it was read under, whole and for each service, and the answer names
+  the services and what to run: for a pull request that edits the configuration,
+  `flowatlas diff <base-ref>`, after checking out the services that are not here, which
+  it names; else the team's graph has to be built and published with this configuration.
+  `check-change` follows the same rule right after the configuration was edited: what
+  looks broken is listed after the configuration, and the verdict is `unknown`, no longer
+  `unsafe`. A rule, an output path, a service's tags, the order of keys and a setting
+  written out as its default change no reading and make no difference. `publish` warns
+  where the graph is not of the configuration there. In a bundle of an earlier version the
+  configuration counts as not known unless it is the same as the one here.
+
+  **If a workflow checks the action's `verdict` for `unsafe`:** it can be `unknown` now
+  where a part of the base was read under another configuration, breaks or not, and where
+  another version read it and it was `safe` before. Check `verdict != 'safe'`, or
+  whether any of the counts `contract-breaks`, `rule-breaks` and `api-breaks` is not
+  `'0'`; they count what was found whatever the verdict is. `fail-on` and the exit codes
+  of the `--fail-on-…` options have not changed by this.
+- **`check-change` says to ask with `--base <ref>` before a build (R261)** where the built
+  graph is of another configuration or version, or the last build failed: a build takes in
+  what is in the working tree, so a break not yet checked is no longer seen as a change
+  after it. Where a service that was itself read otherwise is not checked out, it says to
+  check it out and ask again. The build it names has `--on-pulled` where a service comes
+  from the team's graph.
+- **`diff` and `check --env` compare types to their end (R259).** Two named types were
+  compared three deep by the contracts and eight deep by the documents, and what changed
+  below that was `safe`: a new required field in the sixth type of a chain, another type in
+  the eleventh. Each pair of types is now compared once, however far down. A harmless field
+  added or removed at the fourth step was `unsafe` by its hash, and no longer is.
+  `flowatlas contracts` compares to `contracts.depth` as before. One change of a type is one
+  finding and one change of the document, at the nearest place; `elsewhere` counts the other
+  places. More than 20,000 pairs of types at one crossing end in `unknown`, unless both ends
+  are what they were; `check --env` says in a note which crossings those are.
+- **A tuple, a `Promise` and a record are compared by what is in them (R259).** A tuple goes
+  place by place, `pair[1].sku`, a record by the value under any key, `byCode.*.sku`, and
+  `Record<'x' | 'y', T>` as an object with two fields. A record was `object`, whatever was in
+  it, so a change in its value was `safe`, also where the body or the answer is itself a
+  record. The text and the hash of a type are what they were; `meta.known` has what they
+  leave out. Against a base an earlier flowatlas read, `diff` answers `unknown` where nothing
+  shows that both ends agree.
+- **An object written in place is read to `types.maxDepth` from the named type it is in
+  (R259).** It was counted from where that type was first met, so the same type was read to
+  another depth in another project.
+- **A type that is a function is written `Function` (R257).** Alone, in a field or in a list,
+  where it was a list of the fields every function has (`{apply:…;bind:…}`). Beside an
+  object, `{ a: string } & (() => void)`, it is left out.
+- **`contracts` says in its text what it compared only in part (R239, R244, R256, R259):**
+  one line under `compared in part` for each crossing whose shape may have more fields than
+  were read, has a field that is only a type parameter, or has a type that was not read or
+  was cut off, also where both ends are `identical`; ten at most and the rest counted. Its
+  status is as before. `check_contract` answers `unchecked` where the two ends are alike only
+  as far as they were read.
+- **`get_type` shows all that is known of a type (R259).** A record is
+  `Record<string,type:shop#Order>` and not `object`, a tuple has its three dots, and `index`
+  is what stands under any key the type does not name. Where more is declared than the graph
+  has, it says `complete: false` and where.
+- **`field-never-sent` leaves out what may be left out (R243).** A field the
+  receiver declares optional, or checks for and goes on without, is held back.
+  Where the code returns or throws without it, reads an optional one as if it
+  were there (`body.reason!`), or the field looks renamed, it is listed at
+  medium. This holds for requests and channels alike. It is medium too, and
+  `answer-field-never-returned` with it, where the field was handed to a
+  function first (`validate(body)`, `const ok = isWhole(body); if (!ok) return`) or a
+  `catch` around the read goes on. What is held back is counted by each reason.
+- **A check covers only the reads that depend on it (R243).** After
+  `body.reason ?? 'none'` or `if (body.reason) log()` a bare `body.reason.trim()`
+  counts as a read with no check. Before, one check anywhere in the function
+  made every read of the field `guarded`, for answers and messages too, so
+  `findings`, `check_contract` and `diff` may name a field they did not. Every read
+  a client makes of a field of an answer counts, not the first alone. A
+  field asked for on either side of `&&` or `||` is checked, and after
+  `if (!reason) reason = 'none'` the value is there. A `case` of `switch (true)`, the
+  condition of a `for`, and a branch that ends in `process.exit()` or in any call that never
+  returns are checks as an `if` is.
 - **With one `package.json` at the root for several applications, types are read
   (R235).** In that layout (a Nest monorepo) a type an application or a library of the
   root declares had a name and no fields, so contracts on it were not checked. It is
   read now, by each application for itself, under the id `type:<service>#<name>` in
   place of `type:<root package>#<name>`, and a library's file counts for `build`,
   `watch` and `check-change`: a change to one was answered `cached` and `safe`.
-  Expect contract findings that were hidden. `doctor --strict`, and `diff --pulled
-  --fail-on-contract-break` against a graph an older version built, can fail there by
-  the update alone: fix what `doctor` lists or accept it (`flowatlas accept`), then run
-  `doctor --accept` for the baseline, and have the team's graph built again. A project whose packages have
-  manifests of their own reads as before.
-- **`init` lists local packages in `sharedPackages` (R235)**: those of the workspace
-  that services declare and those behind them, but not the settings of a linter or a
-  bundler. An existing configuration is left as it is, and `doctor` names the
-  packages it lacks (`shared-package-unlisted`, info). A listed package is compared,
-  so mismatches that were there all along can appear when you add one.
-- **A local package in `sharedPackages` is read from its source (R235)**, also where a
-  `dist` is there, in a build and in a comparison; from its `dist` only when the
-  repository has no source of it. Before, whichever its manifest named and was on disk
-  was read, so an old `dist` hid a change and a `.d.ts` lost the decorators. **If you
-  list one today**, expect its fields as the source has them now: with `@IsOptional`,
-  `@Exclude` and `@Expose` counted, new fields an old `dist` lacked, and the contract
-  findings that follow or go. A package a registry installed is read as installed.
+  Expect contract findings that were hidden.
 - **`safe` rests on every service as it is now (R236).** `check-change --base` and
   `check_change` took a service that did not differ from the ref from the last
   build, however old: a call it gained since was lost with nothing said. It is now
   read again, once for both sides (`readAsNow`), and so is one the configuration
   gained since. New files count when they are staged, committed or ignored by git
-  too. A graph built under another configuration or version makes the answer
-  `unknown`, and so does code that moved on since `flowatlas diff` for
-  `what_changed({verdict: true})`. A service declared by a
+  too. Code that moved on since `flowatlas diff` makes the answer of
+  `what_changed({verdict: true})` `unknown`. A service declared by a
   document is on both sides of every comparison; before, declaring one
   also made `diff` and `check-change` read the others without the configuration.
 - **Every diff compares the fields (R240).** Without `--spec`, a renamed field of an
@@ -306,8 +691,11 @@ only one of them moved.
     deployment, or its first consumer of it), and of one that already read fields
     nothing is seen to send, since something may add them on the way.
   - exit 2: the type of a body, an answer or an event was read in what runs and is
-    not in what ships (it became `any`, or a body is now built as `{}` or by
-    `JSON.parse`), so a field may have gone unseen. Give it a type.
+    not in what ships (it became `any`, or a body is now built by `JSON.parse`), so a
+    field may have gone unseen. Give it a type. A body that is now `{}` is known: exit 1
+    where the other side requires a field, else exit 0 (R243).
+  - exit 2: what a type leads to changed behind the place where its reading ends (R259),
+    or two ends of a channel are perhaps broken (R254).
   - exit 2: a request, a publish or a handler that was read in what runs is not in
     what ships, and something that is not read is new at that place: its address or
     channel is worked out by code now, or its client was cast to `any`. Others still
@@ -336,8 +724,7 @@ only one of them moved.
   after `diff.json` was made (R241)**, and answers `unknown`; `diff.json` keeps their
   hashes as `inputs`.
 - **Smaller things a comparison now says (R236).** `what_changed` answers `unknown`
-  after the configuration changed; `check-change --service` names the other services
-  that changed and were not judged; `flowatlas pull` replaces a damaged copy though
+  after the configuration changed; `flowatlas pull` replaces a damaged copy though
   the source has nothing new.
 - **The GitHub Action calls actions that run on Node 24 (P433).** It now uses
   `actions/setup-node@v7`, `actions/cache@v6`, `actions/upload-artifact@v7` and
@@ -349,22 +736,182 @@ only one of them moved.
 
 ### Fixed
 
+- **An answer is not complete where a caller may be behind a package that is not installed
+  (R265).** A service without its `@nestjs/axios` calls through a client that has no type,
+  so the call is in no graph, and `impact` said "2 ways in break, all listed" of three.
+  `impact` and `check_change` say `complete: false` now, `check-change` has it under
+  `not checked` and `diff` and `what_changed` in their warnings: one line with the service,
+  the package, a place and what to do, install it and build. The same line is in
+  `who_calls`, `who_consumes`, `who_emits`, `check_contract` on a route or a channel,
+  `list_entries` with `called`, `reach` or `in`, and `dead`, and in `flowatlas dead` and
+  `flowatlas channel`: a route nobody calls stays `dead` and says what it was judged
+  without. Only a call or an injected
+  client that could be a request or a message to the service asked about counts, a client
+  injected by a token (`@Inject('HTTP') http: HttpService`) as one injected by its type; its
+  row names the missing package now. A missing `lodash`, database, `stripe` or type package is
+  not named. The verdict and the exit code stay.
+- **A build reads a service again when a package it lacked is installed (R265)**, also where
+  `node_modules` was there before and the lockfile listed the package already. It said
+  `cached (0 files changed)` there and kept the graph without the call. `check-change` and
+  the graphs of commits a comparison keeps follow the same rule.
+- **`check-change` does not blame an install on the change (R265).** With `node_modules`
+  installed since the build and nothing edited, it said `unsafe` for a contract error the
+  missing packages had been hiding. Such a service is read once for both sides (`readAsNow`). With
+  an edit beside the install the built side is read again with the package, and where the
+  commit of that build lacks anything it read, as it was read, the answer is `unknown` and
+  says why. Asked about one service, another that changed `may be joined` to it while any
+  service has a package the build lacked.
+- **A watch hears a directory added to it from the moment it says so (R265).** On macOS
+  a folder made right after a service was added to a running watch could go unheard for good:
+  the watch checked that it was listening through a stream of events older than the added
+  folders.
 - **A class both ends take from one package no longer differs from itself (R235).**
   Only the server's reader reads decorators, so an `@IsOptional()` field in a shared
   class was "not the same copy" (`type_mismatch`), and a client that leaves it out
   lacked a required field. It is one type now, with what the server's decorators say.
   Services of one repository that read one file, in one state of it and of what it
   imports, have one type, also where their compiler options differ or one cannot
-  resolve a type in it. Two copies - two repositories, two installs, or services built
-  from two states - are one only when nothing but the reading of decorators, or a
-  comment, tells them apart: where a type the class leads to differs, also one of
-  another package, where it cannot be resolved, or where the compiler options make other
-  fields of it, they are compared as before. A type of a package `sharedPackages` does
-  not list counts by its package and name. Where `@Expose({ name })` renames a field of such a
-  class and the other end has it under its other name, that is a warning, saying that a
-  transform decides; neither name, or another type, is an error. Build every service
-  again after the update: a graph of 0.8.1 beside a new one is compared as before, and
-  may differ from it in a type only the new version reads.
+  resolve a type in it. Two copies - two repositories or two installs - are one only when
+  nothing but the reading of decorators, or a comment, tells them apart: where a type the
+  class leads to differs, also one of another package, where it cannot be resolved, or
+  where the compiler options make other fields of it, they are compared by their fields. A
+  type of an installed package `sharedPackages` does not list counts by its package and
+  name. Where `@Expose({ name })` renames a field of such a class and the other end has it
+  under its other name, that is a warning, saying that a transform decides; neither name,
+  or another type, is an error.
+- **A class a client takes from the package of the service it calls is that service's class
+  (R262)**, however the client names it: undeclared, declared, listed in `sharedPackages` or
+  by a path. A field with `@Expose({ name })`, `@Exclude()` or `@IsOptional()` was a false
+  `missing_required` or not compared at all. A change of the class is compared for the
+  client with nothing in the configuration, and the class keeps its id. Still a false
+  `missing_required`: a renamed field in what is made of the class, `Pick<Order, …>` or
+  `Partial<Order>`.
+- **Two types of one name in one file are two types (R262)**: `Create.Body` and `Find.Body` in
+  two namespaces, or two classes made in two functions. A service that read both had one of
+  them for both. The second one a service meets now has an id of its own,
+  `type:api#Body@src/bodies.ts#Find.Body`, and the first keeps its id.
+- **`Required<T>` makes a field required (R256).** One written with `?` stayed optional, so
+  its being left out was not found.
+- **A build sees a package's source come or go (R256)** where it had read the `dist`, and
+  every file of the repository, however many installed files a service reads. `build --watch`
+  rebuilds when a file of a package a service declares is saved; only its entry file was
+  watched.
+- **A type made with `&` has its fields (R257).** `type Shelf = Own & { left: number }`
+  was compared as a type with none. Its fields are those of every part; a part that is
+  a type parameter or of a package that was not read leaves the type open and is named in
+  a `type-unread` row, and `diff` is `unknown` where such a part comes or goes. A brand,
+  `{ readonly __brand: 'Item' }`, is not sent and is no field. Beside data, in an interface or
+  a class that gives it no value, it is a field that may not be sent: an end that requires it
+  has `presence-unread:<field>` in `rulesApplied` and no finding. `_brand: string` is data and
+  compared.
+- **A chain of types of any length is read, and one with no end ends (R259).** From some 450
+  types, each in a field of the one before, the rest were left out of the graph without a
+  word, and how many were read could differ between runs. A type that cannot be read now has a
+  `type-unread` row, and comparing it answers `unknown`. A generic that leads to itself with a
+  larger argument each time, `N<T> { next: N<T[]> }`, is read until its argument grew 12 times
+  or 500 such types came out of one that is written; one that leads to itself with its
+  arguments in ever other places for 500 such mixes and four more for each argument it was
+  given. Each such generic has one `type-depth-exceeded` row, and what lies past that is
+  `unknown` and never said to agree.
+- **A change behind the place where the reading of a type ends is no longer `safe` (R259).** The
+  graph keeps a hash of what the source declares there, `meta.behind`. Where it changed and the
+  other end does not declare the same, `diff` answers `unknown` and `check --env` `undecided`,
+  and both name the type and the path. A type that was moved or renamed, or has its fields in
+  another order, is the same one. Against a base an earlier flowatlas read, `diff` answers
+  `unknown` where a reading ends and says why; `check --env` says it in a note.
+- **Types that lead to themselves through a choice, a list or an `&` are compared (R259).** The
+  same `type Json = string | Json[] | { [key: string]: Json }` at both ends could be a mismatch,
+  so could a tree of `Text | Bold | Link`, and `interface Cat { children: (Cat & { depth: number
+  })[] }` could end `diff` in "Maximum call stack size exceeded".
+- **What is wrong in a choice is said of the shape that is meant (R244, R259).** With one
+  mismatch in `Card` known, `Card | Bank` was compared with `Bank`, and a new break in `Card` was
+  not said. The shape with the same fixed values comes first, then the one of the same name, then
+  the one with the most names of fields in common, then the one with the fewest breaks; the order
+  they are declared in decides nothing. `(A | B) & C` was read as `A | (B & C)`. A part that was
+  not read, `Answer<number>` of a package in `Answer<number> | null`, is no mismatch: it is
+  `type-missing` or `unreadable-type`, and what stands beside it is compared, so a `null` sent to
+  an end that takes none is one.
+- **A change in a choice of more than twelve shapes is no longer `safe` (R259).** `diff` and
+  `check --env` left such a choice out and said nothing of a change at the client. They compare up
+  to a hundred shapes, and answer `unknown` or `undecided` past that where the crossing is new or
+  either end changed. `flowatlas contracts` stays at twelve.
+- **A change below `items[]` of a request body or an event is weighed (R259).** The use of a
+  field in a list was looked for under a name nobody sends, and the change was an info.
+- **The fields a function takes out of a value with no type are no type (R259).**
+  `({ message }) => …` could count as `{ message: any }`.
+- **A contract finding whose call moved to another line is the same finding (R243).** `diff` and
+  `check` listed it as new and one as fixed, and `diff` answered `unsafe`; so for a route written in
+  place, `app.post('/checkout', async () => …)`, and a class handed straight to a call. The method
+  that serves the route may get another name. Two calls to one route in two functions of a file are
+  still two. In one function they are not told apart: with the first fixed and the second broken in
+  the same way, nothing is new. A caller that was renamed and moved, and a handler of a channel that
+  was renamed, are listed as new and as fixed.
+- **`check-change --service` is not `safe` where a service joined to the named one changed too
+  (P387).** A field added to a class of one service that another imports, both changed, was `safe`
+  when asked about the first alone. Another service that changed and is joined to any part of a
+  named one by a call, a channel, an API or an import, or of which that cannot be told, now
+  makes the answer `unknown`, with the command that judges them together. One that nothing joins is
+  named as not judged. With `--base`, one that was joined at the ref counts as joined too. A service
+  is no longer said to have changed for a file of the repository it has nothing to do with, such as
+  a workflow or a script. `check_change` with `services` answers the same. A break between two
+  services neither of which was named is not in the answer.
+- **`check-change --base` says what no commit can (R261).** A break in a file git ignores
+  was in no comparison, and the answer was `safe`. The same held for a file read from
+  another repository or from a folder in none, also through a symbolic link, and for one of
+  the repository read through a link that is a full path. They are named now, at most three
+  of a kind for a service and then how many more, and so are the settings files git ignores,
+  by path alone, and a declared service's document. Where one is not what the last build
+  read, the verdict is `unknown`, unless something is broken anyway, and `check-change`
+  without `--base` compares it; so it is where git does not say what it ignores. Where a
+  file is as the build read it, it stands under `not checked` (`left` in JSON) and the
+  verdict is what it was; a change made before that build is not known. The settings files that
+  are as at the build take one line, and JSON lists them under `settingsNotCompared`. In a folder
+  that is a symbolic link only a file that something imports is named: its calls and routes are in
+  no graph still (R263).
+- **`diff` names the source files git ignores in the working tree (R261).** The base does
+  not have them, so all of each is new there. The warning is `ignored-files-read`; the
+  verdict and the exit code are as before.
+- **`check-change` is not `safe` after a build that failed (R261).** Such a build leaves
+  the graph of an earlier one, and after a configuration change nothing said so.
+- **A service that `build --service` left alone is read again by the next build (R242, R261)**
+  where another version or another configuration had read it. Such a build wrote the new version
+  and configuration, and each other service's tsconfig, `package.json`, install and stand-ins as
+  they were by then, over what those services had been read with, so the next build passed them over
+  until a file of theirs changed, and `check-change` could be `safe` on an old reading. The next
+  build reads the ones that differ, and only those. Until then `check-change` names them and gives
+  the command. A file added to such a service is still said to be unread after that build.
+- **A changed declaration file of a service is no longer passed over (R261).** A build did
+  not record a `.d.ts` of the service itself, so `check-change` was `safe` on a break in a
+  type it declares, and the next build kept the old reading. One that changed, went or is
+  new now reads the service again.
+- **A lockfile that says the same is no change.** Another blank line, comment or layout in a
+  lockfile or a Python manifest had `build` and `check-change` read its services again.
+- **A local package in a folder with an accent in its name is compared on macOS (R261).**
+  Where the disk keeps the accent apart, `check-change` was `safe` on types taken from an old
+  build of it, and `diff` had changes that a build in no commit made. A service in such a
+  folder that git ignores is now said to be one.
+- **A new gap far back from a change is not missed (R246).** The verdict walked every
+  path from a change to the ways in and stopped after 5,000, so in a project whose
+  services call each other in many ways it could be `safe` with a gap on the path. It
+  reads each method once now, all of them.
+- **`dead` and `is_dead` answer by one rule (R254).** A handler of several channels is listed once,
+  and only where none of them reaches it; one that a channel reached was listed as unused for each
+  other one. A handler that also takes a channel whose name was not read is `unknown` and not
+  listed. `is_dead` no longer calls a route dead that answers for a procedure which is called, or
+  that a tree of procedures is mounted at: `dead` never listed it.
+- **One name of a channel that cannot be read no longer takes others with it (R254).** An empty name,
+  `@EventPattern([''])` or `topics: ['', 'quiet']`, took the whole service out of the graph, and
+  `@EventPattern(['stock', process.argv[2]])` lost `stock` too. The names that were read are drawn,
+  and the other has its row.
+- **A path that begins with a slash replaces the path of its base (R248)** in `new URL(path, base)`,
+  over a setting too: with `ORDERS_URL=http://localhost:3000/api`, `new URL('/orders', …)` asks for
+  `/orders` and was joined to `/api/orders`. The node says which part is dropped
+  (`meta.basePathDropped`); graphs without it join as before. `urljoin` and `aiohttp` in Python are
+  read by the same rule. One that drops the stage of an API Gateway address is a
+  `target-route-not-found` row.
+- A warning in the Markdown report and the pull request comment ends in a full stop before what to do
+  about it.
+- `pull` says that a bundle names no version, where it printed `flowatlas undefined` (R242).
 - **A string type with a quote in it no longer stops a build (R235).** `type Quote =
   "'" | '"'` ended the service with `extract-failed: … unexpected trailing text`.
 - **A channel published to at two places of one method is not reported as left (R235).**
@@ -375,129 +922,6 @@ only one of them moved.
   `could not read <service>` and `ENOENT: … is above the repository` once an import
   led to a package in `node_modules`: the tree a commit is read in links to that
   install, and the link was followed to a place the reading was not allowed.
-- **Security: a user name and password written in the address of a request were
-  kept in the graph (R247).** For `http://user:password@host/path` in code - a
-  literal, a constant, the base address of a client, the default of a setting -
-  the password was written into `project-graph.json`, `graph.db`, the services'
-  `graph.json`, `link-report.json` and `card-names.json`, and from there into
-  what `diff`, `contracts`, `doctor`, `visualise`, `spec`, `export` and
-  `publish` make, the cached graphs of commits, prompt cards and the answers of
-  the graph server. A channel named by such an address, a type that is one and
-  code quoted in a message had it too, and so had the graph of a service a
-  document declares. `stand-ins.json` kept the whole `package.json` of every
-  package of the project: the token or password of a `git+https://…` dependency,
-  of `repository` and in `scripts`; it now keeps only the fields an import is
-  resolved by. Every graph is written without them, by whichever reader it was
-  made; the scheme, host, port and path stay, so a request joins the route it
-  joined. Where it cannot be told where a password ends (an unescaped slash in
-  it), the address is left out and the request is said to be unread. Code shown
-  by `get_source` and `flow --detail 3`, and the source `pull` names, are shown
-  without them as well.
-  **Updating does not clean what is already written; a build does.** Build over the
-  output directory (`.flowatlas`) as it is, without `--service`: that writes the
-  graph and `stand-ins.json` anew and cleans the reports and the cached graphs of
-  commits. Do not delete the directory for it: `accepted.json`, the gaps you
-  accepted with their notes, is in it. What a build does not write is yours to
-  write again or delete: `spec/`, `export/` and `flowatlas-graph.tgz` in it, the
-  page of `visualise`, and what you had written elsewhere with `--out` or
-  `--output`. Publish a published graph again: `pull` takes the
-  passwords out of one an earlier version packed as it installs it, and says so,
-  but the published file keeps them. Change a password or a token that was in a
-  file you shared or committed.
-  Still kept as written: a password in capitals, or in digits, before an
-  unescaped slash (`http://u:SEC/ret@orders/x`), which reads as a port; one with
-  such a slash before a host of one word with no port or path, under a scheme
-  that is not the web's nor a known store's or broker's (`own://u:sec/ret@host`;
-  `postgres://`, `redis://`, `amqp://` and the like are left out); and in code
-  that is shown, an address put together otherwise than with `+` or a template
-  (`.concat`, `.join`, `url.password = …`).
-- **Security: a token in the query of an address, and a key in quoted code, were
-  kept in the graph (R249).** `http://host/items?token=secret&page=1` was written
-  whole into the graph and shown; it is `?token=…&page=1` now, in every place the
-  entry above names. The names stay, and so do the values of `page`, `sort` and any
-  other name that is not a secret's, and a value that is code (`?token=${token}`);
-  what a request joins and what a contract is held against does not change. In
-  quoted code and in code that is shown the same goes for a header
-  (`'x-api-key': '…'`, `Authorization: 'Bearer …'`), a field written among
-  `headers`, `params`, `query` or `auth` (`auth: { username, password: '…' }`),
-  `curl -u user:…` and `curl -d 'token=…'`, and what stands in for a setting
-  (`config.get('DB_PASS', '…')`, `process.env.DB_PASS ?? '…'`,
-  `const { DB_PASS = '…' } = process.env`, `DB_PASS: z.string().default('…')`,
-  `DB_PASS: str({ default: '…' })`, `env.get('DB_PASS').default('…')`), and
-  `request.auth('user', '…')`. The secret in the path of a webhook's address
-  (`https://hooks.example.com/services/…`) is left out too. **Python is read the same
-  way (R258):** the default of a field or a parameter with a type
-  (`db_password: str = "…"`, `= Field(default="…")`, `= SecretStr("…")`),
-  an argument given by its name (`connect(password="…")`, `Client(api_key="…")`,
-  `def connect(password="…")`), `os.getenv("API_KEY", default="…")`,
-  `os.environ.get("API_KEY") or "…"`, the same with `if … else "…"`,
-  `os.environ["API_KEY"] = "…"`, headers, `auth=("user", "…")` and
-  `BasicAuth("user", "…")`, in texts such as `f"…"`, `b"…"` and `"""…"""`, and an
-  address of texts with nothing between them (`"http://user:" "secret@host"`).
-  Still kept in Python: a statement of its own (`password = "…"`,
-  `app.config["SECRET_KEY"] = "…"`), a field of a dictionary that is no header or
-  query (`{"password": "…"}`), an argument given without its name
-  (`connect("orders", "…")`), and one whose name says nothing (`code="…"`) or is
-  `key` alone. A value over several lines that is left out keeps its lines, so the code after it is shown where it is.
-  The graph server no longer says a password back that it was asked with. A call of
-  your own named `auth` is read as a request's is: `service.auth('orders', 'read')` is shown as
-  `service.auth('orders', '…')`. One list of words decides for settings, queries
-  and headers; it learned `sig`, `sas`, `accesskey`, `secretkey`,
-  `privatekey`, `clientsecret`, `accesstoken`,
-  `authtoken`, `sessionid`, `session_id`, `appid`, `session`, `hmac` and `bearer` at
-  the end of a name, and `sasl` without its mechanism, protocol and `enabled`. `key`
-  is one of its words, so `?key=orders` is `?key=…`. A name that says something of
-  a secret is none, and its value is kept now: one that ends in `path`, `prefix`,
-  `host`, `url`, `ttl`, `expires`, `max_age`, `type`, `header`, `algorithm` and the like
-  (`ACCESS_TOKEN_MAX_AGE`, `CERT_PATH`, `JWT_ALGORITHM`; the address and the path of
-  a webhook stay secrets), and `next_token`, `page_token`, `sort_key`,
-  `partition_key`, `primary_key`, `foreign_key`, `routing_key`, `queue_key`, `start_key`, `last_key`, `cache_key`,
-  `idempotency-key` and `webhook-id`. Where the value under such a name reads like a
-  secret all the same, twelve letters and digits or more in a row with both in it
-  (`TOKEN_PATH ?? 'a1b2c3d4e5f6'`), it is left out; a short one, one of letters
-  alone, one with a slash, a dot or a colon in it, or one that dashes cut into
-  shorter pieces is not, nor under a host, a name or a prefix words with a short
-  number after them (`TOKEN_SERVICE_HOST ?? 'tokenservice01'`).
-  Also of the entry above: a password with an escaped quote in it, or beside a `}`
-  in a text of a template's value, was kept; and `http://%s:%s/a@b`,
-  `http://{{host}}:{{port}}/a@b`, `https://a.test,b:c@d`, `oci://img:1.2@sha256:…`
-  and `bus://eu:orders@v2` were changed though nothing in them is a secret.
-  **As above, what is already written is not cleaned by updating. Until you build
-  again, commands go on showing what an old `graph.db` holds: build over the
-  directory as it is, and do not delete it, since `accepted.json` is in it.** That
-  build writes the graph anew and cleans the reports flowatlas left there
-  (`doctor.json`, `diff.json` and the like), the cached graphs of commits
-  and, after `build --service`, the graphs of the services
-  it was not asked for; it touches no other file in it, follows no link, keeps in
-  `leftovers.json` what it looked at, and names a file it could not clean. What is
-  in `pulled/` is cleaned by a new `flowatlas pull`, not by a build. A piece of a
-  password at which 0.8.1 or earlier had cut an address in two reads like any path
-  and stays in those reports and cached graphs. If an address of yours has a
-  password with a slash in it, copy `accepted.json` elsewhere, delete the
-  directory, put the file back in it and build. For the same reason **a bundle
-  published by 0.8.0 can hold a piece of a password also after `pull`: publish it
-  again**, and pull that one.
-  **`flowatlas.baseline.json` lies outside the output directory and is committed,
-  and its keys quote code:** one accepted by an earlier version may hold a password
-  or a token. It is read without them, so nothing is new or gone because of the
-  update, and no command shows them. After updating, build, run
-  `flowatlas doctor --accept` and commit the file. The old one stays in git's
-  history, so change every secret that was in it. The same goes for a page
-  `flowatlas docs` writes into (run `docs --write`), and for an address with a
-  password in `rules`, `contracts.ignoreEdges` or `accepted.json`: each goes on
-  naming what it named, and the file is yours to correct. `docs --check` may ask for
-  one `docs --write` where a walk inside a service passed such an address.
-  Still kept: a secret whose name says nothing (`?code=…`, `?auth=…`), one in a
-  field of any other object (`{ password: '…' }`), in a list of pairs
-  (`[['x-api-key', '…']]`), in a constant named after it, and one in the path of an
-  address that is no webhook's, or of a webhook's whose host is a setting.
-- **Security: the default of a setting named as a secret was kept in the graph
-  (R247).** `config.get('DB_PASSWORD', 'dev-password')` wrote `dev-password` as the
-  setting's `defaultValue`. That there is a default is still said (`fallback`), and
-  not what it is, for every name that reads as a secret, `DB_PASS` and `ADMIN_PW` now
-  among them; deployment files follow the same names. The name decides, so the
-  default of `ORDER_KEY` is no longer shown either. `publish` and `pull` take such
-  a default out of a graph an earlier version made too, and `pull` says so.
 - **A SQL statement written as text no longer names words that are no table, and
   names more of the tables it has (R251).** An upsert (`ON CONFLICT … DO UPDATE
   SET`) had a table `set`, so every service that upserts seemed to share one;
@@ -552,8 +976,7 @@ only one of them moved.
   `unsafe`; with `--base`, and in `diff <ref>`, `spec diff` and `visualise --diff`, it
   was on neither side, and an edit that broke it read as `safe` or was passed over.
   It is now the pulled graph on both, with its age in the answer (a
-  `pulled-graph-used` warning in `diff.json`, which an earlier flowatlas does not
-  read; `pulled` in `freshness.json`). One that nothing stands for makes the answer
+  `pulled-graph-used` warning in `diff.json`; `pulled` in `freshness.json`). One that nothing stands for makes the answer
   `unknown`. A directory with no source of the service in it is not a checkout, a
   damaged pulled graph is named with `flowatlas pull`, and `visualise --diff` lists
   the services the team's graph stands for.
@@ -574,13 +997,6 @@ only one of them moved.
   library there is not compared (R233).
 - Paths in the git commands that `init` and the comparisons print are quoted
   for a shell (R233).
-- **Security: the GitHub Action refuses a `base` that is not the name of a
-  commit, a branch or a tag.** It was handed to git as it was, and a value
-  written for the purpose could make git run a command or write a branch. It
-  matters where a workflow fills `base` from something other people write, such
-  as a pull request's title or its branch name. Earlier versions of the action
-  have the fault; until you upgrade, give `base` only fixed values. The refs in
-  `repositories` are now checked the same way; those did not have the fault.
 - **The GitHub Action never calls a pull request safe that it did not read.** On
   `pull_request_target`, `actions/checkout` takes the default branch unless told
   otherwise, and the action compared that. The repository of the pull request is
@@ -622,9 +1038,10 @@ only one of them moved.
   UTF-8 (R238).** An `AGENTS.md` in Latin-1 or UTF-16 was read as UTF-8 and
   written back broken. Such a file, a settings file and flowatlas's own too, is
   reported as `not UTF-8` and never written, `--force` or not.
-- **`mcp --install`, `link`, `unlink` and `docs --write` no longer damage a
-  file that is not UTF-8 (R238):** they name the `.mcp.json`, configuration or
-  document and leave it as it is.
+- **`mcp --install`, `link`, `unlink`, `docs --write`, `hook install` and
+  `hook remove` no longer damage a file that is not UTF-8 (R238):** they name the
+  `.mcp.json`, configuration, document or git hook and leave it as it is.
+  `hook status` says so too.
 - **A body spread from something whose fields are not known is no longer read as
   complete (R239).** `{ ...payload, name }` with `payload: object`, or `unknown`,
   a record, a type parameter or a union with one of these, was read as a body
@@ -640,24 +1057,17 @@ only one of them moved.
   kind of value it is (`T extends number`), and nothing else is claimed; the
   same in answers, events, fields and lists. References in the graph write such
   a parameter `unknown&T`; signatures still say `T`.
-- **A generic is compared with its argument in it (R239).** `Box<number>` was
+- **A generic is compared with its argument in it (R239, R244).** `Box<number>` was
   compared as `Box<T>`, so a right `Box<string>` was reported as sending `T`
   where a text is required, and `Page<Bad>` read as `Page<Good>` was not
   reported at all. A choice with an argument (`type Answer<T> = T | null`) is
   registered once for each argument, and no longer once for all. A generic whose
-  parameter is left open, `<T>(payload: Box<T>)`, is still reported as sending
-  `T`, as before (R244).
+  parameter is left open, `<T>(payload: Box<T>)`, was reported as sending `T` and is no
+  mismatch now, in `contracts`, `check_contract`, `doctor` and `dead`.
 - **A type looked up by a key that is a type parameter, `Settings[T]`, says when
   part of it could not be read (R239):** a new `type-unresolved` row where a
   package that declares it is not installed. It was silently `object` before.
 - **A `URL` is text once it is JSON (R239),** as a `Date` is: `url-string`.
-- **`flowatlas contracts` says in its text what it compared only in part
-  (R239):** one line for each crossing whose shape may have more fields than
-  were read, or has a field that is only a type parameter, ten at
-  most and the rest counted.
-- `flowatlas diff` against a graph built by 0.8.1 lists the false findings that
-  are gone by this as fixed, on code that did not change; build the base again
-  with this version to compare the two.
 - Two services configured with one directory: `link` keeps both, where it wrote
   back only one; `build` reads each as itself, where both got the reading of the
   first; and a container built there goes to the one it is named after.

@@ -11,6 +11,7 @@ import {
   type ParameterDeclaration,
   type SourceFile,
 } from 'ts-morph';
+import { quoteOf } from './row-site.js';
 
 /**
  * The transport a NestJS client or server is registered with (P410).
@@ -223,25 +224,25 @@ export const optionString = (options: ObjectLiteralExpression, name: string): st
  */
 export const readOptions = (node: TsNode): TransportReading => {
   const at = follow(node);
-  if (!Node.isObjectLiteralExpression(at)) return { text: at.getText().slice(0, 60) };
+  if (!Node.isObjectLiteralExpression(at)) return { text: quoteOf(at) };
   const factory = propertyValue(at, 'useFactory');
   const transport = propertyValue(at, 'transport');
   if (factory !== undefined && transport === undefined) {
     const answer = answerOf(factory);
-    return answer === undefined ? { text: factory.getText().slice(0, 60) } : readOptions(answer);
+    return answer === undefined ? { text: quoteOf(factory) } : readOptions(answer);
   }
   const optionsNode = propertyValue(at, 'options');
   const optionsValue = optionsNode === undefined ? undefined : follow(optionsNode);
   const options = optionsValue !== undefined && Node.isObjectLiteralExpression(optionsValue) ? optionsValue : undefined;
   const beside =
-    options !== undefined ? { options } : optionsValue === undefined ? {} : { optionsUnread: optionsValue.getText().slice(0, 60) };
+    options !== undefined ? { options } : optionsValue === undefined ? {} : { optionsUnread: quoteOf(optionsValue) };
   if (transport === undefined) {
     // A server or client of a strategy of its own carries no transport of the framework.
     if (at.getProperty('strategy') !== undefined || at.getProperty('customClass') !== undefined) return { text: 'a custom strategy', ...beside };
     return { transport: DEFAULT_TRANSPORT, text: 'no transport written (the default)', ...beside };
   }
   const named = transportNamed(transport);
-  return { ...(named === undefined ? {} : { transport: named }), text: transport.getText().slice(0, 60), ...beside };
+  return { ...(named === undefined ? {} : { transport: named }), text: quoteOf(transport), ...beside };
 };
 
 /**

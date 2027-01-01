@@ -187,7 +187,7 @@ describe('the commands that read as diff does', () => {
     expect(changes.notCompared).toContainEqual({ service: 'orders', message: orders?.message, hint: orders?.hint });
     // `gateway` is no submodule and has no such ref at all.
     expect(changes.notCompared?.map(({ service }) => service)).toEqual(expect.arrayContaining(['gateway', 'orders']));
-    for (const warning of report.warnings) expect(printed).toContain(`warning: ${warning.message} ${warning.hint}`);
+    for (const warning of report.warnings) expect(printed).toContain(`warning: ${warning.message}. ${warning.hint}`);
     expect(new Set(printed).size).toBe(printed.length);
   }, 120_000);
 });

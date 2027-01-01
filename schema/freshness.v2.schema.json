@@ -159,6 +159,18 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "readBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "readUnder": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -189,6 +201,18 @@
           },
           "pulledAt": {
             "type": "string"
+          },
+          "readBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "readUnder": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [

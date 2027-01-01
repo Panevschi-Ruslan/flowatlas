@@ -182,6 +182,14 @@ describe("a Nuxt application's layers (P243)", () => {
     expect(nuxtLayersOf(dynamic, NUXT_3).rows.map((row) => [row.reason, row.meta?.['why']])).toEqual([['framework-layer-unread', 'dynamic']]);
   });
 
+  it('says one written as code without a value that is handed over (R264)', () => {
+    for (const written of ["layersFrom('hunter2')", "[layersFrom('hunter2')]", "[['gh:shop/base', { auth: 'hunter2' }]]"]) {
+      const { rows } = nuxtLayersOf(checkout({ 'shop/nuxt.config.ts': `export default defineNuxtConfig({ extends: ${written} });` }), NUXT_3);
+      expect(rows, written).toHaveLength(1);
+      expect(JSON.stringify(rows), written).not.toContain('hunter2');
+    }
+  });
+
   it("imports every layer's names, the higher layer's ranked first, and serves a layer's server too", () => {
     const shop = checkout({
       'shop/nuxt.config.ts': "export default defineNuxtConfig({ extends: ['../ui'] });",

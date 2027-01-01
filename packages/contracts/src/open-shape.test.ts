@@ -86,6 +86,31 @@ describe('a shape that may have more fields than it names (R239)', () => {
     expect(said(sent)[0]).toEqual(['type_mismatch ']);
   });
 
+  it('is said where a type is made of parts and one was not read, on either end or both (R257)', () => {
+    const made = (parts: string[], fields = [field('name', 'string')]) => object('Made', fields, REGISTRY, { open: true, unreadParts: parts });
+    const registry: TypeRegistry = {
+      ...REGISTRY,
+      'type:web#Made': made(['type:web#Far']),
+      'type:desk#Made': made(['type:web#Far']),
+      'type:desk#Other': made(['unknown']),
+      'type:desk#Number': made(['type:web#Far'], [field('name', 'number')]),
+    };
+    const saidOf = (sent: string, wanted: string): [string[], string[]] => {
+      const { diffs, rulesApplied } = diffRefs(parseTypeRef(sent), parseTypeRef(wanted), (id) => registry[id], {});
+      return [diffs.map(({ kind, path }) => `${kind} ${path}`), [...rulesApplied]];
+    };
+    expect(saidOf('type:web#Made', 'type:desk#Wanted')).toEqual([[], ['open-shape:.']]);
+    expect(saidOf('type:desk#Wanted', 'type:web#Made')).toEqual([[], ['open-shape:.']]);
+    // Sent all that it names, it may want more (R256), also where it is written in place.
+    expect(saidOf('{name:string}', 'type:web#Made')).toEqual([[], ['open-shape:.']]);
+    expect(saidOf('{name:string}', '{name:string}&type:web#Gone')).toEqual([[], ['open-shape:.']]);
+    expect(saidOf('{note:string}', '{name:string}&type:web#Gone')).toEqual([['missing_required name'], ['open-shape:.']]);
+    expect(saidOf('type:web#Made', 'type:desk#Made')).toEqual([[], ['open-shape:.']]);
+    expect(saidOf('type:web#Made[]', 'type:desk#Wanted[]')).toEqual([[], ['open-shape:[]']]);
+    expect(saidOf('type:web#Made', 'type:desk#Number')[0]).toEqual(['type_mismatch name']);
+    expect(registry['type:web#Made']?.structuralHash).not.toBe(registry['type:desk#Other']?.structuralHash);
+  });
+
   it('is asked of each of several', () => {
     expect(said('{name:string}&object|{name:string;note:string}&object')[0]).not.toContain('missing_required count');
     expect(said('{name:string}|{name:string;note:string}')[0].length).toBeGreaterThan(0);

@@ -223,7 +223,7 @@ export class ReportsModule {
     // The microservices package is read from its built-in shape (P78), so only the two with none are said.
     expect(notInstalled.map((row) => [row.symbol, row.meta?.['package']])).toEqual([
       ['AppModule imports queues.BullModule', '@nestjs/bullmq'],
-      ["AppModule imports queues.BullModule.registerQueue({ name: 'mail' })", '@nestjs/bullmq'],
+      ["AppModule imports queues.BullModule.registerQueue({ name: '…' }) …#d1", '@nestjs/bullmq'],
       ['AppModule imports ShopModule', '@shop/kit'],
     ]);
     expect(rows(graph, 'module-import-dynamic')).toEqual(['AppModule imports process.env.MAIL ? ShopModule : Clients']);

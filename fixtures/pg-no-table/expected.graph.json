@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "pg-no-table",
-  "generatedAt": "2026-11-23T14:46:03.124Z",
+  "generatedAt": "2026-12-31T03:25:55.373Z",
   "nodes": [
     {
       "id": "db_query:pg-no-table#src/orders/orders.service.ts:10:12",

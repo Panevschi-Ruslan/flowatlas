@@ -5,6 +5,7 @@ import { loadConfig } from '@flowatlas/core';
 import type { Command } from 'commander';
 import { cannotRun } from '../exit.js';
 import { extentOf, superprojectsOf } from '../git/superproject.js';
+import { isNotUtf8 } from '../not-utf8.js';
 import { ownBin } from '../own-path.js';
 import { isOnPath } from './mcp.js';
 
@@ -140,13 +141,16 @@ export interface HookOptions {
   print?: (line: string) => void;
 }
 
+/** A hook that would not come back as it was once read as text (R238): never written. */
+type NotWritten = 'not UTF-8';
+
 /** One hook file and what was, or would be, done to it. */
 export interface HookChange {
   services: string[];
   /** The hooks of the services' superproject, which is no service itself (R233). */
   superproject?: true;
   file: string;
-  state: 'installed' | 'updated' | 'unchanged' | 'removed' | 'missing' | 'out of date' | 'not a shell script';
+  state: 'installed' | 'updated' | 'unchanged' | 'removed' | 'missing' | 'out of date' | 'not a shell script' | NotWritten;
 }
 
 export interface HookRun {
@@ -216,6 +220,10 @@ export const installHooks = (options: HookOptions = {}): HookRun => {
         run.changes.push({ ...whose(hooks), file, state: 'not a shell script' });
         continue;
       }
+      if (isNotUtf8(file)) {
+        run.changes.push({ ...whose(hooks), file, state: 'not UTF-8' });
+        continue;
+      }
       const next = withBlock(existing, hookBlock(event, command, loaded.configPath));
       const state = existing === next ? 'unchanged' : existing === undefined || !BLOCK.test(existing) ? 'installed' : 'updated';
       if (state !== 'unchanged' && options.dryRun !== true) {
@@ -243,7 +251,9 @@ export const hookStatus = (options: HookOptions = {}): HookRun => {
         const file = join(hooks.dir, HOOK_FILE[event]);
         const existing = read(file);
         const state =
-          existing === undefined || !BLOCK.test(existing)
+          existing !== undefined && isShell(existing) && isNotUtf8(file)
+            ? 'not UTF-8'
+            : existing === undefined || !BLOCK.test(existing)
             ? 'missing'
             : existing.includes(hookBlock(event, command, loaded.configPath))
               ? 'installed'
@@ -265,6 +275,10 @@ export const removeHooks = (options: HookOptions = {}): HookRun => {
       const file = join(hooks.dir, HOOK_FILE[event]);
       const existing = read(file);
       if (existing === undefined || !BLOCK.test(existing)) continue;
+      if (isNotUtf8(file)) {
+        run.changes.push({ ...whose(hooks), file, state: 'not UTF-8' });
+        continue;
+      }
       if (options.dryRun !== true) {
         const left = withoutBlock(existing);
         if (left === undefined) rmSync(file, { force: true });
@@ -279,7 +293,11 @@ export const removeHooks = (options: HookOptions = {}): HookRun => {
 const named = (item: Pick<HookChange, 'services' | 'superproject'>): string => `${item.superproject === true ? 'the superproject of ' : ''}${item.services.join(', ')}`;
 
 const say = (run: HookRun, print: (line: string) => void, dryRun: boolean): void => {
-  for (const change of run.changes) print(`${dryRun ? 'would be ' : ''}${change.state}: ${change.file} (${named(change)})`);
+  for (const change of run.changes) {
+    // What is not written is said as it is: nothing "would be" of another encoding.
+    const isRefused = change.state === 'not UTF-8';
+    print(`${dryRun && !isRefused ? 'would be ' : ''}${change.state}: ${change.file} (${named(change)})${isRefused ? '; not changed: save it as UTF-8 and run this again' : ''}`);
+  }
   for (const item of run.managed) {
     print(`${named(item)}: git runs hooks from ${item.hooksPath}, which another tool keeps; nothing written.`);
     for (const line of item.lines) print(`  add to ${line}`);

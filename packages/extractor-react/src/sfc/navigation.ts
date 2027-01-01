@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { hasDependency, NAVIGATES_META, startLineOf } from '@flowatlas/core';
+import { hasDependency, NAVIGATES_META, quotedAddress, quoteOnOneLine, startLineOf, withoutMarks } from '@flowatlas/core';
 import type { CallExpression, Node as TsNode, SourceFile } from 'ts-morph';
 import { Node } from 'ts-morph';
 import type { ReactExtractContext } from '../context.js';
@@ -123,8 +123,9 @@ type Landing =
  * the value in it, the text in front said as its prefix (P320).
  */
 const dynamicLanding = (to: TsNode, via?: Via): Landing => {
+  if (via === undefined || via.localized || (via.before === '' && via.after === '')) return { kind: 'unresolved', why: 'dynamic', written: quoteOnOneLine(to) };
+  // An address, as every other landing has it: its row says it without the values (`quotedLanding`).
   const value = to.getText().replace(/\s+/g, ' ').slice(0, 60);
-  if (via === undefined || via.localized || (via.before === '' && via.after === '')) return { kind: 'unresolved', why: 'dynamic', written: value };
   return { kind: 'unresolved', why: 'dynamic', written: `${via.before}\${${value}}${via.after}`, ...(via.before === '' ? {} : { prefix: via.before }) };
 };
 
@@ -1037,7 +1038,15 @@ const ownerOf = (ctx: ReactExtractContext, call: TsNode): IndexedFunction | unde
   return undefined;
 };
 
-const navigationRow = (ctx: ReactExtractContext, file: string, line: number, symbol: string, landing: Exclude<Landing, { kind: 'page' | 'branches' }>, unplaced = 0): void => {
+/** An address as a row says it: without the values handed to a call in it (R264). */
+const quotedLanding = <T extends { readonly written: string; readonly prefix?: string }>(landing: T): T => ({
+  ...landing,
+  written: quotedAddress(landing.written),
+  ...(landing.prefix === undefined ? {} : { prefix: withoutMarks(quotedAddress(landing.prefix)) }),
+});
+
+const navigationRow = (ctx: ReactExtractContext, file: string, line: number, symbol: string, landed: Exclude<Landing, { kind: 'page' | 'branches' }>, unplaced = 0): void => {
+  const landing = quotedLanding<Exclude<Landing, { kind: 'page' | 'branches' }> & { readonly prefix?: string }>(landed);
   if (landing.kind === 'external') {
     ctx.report({
       file,
@@ -1144,7 +1153,7 @@ export const drawNavigations = (
       file,
       line,
       meta: {
-        [NAVIGATES_META]: landing.written,
+        [NAVIGATES_META]: quotedAddress(landing.written),
         route: landing.page.route,
         page: landing.page.file,
         ...(landing.by === 'name' ? { byName: true } : {}),
@@ -1271,7 +1280,8 @@ export const drawNavigations = (
  * routing configuration puts it in front, and the page is the one under the
  * locale segment.
  */
-const localizedRow = (ctx: ReactExtractContext, file: string, line: number, symbol: string, landing: PageLanding): void => {
+const localizedRow = (ctx: ReactExtractContext, file: string, line: number, symbol: string, landed: PageLanding): void => {
+  const landing = quotedLanding(landed);
   ctx.report({
     file,
     line,

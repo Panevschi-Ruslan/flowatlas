@@ -10,6 +10,7 @@ import {
   makeHttpEntryKey,
   makeSymbolId,
   normalizePath,
+  quotedWithoutValues,
   CONTROLLER_ORDER_META,
   ROUTE_ORDER_META,
   shadowsByPath,
@@ -449,7 +450,7 @@ export const nestjsHttpAdapter: EntryAdapter = {
             .map((item: Decorator) => ({
               name: decoratorName(item),
               args: decoratorArgs(item).map((value) =>
-                value.resolved ? value.value : { unresolved: value.text },
+                value.resolved ? value.value : { unresolved: quotedWithoutValues(value.text, Number.POSITIVE_INFINITY) },
               ),
             }));
 

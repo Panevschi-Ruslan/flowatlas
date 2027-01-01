@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-01T15:54:29.587Z",
+  "builtAt": "2026-12-31T03:29:21.945Z",
   "services": [
     {
       "name": "shipping",
       "repo": "./shipping",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "edge",
       "repo": "./edge",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "portal",
       "repo": "./portal",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -487,7 +490,7 @@
             },
             {
               "name": "onMessage",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -912,7 +915,7 @@
             },
             {
               "name": "onEvent",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1769,7 +1772,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/worker.ts",
@@ -1995,7 +1998,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/screens/ParcelBoard.tsx",
@@ -2008,7 +2011,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/screens/ParcelBoard.tsx",

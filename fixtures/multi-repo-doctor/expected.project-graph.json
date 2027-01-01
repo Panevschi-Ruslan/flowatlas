@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:59.543Z",
+  "builtAt": "2026-12-31T03:20:51.291Z",
   "services": [
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1148,7 +1151,7 @@
             "name": "Emits",
             "args": [
               {
-                "unresolved": "channelFor('archived')"
+                "unresolved": "channelFor('…') …#6c"
               }
             ]
           }
@@ -2483,7 +2486,7 @@
       "line": 31,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "this.http.post<OrderDto>(this.endpoint('orders'), body)",
+      "symbol": "this.http.post<OrderDto>(this.endpoint('…'), body) …#35",
       "service": "gateway"
     },
     {
@@ -2491,7 +2494,7 @@
       "line": 40,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "this.http.delete(this.endpoint(`orders/${id}/cancel`))",
+      "symbol": "this.http.delete(this.endpoint(`…${id}…`)) …#09",
       "service": "gateway"
     },
     {
@@ -2508,7 +2511,7 @@
       "line": 49,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "this.http.post(this.endpoint('restock'), { sku })",
+      "symbol": "this.http.post(this.endpoint('…'), { sku }) …#3d",
       "service": "gateway"
     },
     {
@@ -2543,7 +2546,7 @@
       "line": 96,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "this.http.post<OrderDto>(this.endpoint('replay'), body)",
+      "symbol": "this.http.post<OrderDto>(this.endpoint('…'), body) …#2c",
       "service": "gateway"
     },
     {
@@ -2551,7 +2554,7 @@
       "line": 102,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "this.http.post<OrderDto>(this.endpoint('replay-legacy'), body)",
+      "symbol": "this.http.post<OrderDto>(this.endpoint('…'), body) …#26",
       "service": "gateway"
     },
     {

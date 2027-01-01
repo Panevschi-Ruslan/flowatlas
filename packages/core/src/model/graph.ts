@@ -142,6 +142,8 @@ export interface Unresolved {
 /** The graph of a single repository, as written to `<output>/graph.json`. */
 export interface RepoGraph {
   schemaVersion: number;
+  /** That the code quoted in it is without the values handed to a call (R264). Absent in one an earlier version wrote, which kept them. */
+  valuesLeftOut?: true;
   repo: string;
   /** ISO-8601. Stripped before fixture comparison. */
   generatedAt: string;
@@ -162,6 +164,8 @@ export interface ServiceSummary {
   extractor: string | null;
   /** Why it was left out, when it was. */
   skipped?: 'no-extractor' | 'extract-failed';
+  /** What its own graph says of the values in the code it quotes (R264): a project may hold services that two versions read. */
+  valuesLeftOut?: true;
 }
 
 /** Repo graphs stitched into one, as written to `<output>/project-graph.json`. */

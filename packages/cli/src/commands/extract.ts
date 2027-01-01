@@ -6,6 +6,7 @@ import {
   boundWalksAt,
   CONFIG_FILENAME,
   createLogger,
+  declaredTypesIn,
   DEFAULT_OUTPUT,
   findConfig,
   giveStarts,
@@ -288,7 +289,7 @@ export const summarise = (graph: RepoGraph, outPath: string, rootDir?: string): 
   ...asLines('edges', countBy(graph.edges, (edge) => edge.type)),
   `leaves: db=${count('db_query')} cache=${count('cache_op')} http=${count('http_out')} config=${count('config_key')} tables=${count('table')}`,
   `brokers: channels=${count('channel')} producers=${count('producer')} consumers=${count('consumer')} markers=${graph.edges.filter((edge) => edge.confidence === 'marker').length}`,
-  `types: ${Object.keys(graph.types).length} (external ${Object.values(graph.types).filter((entry) => entry.kind === 'external').length})`,
+  `types: ${declaredTypesIn(graph.types).length} (external ${Object.values(graph.types).filter((entry) => entry.kind === 'external').length})`,
   // The rows that say something was not read, which is what `build` counts and
   // what the cache compares against. A place where nothing joins is neither.
   `unresolved: ${missed(graph)}${missed(graph) > 0 ? ` (see ${outPath}#unresolved)` : ''}`,
@@ -509,7 +510,7 @@ const repoCacheOf = (options: RepoCacheOptions): BuildCache => {
     counts: {
       nodes: graph.nodes.length,
       edges: graph.edges.length,
-      types: Object.keys(graph.types).length,
+      types: declaredTypesIn(graph.types).length,
       unresolved: missed(graph),
     },
   };
@@ -586,6 +587,6 @@ export const registerExtract = (program: Command): void => {
 const counts = (graph: RepoGraph) => ({
   nodes: graph.nodes.length,
   edges: graph.edges.length,
-  types: Object.keys(graph.types).length,
+  types: declaredTypesIn(graph.types).length,
   unresolved: missed(graph),
 });

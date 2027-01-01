@@ -103,7 +103,7 @@ export const packageFiles = (repo: WarmRepo): string[] => [
   // And what stood in for a package that is not installed (P78): a package
   // source read in its place, its manifest, and the shape files listed.
   ...standInFiles(repo.project, repo.options.rootDir),
-  // And what an import reached outside the folder and its packages' code (R235).
+  // And what an import reached outside the folder and its packages' code (R235), or in it and in no listing (R261).
   ...outsideFilesRead(repo.project, repo.options.rootDir),
   // And a framework's configuration the aliases and implicit imports were
   // read from (P240), which need not be a source file at all.

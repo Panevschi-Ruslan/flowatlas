@@ -63,9 +63,14 @@ const manifestsIn = (rootDir: string): readonly string[] => {
   }
 };
 
+const askedForIn = (rootDir: string): readonly Named[] => manifestsIn(rootDir).flatMap((file) => (file.startsWith('requirements') ? inRequirements : inToml)(file, textOf(join(rootDir, file))));
+
+/** The packages a service asks for itself, by the names they are installed by. */
+export const packagesAskedFor = (rootDir: string): readonly string[] => [...new Set(askedForIn(rootDir).map(({ name }) => name))].filter((name) => name !== '');
+
 /** The row, where a manifest names one of them. */
 export const otherBrokersRow = (rootDir: string): Unresolved | undefined => {
-  const all = manifestsIn(rootDir).flatMap((file) => (file.startsWith('requirements') ? inRequirements : inToml)(file, textOf(join(rootDir, file))).filter(({ name }) => UNREAD.has(name)));
+  const all = askedForIn(rootDir).filter(({ name }) => UNREAD.has(name));
   const [first] = all;
   if (first === undefined) return undefined;
   const names = [...new Set(all.map(({ name }) => name))].sort();

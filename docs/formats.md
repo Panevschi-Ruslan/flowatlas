@@ -11,7 +11,7 @@ shape does, and the schema's name carries the version.
 |---|---|---|---|
 | `project-graph.json` | the whole graph: nodes, edges, types, what could not be read | `schemaVersion` | [`project-graph.v8`](../schema/project-graph.v8.schema.json) |
 | `services/<name>/graph.json` | one service's own graph, before it was joined | `schemaVersion` | [`repo-graph.v8`](../schema/repo-graph.v8.schema.json) |
-| `graph.db` | the same graph as SQLite, which every question reads | `schema_version` and `db_format_version` (3) in its `meta` table | — |
+| `graph.db` | the same graph as SQLite, which every question reads | `schema_version` and `db_format_version` (4) in its `meta` table | — |
 | `link-report.json` | what joined and what did not | — | — |
 | `diff.json` | what `flowatlas diff` found | `diffFormatVersion` | [`diff.v5`](../schema/diff.v5.schema.json) |
 | `diff-comment.json` | the figures of `diff --format comment` | — | — |
@@ -47,6 +47,19 @@ The schema fixes a node's `id`, `type`, `label`, `repo`, `file`, `line` and
 open: each reader records there what it read, and a new key does not move the
 version. The keys a script is most likely to build on - where a request goes,
 where a way in is served, how sure a join is - are these.
+
+### Values in quoted code
+
+`valuesLeftOut: true` on a service's own graph, on a service in `services` of
+the project's graph, and on one in `graph.services` of `flowatlas.baseline.json`
+says that the values handed to a call are out of the code quoted there
+(R264, [CLI](CLI.md#services)). A graph or a baseline of an earlier version has no
+such field, and its texts have the values. Where both sides of a comparison
+have it, a text is the same only where it is equal. Where the older side of a
+service lacks it, the values are taken out of the older text first. A project
+may hold services of both kinds; each is compared by what is said of it. The
+field moves no version: a reader that does not know it leaves it out, as every
+schema here allows, and reads the rest as before.
 
 ### Rows
 

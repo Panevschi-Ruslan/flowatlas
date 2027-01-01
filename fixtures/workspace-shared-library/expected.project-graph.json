@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T13:36:10.771Z",
+  "builtAt": "2026-12-31T03:30:48.194Z",
   "services": [
     {
       "name": "reports",
       "repo": "./apps/reports",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "storefront",
       "repo": "./apps/storefront",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "warehouse",
       "repo": "./apps/warehouse",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1396,7 +1399,7 @@
       "file": "src/main.ts",
       "line": 9,
       "reason": "application-root-unread",
-      "message": "the root module of an application created here could not be read, so its addresses cannot be told apart from another application's in this service: NestFactory.create(roots[process.env.REPORTS_MODE ?? 'full'])",
+      "message": "the root module of an application created here could not be read, so its addresses cannot be told apart from another application's in this service: NestFactory.create(roots[process.env.REPORTS_MODE ?? '…']) …#85",
       "hint": "Pass the root module class itself. An application nobody can name shares an address space with every other one in the service, and the file that loses a shared address contributes no node.",
       "symbol": "NestFactory",
       "adapter": "nestjs-http",

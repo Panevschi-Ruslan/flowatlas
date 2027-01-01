@@ -1,8 +1,12 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { markApart, quotedWithoutValues, type ProjectGraph } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
-import { diffGraphs, impactedNodes } from './diff-graphs.js';
+import { diffGraphs,impactedNodes } from './diff-graphs.js';
 import { lostJoins, NEVER_PRODUCED } from './lost-joins.js';
 import { graphDiffSchema, graphDiffSchemaV2, graphDiffSchemaV3, graphDiffSchemaV4, parseGraphDiff } from './schema.js';
-import { edge, field, graphOf, node, object } from './test-graph.js';
+import { edge, field, graphOf, node, object, ofEarlier } from './test-graph.js';
 import { DIFF_FORMAT_VERSION, sectionsMissing } from './types.js';
 
 describe('diffGraphs', () => {
@@ -26,6 +30,107 @@ describe('diffGraphs', () => {
 
     expect(diff.nodes.moved).toEqual(['orders#a.ts:A.one']);
     expect(diff.nodes.changed).toEqual([]);
+  });
+
+  it('nor a service whose only delta is what was not followed of its messages, or where (R254)', () => {
+    const service = (stats: object) => graphOf({ nodes: [node('repo:orders', 'repo', { meta: { stats: { files: 2, ...stats } } })] });
+    const unread = (line: number) => ({ messageTransports: ['kafka'], messageCallsUnread: [{ end: 'publish', calls: 1, at: [{ file: 'a.ts', line, call: 'client.publish' }] }] });
+    expect(diffGraphs(service(unread(4)), service(unread(9))).nodes.changed).toEqual([]);
+    // A base published by a version that noted none of it.
+    expect(diffGraphs(service({}), service(unread(9))).nodes.changed).toEqual([]);
+    expect(diffGraphs(service(unread(4)), service({ ...unread(4), files: 3 })).nodes.changed).toHaveLength(1);
+  });
+
+  describe('a base that kept the values handed to a call (R264)', () => {
+    const asked = (of: string): string => `this.db.collection(nameFor('${of}'))`;
+    const query = (receiver: string) => graphOf({ nodes: [node('orders#a.ts:query', 'db_query', { meta: { receiver, table: null } })] });
+    const tool = (name: string, handler = 'orders#a.ts:answer') => {
+      const id = `entry:orders:rpc:mcp:tool:find_{${name}}`;
+      return graphOf({
+        nodes: [node(id, 'entry', { file: 'a.ts', label: `find_{${name}}` }), node(handler, 'function')],
+        edges: [edge(id, handler, { type: 'handles' })],
+        unresolved: [{ reason: 'handler-unread', service: 'orders', file: 'a.ts', line: 1, symbol: id }],
+      });
+    };
+    const now = (code: string): string => quotedWithoutValues(code);
+    const read = (base: ProjectGraph, head: ProjectGraph) => diffGraphs(ofEarlier(base), head);
+
+    it('is the same where nothing changed', () => {
+      expect(read(query(asked('hunter2')), query(now(asked('hunter2')))).nodes.changed).toEqual([]);
+      const diff = read(tool("nameFor('hunter2')"), tool(now("nameFor('hunter2')")));
+      expect([diff.nodes.added, diff.nodes.removed, diff.nodes.changed]).toEqual([[], [], []]);
+      expect([diff.edges.added, diff.edges.removed, diff.edges.changed]).toEqual([[], [], []]);
+      expect([diff.unresolved.added, diff.unresolved.removed]).toEqual([[], []]);
+    });
+
+    it('is another where the value is, or what is around it', () => {
+      expect(read(query(asked('hunter2')), query(now(asked('hunter3')))).nodes.changed[0]?.fields).toEqual(['meta.receiver']);
+      for (const name of ["nameFor('hunter3')", "nameOf('hunter2')"]) {
+        const diff = read(tool("nameFor('hunter2')"), tool(now(name)));
+        expect([diff.nodes.added.length, diff.nodes.removed.length], name).toEqual([1, 1]);
+      }
+    });
+
+    it('and takes one id for one', () => {
+      const [one, two] = [tool("nameFor('hunter2')"), tool("nameFor('other')")];
+      const both = { ...one, nodes: [...one.nodes, two.nodes[0]!] };
+      const head = tool(now("nameFor('other')"));
+      expect(read(both, head).nodes.removed).toEqual([one.nodes[0]!.id]);
+      // And no node of another file or type.
+      const elsewhere = graphOf({ nodes: [node(one.nodes[0]!.id, 'entry', { file: 'b.ts' })] });
+      expect(read(elsewhere, tool(now("nameFor('hunter2')"))).nodes.removed).toHaveLength(1);
+    });
+
+    it('is asked of the services it is said of, where a project holds both', () => {
+      const [orders, shop] = ['orders', 'shop'].map((name) => ({ name, repo: `./${name}`, type: 'nestjs' as const, extractor: null, valuesLeftOut: true as const }));
+      const of = (receiver: string) =>
+        graphOf({ services: [orders!, shop!], nodes: ['orders', 'shop'].map((repo) => node(`${repo}#a.ts:query`, 'db_query', { repo, meta: { receiver } })) });
+      const { valuesLeftOut: _said, ...before } = shop!;
+      const base = { ...of(asked('hunter2')), services: [orders!, before] };
+      expect(diffGraphs(base, of(now(asked('hunter2')))).nodes.changed.map(({ id }) => id)).toEqual(['orders#a.ts:query']);
+    });
+  });
+
+  describe('two graphs of this version (R264)', () => {
+    const publish = "redis.publish(topicsByRegion[region] ?? fallback.topic, v)";
+    const at = (symbol: string) =>
+      graphOf({
+        nodes: [node('orders#a.ts:query', 'db_query', { meta: { receiver: symbol } })],
+        unresolved: [{ service: 'orders', file: 'a.ts', line: 1, reason: 'channel-dynamic', symbol }],
+      });
+    const changes = (base: string, head: string): number[] => {
+      const { nodes, unresolved } = diffGraphs(at(base), at(head));
+      return [nodes.changed.length, unresolved.added.length, unresolved.removed.length];
+    };
+
+    it('say every change that can be seen, whatever the length of what is quoted', () => {
+      expect(changes(quotedWithoutValues(publish), quotedWithoutValues(publish.replace('.topic', ".topic + nameFor('eu')")))).toEqual([1, 1, 1]);
+      for (let length = 1; length < 130; length += 1) {
+        const code = `${'k'.repeat(length)}`;
+        expect([length, ...changes(code, `${code}.other`), ...changes(`${code}(`, `${code}(key)`)]).toEqual([length, 1, 1, 1, 1, 1, 1]);
+      }
+    });
+
+    it('take no text with a value in it for one without', () => {
+      expect(changes("nameFor('stock')", quotedWithoutValues("nameFor('stock')"))).toEqual([1, 1, 1]);
+    });
+
+    it('say it of every row a fixture has', () => {
+      const fixtures = fileURLToPath(new URL('../../../../fixtures', import.meta.url));
+      const rows = readdirSync(fixtures).flatMap((name) => {
+        const path = join(fixtures, name, 'expected.project-graph.json');
+        return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as ProjectGraph).unresolved : [];
+      });
+      const quoted = rows.filter(({ symbol = '', sites = 1, level = 'action' }) => sites === 1 && level === 'action' && /[()[\]'"`]/.test(symbol));
+      expect(quoted.length).toBeGreaterThan(100);
+      const silent = quoted.filter((row) => {
+        const [text, mark] = markApart(row.symbol!);
+        const other = { ...row, symbol: `${text} + nameFor('…')${mark === '' ? ' …#00' : mark}` };
+        const { added, removed } = diffGraphs(graphOf({ unresolved: [row] }), graphOf({ unresolved: [other] })).unresolved;
+        return added.length !== 1 || removed.length !== 1;
+      });
+      expect(silent.map(({ symbol }) => symbol)).toEqual([]);
+    });
   });
 
   it('names which fields of a changed node differ, meta key by meta key', () => {
@@ -319,6 +424,26 @@ describe('sites under a gap id both sides have (P194)', () => {
       ],
       removed: [],
     });
+  });
+
+  // R264: an earlier version kept in a row what is handed to a call in the name of a channel.
+  it.each<[string, (code: string) => { symbol: string; message?: string }]>([
+    ['in the symbol', (code) => ({ symbol: `Orders.on -> ${code}` })],
+    ['in the message', (code) => ({ symbol: `producer:gateway#${FILE}:20:3`, message: `Orders.place -> ${code}` })],
+    ['in a sentence', (code) => ({ symbol: 'Orders.on', message: `Orders.on consumes the queue mails, which is bound on the exchange ${code}, which isn't read` })],
+  ])('knows a site of an earlier version again, and another value is another site: %s', (_what, said) => {
+    const at = (code: string) => graphOf({ unresolved: [{ service: 'gateway', file: FILE, line: 20, reason: 'channel-dynamic', ...said(code) }] });
+    const sites = (base: string, head: string): number[] => {
+      const { added, removed } = diffGraphs(ofEarlier(at(base)), at(head)).unresolved;
+      return [added.length, removed.length];
+    };
+    const now = quotedWithoutValues("nameFor('stock')");
+    expect(sites("nameFor('stock')", now)).toEqual([0, 0]);
+    expect(sites("nameFor('prices')", now)).toEqual([1, 1]);
+    expect(sites(quotedWithoutValues("nameFor('prices')"), now)).toEqual([1, 1]);
+    // Where that one was cut, nothing says which value it had.
+    const long = `nameFor({ of: '${'stock '.repeat(20)}' })`;
+    if (_what !== 'in a sentence') expect(sites(long.slice(0, 60), quotedWithoutValues(long))).toEqual([0, 0]);
   });
 
   it('names the site a gap id lost, read off the base side, and one that replaced another under both lists', () => {

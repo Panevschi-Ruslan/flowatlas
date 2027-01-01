@@ -180,6 +180,12 @@ export interface FieldDiff {
   optionalOn?: Side;
   /** A clause the general sentence for this kind does not cover. */
   note?: string | null;
+  /** In how many other places the same two types stand, where each pair of types is compared once (R259). */
+  elsewhere?: number;
+  /** There: the type of the receiver and the place in it, which is the same whatever leads to it. */
+  within?: string;
+  /** There: every place it is reached by, the nearest first, and whether there are more. */
+  places?: { readonly all: readonly string[]; readonly isMore: boolean };
   /** The whole sentence, with neither service named. */
   message: string;
   /** Compared with traffic (P113): the bodies that carried the field. */
@@ -206,6 +212,8 @@ export interface ContractFinding {
   rule: string | null;
   /** What the receiver throwing this field away can cost. Only on a strip. */
   impact?: StripImpact;
+  /** In how many other places the same two types stand, at most 64; only where two revisions are compared, which says each thing once (R259). */
+  elsewhere?: number;
   message: string;
   /** True when an annotation or the configuration says this drift is deliberate. */
   ignored: boolean;
@@ -310,6 +318,10 @@ export const DEFAULT_DEPTH = 3;
 export interface CheckOptions {
   /** How far to walk into nested shapes. Default 3. */
   depth?: number;
+  /** Goes on below that depth, each pair of types once: what a comparison of two revisions asks for, which may not miss a change (R259). */
+  isWhole?: boolean;
+  /** How many pairs of types of one exchange that compares before it gives up and says so. */
+  mostPairs?: number;
   /** Wire rules to switch off, by id. */
   disableRules?: readonly string[];
   /** Edge keys to treat as deliberately drifting, for code nobody can annotate. */

@@ -82,5 +82,8 @@ const SENTENCE: Record<FindingKind, (diff: FieldDiff, parties: Parties) => strin
 /** The sentence for one disagreement, with the two services named when known. */
 export const describeDiff = (diff: FieldDiff, parties: Parties = {}): string => {
   const sentence = isOfNameCase(diff.rule) ? apart(diff, parties) : SENTENCE[diff.kind](diff, parties);
-  return diff.note === null || diff.note === undefined ? sentence : `${sentence}; ${diff.note}`;
+  return `${sentence}${diff.note === null || diff.note === undefined ? '' : `; ${diff.note}`}${diff.elsewhere === undefined ? '' : `; ${alsoAt(diff.elsewhere, diff.places?.isMore === true)}`}`;
 };
+
+/** That a type is at other places too, which are not listed (R259). */
+export const alsoAt = (count: number, isMore: boolean): string => `the same type is at ${count}${isMore ? ' or more' : ''} other place${count === 1 && !isMore ? '' : 's'}`;

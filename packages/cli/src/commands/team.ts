@@ -1,10 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { loadConfig, withoutCredentials } from '@flowatlas/core';
+import { dirname, join, resolve } from 'node:path';
+import { loadConfig, readFreshness, withoutCredentials } from '@flowatlas/core';
 import type { Command } from 'commander';
+import { isDeclared } from '../build/declared.js';
 import { cannotRun } from '../exit.js';
 import { processIo, type QueryIo } from '../query/answer.js';
+import { configurationOf, otherConfigurationsIn, readHashesIn, underAnotherSaid } from '../report/other-configuration.js';
+import { builderSaid } from '../report/other-version.js';
 import { BUNDLE_FILE, BundleError, installBundle, isInstalledWhole, openBundle, packBundle, pulledSource, type BundleManifest } from '../team/bundle.js';
 import { fetchBundle, type FetchOptions } from '../team/fetch.js';
 import { VERSION } from '../version.js';
@@ -34,6 +37,11 @@ export const runPublish = (options: PublishOptions, io: QueryIo = processIo): { 
   writeFileSync(path, packed.archive);
   const commits = packed.manifest.services.map((service) => `${service.name}@${service.commit === null ? 'no commit' : service.commit.slice(0, 7)}`);
   io.err(`wrote ${path} (${Math.round(packed.archive.length / 1024)} KB): ${commits.join(', ')}\n`);
+  const hashOf = readHashesIn(readFreshness(join(loaded.outputDir, 'graph.db')), packed.manifest.readHash ?? null);
+  const others = otherConfigurationsIn({
+    sources: Object.fromEntries(loaded.config.services.filter((service) => !isDeclared(service)).map(({ name }) => [name, { sha: null, ref: null, cached: true, nodeModules: 'present', ...configurationOf(hashOf(name), loaded.config) }])),
+  });
+  if (others !== undefined) io.err(`warning: ${underAnotherSaid(others, 'this one')}, and no comparison with this graph is safe: run flowatlas build, then publish again\n`);
   io.out(`${path}\n`);
   return { path, manifest: packed.manifest };
 };
@@ -93,10 +101,11 @@ export const runPull = async (source: string | undefined, options: PullOptions, 
     throw cannotRun(cause instanceof BundleError ? cause.message : `could not install ${fetched.from}: ${cause instanceof Error ? cause.message : String(cause)}`);
   }
   const commits = bundle.manifest.services.map((service) => `${service.name}@${service.commit === null ? 'no commit' : service.commit.slice(0, 7)}`);
-  io.err(`pulled the team's graph, built ${bundle.manifest.builtAt} by flowatlas ${bundle.manifest.flowatlasVersion}: ${commits.join(', ')}\n`);
+  const builder = builderSaid((bundle.manifest.flowatlasVersion as string | undefined) ?? null);
+  io.err(`pulled the team's graph, built ${bundle.manifest.builtAt} by ${builder}: ${commits.join(', ')}\n`);
   if (heldPassword) {
     io.err(
-      `flowatlas ${bundle.manifest.flowatlasVersion} kept the user names and passwords written in addresses in the code, the tokens and keys in their queries and in quoted headers, or the defaults of settings named as secrets: they are taken out of the copy here, and what was found is still in ${fetched.from}. Build and publish it again with ${VERSION}, delete the old file, and change the passwords and tokens in use.\n`,
+      `${builder} kept the user names and passwords written in addresses in the code, the tokens and keys in their queries and in quoted headers, or the defaults of settings named as secrets: they are taken out of the copy here, and what was found is still in ${fetched.from}. Build and publish it again with ${VERSION}, delete the old file, and change the passwords and tokens in use.\n`,
     );
   }
   return { state: 'installed', from: fetched.from, manifest: bundle.manifest };

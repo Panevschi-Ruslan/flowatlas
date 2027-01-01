@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:32:10.660Z",
+  "builtAt": "2026-12-31T03:27:51.473Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "worker",
       "repo": "./worker",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -667,7 +670,7 @@
         "operation": "call",
         "client": "orpc-client",
         "inputKeys": [],
-        "inputType": "{}",
+        "inputType": "Record<string,never>",
         "outputType": "any",
         "link": {
           "protocol": "rpc",
@@ -994,7 +997,7 @@
           "params": [
             {
               "name": "onPaid",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "any"
@@ -1711,7 +1714,7 @@
       "level": "info",
       "message": "orders.get is sent through a link whose address cannot be read: its url is worked out when each request is sent, so the service it reaches is the one apiTarget names.",
       "hint": "Write the link URL as text, or as a setting followed by a path, where the link is built.",
-      "symbol": "createORPCClient<any>(new RPCLink({ url: () => `${process.env.DISCOVERY_HOST}/rp",
+      "symbol": "createORPCClient<any>(new RPCLink({ url: () => `${process.env.DISCOVERY_HOST}…`  …#0b",
       "service": "worker"
     },
     {

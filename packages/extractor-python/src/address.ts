@@ -7,7 +7,7 @@
  * (`holeIn` of the core). One anywhere else may be any number of segments, so
  * the path then matches nothing.
  */
-import { addressOnly, addressWithoutCredentials, holeIn, normalizePath, UNREAD_SPAN } from '@flowatlas/core';
+import { addressOnly, addressWithoutCredentials, holeIn, normalizePath, UNREAD_SPAN, withoutDotSegments, type BasePathDropped } from '@flowatlas/core';
 import { joinedByRule, joinedParts, partsOf, type Asked, type Library, type Part, type Thing } from './settings.js';
 
 export interface Address {
@@ -18,6 +18,10 @@ export interface Address {
   readonly baseUrlEnv: string | null;
   readonly baseUrlDefault?: string;
   readonly baseUrlAlso?: readonly string[];
+  /** What of the variable's own path the request's takes the place of (R248). */
+  readonly basePathDropped?: BasePathDropped;
+  /** The path that was read behind a base that was not, `path` then being `null` (R245). */
+  readonly under?: string;
   readonly host: string | null;
   /** Why it was not read, for the row. */
   readonly why?: string;
@@ -95,21 +99,7 @@ const pathOf = (parts: readonly Part[], isRooted: boolean): Pick<Address, 'asked
     }
     if (/[?#]/.test(text)) break;
   }
-  return { path: normalizePath(undotted(text.split(/[?#]/)[0] ?? '', isRooted)), asked, ...(end === undefined ? {} : { end }) };
-};
-
-/** `/a/../b` as `/b` (RFC 3986, 5.2.4), which every client sends. One that goes above what a variable holds is not read. */
-const undotted = (path: string, isRooted: boolean): string => {
-  if (!/(^|\/)\.\.?(\/|$)/.test(path)) return path;
-  const kept: string[] = [];
-  for (const each of path.split('/').filter((segment) => segment !== '' && segment !== '.')) {
-    if (each !== '..') kept.push(each);
-    else {
-      const last = kept.pop();
-      if (last === undefined ? !isRooted : last.includes(UNREAD_SPAN)) return `/${UNREAD_SPAN}`;
-    }
-  }
-  return `/${kept.join('/')}`;
+  return { path: normalizePath(withoutDotSegments(text.split(/[?#]/)[0] ?? '', isRooted)), asked, ...(end === undefined ? {} : { end }) };
 };
 
 /** Stands for a part that is no text where the core looks through an address, with a character that says which. */
@@ -150,12 +140,17 @@ export const addressOf = (thing: Thing): Address => {
   const url = parts.every(({ is }) => is === 'hole') ? null : shown(parts);
   const lost = (why: string, asked: readonly Asked[] = askedIn(parts)): Address => ({ url, path: null, baseUrlEnv: null, host: null, why, asked, isAssumed: false });
   if (first === undefined) return lost('it is empty');
-  if (first.is === 'hole') return lost(first.why ?? (rest.length === 0 ? 'it is worked out as the program runs' : 'what it begins with is worked out as the program runs'), askedIn([first]));
+  if (first.is === 'hole') {
+    const [next] = rest;
+    const under = next?.is === 'text' && next.text.startsWith('/') ? pathOf(rest, false).path : undefined;
+    const why = first.why ?? (rest.length === 0 ? 'it is worked out as the program runs' : 'what it begins with is worked out as the program runs');
+    return { ...lost(why, askedIn([first])), ...(under === undefined || under === '/' ? {} : { under }) };
+  }
   if (first.is === 'setting') {
     const [next] = rest;
     // `${HOST}:8000`: a part of a host, which is no address by itself.
     if (next?.is === 'text' ? !/^[/?#\w]/.test(next.text) : next?.is === 'setting') return lost(`its host is put together of ${first.key} and more, which this does not join`);
-    const read = rest.length === 0 ? { path: '', asked: [] } : pathOf(rest, false);
+    const read = rest.length === 0 ? { path: '', asked: [] } : pathOf(rest, first.dropped === 'all');
     const base = first.default === undefined ? undefined : addressOnly(first.default);
     return {
       url,
@@ -163,8 +158,9 @@ export const addressOf = (thing: Thing): Address => {
       baseUrlEnv: first.key,
       ...(base === undefined ? {} : { baseUrlDefault: base }),
       ...(first.also === undefined ? {} : { baseUrlAlso: first.also }),
+      ...(first.dropped === undefined ? {} : { basePathDropped: first.dropped }),
       host: null,
-      isAssumed: first.isRoot === true,
+      isAssumed: first.dropped === 'last',
     };
   }
   const [origin, , host = ''] = ABSOLUTE.exec(first.text) ?? [];

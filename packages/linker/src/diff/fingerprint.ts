@@ -7,7 +7,7 @@
  * thing it must not notice is the line it sits on, because inserting an import
  * moves every symbol in the file without changing any of them.
  */
-import { NAME_WRITTEN_META, OUTSIDE_META, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { keptBefore, NAME_WRITTEN_META, OUTSIDE_META, type GraphEdge, type GraphNode } from '@flowatlas/core';
 
 /** JSON with object keys in a fixed order, so two equal values read alike. */
 export const stableJson = (value: unknown): string => {
@@ -29,11 +29,16 @@ export const stableJson = (value: unknown): string => {
  * and which a graph built at another revision may not record at all. Nor is
  * what a reading reached and left unread (R235): a build that is on disk and in
  * no commit is there on one side only, and the comparison says so in words.
+ * Nor, in a service's counts, is what was not followed of its messages (R254):
+ * it is places in the code again, and what it changes is said of the channels.
  */
 const metaWithoutPosition = (meta: Record<string, unknown> | undefined): Record<string, unknown> => {
   if (meta === undefined) return {};
   const { line: _line, [NAME_WRITTEN_META]: _written, [OUTSIDE_META]: _outside, ...rest } = meta;
-  return rest;
+  const { stats } = rest;
+  if (stats === null || typeof stats !== 'object' || Array.isArray(stats)) return rest;
+  const { messageCallsUnread: _unread, messageTransports: _transports, messageBridges: _bridges, ...counts } = stats as Record<string, unknown>;
+  return { ...rest, stats: counts };
 };
 
 /** The fields of a node that make it what it is, position excluded. */
@@ -65,6 +70,9 @@ const edgeShape = (edge: GraphEdge): Record<string, unknown> => ({
 
 export const edgeFingerprint = (edge: GraphEdge): string => stableJson(edgeShape(edge));
 
+/** Whether both say the same, or the one of an earlier version says it with the values it kept in the code it quoted (R264). */
+const isSame = (before: unknown, after: unknown, isOfEarlier: boolean): boolean => stableJson(before) === stableJson(after) || (isOfEarlier && keptBefore(before, after));
+
 /**
  * Which fields of two shapes read differently, named the way a person would.
  *
@@ -74,22 +82,23 @@ export const edgeFingerprint = (edge: GraphEdge): string => stableJson(edgeShape
 const differingFields = (
   before: Record<string, unknown>,
   after: Record<string, unknown>,
+  isOfEarlier: boolean,
 ): string[] => {
   const fields: string[] = [];
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)]).values()) {
     if (key === 'meta') continue;
-    if (stableJson(before[key]) !== stableJson(after[key])) fields.push(key);
+    if (!isSame(before[key], after[key], isOfEarlier)) fields.push(key);
   }
   const beforeMeta = (before['meta'] ?? {}) as Record<string, unknown>;
   const afterMeta = (after['meta'] ?? {}) as Record<string, unknown>;
   for (const key of new Set([...Object.keys(beforeMeta), ...Object.keys(afterMeta)]).values()) {
-    if (stableJson(beforeMeta[key]) !== stableJson(afterMeta[key])) fields.push(`meta.${key}`);
+    if (!isSame(beforeMeta[key], afterMeta[key], isOfEarlier)) fields.push(`meta.${key}`);
   }
   return fields.sort();
 };
 
-export const changedNodeFields = (before: GraphNode, after: GraphNode): string[] =>
-  differingFields(nodeShape(before), nodeShape(after));
+export const changedNodeFields = (before: GraphNode, after: GraphNode, isOfEarlier = false): string[] =>
+  differingFields(nodeShape(before), nodeShape(after), isOfEarlier);
 
-export const changedEdgeFields = (before: GraphEdge, after: GraphEdge): string[] =>
-  differingFields(edgeShape(before), edgeShape(after));
+export const changedEdgeFields = (before: GraphEdge, after: GraphEdge, isOfEarlier = false): string[] =>
+  differingFields(edgeShape(before), edgeShape(after), isOfEarlier);

@@ -66,7 +66,7 @@ const METHODS: Readonly<Record<string, readonly string[]>> = {
   confluent_kafka: ['produce', 'subscribe', 'unsubscribe', 'poll', 'consume'],
   redis: ['publish', 'subscribe', 'psubscribe', 'unsubscribe', 'punsubscribe', 'listen', 'get_message'],
   aio_pika: ['publish', 'declare_exchange', 'bind', 'unbind', 'consume', 'iterator', 'get'],
-  pika: ['basic_publish', 'exchange_declare', 'queue_bind', 'queue_unbind','basic_consume', 'basic_get', 'consume'],
+  pika: ['basic_publish', 'exchange_declare', 'exchange_bind', 'queue_bind', 'queue_unbind', 'basic_consume', 'basic_get', 'consume'],
   faststream: ['publish'],
 };
 /** Named so by nothing but a library that sends messages. */
@@ -191,6 +191,7 @@ export class Events {
     if (packages.has('faststream')) this.#fast.write(this.#found, isOver);
     // What a binding routes depends on every exchange that is declared, whoever declares it.
     this.#rabbit.write();
+    this.channels.write();
     if (this.#leftCount === 0) return;
     const { file, line, label } = this.#left === undefined ? { file: [...bodies.keys()][0] ?? '', line: 1, label: 'a module' } : { file: this.#left.file, line: this.#left.fn.line, label: this.#left.label };
     this.channels.row('channel-dynamic', file, { line, column: 1 }, `${label}(…)`, `The values of this service depend on each other in more ways than one reading goes through, so ${this.#leftCount} of the places that may publish or consume were not read, one in ${label} the first.`, NAME_HINT);
@@ -467,7 +468,10 @@ export class Events {
     let by: Taking | undefined;
     for (const { each, topic } of all) {
       const to = this.#subscribed(known, topic, each);
-      if (to === undefined) continue;
+      if (to === undefined) {
+        this.channels.takesUnread(topic.handler === undefined ? reader : handlerOf(topic.handler, this.values), known);
+        continue;
+      }
       if (topic.handler === undefined) {
         plain.push(to);
         by ??= each;

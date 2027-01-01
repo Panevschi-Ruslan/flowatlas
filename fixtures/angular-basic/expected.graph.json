@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "angular-basic",
-  "generatedAt": "2026-11-24T20:11:35.986Z",
+  "generatedAt": "2026-12-31T03:12:27.566Z",
   "nodes": [
     {
       "id": "angular-basic#node_modules/@angular/common:HttpClient",

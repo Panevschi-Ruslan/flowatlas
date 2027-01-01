@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-rabbitmq",
-  "generatedAt": "2026-11-29T15:41:30.060Z",
+  "generatedAt": "2026-12-31T03:23:17.462Z",
   "nodes": [
     {
       "id": "channel:order.cancelled",

@@ -9,9 +9,16 @@ import { checkWorkingTree } from '../commands/check-change.js';
 import { runDiff } from '../commands/diff.js';
 import { runDoctorCommand } from '../commands/doctor.js';
 import { runSpecDiff } from '../commands/spec.js';
+import { runPublish, runPull } from '../commands/team.js';
 import { git, makeRepository, writeFiles, type Files } from '../commands/test-superproject.js';
 import { EXIT } from '../exit.js';
 import { commentFacts } from '../report/diff-comment.js';
+import type { BuildAtRefResult } from './build-at-ref.js';
+import { hasCommit } from './folder-at-ref.js';
+import { packagesNotRead } from './local-packages.js';
+
+// Every function of it does what it does, and what was asked of it can be counted.
+vi.mock('./folder-at-ref.js', { spy: true });
 
 // Each compares whole repositories, several times over: a slow machine needs more than the usual minute.
 vi.setConfig({ testTimeout: 240_000 });
@@ -77,6 +84,8 @@ const workspace = (...files: Files[]): Files => ({
   ...under('apps/gateway', { ...inWorkspace('gateway'), ...nestApp(sends()) }),
   ...Object.assign({}, ...files),
 });
+/** The same, where the types of a local package nothing lists are a name alone. */
+const byName = (files: Files): Files => ({ ...files, 'flowatlas.config.json': config({ types: { localPackages: false } }) });
 /** The same, whose configuration lists these packages. */
 const sharing = (names: string[], files: Files): Files => ({ ...files, 'flowatlas.config.json': config({ sharedPackages: names }) });
 const local = (name: string, source: string, rest: object = {}): Files => under(`packages/${name}`, { 'package.json': { name: `@shop/${name}`, main: './src/index.ts', types: './src/index.ts', ...rest }, 'src/index.ts': source });
@@ -87,8 +96,8 @@ const makeShop = (files: Files) => {
   makeRepository(root, files);
   git(root, 'tag', 'v1');
   const at = (path: string): string => join(root, path);
-  const diff = async (options: object = {}, head?: string) => {
-    const run = await runDiff('v1', head, { config: at('flowatlas.config.json'), cache: false, ...options }, quiet);
+  const diff = async (options: Parameters<typeof runDiff>[2] = {}, head?: string) => {
+    const run = await runDiff(options.pulled === true ? undefined : 'v1', head, { config: at('flowatlas.config.json'), cache: false, ...options }, quiet);
     const warnings = run.report.warnings.filter(({ reason }) => !reason.startsWith('node-modules'));
     return { run, verdict: commentFacts(run.report, run.docs, false).verdict, warnings, said: warnings.map(({ reason, service }) => `${reason} ${service}`).sort() };
   };
@@ -102,12 +111,12 @@ const makeShop = (files: Files) => {
       expect(now).not.toBe(was);
       writeFileSync(at(path), now);
     },
-    /** The answer of the diff, which `check-change` has to give too. */
-    answers: async (): Promise<[string, string[]]> => {
+    /** The answer of the diff, which `check-change` has to give too, but where it knows more of the last build. */
+    answers: async (checked?: string): Promise<[string, string[]]> => {
       const { verdict, said } = await diff();
       const loaded = loadConfig(at('flowatlas.config.json'));
       const check = checkChangeAnswer((await checkWorkingTree(loaded, { base: 'v1' })) as ChangeCheck, { maxNodes: 20 }) as { verdict?: string };
-      expect([check.verdict, 'check-change']).toEqual([verdict, 'check-change']);
+      expect([check.verdict, 'check-change']).toEqual([checked ?? verdict, 'check-change']);
       return [verdict, said];
     },
   };
@@ -188,8 +197,22 @@ describe('a local package', () => {
     await isCompared(makeShop(sharing(['@shop/contracts'], workspace(taking, local('contracts', item())))), 'packages/contracts/src/index.ts');
   });
 
-  it('is named where the configuration does not list it, with the line that has it compared', async () => {
-    const shop = makeShop(workspace(taking, local('contracts', item())));
+  it('is compared where the configuration does not list it (R256)', async () => {
+    await isCompared(makeShop(workspace(taking, local('contracts', item()))), 'packages/contracts/src/index.ts');
+  });
+
+  it('is compared where it is the package of another service (R262), and named with the switch of local types off', async () => {
+    const files = workspace(orders(['@shop/gateway'], takes("import type { NewItem } from '@shop/gateway/src/new-item';")), { 'apps/gateway/src/new-item.ts': item() });
+    await isCompared(makeShop(files), 'apps/gateway/src/new-item.ts');
+    const shop = makeShop(byName(files));
+    await buildProject({ config: shop.at('flowatlas.config.json') });
+    expect(await shop.answers()).toEqual(['safe', []]);
+    shop.edit('apps/gateway/src/new-item.ts', item(), item('dueOn'));
+    expect(await shop.answers()).toEqual(['unknown', ['package-not-read orders']]);
+  });
+
+  it('is named where its types are not read, with the line that has it compared', async () => {
+    const shop = makeShop(byName(workspace(taking, local('contracts', item()))));
     await buildProject({ config: shop.at('flowatlas.config.json') });
     const graph = JSON.parse(readFileSync(shop.at('.flowatlas/services/orders/graph.json'), 'utf8')) as RepoGraph;
     expect(graph.types['type:@shop/contracts#NewItem']?.kind).toBe('external');
@@ -211,11 +234,15 @@ describe('a local package', () => {
   it('is named, where it is a class with decorators and one behind it is what changed', async () => {
     const dto = (...lines: string[]): string => `import { IsString } from 'class-validator';\nexport class Base {\n  @IsString()\n  id!: string;\n${lines.join('\n')}}\n`;
     const through = "import { Base } from '@shop/core';\nexport class NewItem extends Base {}\n";
-    const shop = makeShop(workspace(orders(['@shop/contracts'], takes("import { NewItem } from '@shop/contracts';")), local('contracts', through, { dependencies: { '@shop/core': '*' } }), local('core', dto())));
-    expect(await shop.diff()).toMatchObject({ verdict: 'safe', said: [] });
-    shop.edit('packages/core/src/index.ts', dto(), dto('  @IsString()\n  dueOn!: string;\n'));
+    const files = workspace(orders(['@shop/contracts'], takes("import { NewItem } from '@shop/contracts';")), local('contracts', through, { dependencies: { '@shop/core': '*' } }), local('core', dto()));
+    const [shop, read] = [makeShop(byName(files)), makeShop(files)];
+    for (const each of [shop, read]) {
+      expect(await each.diff()).toMatchObject({ verdict: 'safe', said: [] });
+      each.edit('packages/core/src/index.ts', dto(), dto('  @IsString()\n  dueOn!: string;\n'));
+    }
     expect(await shop.diff()).toMatchObject({ verdict: 'unknown', said: ['package-not-read orders'] });
     expect(await hintOf(shop)).toBe('Add "@shop/contracts", "@shop/core" to "sharedPackages" in the configuration.');
+    expect(await read.diff()).toMatchObject({ verdict: 'unsafe', said: [] });
   });
 
   it('is not named for a file no type of it comes from', async () => {
@@ -378,26 +405,30 @@ describe('a local package', () => {
     await isCompared(makeShop(sharing(['@shop/contracts'], workspace(taking, files))), 'packages/contracts/dist/index.d.ts');
   });
 
-  it('is not compared by its build where nothing lists it, whichever of the two changed', async () => {
-    const changes: Array<[string, (shop: Shop) => void]> = [
-      ['source changed', (shop) => shop.edit('packages/contracts/src/index.ts', item(), item('dueOn'))],
-      ['build changed', (shop) => shop.edit('packages/contracts/dist/index.d.ts', item(), item('dueOn'))],
-      ['build gone', unbuild],
+  it('is not compared by its build where its types are not read, whichever of the two changed, and by its source where they are', async () => {
+    const changes: Array<[string, (shop: Shop) => void, string]> = [
+      ['source changed', (shop) => shop.edit('packages/contracts/src/index.ts', item(), item('dueOn')), 'unsafe'],
+      ['build changed', (shop) => shop.edit('packages/contracts/dist/index.d.ts', item(), item('dueOn')), 'safe'],
+      ['build gone', unbuild, 'safe'],
     ];
-    for (const [name, change] of changes) {
-      const shop = makeShop(workspace(taking, local('contracts', item(), built), { 'packages/contracts/dist/index.d.ts': item() }));
-      await buildProject({ config: shop.at('flowatlas.config.json') });
-      expect([name, (await sinceBuild(shop)).verdict, ...(await shop.answers())]).toEqual([name, 'safe', 'safe', []]);
-      change(shop);
-      expect([name, (await sinceBuild(shop)).verdict, ...(await shop.answers())]).toEqual([name, 'unknown', 'unknown', ['package-not-read orders']]);
+    const files = workspace(taking, local('contracts', item(), built), { 'packages/contracts/dist/index.d.ts': item() });
+    for (const [name, change, bySource] of changes) {
+      for (const [each, after] of [[byName(files), ['unknown', 'unknown', ['package-not-read orders']]], [files, [bySource, bySource, []]]] as const) {
+        const shop = makeShop(each);
+        await buildProject({ config: shop.at('flowatlas.config.json') });
+        expect([name, (await sinceBuild(shop)).verdict, ...(await shop.answers())]).toEqual([name, 'safe', 'safe', []]);
+        change(shop);
+        expect([name, (await sinceBuild(shop)).verdict, ...(await shop.answers())]).toEqual([name, ...after]);
+      }
     }
   });
 
-  it('is never safe where nothing lists it and git ignores its build, once a change can be seen', async () => {
+  it('is never safe where its types are not read and git ignores its build, once a change can be seen', async () => {
     const inSource = (shop: Shop): void => shop.edit('packages/contracts/src/index.ts', item(), item('dueOn'));
     const inBuild = (shop: Shop): void => shop.edit('packages/contracts/dist/index.d.ts', item(), item('dueOn'));
     const named = ['unknown', ['package-not-read orders']];
-    // No commit has the build, so against one only the source tells a change; the last build has read it.
+    // No commit has the build, so in a diff only the source tells a change. The last build has read it, which
+    // check-change asks with a ref as well (R261).
     const changes: Array<[string, (shop: Shop) => void, unknown[]]> = [
       ['source changed', inSource, named],
       ['build changed', inBuild, ['safe', []]],
@@ -405,13 +436,112 @@ describe('a local package', () => {
       ['build gone', unbuild, ['safe', []]],
     ];
     for (const [name, change, sinceCommit] of changes) {
-      const shop = makeShop(ignoring(workspace(taking, local('contracts', item(), built))));
+      const shop = makeShop(ignoring(byName(workspace(taking, local('contracts', item(), built)))));
       writeFiles(shop.at('packages/contracts'), { 'dist/index.d.ts': item() });
       await buildProject({ config: shop.at('flowatlas.config.json') });
       expect([name, (await sinceBuild(shop)).verdict]).toEqual([name, 'safe']);
       change(shop);
-      expect([name, (await sinceBuild(shop)).verdict, ...(await shop.answers())]).toEqual([name, 'unknown', ...sinceCommit]);
+      expect([name, (await sinceBuild(shop)).verdict, ...(await shop.answers('unknown'))]).toEqual([name, 'unknown', ...sinceCommit]);
     }
+  });
+
+  it("is named against the team's graph too, by the commit that was built at, and where that is not here", async () => {
+    for (const isRead of [false, true]) {
+      const files = workspace(taking, local('contracts', item()));
+      const shop = makeShop(isRead ? files : byName(files));
+      const config = shop.at('flowatlas.config.json');
+      const team = shop.at('.flowatlas/team.tgz');
+      await buildProject({ config });
+      runPublish({ config, output: team }, quiet);
+      await runPull(team, { config }, quiet);
+      const against = async (): Promise<[string, string[], number]> => {
+        const { run, verdict, warnings } = await shop.diff({ pulled: true, failOnContractBreak: true });
+        return [verdict, warnings.map(({ message }) => message), run.exitCode];
+      };
+      expect(await against()).toEqual(['safe', [], EXIT.ok]);
+      shop.edit('packages/contracts/src/index.ts', item(), item('dueOn'));
+      if (isRead) {
+        expect((await against())[0]).toBe('unsafe');
+        continue;
+      }
+      expect(await against()).toEqual(['unknown', [expect.stringContaining('it has the types of @shop/contracts by name alone')], EXIT.failed]);
+      shop.edit('packages/contracts/src/index.ts', item('dueOn'), item());
+      expect((await against())[0]).toBe('safe');
+      // Another history, which does not have the commit the graph is of.
+      rmSync(shop.at('.git'), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      git(shop.root, 'init', '-q');
+      git(shop.root, 'add', '-A');
+      git(shop.root, 'commit', '-qm', 'anew');
+      expect(await against()).toEqual(['unknown', [expect.stringContaining("(@shop/contracts), and the commit the team's graph was built at is not here")], EXIT.failed]);
+    }
+  });
+
+  it("is asked of the commit of the team's graph only where something of it is not read", () => {
+    const shop = makeShop(workspace(taking, local('contracts', item())));
+    const loaded = loadConfig(shop.at('flowatlas.config.json'));
+    const side = (sha: string | null, ref: string | null, outside?: object): BuildAtRefResult =>
+      ({ sources: { orders: { sha, ref } }, repoGraphs: { orders: { nodes: [{ id: 'repo:orders', meta: outside === undefined ? {} : { outside } }], types: {} } } }) as unknown as BuildAtRefResult;
+    const asked = (outside?: object): [number, number] => {
+      vi.mocked(hasCommit).mockClear();
+      const { length } = packagesNotRead(loaded, side('0'.repeat(40), 'pulled'), side(null, null, outside));
+      return [vi.mocked(hasCommit).mock.calls.length, length];
+    };
+    expect(asked()).toEqual([0, 0]);
+    // What was read from a build of it was read.
+    expect(asked({ built: ['packages/contracts/dist/index.d.ts'] })).toEqual([0, 0]);
+    expect(asked({ named: ['@shop/contracts'] })).toEqual([1, 1]);
+  });
+
+  // Git composes the names of folders on macOS alone. How a name is asked of is tested on every system in git-names.test.ts.
+  describe.runIf(process.platform === 'darwin')('in a folder whose name the disk keeps as a letter and a mark (R261)', () => {
+    const KIT = 'packages/cafe\u0301-kit';
+    const kit = (source: string, main: object = built, at = 'src/index.ts'): Files => under(KIT, { 'package.json': { name: '@shop/contracts', ...main }, [at]: source });
+    const builtShop = async (files: Files, isBuilt = true): Promise<Shop> => {
+      const shop = makeShop(ignoring(files));
+      if (isBuilt) writeFiles(shop.at(KIT), { 'dist/index.d.ts': item() });
+      await buildProject({ config: shop.at('flowatlas.config.json') });
+      expect((await sinceBuild(shop)).verdict).toBe('safe');
+      return shop;
+    };
+
+    it('is not compared by an old build of it, where the configuration lists it and where it does not', async () => {
+      const listed = await builtShop(sharing(['@shop/contracts'], workspace(taking, kit(item(), built, 'code/contracts.ts'))));
+      listed.edit(`${KIT}/code/contracts.ts`, item(), item('dueOn'));
+      const check = await checkWorkingTree(loadConfig(listed.at('flowatlas.config.json')), {});
+      expect(check.report.warnings.map(({ message }) => message).join('\n')).toContain('it takes types from a build of @shop/contracts that is older than what changed there');
+      expect((await sinceBuild(listed)).verdict).toBe('unknown');
+      // Read from its source where nothing lists it (R256), so what is new there is found.
+      const files = workspace(taking, kit(item()));
+      for (const [each, verdict] of [[byName(files), 'unknown'], [files, 'unsafe']] as const) {
+        const unlisted = await builtShop(each);
+        unlisted.edit(`${KIT}/src/index.ts`, item(), item('dueOn'));
+        expect((await sinceBuild(unlisted)).verdict).toBe(verdict);
+      }
+    });
+
+    it('is named where its types are not read and it has no build, with the line that has it compared, and compared where they are (R256)', async () => {
+      const files = workspace(taking, kit(item(), { main: './src/index.ts', types: './src/index.ts' }));
+      const [shop, read] = [await builtShop(byName(files), false), await builtShop(files, false)];
+      for (const each of [shop, read]) each.edit(`${KIT}/src/index.ts`, item(), item('dueOn'));
+      expect((await sinceBuild(shop)).verdict).toBe('unknown');
+      expect(await hintOf(shop)).toContain('Add "@shop/contracts" to "sharedPackages"');
+      expect((await sinceBuild(read)).verdict).toBe('unsafe');
+    });
+
+    it('is named where a file of it is imported by its path and changed', async () => {
+      const callersOf = under('apps/gateway', { ...inWorkspace('gateway'), ...nestApp(sends(`import { post } from '../../../${KIT}/src/index';`, 'await post(item);')) });
+      const shop = await builtShop(workspace(callersOf, taker, kit(client(), {})), false);
+      shop.edit(`${KIT}/src/index.ts`, '/orders/items', '/orders/gone');
+      expect((await sinceBuild(shop)).verdict).toBe('unknown');
+      expect((await shop.diff()).said).toEqual(['package-not-read gateway']);
+    });
+
+    it('changes nothing in a diff by a build that is in no commit', async () => {
+      const shop = makeShop(ignoring(sharing(['@shop/contracts'], workspace(taking, kit(item(), built, 'code/contracts.ts')))));
+      writeFiles(shop.at(KIT), { 'dist/index.d.ts': item() });
+      const { types, nodes } = (await shop.diff()).run.report;
+      expect([types.added, types.removed, types.changed, nodes.changed]).toEqual([[], [], [], []]);
+    });
   });
 
   it('is said by doctor at its own path, for the service that imports it alone, and no service is one to list', async () => {
@@ -468,5 +598,15 @@ describe('a local package', () => {
     expect((await shop.diff()).said).toEqual([]);
     writeFileSync(shop.at('yarn.lock'), lock('1.1.0'));
     expect(await shop.diff()).toMatchObject({ verdict: 'unknown', said: ['package-not-read orders'] });
+    // The team's graph was read from an install of its own, so the two versions are compared.
+    writeFileSync(shop.at('yarn.lock'), lock('1.0.0'));
+    installed(shop, '1.0.0');
+    const [path, team] = [shop.at('flowatlas.config.json'), shop.at('.flowatlas/team.tgz')];
+    await buildProject({ config: path });
+    runPublish({ config: path, output: team }, quiet);
+    await runPull(team, { config: path }, quiet);
+    writeFileSync(shop.at('yarn.lock'), lock('1.1.0'));
+    installed(shop, '1.1.0', 'dueOn');
+    expect(await shop.diff({ pulled: true })).toMatchObject({ verdict: 'unsafe', said: [] });
   });
 });

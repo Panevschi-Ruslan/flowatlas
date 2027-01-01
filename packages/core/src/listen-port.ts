@@ -6,6 +6,7 @@ import type { ExtractContext } from './adapters/context.js';
 import { joinFrom, ownDirectoryPath, resolveFrom } from './config-literal.js';
 import { normalizeFilePath } from './ids.js';
 import { startLineOf } from './line-numbers.js';
+import { quoteOfFirstLine } from './quoted-values.js';
 import { isTestName } from './test-files.js';
 
 /**
@@ -1992,8 +1993,8 @@ export const listenCallsIn = (sources: Iterable<SourceFile>, reading?: PortReadi
  * `import(path.join(__dirname, 'settings-defaults'))`, which nothing reads.
  */
 export const portUnreadRow = (unread: PortUnread, repoDir: string): Unresolved => {
-  const starts = unread.at.getText().split('\n')[0] ?? '';
-  const from = `${unread.from.getText().split('\n')[0]} (${normalizeFilePath(unread.from.getSourceFile().getFilePath(), repoDir)}:${startLineOf(unread.from)})`;
+  const starts = quoteOfFirstLine(unread.at);
+  const from = `${quoteOfFirstLine(unread.from)} (${normalizeFilePath(unread.from.getSourceFile().getFilePath(), repoDir)}:${startLineOf(unread.from)})`;
   const place = { file: normalizeFilePath(unread.at.getSourceFile().getFilePath(), repoDir), line: startLineOf(unread.at), symbol: starts };
   // The value the port is read from is written again by something not read (P321): a guess where ports were read from before it.
   if (unread.how === 'rewritten' && unread.guessed === true) {

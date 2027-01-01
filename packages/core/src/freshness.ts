@@ -75,6 +75,15 @@ const selectionSchema = z.object({
   testFiles: z.array(z.string()).optional(),
 });
 
+/**
+ * The flowatlas that read a service, where it is not the one that wrote this file (R242): a build of some services
+ * takes the others as they were read before, and a pulled graph is as it came. Null where nothing says which.
+ */
+const readBySchema = z.string().nullable().optional();
+
+/** What the configuration it was read under hashes to (`hashReading`), where it is not the one this graph was built under (R261), for the same reasons. Null where nothing says. */
+const readUnderSchema = z.string().nullable().optional();
+
 const serviceSchema = checkoutSchema.extend({
   /** The service's directory, absolute. */
   dir: z.string(),
@@ -90,6 +99,8 @@ const serviceSchema = checkoutSchema.extend({
   select: selectionSchema.optional(),
   /** The submodules that are part of it and were not checked out, by path, each with the command that brings it, run in `dir` (R233). */
   absent: z.record(z.string(), z.string()).optional(),
+  readBy: readBySchema,
+  readUnder: readUnderSchema,
 });
 
 export const freshnessSchema = z.object({
@@ -101,7 +112,7 @@ export const freshnessSchema = z.object({
    * the commit CI read each at, when it built the graph, and when it was pulled.
    * Absent where there is none.
    */
-  pulled: z.record(z.string(), z.object({ commit: z.string().nullable(), builtAt: z.string(), pulledAt: z.string() })).optional(),
+  pulled: z.record(z.string(), z.object({ commit: z.string().nullable(), builtAt: z.string(), pulledAt: z.string(), readBy: readBySchema, readUnder: readUnderSchema })).optional(),
   /** What the link read beside the services' graphs (R236): one hash of the settings files give, and one of each declared document, by service; and when the build began to look at the repositories, where it looked at all of them. */
   inputs: z.object({ settings: z.string(), documents: z.record(z.string(), z.string()), surveyedAt: z.number().optional() }).optional(),
 });

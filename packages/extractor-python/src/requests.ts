@@ -9,7 +9,7 @@
  * its caller to be read is read once for each caller, one level up; deeper
  * than that nobody says which caller it is of.
  */
-import { addressOnly, isHttpMethod, looksSecret, makeConfigKeyId, makeExternalApiId, makeLeafId, UNREAD_SPAN, wasRead, type GraphBuilder } from '@flowatlas/core';
+import { addressOnly, BASE_PATH_DROPPED_META, BASE_UNREAD_META, isHttpMethod, looksSecret, makeConfigKeyId, makeExternalApiId, makeLeafId, ROW_REQUEST_META, UNREAD_SPAN, wasRead, type GraphBuilder } from '@flowatlas/core';
 import { addressOf, isJoinUnstated, isPrefixAssumed, joinedBy, type Address } from './address.js';
 import type { Calls } from './calls.js';
 import type { FunctionInfo } from './meaning.js';
@@ -92,6 +92,30 @@ export const written = (expression: Expression): string => {
   return expression.kind === 'attribute' ? `${written(expression.object)}.${expression.name}` : '…';
 };
 
+/**
+ * What `written` has a `…` for: each text and number by itself, so that a mark
+ * of one is of nothing beside it, and then what is around them without them. The
+ * same for two that differ only in where they stand.
+ */
+export const leftOutOf = (expression: Expression): string[] => {
+  const piecesOf = (value: unknown): string[] => {
+    const pieces: string[] = [];
+    const around = JSON.stringify(value, (key, each: unknown) => {
+      if (key === 'line' || key === 'column') return undefined;
+      const { kind, value: text, text: number, parts } = (each ?? {}) as Partial<Record<'kind' | 'value' | 'text' | 'parts', unknown>>;
+      if (kind === 'fstring' && Array.isArray(parts)) return { kind, parts: parts.map((part: unknown) => (typeof part === 'string' ? { kind: 'string', value: part } : part)) };
+      if (kind === 'string') pieces.push(`'${String(text)}'`);
+      else if (kind === 'number') pieces.push(String(number));
+      else return each;
+      return { kind };
+    });
+    return [...pieces, around];
+  };
+  if (expression.kind === 'name') return [];
+  if (expression.kind === 'call') return [...leftOutOf(expression.callee), ...piecesOf([expression.args, expression.keywords])];
+  return expression.kind === 'attribute' ? leftOutOf(expression.object) : piecesOf(expression);
+};
+
 const keyword = (call: CallExpression, ...names: readonly string[]): Expression | undefined => call.keywords.find(({ name }) => name !== undefined && names.includes(name))?.value;
 
 export class Requests {
@@ -161,8 +185,8 @@ export class Requests {
     });
   }
 
-  #row(reason: 'dynamic-http-url' | 'api-method-dynamic' | 'dynamic-config-key', file: string, { line }: Position, symbol: string, message: string, hint: string): void {
-    this.options.builder.addUnresolved({ file, line, reason, message, hint, symbol: symbol.slice(0, 80) });
+  #row(reason: 'dynamic-http-url' | 'api-method-dynamic' | 'dynamic-config-key', file: string, { line }: Position, symbol: string, message: string, hint: string, meta?: Record<string, unknown>): void {
+    this.options.builder.addUnresolved({ file, line, reason, message, hint, symbol: symbol.slice(0, 80), ...(meta === undefined ? {} : { meta }) });
   }
 
   // Settings.
@@ -411,7 +435,9 @@ export class Requests {
     const { builder, service } = this.options;
     const { file } = from;
     const base = makeLeafId('http_out', service, file, at.line, at.column);
-    const label = `${verb ?? '?'} ${address.path ?? address.url ?? '?'}`;
+    // What is asked of a base nobody read is said all the same (R245).
+    const path = address.path ?? (address.under === undefined ? null : `/${UNREAD_SPAN}${address.under}`);
+    const label = `${verb ?? '?'} ${path ?? address.url ?? '?'}`;
     // One call of a wrapper may make two requests, to two services too.
     const had = this.#ids.get(base) ?? 0;
     const asks = `${base} ${label} ${address.url ?? ''} ${address.baseUrlDefault ?? ''}`;
@@ -430,10 +456,12 @@ export class Requests {
       meta: {
         method: verb,
         url: address.url,
-        path: address.path,
+        path,
         baseUrlEnv: address.baseUrlEnv,
         ...(address.baseUrlDefault === undefined ? {} : { baseUrlDefault: address.baseUrlDefault }),
         ...(address.baseUrlAlso === undefined ? {} : { baseUrlAlso: address.baseUrlAlso }),
+        ...(address.basePathDropped === undefined ? {} : { [BASE_PATH_DROPPED_META]: address.basePathDropped }),
+        ...(address.path === null && path !== null ? { [BASE_UNREAD_META]: baseOf(request) ?? '' } : {}),
         responseType: this.types.received(request.call, place),
         ...sent,
         ...(address.host === null ? {} : { host: address.host }),
@@ -447,7 +475,7 @@ export class Requests {
       builder.addEdge({ from: id, to: api, type: 'calls', confidence: isAnyOf === true ? 'heuristic' : 'static', file, line: at.line });
     }
     if (address.path === null) {
-      this.#row('dynamic-http-url', file, at, text, `The address ${text} asks for was not read: ${address.why ?? 'it is built as the program runs'}.`, HINT);
+      this.#row('dynamic-http-url', file, at, text, `The address ${text} asks for was not read${address.under === undefined ? '' : `, but that it asks for ${verb ?? 'a method not read, at'} ${address.under}`}: ${address.why ?? 'it is built as the program runs'}.`, HINT, path === null ? undefined : { [ROW_REQUEST_META]: id });
     } else if (!wasRead(address.path) && (address.host === null || address.path.startsWith(`/${UNREAD_SPAN}`))) {
       this.#row('dynamic-http-url', file, at, text, `The path ${text} asks ${address.host ?? `the service at ${address.baseUrlEnv ?? 'its base'}`} for was not all read: ${address.path}.`, HINT);
     }
@@ -457,10 +485,24 @@ export class Requests {
   }
 }
 
+/** What the code calls the address a request is behind: what its text begins with, the base handed to `urljoin`, or the client. */
+const baseOf = ({ on, url }: Written): string | undefined => {
+  const name = (expression: Expression | undefined): string | undefined => {
+    const text = expression === undefined ? '' : written(expression);
+    return /^\w+(?:\.\w+)*$/.test(text) ? text : undefined;
+  };
+  const asked = url?.value;
+  const [first] = asked?.kind === 'fstring' ? asked.parts : asked?.kind === 'binary' ? [asked.left] : [];
+  if (first !== undefined && typeof first !== 'string') return name(first);
+  if (asked?.kind === 'call') return name(asked.args[0]);
+  return on === undefined || (asked !== undefined && asked.kind === 'name') ? name(asked) : name(on);
+};
+
 /** What is asked of something this does not know for a client is no request that is certain, whatever address it is handed. */
 const unknownClient = (address: Address, receiver: Thing | undefined, isOwn: boolean, on: Expression | undefined): Address => {
   const name = on === undefined ? 'the client' : written(on);
-  const lost = { ...address, path: null, baseUrlEnv: null, host: null };
+  const { under: _own, basePathDropped: _dropped, ...rest } = address;
+  const lost = { ...rest, path: null, baseUrlEnv: null, host: null };
   // No caller says more of these.
   if (isOwn) return { ...lost, asked: [], why: `the class of ${name} sends its requests its own way` };
   if (receiver?.is === 'made') return { ...lost, asked: [], why: `${name} is made by ${receiver.path}, whose requests this does not read` };

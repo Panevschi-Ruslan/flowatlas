@@ -15,7 +15,7 @@ unresolved: 3 to act on · missed: 1 · notes: 0 · findings: 3
       desk/infra/queues.tf:17  aws_lambda_event_source_mapping.process_returns says library-desk-process-returns reports the messages of a batch that failed (ReportBatchItemFailures), and its handler never returns batchItemFailures: every batch counts as a success, and a failed message is deleted
   function-handler-unread (info): 1 row
     A handler is read when it is a function, a function wrapped by calls each handed exactly one function wherever it sits among their arguments, or a function a factory of this repository returns.
-      desk/infra/functions.tf:70  library-desk-archive-loan runs handlers/consumers.archiveLoan, and src/operations/archive.ts builds that export with batchHandler({ table: 'library-desk-loan-archive', batchSize: 25 }), which names no function of this repository
+      desk/infra/functions.tf:70  library-desk-archive-loan runs handlers/consumers.archiveLoan, and src/operations/archive.ts builds that export with batchHandler({ table: '…', batchSize: … }) …#a3, which names no function of this repository
 
 markers: none
   note: no annotation is recorded on any symbol in this graph, so nothing was checked

@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:35:31.932Z",
+  "builtAt": "2026-12-31T03:16:52.227Z",
   "services": [
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "loans",
       "repo": "./loans",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "reviews",
       "repo": "./reviews",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

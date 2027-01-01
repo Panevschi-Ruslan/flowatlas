@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:33:39.457Z",
+  "builtAt": "2026-12-31T03:14:09.143Z",
   "services": [
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "payments",
       "repo": "./payments",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1409,7 +1413,7 @@
               {
                 "file": "src/server.ts",
                 "line": 10,
-                "symbol": "POST /orders/:orderId/notify@8 -> res.status(202).end"
+                "symbol": "POST /orders/:orderId/notify@8 -> res.status(…).end …#08"
               },
               {
                 "file": "src/server.ts",
@@ -1419,7 +1423,7 @@
               {
                 "file": "src/server.ts",
                 "line": 15,
-                "symbol": "POST /orders/:orderId/pushed@13 -> res.status(202).end"
+                "symbol": "POST /orders/:orderId/pushed@13 -> res.status(…).end …#08"
               }
             ]
           },

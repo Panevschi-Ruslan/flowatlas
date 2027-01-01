@@ -52,7 +52,7 @@ export const checkFindings = (checks: readonly CheckSarifInput[]): SarifFinding[
     }).map((finding) => ({
       ...finding,
       message: `${environment}: ${finding.message}`,
-      key: { kind: finding.key.kind, value: `${environment}|${finding.key.value}` },
+      key: { ...finding.key, value: `${environment}|${finding.key.value}` },
       properties: { ...finding.properties, environment },
     }));
     const joins = report.diff.joins.lost.map((join) =>

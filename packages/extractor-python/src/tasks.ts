@@ -316,7 +316,11 @@ export class Tasks {
     }
     if (callee.name === 'replace') for (const each of args) this.#mark(each, place, MAX_STEPS);
     if (!RUNS.has(callee.name)) return;
+    const before = this.#sent.size;
     this.#mark(callee.object, place, MAX_STEPS);
+    // Each signature it sends is drawn, or a row, at its own place; `chain(*steps)` has none that is read.
+    const isSigned = [...this.#sent].slice(before).some((each) => each.callee.kind === 'attribute' && SIGNS.has(each.callee.name));
+    if (isSigned) this.options.builder.messageCalls.read(place.file, call.line, call.column);
     for (const { name, value } of keywords) if (name === 'link' || name === 'link_error' || name === 'chain' || name === 'chord') this.#mark(value, place, MAX_STEPS);
   }
 

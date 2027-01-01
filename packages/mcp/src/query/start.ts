@@ -76,7 +76,7 @@ export interface StartSummary {
 export interface StartInput {
   nodes: readonly GraphNode[];
   /** The services each channel is published from and handled by. */
-  channelEnds: ReadonlyMap<string, { producers: readonly string[]; consumers: readonly string[] }>;
+  channelEnds: ReadonlyMap<string, { producers: readonly string[]; consumers: readonly string[]; isApart?: boolean }>;
   unresolved: readonly AnchoredUnresolvedRow[];
   service?: string;
 }
@@ -171,10 +171,11 @@ export const summariseProject = (input: StartInput, limits: StartLimits = START_
   const noProducers: string[] = [];
   for (const node of input.nodes) {
     if (node.type !== 'channel') continue;
-    const ends = input.channelEnds.get(node.id) ?? { producers: [], consumers: [] };
+    const ends = input.channelEnds.get(node.id) ?? { producers: [], consumers: [], isApart: false };
     if (!ends.producers.some(wanted) && !ends.consumers.some(wanted)) continue;
-    if (ends.consumers.length === 0) noConsumers.push(node.id);
-    if (ends.producers.length === 0) noProducers.push(node.id);
+    // One no publisher of which reaches a consumer lacks both, as the build counts it (R254).
+    if (ends.consumers.length === 0 || ends.isApart === true) noConsumers.push(node.id);
+    if (ends.producers.length === 0 || ends.isApart === true) noProducers.push(node.id);
   }
 
   const perService = new Map<string, number>();

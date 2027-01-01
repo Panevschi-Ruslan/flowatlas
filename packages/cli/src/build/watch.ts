@@ -72,9 +72,9 @@ export interface ProbeOptions {
   readonly withinMs?: number;
 }
 
-/** A directory of the watch's own, and the watches on it, held until the watcher closes. */
+/** Directories of the watch's own, each with a watch on it, held until the watcher closes. */
 export interface Probe {
-  /** Starts one more watch on the directory and writes into it until that watch reports; whether it did. */
+  /** Starts a watch on one more directory and writes into it until that watch reports; whether it did. */
   heard(): Promise<boolean>;
   close(): void;
 }
@@ -94,8 +94,12 @@ export interface Probe {
  * So after the watcher is ready, one more watch is started on a directory of
  * the watch's own, outside every repository, and written into until it
  * reports. Started last, the stream that reports it was started with every
- * other watch in it, and nothing restarts it before the caller is told. The
- * watch is kept until the watcher closes, because closing it would restart the
+ * other watch in it, and nothing restarts it before the caller is told. Each
+ * time it is a new directory, beside the earlier ones (R265): the stream from
+ * before goes on until the new one starts, and hands what it reports to every
+ * watch of that path, one just added too. Asked through a directory that stream
+ * covers, the probe heard the old stream, and what was made next in a directory
+ * just added was lost. The watch is kept until the watcher closes, because closing it would restart the
  * stream once more. Elsewhere a watch listens from the moment it starts and
  * the first write is heard. A directory that cannot be made, or a write never
  * heard, leaves the watcher as ready as chokidar said and no more.
@@ -105,11 +109,12 @@ export const openProbe = (options: ProbeOptions = {}): Probe => {
   const every = options.everyMs ?? PROBE_EVERY_MS;
   const within = options.withinMs ?? PROBE_WITHIN_MS;
   const watches: Array<{ close(): void }> = [];
-  let dir: string | undefined;
+  const dirs: string[] = [];
   return {
     heard: async () => {
       try {
-        dir ??= mkdtempSync(join(tmpdir(), 'flowatlas-watch-'));
+        const dir = mkdtempSync(join(tmpdir(), 'flowatlas-watch-'));
+        dirs.push(dir);
         const at = join(dir, 'probe');
         let heard = false;
         let wake: (() => void) | undefined;
@@ -134,7 +139,7 @@ export const openProbe = (options: ProbeOptions = {}): Probe => {
     },
     close: () => {
       for (const each of watches.splice(0)) each.close();
-      if (dir !== undefined) rmSync(dir, { recursive: true, force: true });
+      for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
     },
   };
 };

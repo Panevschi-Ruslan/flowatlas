@@ -326,6 +326,7 @@ const contractSection = (report: DoctorReport, file?: string): string[] => {
       ]),
     ),
     ...more(contracts.truncated, file),
+    ...(contracts.note === null ? [] : [`  ${contracts.note}`]),
   ];
 };
 
@@ -372,6 +373,7 @@ const baselineSection = (report: DoctorReport): string[] => {
     for (const key of baseline.newKeys.slice(0, 20)) lines.push(`    ${key}`);
     if (baseline.newKeys.length > 20) lines.push(`    ${moreRows(baseline.newKeys.length - 20)}`);
   }
+  if (baseline.otherVersion !== undefined) lines.push(`  ${baseline.otherVersion}`);
   if (baseline.goneKeys.length > 0) {
     lines.push(`  gone (${baseline.goneKeys.length}):`);
     for (const key of baseline.goneKeys.slice(0, 20)) lines.push(`    ${key}`);
@@ -624,6 +626,9 @@ export const renderDoctorGithub = (report: DoctorReport, options: GithubOptions 
   const problem = report.unresolved.accepted?.problem;
   if (problem !== undefined) {
     lines.push(annotation('warning', undefined, 'accepted.json cannot be read', `${describeAcceptedProblem(problem)}.`));
+  }
+  if (report.baseline.otherVersion !== undefined) {
+    lines.push(annotation('notice', undefined, 'The baseline is of another version', `${report.baseline.otherVersion}.`));
   }
   for (const issue of report.markers.issues) {
     lines.push(

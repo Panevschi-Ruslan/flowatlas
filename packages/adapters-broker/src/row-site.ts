@@ -1,4 +1,4 @@
-import { quotedCode, type Unresolved } from '@flowatlas/core';
+import { quotedWithoutValues, quoteOf, quoteOnOneLine, type Unresolved } from '@flowatlas/core';
 
 /**
  * Where a row about one call sits: the body a reader would annotate, as it is
@@ -10,6 +10,8 @@ export interface RowSite {
   /** The producer drawn for the call, which a walk through the body passes. */
   readonly node?: string;
 }
+
+export { quoteOf, quoteOnOneLine };
 
 /**
  * What a row about a call names, decided here for every reader of a publish or
@@ -24,6 +26,6 @@ export interface RowSite {
  * written, which is what `doctor` puts an annotation's check on.
  */
 export const rowAbout = (site: RowSite, text: string): Pick<Unresolved, 'symbol' | 'message'> => {
-  const said = `${site.named} -> ${quotedCode(text, 60)}`;
+  const said = `${site.named} -> ${quotedWithoutValues(text)}`;
   return site.node === undefined ? { symbol: said } : { symbol: site.node, message: said };
 };

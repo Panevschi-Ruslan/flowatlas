@@ -20,6 +20,7 @@ import {
   parseProto,
   protoTypes,
   SCHEMA_VERSION,
+  VALUES_LEFT_OUT,
   type GraphEdge,
   type GraphNode,
   type ProtoSource,
@@ -98,6 +99,6 @@ export const readProtobufDocument = (raw: unknown, options: ReadDocumentOptions)
   }
   return {
     declared: nodes.filter((node) => node.type === 'entry').length,
-    graph: { schemaVersion: SCHEMA_VERSION, repo: service, generatedAt: options.generatedAt ?? new Date().toISOString(), nodes, edges, types: types.registry(), unresolved: [], meta: { ...declared } },
+    graph: { schemaVersion: SCHEMA_VERSION, ...VALUES_LEFT_OUT, repo: service, generatedAt: options.generatedAt ?? new Date().toISOString(), nodes, edges, types: types.registry(), unresolved: [], meta: { ...declared } },
   };
 };

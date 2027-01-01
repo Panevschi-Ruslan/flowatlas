@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:52:35.920Z",
+  "builtAt": "2026-12-31T03:13:38.349Z",
   "services": [
     {
       "name": "console",
       "repo": "./console",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1323,9 +1325,9 @@
       "reason": "navigation-unresolved",
       "level": "info",
       "sites": 2,
-      "message": "src/components/Back.tsx navigates to an address under /console whose rest is written as code (/console${search.get('back')}), so which page it shows is not read",
+      "message": "src/components/Back.tsx navigates to an address under /console whose rest is written as code (/console${search.get('…')} …#88), so which page it shows is not read",
       "hint": "Write the address as a literal or a template of one, or as `{ name: '...' }` with a literal name.",
-      "symbol": "Back navigates to /console${search.get('back')}",
+      "symbol": "Back navigates to /console${search.get('…')} …#88",
       "meta": {
         "why": "dynamic",
         "causes": [
@@ -1336,18 +1338,18 @@
               {
                 "file": "src/components/Back.tsx",
                 "line": 9,
-                "symbol": "Back navigates to /console${search.get('back')}",
+                "symbol": "Back navigates to /console${search.get('…')} …#88",
                 "meta": {
-                  "navigates": "/console${search.get('back')}",
+                  "navigates": "/console${search.get('…')} …#88",
                   "prefix": "/console"
                 }
               },
               {
                 "file": "src/components/Return.tsx",
                 "line": 9,
-                "symbol": "Return navigates to /area${search.get('next')}",
+                "symbol": "Return navigates to /area${search.get('…')} …#0d",
                 "meta": {
-                  "navigates": "/area${search.get('next')}",
+                  "navigates": "/area${search.get('…')} …#0d",
                   "prefix": "/area"
                 }
               }

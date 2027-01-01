@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:50:35.469Z",
+  "builtAt": "2026-12-31T03:17:56.726Z",
   "services": [
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "storefront",
       "repo": "./storefront",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1061,7 +1064,7 @@
       "file": "src/books/books.service.ts",
       "line": 29,
       "reason": "channel-dynamic",
-      "message": "BooksService.remove -> topicFor('removed')",
+      "message": "BooksService.remove -> topicFor('…') …#07",
       "hint": "The channel name cannot be read here. Annotate BooksService.remove with the channel it uses.",
       "symbol": "producer:catalog#src/books/books.service.ts:29:5",
       "service": "catalog"

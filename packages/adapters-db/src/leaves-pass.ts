@@ -2,6 +2,8 @@ import { existsSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import {
   addressOnly,
+  BASE_PATH_DROPPED_META,
+  BASE_UNREAD_META,
   portWithoutColonRow,
   IN_PROCESS_META,
   ORIGINLESS_META,
@@ -50,7 +52,10 @@ import {
   lineAndColumnAt,
   declarationOf,
   locatedExpressions,
-  quotedCode,
+  quoteOf,
+  quoteOfQuery,
+  quoteOfReceiver,
+  quoteOfRequest,
   describedCallKey,
   precedenceOf,
   precedenceRows,
@@ -661,8 +666,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
    * cannot be read, that class is the one to name (P88).
    */
   const unreadTableHint = (
-    receiver: string,
-    method: string,
+    called: string,
     origin: TypeOrigin | null,
     call: TsNode,
   ): string => {
@@ -671,13 +675,13 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     const base = throughOrigin ?? unnamedBaseAround(call);
     const key = throughOrigin === undefined ? undefined : baseKeyOf(origin);
     if (base !== undefined && key === undefined) {
-      return `${receiver}.${method} goes through ${base}, whose classes name their table somewhere the configuration has not said. Write the base as { "name": "${base}", "tableProperty": "<property>" } under adapters.db.localBaseClasses, naming the property each class sets to its table.`;
+      return `${called} goes through ${base}, whose classes name their table somewhere the configuration has not said. Write the base as { "name": "${base}", "tableProperty": "<property>" } under adapters.db.localBaseClasses, naming the property each class sets to its table.`;
     }
     const setter = key === undefined ? undefined : fieldSetterOf(origin?.declaration, key.key);
     if (base !== undefined && key !== undefined && setter !== undefined) {
-      return `${setter.owner} sets ${key.key}, the property ${base} names its table by, to a value that is not a literal or a constant, so the table ${receiver}.${method} touches cannot be read. Set it to a literal or a constant, or annotate the call.`;
+      return `${setter.owner} sets ${key.key}, the property ${base} names its table by, to a value that is not a literal or a constant, so the table ${called} touches cannot be read. Set it to a literal or a constant, or annotate the call.`;
     }
-    return `The table ${receiver}.${method} touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.`;
+    return `The table ${called} touches is not a literal, a constant, or a schema declared in this repository, so it cannot be read. Name it directly, or annotate the call.`;
   };
 
   /**
@@ -906,7 +910,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: site.line,
         reason: 'dynamic-config-key',
         hint: 'The key is computed, so nothing can be recorded. Use a literal key.',
-        symbol: quotedCode(node.getText(), 80),
+        symbol: quoteOf(node, 80),
       });
       return;
     }
@@ -1346,7 +1350,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: siteOf(ctx, call, file).line,
         reason: 'db-handover-unstated',
         hint: `\`${unstated.method}()\` is called on a value whose type is not stated, so whether it hands over ${unstated.yields.package} cannot be told. State the type of what it is called on, with an annotation or a cast, and the query is read.`,
-        symbol: `${quotedCode(receiver.getText(), 60)}.${method}`,
+        symbol: quoteOfQuery(call),
       });
       return true;
     }
@@ -1366,7 +1370,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: site.line,
         reason: unresolved.reason,
         hint: unresolved.hint,
-        symbol: `${quotedCode(receiver.getText(), 60)}.${method}`,
+        symbol: quoteOfQuery(call),
         // A receiver read by its name alone was either typed by nothing - and
         // the code says why - or typed by a class nobody named as data (P75).
         ...(unresolved.reason === 'db-receiver-name-only'
@@ -1446,7 +1450,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         tables: classification.tables,
         package: classification.package,
         method,
-        receiver: quotedCode(receiver.getText(), 80),
+        receiver: quoteOfReceiver(call, 80),
         source: classification.source,
         ...(reach?.from === undefined || classification.table === null ? {} : { tableFrom: reach.from }),
         // A batch, or a write meant to run per item, for the loop around it
@@ -1513,7 +1517,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
           tables: query.tables,
           package: classification.package,
           method,
-          receiver: quotedCode(receiver.getText(), 80),
+          receiver: quoteOfReceiver(call, 80),
           source: classification.source,
         },
       });
@@ -1552,9 +1556,9 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         ...(generic === undefined ? {} : { level: 'info' as const }),
         hint:
           generic === undefined
-            ? unreadTableHint(quotedCode(receiver.getText(), 40), method, origin, call)
+            ? unreadTableHint(quoteOfQuery(call, 40), origin, call)
             : `${generic} declares this query for every class that extends it; the table is each class's own, and is recorded at each call made through one of them.`,
-        symbol: `${quotedCode(receiver.getText(), 60)}.${method}`,
+        symbol: quoteOfQuery(call),
       });
     }
     return true;
@@ -1594,7 +1598,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     // patterns on one call are ambiguous (P121). A pattern on a call a
     // library's own descriptor already reads is shadowed by it: the library
     // is read, as it would be with no pattern at all.
-    const at = { file, line: site.line, symbol: quotedCode(call.getExpression().getText(), 60) };
+    const at = { file, line: site.line, symbol: quoteOf(call.getExpression()) };
     const choice = precedenceOf(matches, (match) => match.access.describedBy);
     const found = choice.chosen[0];
     const builtIn = found?.access.describedBy === undefined ? undefined : builtInDbReading(call);
@@ -1624,7 +1628,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         tables,
         package: found.access.package ?? 'local',
         method: found.access.name,
-        receiver: quotedCode(call.getExpression().getText(), 80),
+        receiver: quoteOf(call.getExpression(), 80),
         source: 'configured',
         ...(found.access.describedBy === undefined ? {} : { describedBy: found.access.describedBy }),
       },
@@ -1642,7 +1646,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: site.line,
         reason: 'dynamic-table-name',
         hint: `The table ${found.access.name} touches is argument ${String(found.access.table)}, and it is not a literal or a constant here, so it cannot be read. Name it directly, or annotate the call.`,
-        symbol: quotedCode(call.getExpression().getText(), 60),
+        symbol: quoteOf(call.getExpression()),
       });
     }
     return true;
@@ -1703,7 +1707,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: site.line,
         reason: 'dynamic-cache-key',
         hint: 'The key is built at run time. A literal prefix would make the pattern visible.',
-        symbol: `${quotedCode(callee.getExpression().getText(), 60)}.${method}`,
+        symbol: quoteOfQuery(call),
       });
     }
     return true;
@@ -2041,6 +2045,8 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     options: RecordOptions = {},
   ): void => {
     const { init, readsSite = true, binding, body: handed, describedBy, stated, inner, address, client } = options;
+    // What a caller hands a wrapper may be anything, and no address.
+    const asked = inner === undefined ? quoteOfRequest(site) : quoteOf(site, 80);
     // A request through a binding names a host the platform ignores: the
     // binding is where it goes (P91).
     const info: UrlInfo = binding === undefined ? written : { ...written, host: null, baseUrlEnv: null };
@@ -2064,7 +2070,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
 
     const [typeArgument] = site.getTypeArguments();
     const responseType =
-      typeArgument === undefined ? null : ctx.types.collectType(typeArgument.getType(), site);
+      typeArgument === undefined ? null : ctx.types.collectAnswer(typeArgument.getType(), site);
     // The second argument is a body only when it is nothing else. A settings
     // object declares the settings' type, and `RequestInit` read as the body of
     // `fetch(url, { method: 'PUT' })` named a type nothing sends.
@@ -2171,6 +2177,8 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         ...(info.baseUrlEnv === null || info.baseUrlAlso === undefined ? {} : { baseUrlAlso: info.baseUrlAlso }),
         ...(info.baseUrlEnv === null || info.baseUrlEither === undefined ? {} : { baseUrlEither: info.baseUrlEither }),
         ...(info.baseUrlEnv === null || info.baseUrlAlsoTiers === undefined ? {} : { baseUrlAlsoTiers: info.baseUrlAlsoTiers }),
+        ...(info.basePathDropped === undefined ? {} : { [BASE_PATH_DROPPED_META]: info.basePathDropped }),
+        ...(info.baseUnread === undefined ? {} : { [BASE_UNREAD_META]: info.baseUnread }),
         responseType,
         bodyType,
         ...(bodyType === null ? {} : { bodyFrom }),
@@ -2195,7 +2203,8 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
       from: owner.id,
       to: id,
       type: 'calls',
-      confidence: info.path === null || verb === null || stated === true ? 'heuristic' : 'static',
+      // A path in place of the last part of a setting is taken to be behind a slash (R248).
+      confidence: info.path === null || verb === null || stated === true || info.basePathDropped === 'last' ? 'heuristic' : 'static',
       file: owner.file,
       line: place.line,
     });
@@ -2208,7 +2217,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: place.line,
         reason: 'api-method-dynamic',
         hint: 'The verb is handed in by the caller and is not a literal, a const or an enum member here. Write it as one, or annotate the call with @CallsService.',
-        symbol: quotedCode(site.getText(), 80),
+        symbol: asked,
       });
     }
 
@@ -2237,7 +2246,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         line: place.line,
         reason: 'dynamic-http-url',
         hint: 'The address is built at run time. Annotate the call with the service and route it reaches.',
-        symbol: quotedCode(site.getText(), 80),
+        symbol: asked,
       });
     } else if (info.host !== null && (info.path === UNREAD_SPAN || info.path.startsWith(`/${UNREAD_SPAN}`))) {
       // `'https://shop.example' + path` where no caller hands the path in a
@@ -2250,10 +2259,10 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
         reason: 'dynamic-http-url',
         message: `The path after ${info.host} is a value nothing here reads, and no caller hands it one that is read.`,
         hint: 'Call the function with the path written out, or annotate the call with the service and route it reaches.',
-        symbol: quotedCode(site.getText(), 80),
+        symbol: asked,
       });
     }
-    if (info.portWithoutColon !== undefined) ctx.report(portWithoutColonRow(info.portWithoutColon, owner.file, place.line, site.getText()));
+    if (info.portWithoutColon !== undefined) ctx.report(portWithoutColonRow(info.portWithoutColon, owner.file, place.line, asked));
   };
 
   /** Whether a body carries `@CallsService` or `@flowatlas-calls`, which say where its requests go. */
@@ -2400,7 +2409,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
     const { clients } = ctx.config.adapters.http;
     if (clients.length === 0) return false;
     const site = siteOf(ctx, call, scope.file);
-    const at = { file: scope.file, line: site.line, symbol: quotedCode(call.getExpression().getText(), 60) };
+    const at = { file: scope.file, line: site.line, symbol: quoteOf(call.getExpression()) };
     const decided = describedRequestOf(call, clients, at, recogniseHttp(call) === null ? undefined : 'the built-in reading of the request');
     for (const row of decided.rows) ctx.report(row);
     const { request } = decided;
@@ -2504,7 +2513,7 @@ export const extractLeaves = (ctx: NestExtractContext): void => {
           line: site.line,
           reason: 'db-call-at-module-level',
           hint: 'The query runs when the module is imported, so there is no function or method to record it under. Move it into one to make it visible.',
-          symbol: `${quotedCode(callee.getExpression().getText(), 60)}.${callee.getName()}`,
+          symbol: quoteOfQuery(node),
         });
       });
     }

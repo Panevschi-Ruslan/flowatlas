@@ -233,8 +233,61 @@ export interface LostJoin {
   targetRemoved: boolean;
 }
 
+/**
+ * Why two ends of a channel that the head side reads to be apart are no join
+ * that this change broke (R254).
+ *
+ * `guess` the base side joined them by something nobody read, which is read now
+ * in code that is the same on both sides · `older` the base graph was made by a
+ * flowatlas that joined every two ends of one name, and what it holds of them
+ * parts them too · `gone` the base side read them apart already, and one of the
+ * two is no longer there.
+ */
+export const SETTLED_JOIN_KINDS = ['guess', 'older', 'gone'] as const;
+export type SettledJoinKind = (typeof SETTLED_JOIN_KINDS)[number];
+
+/** The ends of one channel that are apart for one of those reasons. */
+export interface SettledJoin {
+  kind: SettledJoinKind;
+  channel: string;
+  publishers: string[];
+  consumers: string[];
+  /** Those of them that are no longer there, of a `gone` row. */
+  gone?: string[] | undefined;
+}
+
+/**
+ * What nobody can say of two ends of a channel, since one side joins them by a
+ * guess (R254).
+ *
+ * `broken` the base side joined them by something nobody read, the head side
+ * parts them, and what may have carried the messages is not shown to be what
+ * it was · `weaker` they were surely joined and are by a guess now · `guessed`
+ * they were apart and are joined by a guess now.
+ */
+export const PERHAPS_JOIN_KINDS = ['broken', 'weaker', 'guessed'] as const;
+export type PerhapsJoinKind = (typeof PERHAPS_JOIN_KINDS)[number];
+
+export interface PerhapsJoin {
+  kind: PerhapsJoinKind;
+  channel: string;
+  publishers: string[];
+  consumers: string[];
+  /** What was not read, with its place: of a `broken` row what is gone or was changed, of the others what the guess rests on. */
+  calls: string[];
+  /** Of a `broken` row: the calls are as they were, and lead from the one to the other no more. */
+  still?: true | undefined;
+  /** Of a `broken` row: another call still joins the two by a guess. */
+  left?: true | undefined;
+  /** Of a `broken` row: the base graph is of an older flowatlas, which did not keep the calls it could not read, and `calls` are the services that changed since. */
+  unkept?: true | undefined;
+}
+
 export interface JoinDiff {
   lost: LostJoin[];
+  /** Absent where there are none, and from a report written before R254. */
+  settled?: SettledJoin[] | undefined;
+  perhaps?: PerhapsJoin[] | undefined;
 }
 
 export interface GraphDiff {
@@ -250,6 +303,10 @@ export interface GraphDiff {
 }
 
 export interface DiffOptions {
+  /** Whether the code of a service is the same on both sides (R254); where nobody can say, it is not taken for the same. */
+  isSameCode?: (service: string, by?: 'files') => boolean;
+  /** The transports a package may carry a message on (R254): what an older base says of a service with a call it could not read. */
+  transportsOf?: (packageName: string) => readonly string[];
   /** How far into nested shapes the field diff walks. Default 3, as P10's. */
   depth?: number;
   /** Wire rules to switch off, by id. */

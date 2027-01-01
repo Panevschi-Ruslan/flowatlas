@@ -14,7 +14,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { checkoutsBehind, checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, valueWithoutCredentials, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
+import { checkoutsBehind, checkoutsMoved, ConfigInvalidError, loadConfig, readAccepted, readFreshness, unreadByService, valueWithoutCredentials, VALUES_LEFT_OUT, type AcceptedProblem, type StoredKindRow, type Unresolved } from '@flowatlas/core';
 import type { RulesReport } from '@flowatlas/linker';
 import type { CheckOptions } from '@flowatlas/contracts';
 import { acceptedSplitOf, withAnsweredDemoted, type GraphDb, type KindOfStoredRow, type MissingService } from '@flowatlas/linker';
@@ -34,6 +34,7 @@ import { blindSpotRows, withConfirmedGuesses } from '../doctor/traffic.js';
 import { readObservedBeside } from '../observe/store.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { looksLike } from '../stacks.js';
+import { shellPath } from '../shell-path.js';
 import { VERSION } from '../version.js';
 import {
   acceptedBy,
@@ -225,6 +226,7 @@ interface FromConfig {
   ignoreReasons: string[];
   warnAsError: boolean;
   check: CheckOptions;
+  sharedPackages?: string[];
   envOwners: Map<string, string[]>;
   /** Every alias a service is configured with, to the service's name (P91). */
   aliases: Map<string, string>;
@@ -328,6 +330,7 @@ const fromConfig = (options: DoctorOptions): FromConfig => {
         disableRules: [...contracts.rules.disable],
         ignoreEdges: [...contracts.ignoreEdges],
       },
+      sharedPackages: [...loaded.config.sharedPackages],
       envOwners,
       aliases,
       repoDirs,
@@ -511,6 +514,16 @@ const rulesFor = (options: DoctorOptions): RulesContext | undefined => {
   }
 };
 
+/** `--accept` for the project, the graph and the baseline this run was about, as it can be pasted. */
+const acceptCommandOf = ({ config, db, baseline, rules }: DoctorOptions): string =>
+  [
+    'flowatlas doctor --accept',
+    ...(config === undefined ? [] : ['--config', shellPath(config)]),
+    ...(db === undefined ? [] : ['--db', shellPath(db)]),
+    ...(typeof baseline === 'string' ? ['--baseline', shellPath(baseline)] : []),
+    ...(rules === false ? ['--no-rules'] : []),
+  ].join(' ');
+
 /** The numbers this run would accept, ready to be committed. */
 const baselineOf = (
   db: GraphDb,
@@ -529,7 +542,7 @@ const baselineOf = (
   graph: {
     builtAt: db.report()?.builtAt ?? '',
     services: Object.fromEntries(
-      db.services().map((service) => [service.name, { sha: null as string | null }]),
+      db.services().map((service) => [service.name, { sha: null, ...(service.valuesLeftOut === true ? VALUES_LEFT_OUT : {}) }]),
     ),
   },
   unresolved: snapshotOf(rows, { ignoreReasons: settings.ignoreReasons }),
@@ -658,9 +671,11 @@ export const runDoctorCommand = (options: DoctorOptions, io: QueryIo = processIo
           : { rules: { report: rulesReport, failOnHeuristic: ruleContext.ruleSet.failOnHeuristic, configured: ruleContext.ruleSet.rules.length } }),
         ...(read === undefined ? {} : { baseline: read }),
         baselinePath: wantsBaseline ? (path ?? null) : null,
+        acceptCommand: acceptCommandOf(options),
         ignoreReasons: settings.ignoreReasons,
         warnAsError: settings.warnAsError,
         check: settings.check,
+        ...(settings.sharedPackages === undefined ? {} : { sharedPackages: settings.sharedPackages }),
         envOwners: settings.envOwners,
         aliases: settings.aliases,
         flowatlasVersion: VERSION,

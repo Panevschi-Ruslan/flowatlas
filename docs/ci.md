@@ -72,6 +72,11 @@ never by which line it sits on, so a reformat does not fail a build. It leaves
 out the rows that describe what static reading cannot see: no edit removes one,
 so growing on them would fail a build nobody can fix.
 
+After an update of flowatlas new rows may be what the new version reads in code
+nobody changed. `doctor --strict` then says beside them that another version
+accepted the baseline, with the command that accepts them after a look; it still
+fails (R242).
+
 A gap that will never be fixed can be accepted on its own rather than counted,
 with a note saying why: `flowatlas accept <reason> --service <name> --note '…'`,
 or by rule with `--path` or a file glob. `doctor` then leaves it out of every
@@ -87,6 +92,13 @@ flowatlas doctor --strict --no-contracts
 ```
 
 and turn them on by deleting that flag once N is 0.
+
+An update from 0.8.1 or earlier may bring errors with no change to the code: the
+types of a repository's own packages are compared now without being listed in
+`sharedPackages` (R256). `contracts` and `doctor` say in one line how many of the
+findings those are. They are real and count at once. To look at them later, set
+`"types": { "localPackages": false }`, which 0.8.1 and earlier do not accept: update
+every machine that reads the configuration first.
 
 **Architecture rules.** Write down the rules the team already believes are
 true - a frontend reaching only its gateway, one owner per table - under
@@ -234,7 +246,12 @@ note), and `dead` is notes only, worth uploading once its rows have been read.
 The format decides no exit code: `doctor --strict` fails on what it always
 failed on, and `contracts` only with `--fail-on`. Each result's fingerprint is
 made of the key the baseline already uses, never a line, so a reformat keeps an
-alert open; a row the baseline holds is marked `unchanged`, and a gap or rule
+alert open. A contract finding, which no baseline holds, is known as `diff`
+knows it: by its two ends and the functions they stand in, the kind, the type
+and the field. Results with one key are numbered in the order of the file, so
+where one of them goes, those below it take the number before. One thing still
+follows its line: a rule violation or an unused row of a function with no name
+of its own, a route written in place (`POST /checkout@14`). A row the baseline holds is marked `unchanged`, and a gap or rule
 violation `accepted.json` names, or a contract finding `@ContractIgnore`
 excuses, is written suppressed with the note it was accepted with, so it shows
 as dismissed rather than new.
@@ -318,6 +335,11 @@ its token cannot comment.
 Outputs: `verdict`, `reaches`, `contract-breaks`, `rule-breaks`, `stale-docs`,
 `api-breaks`, `comment-url`.
 
+A step that asks `verdict == 'unsafe'` misses a break where a part of the base came
+from a graph of another configuration: the verdict is `unknown` then (R261). Ask
+`verdict != 'safe'`, or whether any of `contract-breaks`, `rule-breaks` and `api-breaks`
+is not `'0'`: they count what was found whatever the verdict is.
+
 **What each repository is compared with.** The pull request changes the
 repository it is in, so that one is compared with `base`, fetched when the
 checkout does not have it. A repository the action clones is the same on both
@@ -400,7 +422,9 @@ sequence diagram per changed flow across the services, added steps in green,
 removed ones in red with a cross, a changed request body named in a note, and
 the same steps listed as text under it for a reader whose mail or client does
 not render Mermaid. What the revision did to the contracts, sorted into new,
-fixed, already there and excused, and to the architecture rules the same way.
+fixed (or not compared, where another version built the base or another
+configuration was used for it), already there and
+excused, and to the architecture rules the same way.
 And which types changed shape. Where the project has doc blocks, **Docs this
 branch makes stale** lists the ones that were true on the base and are not on
 this branch, at their `file:line`, so the page is updated in the same pull

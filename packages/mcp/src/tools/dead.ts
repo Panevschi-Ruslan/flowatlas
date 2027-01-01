@@ -20,6 +20,7 @@ import { projectDetail, truncate } from '../query/detail.js';
 import { resolveChannelRef } from '../query/channel-ref.js';
 import { declaredBy, isDeclared } from '../query/declared.js';
 import { isResolved, resolveSymbol, type EntryRef } from '../query/entry-ref.js';
+import { inPartLeft, reachedIn } from '../query/in-part.js';
 import { nearNames } from '../query/names.js';
 import { MAX_NEXT, withNext, withoutShown } from '../query/next.js';
 import { deadOptionsOf, reachOfVerdict, reachReader, type ReachReader } from '../query/ways-in.js';
@@ -244,6 +245,7 @@ export const deadOutput = {
 
 /** The ways in a class, a method or a file declares, each with its verdict (P375): an alive one with who calls it first, any other with why. */
 interface WayInJudged {
+  entry: GraphNode;
   row: Record<string, unknown>;
   /** No caller in the project joins it, and nothing outside is said to call it (P381): dead, or a maybe. */
   uncalled: boolean;
@@ -259,6 +261,7 @@ const waysInJudged = (db: GraphDb, ctx: ToolContext, entries: readonly GraphNode
     const reach = reachOfVerdict(entry, answer);
     return [
       {
+        entry,
         row: {
           id: entry.id,
           verdict: answer.verdict,
@@ -287,13 +290,18 @@ const CALLED_TYPES: ReadonlySet<string> = new Set(['entry', 'method', 'function'
  * fact (P381): no caller joins it and nothing outside the project is said to call it - judged `dead`, or a maybe
  * (`likely-dead`, or `unknown` with a request one segment off) - not the `dead` verdicts alone.
  */
-const waysInSaid = (judged: readonly WayInJudged[]): { said: object; next: string[] } => {
+const waysInSaid = (db: GraphDb, judged: readonly WayInJudged[]): { said: object; next: string[] } => {
   const uncalled = judged.filter((item) => item.uncalled).map((item) => item.row);
+  // Every way in is listed; the caller of one no code calls may be in a service read in part (R265).
+  const inPart = inPartLeft(db, reachedIn(db, judged.filter((item) => item.uncalled).map((item) => item.entry)));
   return {
-    said: { waysIn: judged.map((item) => item.row), uncalled: uncalled.length, complete: true },
+    said: { waysIn: judged.map((item) => item.row), uncalled: uncalled.length, ...completeOf(inPart) },
     next: uncalled.slice(0, 1).map((row) => callOf('get_source', { symbol: String(row['id']) })),
   };
 };
+
+/** The most nodes read back from code judged not alive, for the ways in a caller not read could take (R265). */
+const DEAD_WALK_NODES = 1000;
 
 /**
  * One node, by any name a tool takes; a channel by its bare name too, and as
@@ -303,7 +311,7 @@ const waysInSaid = (judged: readonly WayInJudged[]): { said: object; next: strin
 const answerOne = (db: GraphDb, ctx: ToolContext, reader: ReachReader, ref: string): object => {
   const byFile = db.node(ref.trim()) === undefined ? declaredBy(db, ref) : undefined;
   if (byFile !== undefined && isDeclared(byFile) && byFile.file !== undefined && byFile.entries.length > 0) {
-    const { said, next } = waysInSaid(waysInJudged(db, ctx, byFile.entries));
+    const { said, next } = waysInSaid(db, waysInJudged(db, ctx, byFile.entries));
     return withNext({ file: byFile.file, ...said }, next);
   }
   const channel = db.node(`channel:${ref.trim()}`);
@@ -346,7 +354,13 @@ const answerOne = (db: GraphDb, ctx: ToolContext, reader: ReachReader, ref: stri
   // this one answer.
   const declared = DECLARING_TYPES.has(found.node.type) ? declaredBy(db, found.node.id) : undefined;
   const declaredSaid =
-    declared === undefined || !isDeclared(declared) || declared.entries.length === 0 ? undefined : waysInSaid(waysInJudged(db, ctx, declared.entries));
+    declared === undefined || !isDeclared(declared) || declared.entries.length === 0 ? undefined : waysInSaid(db, waysInJudged(db, ctx, declared.entries));
+  // Not alive, or alive only through ways in that are not: a caller in a service read in part would change that (R265).
+  // The verdict stays what the code says; the line says what it was judged without.
+  const inPart =
+    declaredSaid !== undefined || (answer.verdict === 'alive' && throughDead !== true)
+      ? []
+      : inPartLeft(db, reachedIn(db, [found.node], reader.waysIn([found.node], DEAD_WALK_NODES).met));
   return withNext(
     {
       id: answer.id,
@@ -373,6 +387,8 @@ const answerOne = (db: GraphDb, ctx: ToolContext, reader: ReachReader, ref: stri
       ...(found.alsoAnswers === undefined ? {} : { alsoAnswers: found.alsoAnswers }),
       ...(found.channelUsed === undefined ? {} : { channelUsed: found.channelUsed }),
       ...(declaredSaid?.said ?? {}),
+      // Said only where something is missing: a verdict is not a list to be whole.
+      ...(inPart.length === 0 ? {} : completeOf(inPart)),
     },
     [
       // The code of the first way in it declares that no code calls, which is what to read before removing it.
@@ -430,7 +446,11 @@ export const registerDead = (server: McpServer, ctx: ToolContext): void => {
             counts,
             judged,
             ...(kinds.includes('entries') ? { excludedEntryKinds: [...EXTERNALLY_TRIGGERED] } : {}),
-            ...completeOf([pageLeft(total, items.length, input.offset, nextOffset)]),
+            // The caller of a route listed, or the other end of a channel, may be in a service read in part (R265).
+            ...completeOf([
+              pageLeft(total, items.length, input.offset, nextOffset),
+              ...inPartLeft(db, reachedIn(db, rows.flatMap((row) => db.node(row.id) ?? []))),
+            ]),
           },
           pagedNext({ tool: 'dead', args, nextOffset }, first === undefined ? [] : [callOf('dead', { id: first.id })]),
         );

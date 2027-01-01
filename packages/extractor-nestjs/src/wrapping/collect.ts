@@ -5,6 +5,8 @@ import {
   findDecorators,
   lineOf,
   normalizePath,
+  quotedWithoutValues,
+  quoteOf,
 } from '@flowatlas/core';
 import type { CallExpression, ClassDeclaration, Decorator, MethodDeclaration, Node as TsNode } from 'ts-morph';
 import { Node } from 'ts-morph';
@@ -290,7 +292,7 @@ export const collectWrapping = (ctx: NestExtractContext): WrappingCollection => 
       line: dynamicGlobal.line,
       reason: 'global-wrapper-dynamic',
       hint: 'Name a class, or pass app.get(Class); an expression cannot be followed.',
-      symbol: dynamicGlobal.text,
+      symbol: quotedWithoutValues(dynamicGlobal.text, Number.POSITIVE_INFINITY),
     });
   }
 
@@ -307,7 +309,7 @@ export const collectWrapping = (ctx: NestExtractContext): WrappingCollection => 
           line: lineOf(at),
           reason: 'global-wrapper-dynamic',
           hint: `${name} was given something that does not name a class.`,
-          symbol: argument.getText(),
+          symbol: quoteOf(argument, Number.POSITIVE_INFINITY),
         });
         return;
       }

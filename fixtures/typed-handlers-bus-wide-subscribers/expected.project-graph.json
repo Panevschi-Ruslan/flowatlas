@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:21:02.629Z",
+  "builtAt": "2026-12-31T03:30:08.460Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "bot",
       "repo": "./bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -276,7 +279,8 @@
             "line": 16,
             "when": [
               "ORDER_READY"
-            ]
+            ],
+            "guarded": true
           },
           {
             "field": "message.orderId",
@@ -386,7 +390,7 @@
             {
               "service": "shop",
               "loc": "src/notify/notify.service.ts:19",
-              "text": "private static readonly RELEVANT = new Set(['HELP_REQUESTED', 'ORDER_READY']);",
+              "text": "private static readonly RELEVANT = new Set(['HELP_REQUESTED', '…']);",
               "why": "HELP_REQUESTED is written here; the graph read no choice of it"
             }
           ],
@@ -502,7 +506,7 @@
             {
               "service": "shop",
               "loc": "src/notify/notify.service.ts:19",
-              "text": "private static readonly RELEVANT = new Set(['HELP_REQUESTED', 'ORDER_READY']);",
+              "text": "private static readonly RELEVANT = new Set(['…', 'ORDER_READY']);",
               "why": "ORDER_READY is written here; the graph read no choice of it"
             }
           ],
@@ -1477,10 +1481,10 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -3041,9 +3045,9 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "src/desk/desk-watcher.service.ts",
       "line": 23
     },
@@ -3478,9 +3482,9 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "src/stream/stream.controller.ts",
       "line": 15
     },

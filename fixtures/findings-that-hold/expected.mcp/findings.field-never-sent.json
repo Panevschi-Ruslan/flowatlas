@@ -1,20 +1,7 @@
 {
   "kind": "field-never-sent",
-  "rows": [
-    {
-      "kind": "field-never-sent",
-      "id": "back-office#src/builds/build-bot.ts:BuildBot.handleJobQueued",
-      "to": "channel:build_updates#JOB_QUEUED",
-      "service": "back-office",
-      "loc": "src/builds/build-bot.ts:15",
-      "message": "`priority` is read by BuildBot.handleJobQueued on build_updates (JOB_QUEUED) and sent by none of its publishers",
-      "precision": "high",
-      "evidence": "every sender on the crossing and every reader of it was read",
-      "rank": 1,
-      "next": "check_contract({channel: \"channel:build_updates#JOB_QUEUED\"})"
-    }
-  ],
-  "total": 1,
+  "rows": [],
+  "total": 0,
   "heldBack": {
     "message-type-unselected": {
       "count": 1,
@@ -29,8 +16,8 @@
       "why": "no deployment file of back-office was read: its settings may be set where the reading does not look"
     },
     "field-never-sent": {
-      "count": 1,
-      "why": "`attempt` is compared under a type said two ways (BuildBot.handleBuildRetry: its parameter's type says BUILD_RETRIED; the code that calls it does so for BUILD_FAILED)"
+      "count": 2,
+      "why": "1: `attempt` is compared under a type said two ways (BuildBot.handleBuildRetry: its parameter's type says BUILD_RETRIED; the code that calls it does so for BUILD_FAILED); 1: `priority` is declared as one that may be left out"
     },
     "answer-field-never-returned": {
       "count": 3,
@@ -40,7 +27,5 @@
   "warnings": {
     "contract-break": 7
   },
-  "next": [
-    "check_contract({channel: \"channel:build_updates#JOB_QUEUED\"})"
-  ]
+  "note": "no field-never-sent findings; the kinds found are answer-field-never-returned, type-never-published, contract-break, message-type-unselected"
 }

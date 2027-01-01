@@ -23,12 +23,18 @@ export interface DiffSource {
   cached: boolean;
   /** Where the dependencies the checker resolved against came from. */
   nodeModules: 'linked' | 'present' | 'missing';
+  /** The flowatlas that read it, where it is not the one that compares (R242): null where nothing says which. */
+  flowatlasVersion?: string | null;
+  /** Set where it was read under another configuration than the one that compares, or nothing says which (R261). */
+  configuration?: 'another' | 'unknown';
 }
 
 export interface DiffSide {
   /** The ref as it was written on the command line, or null for the tree. */
   ref: string | null;
   services: Record<string, DiffSource>;
+  /** The flowatlas that built this side, on both sides where another one built or read any of them (R242): null where nothing says which. */
+  flowatlasVersion?: string | null;
 }
 
 /**
@@ -51,6 +57,13 @@ export interface DiffSide {
  * package that does not resolve or moved to another version - so it was not compared (R235).
  * `pulled-graph-used` says a service is not checked out here and the team's
  * pulled graph stands for it, the same on both sides, with its age (R236).
+ * `base-of-another-version` says another version of flowatlas built the base,
+ * or read a service in it, so what differs may be what the two read (R242): the verdict is never `safe`.
+ * `base-of-another-configuration` says the same of the configuration it was read under (R261): the verdict is `unknown`.
+ * `ignored-files-read` names source files git ignores that are in the working tree and not in the base (R261): all
+ * there is in them reads as added. The verdict and the exit code are what they would be without it.
+ * `service-read-in-part` says a package that is not installed left a call unread in a service that may reach what
+ * changed (R265), so a caller may be missing on both sides; it too leaves the verdict and the exit code alone.
  */
 export const DIFF_WARNINGS = [
   'ref-not-found',
@@ -66,6 +79,10 @@ export const DIFF_WARNINGS = [
   'service-moved',
   'package-not-read',
   'pulled-graph-used',
+  'base-of-another-version',
+  'base-of-another-configuration',
+  'ignored-files-read',
+  'service-read-in-part',
 ] as const;
 
 export type DiffWarningReason = (typeof DIFF_WARNINGS)[number];
@@ -90,6 +107,8 @@ export interface DiffContracts {
   fixed: ContractFinding[];
   preexisting: ContractFinding[];
   ignored: ContractFinding[];
+  /** Those of a base another version built that are there no more (R242), in place of `fixed`; absent with any other base. */
+  notCompared?: ContractFinding[];
 }
 
 /**
@@ -103,6 +122,8 @@ export interface DiffRules {
   fixed: RuleViolation[];
   existing: RuleViolation[];
   excused: RuleViolation[];
+  /** As `DiffContracts.notCompared` (R242). */
+  notCompared?: RuleViolation[];
 }
 
 export interface DiffTiming {
@@ -164,6 +185,12 @@ export interface DiffReport {
   timing: DiffTiming;
 }
 
+/** That another version of flowatlas built the base (R242), in its one line; undefined where this one did. */
+export const otherVersionSaid = ({ warnings }: Pick<DiffReport, 'warnings'>): string | undefined => warnings.find(({ reason }) => reason === 'base-of-another-version')?.message;
+
+/** The same of another configuration (R261). */
+export const otherConfigurationSaid = ({ warnings }: Pick<DiffReport, 'warnings'>): string | undefined => warnings.find(({ reason }) => reason === 'base-of-another-configuration')?.message;
+
 /* ── `flowatlas check --env` (P117) ── */
 
 /**
@@ -197,7 +224,7 @@ export interface CheckPlace {
  *
  * `code` is the finding kind (`missing_required`), the rule's name, or the
  * lost join's kind; `key` the line-free key the diff already classifies it by
- * (`findingKey`, `rule|…`, `join|<kind>|<caller>|<target>`). `heuristic` is
+ * (`lineFreeKey`, `rule|…`, `join|<kind>|<caller>|<target>`). `heuristic` is
  * true when the edge it rests on is a guess (I4): it still counts, and says so.
  */
 export interface CheckReason {

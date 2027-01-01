@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:19:47.382Z",
+  "builtAt": "2026-12-31T03:17:35.380Z",
   "services": [
     {
       "name": "storefront",
       "repo": "./storefront",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "payments",
       "repo": "./payments",
       "type": "grpc",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "grpc",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "cart",
       "repo": "./proto",
       "type": "declared",
-      "extractor": "protobuf-document"
+      "extractor": "protobuf-document",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -86,7 +90,7 @@
             },
             {
               "name": "callback",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -109,7 +113,7 @@
             },
             {
               "name": "callback",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -679,7 +683,7 @@
           "host": "catalog:50051"
         },
         "inputKeys": [],
-        "inputType": "{}",
+        "inputType": "Record<string,never>",
         "targetService": "catalog"
       }
     },
@@ -1114,7 +1118,7 @@
       "confidence": "static",
       "params": [
         "{request:{id:string}}",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/catalog.ts",
@@ -1127,7 +1131,7 @@
       "confidence": "static",
       "params": [
         "unknown",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/catalog.ts",
@@ -1352,7 +1356,7 @@
       "file": "src/clients.ts",
       "line": 42,
       "params": [
-        "{}"
+        "Record<string,never>"
       ],
       "meta": {
         "via": "link-url",

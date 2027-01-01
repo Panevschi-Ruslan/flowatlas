@@ -222,8 +222,69 @@ describe('how an address is put together', () => {
     expect(graph.edges.filter(({ to }) => to === node?.id)).toMatchObject([{ confidence: 'heuristic' }]);
   });
 
-  it('is a row where what stands in for the variable has a path the join drops', () => {
-    expect(read('BASE = os.getenv("BASE_URL", "http://orders:3000/api")\ndef load():\n    return httpx.get(urljoin(BASE, "/orders"))')).toEqual({ requests: ['GET - ?'], rows: ['dynamic-http-url'] });
+  /** What the variable holds is not known here: the request says what of its path is dropped, and the linker drops it (R248). */
+  it.each<[string, string, string, string | undefined, string]>([
+    ['a path from the root', 'urljoin(URL, "/orders")', '/orders', 'all', 'static'],
+    ['a path from the root over a path of the code', 'urljoin(f"{URL}/api/v1", "/orders")', '/orders', 'all', 'static'],
+    ['a path from the root that goes up', 'urljoin(URL, "/a/../orders")', '/orders', 'all', 'static'],
+    ['any other path', 'urljoin(URL, "orders")', '/orders', 'last', 'heuristic'],
+    ['any other path over a path of the code', 'urljoin(f"{URL}/api/v1", "orders")', '/api/orders', undefined, 'static'],
+    ['any other path over a slash', 'urljoin(f"{URL}/", "orders")', '/orders', undefined, 'static'],
+  ])('says what of the path of a variable is dropped: %s', (_, address, path, dropped, confidence) => {
+    const graph = graphOf({ 'main.py': `${HEAD}def load():\n    return httpx.get(${address})` });
+    const [node] = requestsIn(graph);
+    expect(node?.meta).toMatchObject({ baseUrlEnv: 'ORDERS_URL', path });
+    expect(node?.meta?.['basePathDropped']).toBe(dropped);
+    expect(graph.edges.filter(({ to }) => to === node?.id)).toMatchObject([{ confidence }]);
+    expect(graph.unresolved).toEqual([]);
+  });
+
+  it('says it for aiohttp too, and never for httpx, which puts the path behind that of the base', () => {
+    const meta = (source: string): unknown => requestsIn(graphOf({ 'main.py': `${HEAD}${source}` }))[0]?.meta;
+    expect(meta('async def load():\n    async with aiohttp.ClientSession(URL) as session:\n        async with session.get("/orders") as r:\n            return r')).toMatchObject({ baseUrlEnv: 'ORDERS_URL', path: '/orders', basePathDropped: 'all' });
+    expect(meta('def load():\n    return httpx.Client(base_url=URL).get("/orders")')).not.toHaveProperty('basePathDropped');
+    expect(meta('def load():\n    return httpx.get(f"{URL}/orders")')).not.toHaveProperty('basePathDropped');
+  });
+
+  it('keeps the default of a variable whose path is dropped, for the linker to drop it there', () => {
+    const graph = graphOf({ 'main.py': `${HEAD}BASE = os.getenv("BASE_URL", "http://orders:3000/api")\ndef load():\n    return httpx.get(urljoin(BASE, "/orders"))` });
+    expect(requestsIn(graph)[0]?.meta).toMatchObject({ baseUrlEnv: 'BASE_URL', baseUrlDefault: 'http://orders:3000/api', path: '/orders', basePathDropped: 'all' });
+  });
+
+  it('reads no path where urljoin takes its beginning for a scheme', () => {
+    expect(read('def load():\n    return httpx.get(urljoin(URL, "v1:run"))').requests).toEqual(['GET - ?']);
+    expect(read('def load():\n    return httpx.get(urljoin("http://orders/api/", "v1:run"))').requests).toEqual(['GET - ?']);
+    expect(read('def load():\n    return httpx.get(urljoin("http://orders/api/", "jobs/v1:run"))').requests[0]).toContain('/api/jobs/v1:run');
+  });
+
+  it('reads no join over a part of a host', () => {
+    expect(read('def load():\n    return httpx.get(urljoin(f"{URL}:8000", "/orders"))').requests).toEqual(['GET - ?']);
+  });
+
+  /** What is asked of an address the code does not say is said all the same (R245). */
+  it.each<[string, string, string, string]>([
+    ['a row of a table in a loop', 'def load(db):\n    for url in db.addresses():\n        httpx.post(f"{url}/predict")', 'POST - /${…}/predict', 'url'],
+    ['a field of what a database gave', 'def load(db):\n    model = db.first()\n    httpx.post(f"{model.url}/predict/{model.id}")', 'POST - /${…}/predict/:param', 'model.url'],
+    ['a parameter', 'def load(url):\n    httpx.post(url + "/predict")', 'POST - /${…}/predict', 'url'],
+    ['urljoin', 'def load(url):\n    httpx.post(urljoin(url, "predict"))', 'POST - /${…}/predict', 'url'],
+    ['urljoin from the root', 'def load(url):\n    httpx.post(urljoin(url, "/predict"))', 'POST - /${…}/predict', 'url'],
+    ['the base of a client', 'def load(model):\n    client = httpx.Client(base_url=model.url)\n    client.post("/predict")', 'POST - /${…}/predict', 'client'],
+  ])('keeps the method and the path behind an address nobody read: %s', (_, source, request, name) => {
+    const graph = graphOf({ 'main.py': `${HEAD}${source}` });
+    expect(read(source)).toEqual({ requests: [request], rows: ['dynamic-http-url'] });
+    expect(requestsIn(graph)[0]?.meta).toMatchObject({ baseUnread: name });
+    expect(graph.unresolved[0]?.message).toContain('it asks for POST /predict');
+  });
+
+  it('names the request each such row is about, two on one line too (R245)', () => {
+    const graph = graphOf({ 'main.py': `${HEAD}def load(url, other):\n    return httpx.post(f"{url}/predict"), httpx.get(f"{other}/models")` });
+    const ids = requestsIn(graph).map(({ id }) => id);
+    expect(new Set(ids).size).toBe(2);
+    expect(graph.unresolved.map(({ meta }) => meta?.['request']).sort()).toEqual([...ids].sort());
+  });
+
+  it('says nothing of the path a client that is not known is asked for', () => {
+    expect(read('class Own(requests.Session):\n    def request(self, method, url):\n        return super().request(method, urljoin(URL, url))\ndef load():\n    return Own().get("/orders")').requests).toContain('GET - ?');
   });
 
   it.each<[string, string]>([
@@ -253,7 +314,7 @@ describe('how an address is put together', () => {
   ])('is a row where it is %s', (_, source) => {
     const { requests: found, rows } = read(source);
     expect(rows).toContain('dynamic-http-url');
-    expect(found.filter((each) => !each.endsWith('?'))).toEqual([]);
+    expect(found.filter((each) => !each.endsWith('?') && !each.includes(' - /${…}/'))).toEqual([]);
   });
 
   it('says why, and blames no caller for what no caller says', () => {
@@ -318,7 +379,7 @@ describe('a function that makes requests for others', () => {
 
   it('is a row where one object is made two ways', () => {
     const { requests: found } = read(`${API}    def load(self):\n        return self.client.get("/orders")\na = Api(settings.orders_url)\nb = Api("http://items")`);
-    expect(found.filter((each) => each.startsWith('GET'))).toEqual(['GET - ?']);
+    expect(found.filter((each) => each.startsWith('GET'))).toEqual(['GET - /${…}/orders']);
   });
 });
 

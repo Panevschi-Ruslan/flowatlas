@@ -7,13 +7,14 @@
  * reading, and ten services of one repository cost one checkout.
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
-import { dirname, join, relative, sep } from 'node:path';
+import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import { isBelowDir, isWithinDir, patternFilesFor, shapesFor, type ServiceConfig } from '@flowatlas/core';
 import { isDeclared } from '../build/declared.js';
 import { envFileReading } from '../build/settings/files.js';
 import { linkedByUs } from '../build/settings/read.js';
 import { enclosingOf, ignoredBelow, ignoredOf, placesAt, type ComparedProject, type Enclosing, type Place } from './folder-at-ref.js';
+import { composed, namesInGit } from './git-names.js';
 import { linkInstalls, type Installs } from './installs.js';
 import { withLibraries, type LibrariesRead } from './libraries-at-ref.js';
 import { pruneWorktrees, real, withWorktree } from './worktree.js';
@@ -31,6 +32,14 @@ interface Held {
 }
 
 const slashed = (path: string): string => path.split(sep).join('/');
+
+/** A path git listed, as the disk spells it and a reading finds it; one that is a link is not followed. */
+const asOnDisk = (path: string): string => {
+  if (!/[^ -~]/.test(path)) return path;
+  if (lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() !== true) return real(path);
+  const [dir, name] = [real(dirname(path)), basename(path)];
+  return join(dir, readdirSync(dir).find((each) => composed(each) === composed(name)) ?? name);
+};
 
 /**
  * Has a file of the checkout read where the tree would have it. An environment
@@ -200,12 +209,17 @@ export class Trees {
    * the source it was made of too. What is laid over a tree is on both sides,
    * and what is in the service's own folder is its own to read.
    */
-  onlyHere({ top, folder }: Enclosing): string[] {
+  onlyHere({ top, folder: onDisk }: Enclosing): string[] {
     const { environment, named } = this.#laidOver(top);
-    const isLaid = (path: string): boolean => [...environment, ...named].some((file) => file === path || file.startsWith(`${path}/`));
+    const nameOf = namesInGit();
+    // Git lists them by its own names, so what they are compared with is called that too.
+    const inGit = (path: string): string => nameOf(top, path) ?? path;
+    const folder = inGit(onDisk);
+    const laid = [...environment, ...named].map(inGit);
+    const isLaid = (path: string): boolean => laid.some((file) => file === path || file.startsWith(`${path}/`));
     return ignoredBelow(top)
       .filter((path) => path !== folder && !path.startsWith(`${folder}/`) && !folder.startsWith(`${path}/`) && !isLaid(path))
-      .map((path) => join(top, path));
+      .map((path) => asOnDisk(join(top, path)));
   }
 
   #layOver(top: string, dir: string): void {

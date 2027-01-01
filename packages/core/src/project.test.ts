@@ -6,6 +6,7 @@ import { toPosixPath } from './ids.js';
 import {
   createProject,
   listLanguageSources,
+  listDeclarations,
   listRepoSources,
   nestedServiceDirs,
   nestedServicesOf,
@@ -349,6 +350,19 @@ describe('the source roots of a service', () => {
     expect(project.getSourceFiles().map((file) => file.getBaseName())).toEqual(['holds.ts']);
     expect([...skippedTestDirectories(project).keys()].map((dir) => dir.slice(root.length + 1))).toEqual(['e2e']);
     expect(listRepoSources(root)).toEqual(['src/holds.ts']);
+  });
+
+  it('lists the declaration files where the sources are, and none of an install or a test', () => {
+    const root = repository({
+      'tsconfig.json': TSCONFIG,
+      'src/place.d.ts': 'export interface Place { id: string }\n',
+      'src/deep/env.d.ts': 'interface Env { a: string }\n',
+      'src/__tests__/made.d.ts': 'interface Made { a: string }\n',
+      'node_modules/kit/index.d.ts': 'export interface Kit { a: string }\n',
+    });
+    expect(listDeclarations(root)).toEqual(['src/deep/env.d.ts', 'src/place.d.ts']);
+    expect(listRepoSources(root)).toEqual(['src/holds.ts']);
+    expect(listDeclarations(root, undefined, { extensions: ['.py'] })).toEqual([]);
   });
 
   /**

@@ -20,10 +20,12 @@ import {
   listRepoSources,
   parseRepoGraph,
   putApartInstead,
+  readFreshness,
   sourceRootsOf,
   submoduleStartsBelow,
   uninitialisedIn,
   type FlowatlasConfig,
+  type Freshness,
   type LoadedConfig,
   type ProjectGraph,
   type RepoGraph,
@@ -40,6 +42,7 @@ import { hashConfig } from '../build/cache.js';
 import { documentFileOf, isDeclared, readDeclaredService } from '../build/declared.js';
 import { deploymentFiles } from '../build/deployment-files.js';
 import { EXTRACTORS, sourceRootOptionsOf } from '../build/extractor.js';
+import { lookUpMissing, missingPackagesOf } from '../build/missing-packages.js';
 import { cannotRun } from '../exit.js';
 import { whileRunning } from '../made-by-run.js';
 import { oneLine, shellPath } from '../shell-path.js';
@@ -132,6 +135,8 @@ export interface BuildAtRefResult {
   repoGraphs: Record<string, RepoGraph>;
   dbPath: string;
   sources: Record<string, DiffSource>;
+  /** What each service was read from, on a side that was built from files and not read at a commit (R254). */
+  builtFrom?: Freshness['services'];
   warnings: DiffWarning[];
   /** Submodules whose recorded commit could not be read (R233): the other side takes the same graph, never one of its own. */
   uncompared: string[];
@@ -140,6 +145,8 @@ export interface BuildAtRefResult {
   /** Detached checkouts left on disk, when `--keep-worktrees` asked for them. */
   worktrees: string[];
   ms: number;
+  /** Set where this side was not read by this run and another version of flowatlas built it (R242). */
+  otherVersion?: string | null;
 }
 
 /** Runs a handful of readings at a time, keeping the pool full. */
@@ -344,6 +351,21 @@ const tree = (nodeModules: NodeModules = 'present'): DiffSource => ({
   cached: false,
   nodeModules,
 });
+
+/** How the base side is named in the answer when it is the graph already built. */
+export const BUILT_SIDE = 'built graph';
+
+/**
+ * The services whose graph is not as old as the code in it (R262): only one
+ * read of a working tree is, now or in the last build. The others are of a
+ * commit, or were pulled.
+ */
+const undatedIn = (loaded: LoadedConfig, sources: Readonly<Record<string, DiffSource>>): string[] => {
+  const ofRef = Object.entries(sources).filter(([, { ref }]) => ref !== null);
+  if (ofRef.length === 0) return [];
+  const pulled = readFreshness(join(loaded.outputDir, 'graph.db'))?.pulled ?? {};
+  return ofRef.filter(([service, { ref }]) => ref !== BUILT_SIDE || pulled[service] !== undefined).map(([service]) => service);
+};
 
 /** Whether a commit has the folder as files of its own, and not as a submodule. */
 const wasFolder = ({ top, folder }: { top: string; folder: string }, ref: string | undefined): boolean =>
@@ -608,7 +630,7 @@ const readSide = async (
 
   const cache = options.cacheDir === undefined ? null : new GraphCache(options.cacheDir);
   if (cache !== null && options.cache !== false) {
-    const hit = cache.get(sha, service.name, service.repo, decided, folder);
+    const hit = cache.get(sha, service.name, service.repo, decided, folder, (names) => lookUpMissing(repoDir, names));
     if (hit !== null) {
       return {
         service: service.name,
@@ -642,6 +664,7 @@ const readSide = async (
     }
     const there = { ...submoduleStartsBelow(readFrom), ...starts };
     const inside = shared === undefined ? {} : { tree: { top: shared.top, dir: tree.dir, places: trees.placesAt(shared.top, sha) } };
+    const readSince = Date.now();
     const graph = await readRepo({ loaded, service, readFrom, workDir, starts: there, ...inside });
     // Kept under the commit alone, so only when all that commit records was there to read (R233).
     if (tree.libraries.whole) {
@@ -652,6 +675,7 @@ const readSide = async (
         ref,
         graph,
         nodeModules,
+        missing: lookUpMissing(repoDir, missingPackagesOf(graph), readSince),
         folder,
         ...decided,
         starts: there,
@@ -847,9 +871,14 @@ const builtFrom = async (trees: Trees, loaded: ComparedProject, ref: string | nu
   const ordered = loaded.config.services.flatMap((service) =>
     repoGraphs[service.name] === undefined ? [] : [repoGraphs[service.name] as RepoGraph],
   );
+  // Read by nothing here, as in a build: what it publishes and takes is not known (R254). One that is not in the project at this ref does neither.
+  const asked = new Set(sides.map((side) => side.service));
+  const unread = loaded.config.services.filter(({ name }) => repoGraphs[name] === undefined && !asked.has(name));
   const linked = linkGraphs(withListening(ordered, listening), loaded.config, {
     ...(options.builtAt === undefined ? {} : { builtAt: options.builtAt }),
     settings,
+    services: unread.map(({ name, repo, type }) => ({ name, repo, type, extractor: null, skipped: 'no-extractor', nodes: 0, edges: 0, types: 0, unresolved: 0, durationMs: 0 })),
+    undated: undatedIn(loaded, sources),
   });
 
   const dbPath = join(options.workDir, `${options.side}.db`);

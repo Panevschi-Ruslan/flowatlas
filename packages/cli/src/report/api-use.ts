@@ -41,7 +41,7 @@ import {
   type SpecUseContext,
   type SpecUseReader,
 } from '@flowatlas/linker';
-import { answerReadingOf, consumerReading, FORWARD_EDGES, readsField, shapeFields, topField, type FieldSite, type Reading } from '@flowatlas/mcp';
+import { answerReadingOf, consumerReading, FORWARD_EDGES, readsField, shapeFields, unwrapped, type FieldSite, type Reading } from '@flowatlas/mcp';
 
 /** Both sides' graphs, open while the documents are compared. */
 export interface UseGraphs {
@@ -126,9 +126,36 @@ const partOf = (change: SpecChange): Part => {
 const inner = (field: string | null, prefix: string): string => {
   if (field === null || field === prefix || field === `${prefix}[]`) return '';
   if (field.startsWith(`${prefix}.`)) return field.slice(prefix.length + 1);
-  // A list's element (`response[].sku`): its fields, as the code reading each element names them (P393).
-  if (field.startsWith(`${prefix}[].`)) return field.slice(prefix.length + 3);
+  // A list's element (`response[].sku`): its fields, as the code reading each element names them (P393). A place of a tuple keeps its number.
+  if (field.startsWith(`${prefix}[`)) return field.slice(prefix.length).replace(/^\[\]\.?/, '');
   return field;
+};
+
+/** The steps of a place as a comparison names it: `by.*.pair[1].sku` is `by`, any key, `pair`, the place `1`, `sku`. */
+const stepsOfPlace = (place: string): string[] => place.replace(/\[(-?\d*)\]/g, '.[$1]').split('.').filter((step) => step !== '');
+
+const matches = (read: readonly string[], [step, ...rest]: readonly string[]): boolean => {
+  if (step === undefined) return true;
+  const [first, ...further] = read;
+  if (step !== '*' && !step.startsWith('[')) return first === step && matches(further, rest);
+  // Code names a key or a place by itself, or goes over all of them and names none.
+  const isNamed = first !== undefined && (step === '*' || (/^\d+$/.test(first) && (step.startsWith('[-') || step === '[]' || step === `[${first}]`)));
+  return (isNamed && matches(further, rest)) || matches(read, rest);
+};
+
+/** Whether a read is one of the place, or of something in it, also through a wrapping. */
+export const readsPlace = (read: string, place: string): boolean => {
+  const steps = stepsOfPlace(place);
+  return readsField(read, place) || [read, unwrapped(read)].some((each) => each !== undefined && matches(each.split('.'), steps));
+};
+
+/** A read that ends at a record or a tuple the place is in: which of its keys are taken from there is not in it. */
+export const endsAbove = <T extends Pick<FieldSite, 'field'>>(reads: readonly T[], place: string): T | undefined => {
+  const steps = stepsOfPlace(place);
+  const open = steps.findIndex((step) => step === '*' || /^\[-?\d+\]$/.test(step));
+  if (open < 1) return undefined;
+  const above = steps.slice(0, open).filter((step) => step !== '[]').join('.');
+  return reads.find(({ field }) => field === above || unwrapped(field) === above);
 };
 
 /** The node of an id on the side that ships, else the side it was joined on. */
@@ -147,7 +174,7 @@ const sentBy = (graphs: UseGraphs, caller: SpecChange['callers'][number], target
   const edge = graphs.base.edgesFrom(caller.id, [caller.via]).find((each) => each.to === target) ?? graphs.base.edgesFrom(caller.id, [caller.via])[0];
   const param = edge?.params?.[0];
   if (param === undefined) return { unknown: 'no body was read for this request' };
-  const fields = shapeFields(graphs.base, param);
+  const fields = shapeFields(graphs.base, param, { service: caller.service });
   return fields === undefined ? { unknown: `sends ${code(param)}, a shape not read` } : { fields };
 };
 
@@ -176,8 +203,8 @@ const answerField = (field: string): string => field.replace(/\[\]/g, '').replac
 
 /** The read of a field whose value the code switches over (P402): the one naming the field itself first. */
 const switchedRead = (reads: readonly FieldSite[], field: string): { row: FieldSite; over: SwitchedOver } | undefined => {
-  const rows = reads.filter((row) => row.switched !== undefined && readsField(row.field, field));
-  const row = rows.find((each) => each.field === field) ?? rows[0];
+  const rows = reads.filter((row) => row.switched !== undefined && readsPlace(row.field, field));
+  const row = rows.find((each) => each.field === answerField(field)) ?? rows[0];
   return row?.switched === undefined ? undefined : { row, over: row.switched };
 };
 
@@ -272,7 +299,7 @@ const messageReader = (
   if (found === undefined) return { ...at, how: 'unread', said: 'not in either graph', level: 'warning' };
   const reading = consumerReading(found.db, found.node, type);
   if (!reading.known) return { ...at, how: 'unread', said: 'was not read for the fields it reads', level: 'warning' };
-  const read = reading.reads.find((row) => readsField(row.field, field));
+  const read = reading.reads.find((row) => readsPlace(row.field, field));
   if (read !== undefined) {
     const where = { ...at, ...placeOf(found.db.node(read.id)), line: read.line };
     if (widened === undefined) return { ...where, how: 'reads', said: `reads ${code(field)}, line ${read.line}`, level: 'error' };
@@ -284,6 +311,8 @@ const messageReader = (
   if (opaque !== undefined) {
     return { ...at, line: opaque.line, how: 'opaque', said: `takes the message whole (${opaque.why}, line ${opaque.line}), so whether it reads ${code(field)} is not known`, level: 'warning' };
   }
+  const above = endsAbove(reading.reads, field);
+  if (above !== undefined) return { ...at, ...placeOf(found.db.node(above.id)), line: above.line, how: 'opaque', said: `reads ${code(above.field)}, line ${above.line}, so whether it reads ${code(field)} is not known`, level: 'warning' };
   return { ...at, how: 'ignores', said: `does not read ${code(field)}`, level: 'info' };
 };
 
@@ -291,11 +320,11 @@ const messageReader = (
 const requestReader = (graphs: UseGraphs, change: SpecChange, caller: SpecChange['callers'][number], target: string, narrowed: boolean): SpecUseReader => {
   const at = { id: caller.id, service: caller.service, ...placeOf(either(graphs, caller.id)?.node) };
   const field = inner(change.field, 'body');
-  const top = field === '' ? '' : topField(field);
+  const [top = ''] = stepsOfPlace(field).filter((step) => !step.startsWith('['));
   const sent = sentBy(graphs, caller, target);
   const required = change.kind === 'request-property-added-required' || change.kind === 'request-property-became-required';
   if ('unknown' in sent) return { ...at, how: 'unknown', said: sent.unknown, level: 'warning' };
-  const sends = field === '' ? sent.fields.length > 0 : sent.fields.includes(top);
+  const sends = top === '' || top === '*' ? sent.fields.length > 0 : sent.fields.includes(top);
   const said = sent.fields.length === 0 ? 'sends no field' : `sends ${sent.fields.join(', ')}`;
   if (required) {
     if (!sends) return { ...at, how: 'omits', said: `${said}; no ${code(field || 'body')}`, level: 'error' };
@@ -320,9 +349,10 @@ const requestReader = (graphs: UseGraphs, change: SpecChange, caller: SpecChange
  */
 const optionalReadSaid = (
   reading: NonNullable<ReturnType<typeof responseReading>>,
-  field: string,
+  place: string,
 ): Omit<SpecUseReader, 'id' | 'service'> | undefined => {
-  const reads = reading.reads.filter((row) => readsField(row.field, field));
+  const field = answerField(place);
+  const reads = reading.reads.filter((row) => readsPlace(row.field, place));
   if (reads.length === 0) return undefined;
   const placed = (read: (typeof reads)[number]): { file?: string; line: number; label: string | undefined } => {
     const file = reading.files.get(`${read.field}|${read.id}|${read.line}`) ?? reading.db.node(read.id)?.file;
@@ -359,18 +389,19 @@ const optionalReadSaid = (
  */
 const responseReader = (graphs: UseGraphs, change: SpecChange, caller: SpecChange['callers'][number], widened: string[] | undefined): SpecUseReader => {
   const at = { id: caller.id, service: caller.service, ...placeOf(either(graphs, caller.id)?.node) };
-  const field = answerField(inner(change.field, 'response'));
+  const asked = inner(change.field, 'response');
+  const field = answerField(asked);
   const reading = responseReading(graphs, caller.id);
   if (reading === undefined) {
     return { ...at, how: 'unknown', said: `which fields of the answer its client reads was not read, so whether it reads ${code(field || 'the answer')} is not known`, level: 'warning' };
   }
   // A field that may now be absent breaks only a read that does not check it is there first (P395, P400).
   if (change.kind === 'response-property-became-optional' && field !== '') {
-    const said = optionalReadSaid(reading, field);
+    const said = optionalReadSaid(reading, asked);
     if (said !== undefined) return { ...at, ...said };
   }
   // A change to the whole answer (its type) is read by any read of it.
-  const read = reading.reads.find((row) => field === '' || readsField(row.field, field));
+  const read = reading.reads.find((row) => field === '' || readsPlace(row.field, asked));
   if (read !== undefined) {
     const where = { ...at, ...placeOf(reading.db.node(read.id)), line: read.line };
     const file = reading.files.get(`${read.field}|${read.id}|${read.line}`);
@@ -378,7 +409,7 @@ const responseReader = (graphs: UseGraphs, change: SpecChange, caller: SpecChang
     const label = reading.db.node(read.id)?.label;
     const said = `reads ${code(read.field)}${label === undefined ? '' : ` in ${label}`}, line ${read.line}${file === undefined ? '' : ` of ${file}`}`;
     if (widened === undefined) return { ...place, how: 'reads', said, level: 'error' };
-    const switched = switchedRead(reading.reads, field);
+    const switched = switchedRead(reading.reads, asked);
     if (switched !== undefined) {
       const switchFile = reading.files.get(`${switched.row.field}|${switched.row.id}|${switched.row.line}`);
       return {
@@ -395,6 +426,8 @@ const responseReader = (graphs: UseGraphs, change: SpecChange, caller: SpecChang
   if (opaque !== undefined) {
     return { ...at, line: opaque.line, how: 'opaque', said: `hands the answer on whole (${opaque.why}, line ${opaque.line}), so whether it reads ${code(field)} is not known`, level: 'warning' };
   }
+  const above = endsAbove(reading.reads, asked);
+  if (above !== undefined) return { ...at, line: above.line, how: 'opaque', said: `reads ${code(above.field)}, line ${above.line}, so whether it reads ${code(field)} is not known`, level: 'warning' };
   return { ...at, how: 'ignores', said: `does not read ${code(field)}`, level: 'info' };
 };
 
@@ -637,7 +670,12 @@ export const usageOf = (graphs: UseGraphs, repositories: number): ((change: Spec
           : request
             ? `narrows the request: ${literal.values.join(', ')} refused`
             : `narrows what it carries: ${literal.values.join(', ')} no longer sent`;
-    const readers = readersOf(graphs, change, at, direction, literal).map((reader) =>
+    const guessed = new Map(change.callers.flatMap(({ id, because }) => (because === undefined ? [] : [[id, because] as const])));
+    const joined = readersOf(graphs, change, at, direction, literal).map((reader) => {
+      const because = guessed.get(reader.id);
+      return because === undefined || reader.level !== 'error' ? reader : { ...reader, said: `${reader.said}; ${because}`, level: 'warning' as const };
+    });
+    const readers = joined.map((reader) =>
       at.isGuess === true && reader.level === 'error'
         ? { ...reader, said: `${reader.said}; it read others that are not in what is sent here, so something may add it on the way`, level: 'warning' as const }
         : reader,

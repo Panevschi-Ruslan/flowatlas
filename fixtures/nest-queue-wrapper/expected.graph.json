@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-queue-wrapper",
-  "generatedAt": "2026-11-25T12:58:02.840Z",
+  "generatedAt": "2026-12-31T03:23:15.804Z",
   "nodes": [
     {
       "id": "channel:cron-queue",
@@ -1216,7 +1217,7 @@
       "line": 10,
       "reason": "channel-dynamic",
       "hint": "The channel name cannot be read here. Annotate AuditJob.handle with the channel it uses.",
-      "symbol": "AuditJob.handle -> {\"queue\":\"audit-queue\"}"
+      "symbol": "AuditJob.handle -> {'…':'…'} …#3a"
     },
     {
       "file": "src/cleanup/audit.service.ts",

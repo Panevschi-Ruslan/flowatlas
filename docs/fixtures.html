@@ -66,8 +66,8 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
   command line and compared, line by line, with the snapshots named under it, on every push.</p>
   <div class="meta">
     <a href="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml"><img src="https://github.com/Panevschi-Ruslan/flowatlas/actions/workflows/check.yml/badge.svg" alt="check status" height="20"></a>
-    <span>392 fixtures</span>
-    <span>1087 snapshot files</span>
+    <span>397 fixtures</span>
+    <span>1100 snapshot files</span>
     <span>14 areas</span>
   </div>
   <input type="search" id="filter" placeholder="Filter by name or by what it proves — prisma, route, workspace…" aria-label="Filter fixtures">
@@ -1801,7 +1801,7 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
     </ul>
   </section>
   <section data-area>
-    <h2>Everything else <span class="count" data-total="184">184</span></h2>
+    <h2>Everything else <span class="count" data-total="189">189</span></h2>
     <ul>
       <li class="fixture" data-search="address-credentials everything else addresses written with a user name and a password in them, `http://user:secret@orders.example.test/items`, in every place code writes an address (r247).">
         <div class="head">
@@ -1874,6 +1874,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A Remix storefront and a NestJS GraphQL server, both run on port 3000 on this machine (P300).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="bases-not-read everything else two services that ask others at addresses nobody can read in the code, and at addresses whose path a request replaces.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/bases-not-read">bases-not-read</a>
+          <span class="kind">3 services</span>
+        </div>
+        <p>Two services that ask others at addresses nobody can read in the code, and at addresses whose path a request replaces.</p>
+        <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="bot-registry everything else a bot whose buttons are functions in a table it keeps itself, and whose commands are registered inside module-level functions.">
         <div class="head">
@@ -2547,6 +2555,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         <p>Nine services run on one machine, and the requests between them name each other by port: <code>http://localhost:3001/orders</code>, <code>http://127.0.0.1:3003/products</code>, <code>http://0.0.0.0:3002/stock/ABC-1</code>.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
+      <li class="fixture" data-search="local-package-types everything else a workspace of a nestjs api (`apps/api`) and a react storefront (`apps/web`) that share the types of `packages/contracts`.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/local-package-types">local-package-types</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A workspace of a NestJS API (<code>apps/api</code>) and a React storefront (<code>apps/web</code>) that share the types of <code>packages/contracts</code>.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
       <li class="fixture" data-search="locale-links-registries-sdk-grpc everything else what p291 and p293 left open (p297), read together: a link of the application's own read through to the link it renders, routes from a registry's entries, the locales an application declares, `candeactivate`, requests written in a class method, the apollo-angular sdk class, remeda and a module's default composition, and what a grpc handler reads off its request.">
         <div class="head">
           <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/locale-links-registries-sdk-grpc">locale-links-registries-sdk-grpc</a>
@@ -2617,6 +2633,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">3 services</span>
         </div>
         <p>A service whose folder holds two other services (R205): <code>server</code> is an Express application (<code>main.ts</code>, <code>GET /health</code>) with no <code>src</code> and no tsconfig, so its whole folder is its code, and <code>server/apps/orders</code> and <code>server/apps/billing</code> are Express applications of their own, each configured as a service.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="nested-type-forms everything else a type behind each form that has no name of its own: a tuple, a record, an object with any keys (r259).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/nested-type-forms">nested-type-forms</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>A type behind each form that has no name of its own: a tuple, a record, an object with any keys (R259).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="nuxt-components everything else a nuxt 4 application whose templates, pages and modules name what they use (p255): child components by the path of their file, a layout and route middleware by name, a module's components, middleware and server directory, and a module's route turned on and off by the options the configuration hands it.">
@@ -2690,6 +2714,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
         </div>
         <p>A question an agent asks is one call (P382): the inputs it writes are taken as it writes them, a message type given as the channel is answered on the channels carrying it, every input error names the exact call to make, a class's code answers its skeleton as plain text, and a detail-2 flow says each fact once.</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.mcp</code> <code>expected.mcp.compact</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="one-name-two-transports everything else six services that use three names twice: two for two different things, one for one thing carried over.">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/one-name-two-transports">one-name-two-transports</a>
+          <span class="kind">6 services</span>
+        </div>
+        <p>Six services that use three names twice: two for two different things, one for one thing carried over.</p>
+        <p class="snapshots"><code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="open-spreads everything else a desk service, a screen that calls it and a mail service that hears its events, where part of what is sent is spread from something whose fields are not known.">
         <div class="head">
@@ -3201,6 +3233,14 @@ footer { margin-top: 48px; font: 14px var(--sans); color: var(--muted); }
           <span class="kind">3 services</span>
         </div>
         <p>A React front end whose requests go through a client held in a field its type names, and two services listening where those clients point: <code>catalog</code> at 4600 and <code>stock</code> at 4700, both answering <code>GET /health</code>.</p>
+        <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
+      </li>
+      <li class="fixture" data-search="types-that-lead-to-themselves everything else types that lead back to themselves through a choice, a list, a record and an `&amp;` (r259).">
+        <div class="head">
+          <a class="name" href="https://github.com/Panevschi-Ruslan/flowatlas/tree/main/fixtures/types-that-lead-to-themselves">types-that-lead-to-themselves</a>
+          <span class="kind">2 services</span>
+        </div>
+        <p>Types that lead back to themselves through a choice, a list, a record and an <code>&amp;</code> (R259).</p>
         <p class="snapshots"><code>expected.contracts-report.json</code> <code>expected.link-report.json</code> <code>expected.project-graph.json</code></p>
       </li>
       <li class="fixture" data-search="uninstalled-internal-packages everything else what stands in for a package that is not installed (p78).">

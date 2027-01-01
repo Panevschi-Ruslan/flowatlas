@@ -6,6 +6,7 @@ import {
   builtInShapesFor,
   countSources,
   createProject,
+  localPackagesFor,
   nestedServicesOf,
   GraphBuilder,
   LISTEN_META,
@@ -133,6 +134,7 @@ export const openProject = (options: ExtractRepoOptions): Project => {
       : { readTestDirectories: service.readTestDirectories }),
     ...(standIns === undefined ? {} : { standIns }),
     sharedPackages: options.config?.sharedPackages ?? [],
+    ...localPackagesFor({ rootDir: options.rootDir, config: options.config, configDir: options.configDir, service }),
   });
 };
 
@@ -239,6 +241,7 @@ export const extractAngular = (
   // What its dev server forwards to another server, and the rules not read (P257).
   const proxy = proxiesOf(base);
   for (const row of proxy.rows) base.builder.addUnresolved(row);
+  Object.assign(ctx.stats, base.builder.messageCalls.stats(base.builder.nodes, base.builder.edges));
   base.builder.addNode({
     id: `repo:${base.repo}`,
     type: 'repo',

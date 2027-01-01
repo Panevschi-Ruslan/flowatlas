@@ -10,7 +10,9 @@ export { parseSpecAgainst, parseSpecDiff, specAgainstReportSchema, specCallerSch
 export { AGAINST_NOT_COMPARED, declaredSpecs, SPEC_AGAINST_FILE, SPEC_AGAINST_FORMAT_VERSION, specAgainst } from './against.js';
 export type { AgainstDocument, CommittedDocument, SpecAgainstReport } from './against.js';
 export {
+  endOfReadingSaid,
   NO_CALLER_NOTE,
+  SPEC_BEHINDS,
   SPEC_CHANGE_DIRECTIONS,
   SPEC_CHANGE_KIND_NAMES,
   SPEC_CHANGE_KINDS,
@@ -22,6 +24,7 @@ export {
 } from './types.js';
 export type {
   SpecAnchor,
+  SpecBehind,
   SpecChange,
   SpecChangeDirection,
   SpecChangeKind,

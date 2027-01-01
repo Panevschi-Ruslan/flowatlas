@@ -9,11 +9,15 @@ import {
   grpcEntryKey,
   hasAnyDependency,
   makeEntryId,
+  markApart,
   namedFunction,
   packageOfSpecifier,
   parseProto,
   protoJsonName,
   protoTypes,
+  quotedWithoutValues,
+  quoteOf,
+  quoteOfCallee,
   startLineOf,
 } from '@flowatlas/core';
 import { dirname } from 'node:path';
@@ -373,7 +377,8 @@ const handedToServerOf = (call: CallExpression, ctx: ExtractContext): EntryNode[
   if (!Node.isNewExpression(made)) return [];
   const pkg = packageOfService(made.getExpression());
   if (pkg === undefined || GRPC_PACKAGE_CONTRACTS.every((contract) => !pkg.toLowerCase().includes(contract.word))) return [];
-  return packageServiceOf(ctx, call, pkg, 'addToServer', `${made.getExpression().getText().slice(0, 60)}.addToServer`);
+  const [service, mark] = markApart(quoteOfCallee(made.getExpression()));
+  return packageServiceOf(ctx, call, pkg, 'addToServer', `${service}.addToServer${mark}`);
 };
 
 /** The row for a method a contract declares that the implementation registered for it does not hold. */
@@ -555,14 +560,14 @@ const registeredOf = (call: CallExpression, ctx: ExtractContext, contracts: Cont
   if (reading.kind === 'unread') {
     // A health or reflection service a package hands over: the package's contract says its methods (P287).
     const pkg = packageOfService(service);
-    if (pkg !== undefined) return packageServiceOf(ctx, call, pkg, callee.getName(), `${callee.getName()}(${definition.getText().slice(0, 60)})`);
+    if (pkg !== undefined) return packageServiceOf(ctx, call, pkg, callee.getName(), `${callee.getName()}(${quoteOf(definition)})`);
     ctx.builder.addUnresolved({
       file,
       line,
       reason: 'grpc-service-unread',
-      message: `${callee.getText()}(${definition.getText().slice(0, 60)}, ...) registers a gRPC service this cannot name: ${reading.why}, so none of its methods is drawn.`,
+      message: `${quoteOfCallee(callee)}(${quoteOf(definition)}, ...) registers a gRPC service this cannot name: ${reading.why}, so none of its methods is drawn.`,
       hint: 'Load the service from a .proto file of the repository, or register the generated definition by its name, so the service and its methods can be named.',
-      symbol: `${callee.getName()}(${definition.getText().slice(0, 60)})`,
+      symbol: `${callee.getName()}(${quoteOf(definition)})`,
       adapter: ADAPTER,
       meta: { why: 'service' },
     });
@@ -582,7 +587,7 @@ const registeredOf = (call: CallExpression, ctx: ExtractContext, contracts: Cont
       file,
       line,
       reason: 'grpc-service-unread',
-      message: `${reading.fullName} is registered with an implementation this cannot read (${implementation.getText().slice(0, 60)}), so ${entries.length === 0 ? 'none of its methods is drawn' : 'its methods are drawn from the contract with no code behind them'}.`,
+      message: `${reading.fullName} is registered with an implementation this cannot read (${quoteOf(implementation)}), so ${entries.length === 0 ? 'none of its methods is drawn' : 'its methods are drawn from the contract with no code behind them'}.`,
       hint: 'Hand the server an object of the functions that implement the methods, or an instance of a class of the repository, where it is registered.',
       symbol: `${callee.getName()}(${reading.fullName})`,
       adapter: ADAPTER,
@@ -783,7 +788,7 @@ const decoratedOf = (
             file,
             line,
             reason: 'grpc-service-unread',
-            message: `@${decorator.getName()}(${decorator.getArguments().map((arg) => arg.getText()).join(', ').slice(0, 60)}) names its ${serviceName === undefined ? 'service' : 'method'} with a value decided at run time, so the way in is not drawn.`,
+            message: `@${decorator.getName()}(${quotedWithoutValues(decorator.getArguments().map((arg) => arg.getText()).join(', '))}) names its ${serviceName === undefined ? 'service' : 'method'} with a value decided at run time, so the way in is not drawn.`,
             hint: 'Name the service and the method as text in the decorator.',
             symbol: `${declaration.getName() ?? '<anonymous>'}.${method.getName()}`,
             adapter: ADAPTER,

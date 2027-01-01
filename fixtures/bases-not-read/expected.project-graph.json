@@ -1,0 +1,1380 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-31T03:13:08.973Z",
+  "services": [
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi",
+      "extractor": "@flowatlas/extractor-python",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "scoring",
+      "repo": "./scoring",
+      "type": "express",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#app/main.py:health",
+      "type": "function",
+      "label": "health",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 20
+    },
+    {
+      "id": "catalog#app/main.py:read_items",
+      "type": "function",
+      "label": "read_items",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 10
+    },
+    {
+      "id": "catalog#app/main.py:search",
+      "type": "function",
+      "label": "search",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 15
+    },
+    {
+      "id": "catalog#app/scores.py:checked",
+      "type": "function",
+      "label": "checked",
+      "repo": "catalog",
+      "file": "app/scores.py",
+      "line": 11
+    },
+    {
+      "id": "catalog#app/scores.py:retrained",
+      "type": "function",
+      "label": "retrained",
+      "repo": "catalog",
+      "file": "app/scores.py",
+      "line": 16
+    },
+    {
+      "id": "catalog#app/scores.py:scores_of",
+      "type": "function",
+      "label": "scores_of",
+      "repo": "catalog",
+      "file": "app/scores.py",
+      "line": 6
+    },
+    {
+      "id": "config_key:shop#CATALOG_URL",
+      "type": "config_key",
+      "label": "CATALOG_URL",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 2,
+      "meta": {
+        "key": "CATALOG_URL",
+        "source": "process.env"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/api/health",
+      "type": "entry",
+      "label": "GET /api/health",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 19,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/api/health",
+        "rawPath": "/api/health",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/items",
+      "type": "entry",
+      "label": "GET /items",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/items",
+        "rawPath": "/items",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/search",
+      "type": "entry",
+      "label": "GET /search",
+      "repo": "catalog",
+      "file": "app/main.py",
+      "line": 14,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/search",
+        "rawPath": "/search",
+        "adapter": "fastapi-routes",
+        "registration": "app.get",
+        "middlewareRead": true
+      }
+    },
+    {
+      "id": "entry:scoring:http:GET:/health",
+      "type": "entry",
+      "label": "GET /health",
+      "repo": "scoring",
+      "file": "src/app.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/health",
+        "rawPath": "/health",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:scoring:http:GET:/models",
+      "type": "entry",
+      "label": "GET /models",
+      "repo": "scoring",
+      "file": "src/app.ts",
+      "line": 6,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/models",
+        "rawPath": "/models",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:scoring:http:POST:/predict",
+      "type": "entry",
+      "label": "POST /predict",
+      "repo": "scoring",
+      "file": "src/app.ts",
+      "line": 5,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/predict",
+        "rawPath": "/predict",
+        "adapter": "express-routes",
+        "registration": "app.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:shop:http:GET:/health",
+      "type": "entry",
+      "label": "GET /health",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/health",
+        "rawPath": "/health",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:shop:http:GET:/items",
+      "type": "entry",
+      "label": "GET /items",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/items",
+        "rawPath": "/items",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:shop:http:GET:/ready",
+      "type": "entry",
+      "label": "GET /ready",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 9,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/ready",
+        "rawPath": "/ready",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:shop:http:GET:/scores/:param",
+      "type": "entry",
+      "label": "GET /scores/:param",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/scores/:param",
+        "rawPath": "/scores/:sku",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:shop:http:GET:/search",
+      "type": "entry",
+      "label": "GET /search",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 8,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/search",
+        "rawPath": "/search",
+        "adapter": "express-routes",
+        "registration": "app.get",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "entry:shop:http:POST:/models",
+      "type": "entry",
+      "label": "POST /models",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 12,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/models",
+        "rawPath": "/models",
+        "adapter": "express-routes",
+        "registration": "app.post",
+        "middlewareRead": true,
+        "handlerVia": "inline"
+      }
+    },
+    {
+      "id": "http_out:catalog#app/scores.py:13:12",
+      "type": "http_out",
+      "label": "GET /${…}/health",
+      "repo": "catalog",
+      "file": "app/scores.py",
+      "line": 13,
+      "meta": {
+        "method": "GET",
+        "url": "${…}/health",
+        "path": "/${…}/health",
+        "baseUrlEnv": null,
+        "baseUnread": "address",
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:catalog#app/scores.py:18:12",
+      "type": "http_out",
+      "label": "POST /${…}/train",
+      "repo": "catalog",
+      "file": "app/scores.py",
+      "line": 18,
+      "meta": {
+        "method": "POST",
+        "url": "${…}/train",
+        "path": "/${…}/train",
+        "baseUrlEnv": null,
+        "baseUnread": "address",
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:catalog#app/scores.py:8:13",
+      "type": "http_out",
+      "label": "POST /${…}/predict",
+      "repo": "catalog",
+      "file": "app/scores.py",
+      "line": 8,
+      "meta": {
+        "method": "POST",
+        "url": "${…}/predict",
+        "path": "/${…}/predict",
+        "baseUrlEnv": null,
+        "baseUnread": "url",
+        "responseType": null,
+        "bodyType": "{sku:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "sku"
+        ],
+        "targetService": "scoring"
+      }
+    },
+    {
+      "id": "http_out:shop#src/catalog.client.ts:2:61",
+      "type": "http_out",
+      "label": "GET /items",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 2,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/items",
+        "path": "/items",
+        "baseUrlEnv": "CATALOG_URL",
+        "basePathDropped": "all",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://localhost:8000/api",
+        "baseUrlFrom": ".env.example",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:shop#src/catalog.client.ts:5:62",
+      "type": "http_out",
+      "label": "GET /search",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 5,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/search",
+        "path": "/search",
+        "baseUrlEnv": "CATALOG_URL",
+        "basePathDropped": "last",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://localhost:8000/api",
+        "baseUrlFrom": ".env.example",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:shop#src/catalog.client.ts:8:62",
+      "type": "http_out",
+      "label": "GET /health",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 8,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/health",
+        "path": "/health",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": null,
+        "bodyType": null,
+        "baseUrl": "http://localhost:8000/api",
+        "baseUrlFrom": ".env.example",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:shop#src/scores.ts:11:77",
+      "type": "http_out",
+      "label": "GET /${…}/models",
+      "repo": "shop",
+      "file": "src/scores.ts",
+      "line": 11,
+      "meta": {
+        "method": "GET",
+        "url": "${…}/models",
+        "path": "/${…}/models",
+        "baseUrlEnv": null,
+        "baseUnread": "address",
+        "responseType": null,
+        "bodyType": null
+      }
+    },
+    {
+      "id": "http_out:shop#src/scores.ts:4:28",
+      "type": "http_out",
+      "label": "POST /${…}/predict",
+      "repo": "shop",
+      "file": "src/scores.ts",
+      "line": 4,
+      "meta": {
+        "method": "POST",
+        "url": "${…}/predict",
+        "path": "/${…}/predict",
+        "baseUrlEnv": null,
+        "baseUnread": "url",
+        "responseType": null,
+        "bodyType": "{sku:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "sku"
+        ],
+        "targetService": "scoring"
+      }
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "skippedExternalCalls": {
+            "requests": 6,
+            "urllib": 1
+          }
+        },
+        "adapters": {
+          "entry": [
+            "fastapi-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 8000,
+            "file": "app/main.py",
+            "line": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:scoring",
+      "type": "repo",
+      "label": "scoring",
+      "repo": "scoring",
+      "meta": {
+        "stats": {
+          "files": 1,
+          "filesRead": 1,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 4000,
+            "file": "src/app.ts",
+            "line": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:shop",
+      "type": "repo",
+      "label": "shop",
+      "repo": "shop",
+      "meta": {
+        "stats": {
+          "files": 3,
+          "filesRead": 3,
+          "filesUnreadable": 0,
+          "classes": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "express-routes"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/app.ts",
+            "line": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "scoring#src/app.ts:GET /health@7",
+      "type": "function",
+      "label": "GET /health@7",
+      "repo": "scoring",
+      "file": "src/app.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "scoring#src/app.ts:GET /models@6",
+      "type": "function",
+      "label": "GET /models@6",
+      "repo": "scoring",
+      "file": "src/app.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "scoring#src/app.ts:POST /predict@5",
+      "type": "function",
+      "label": "POST /predict@5",
+      "repo": "scoring",
+      "file": "src/app.ts",
+      "line": 5,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": [
+          {
+            "field": "sku",
+            "line": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/app.ts:GET /health@11",
+      "type": "function",
+      "label": "GET /health@11",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/app.ts:GET /items@7",
+      "type": "function",
+      "label": "GET /items@7",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/app.ts:GET /ready@9",
+      "type": "function",
+      "label": "GET /ready@9",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/app.ts:GET /scores/:sku@10",
+      "type": "function",
+      "label": "GET /scores/:sku@10",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/app.ts:GET /search@8",
+      "type": "function",
+      "label": "GET /search@8",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "_req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "shop#src/app.ts:POST /models@12",
+      "type": "function",
+      "label": "POST /models@12",
+      "repo": "shop",
+      "file": "src/app.ts",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "req",
+              "type": "any"
+            },
+            {
+              "name": "res",
+              "type": "any"
+            }
+          ],
+          "returns": "any"
+        },
+        "fieldsRead": [
+          {
+            "field": "address",
+            "line": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "shop#src/catalog.client.ts:healthOf",
+      "type": "function",
+      "label": "healthOf",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 8,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "shop#src/catalog.client.ts:itemsOf",
+      "type": "function",
+      "label": "itemsOf",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 2,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "shop#src/catalog.client.ts:searchOf",
+      "type": "function",
+      "label": "searchOf",
+      "repo": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 5,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "shop#src/scores.ts:modelsOf",
+      "type": "function",
+      "label": "modelsOf",
+      "repo": "shop",
+      "file": "src/scores.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "address",
+              "type": "string"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    },
+    {
+      "id": "shop#src/scores.ts:scoreOf",
+      "type": "function",
+      "label": "scoreOf",
+      "repo": "shop",
+      "file": "src/scores.ts",
+      "line": 2,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "scorers",
+              "type": "{address:string}[]"
+            },
+            {
+              "name": "sku",
+              "type": "string"
+            }
+          ],
+          "returns": "unknown"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "catalog#app/main.py:health",
+      "to": "catalog#app/scores.py:checked",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 21
+    },
+    {
+      "from": "catalog#app/main.py:read_items",
+      "to": "catalog#app/scores.py:scores_of",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 11
+    },
+    {
+      "from": "catalog#app/main.py:search",
+      "to": "catalog#app/scores.py:retrained",
+      "type": "calls",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 16
+    },
+    {
+      "from": "catalog#app/scores.py:checked",
+      "to": "http_out:catalog#app/scores.py:13:12",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/scores.py",
+      "line": 13
+    },
+    {
+      "from": "catalog#app/scores.py:retrained",
+      "to": "http_out:catalog#app/scores.py:18:12",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/scores.py",
+      "line": 18
+    },
+    {
+      "from": "catalog#app/scores.py:scores_of",
+      "to": "http_out:catalog#app/scores.py:8:13",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "app/scores.py",
+      "line": 8
+    },
+    {
+      "from": "entry:catalog:http:GET:/api/health",
+      "to": "catalog#app/main.py:health",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 20,
+      "meta": {
+        "query": "{address:string}"
+      }
+    },
+    {
+      "from": "entry:catalog:http:GET:/items",
+      "to": "catalog#app/main.py:read_items",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 10
+    },
+    {
+      "from": "entry:catalog:http:GET:/search",
+      "to": "catalog#app/main.py:search",
+      "type": "handles",
+      "confidence": "static",
+      "file": "app/main.py",
+      "line": 15,
+      "meta": {
+        "query": "{address:string}"
+      }
+    },
+    {
+      "from": "entry:scoring:http:GET:/health",
+      "to": "scoring#src/app.ts:GET /health@7",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{ok:boolean}",
+      "file": "src/app.ts",
+      "line": 7,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:scoring:http:GET:/models",
+      "to": "scoring#src/app.ts:GET /models@6",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 6,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:scoring:http:POST:/predict",
+      "to": "scoring#src/app.ts:POST /predict@5",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{score:number;sku:any}",
+      "file": "src/app.ts",
+      "line": 5,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:shop:http:GET:/health",
+      "to": "shop#src/app.ts:GET /health@11",
+      "type": "handles",
+      "confidence": "static",
+      "returns": "{ok:boolean}",
+      "file": "src/app.ts",
+      "line": 11,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:shop:http:GET:/items",
+      "to": "shop#src/app.ts:GET /items@7",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 7,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:shop:http:GET:/ready",
+      "to": "shop#src/app.ts:GET /ready@9",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 9,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:shop:http:GET:/scores/:param",
+      "to": "shop#src/app.ts:GET /scores/:sku@10",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 10,
+      "meta": {
+        "requestRead": true,
+        "params": "{sku:string}"
+      }
+    },
+    {
+      "from": "entry:shop:http:GET:/search",
+      "to": "shop#src/app.ts:GET /search@8",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 8,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "entry:shop:http:POST:/models",
+      "to": "shop#src/app.ts:POST /models@12",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/app.ts",
+      "line": 12,
+      "meta": {
+        "requestRead": true
+      }
+    },
+    {
+      "from": "http_out:catalog#app/scores.py:8:13",
+      "to": "entry:scoring:http:POST:/predict",
+      "type": "http_calls",
+      "confidence": "marker",
+      "file": "app/scores.py",
+      "line": 8,
+      "params": [
+        "{sku:string}"
+      ],
+      "meta": {
+        "via": "declaredBase",
+        "targetService": "scoring"
+      }
+    },
+    {
+      "from": "http_out:shop#src/catalog.client.ts:2:61",
+      "to": "entry:catalog:http:GET:/items",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "src/catalog.client.ts",
+      "line": 2,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "catalog",
+        "baseUrl": "http://localhost:8000/api",
+        "baseUrlFrom": ".env.example"
+      }
+    },
+    {
+      "from": "http_out:shop#src/catalog.client.ts:5:62",
+      "to": "entry:catalog:http:GET:/search",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "src/catalog.client.ts",
+      "line": 5,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "catalog",
+        "baseUrl": "http://localhost:8000/api",
+        "baseUrlFrom": ".env.example"
+      }
+    },
+    {
+      "from": "http_out:shop#src/catalog.client.ts:8:62",
+      "to": "entry:catalog:http:GET:/api/health",
+      "type": "http_calls",
+      "confidence": "heuristic",
+      "file": "src/catalog.client.ts",
+      "line": 8,
+      "meta": {
+        "via": "baseUrlValue",
+        "targetService": "catalog",
+        "baseUrl": "http://localhost:8000/api",
+        "baseUrlFrom": ".env.example"
+      }
+    },
+    {
+      "from": "http_out:shop#src/scores.ts:4:28",
+      "to": "entry:scoring:http:POST:/predict",
+      "type": "http_calls",
+      "confidence": "marker",
+      "file": "src/scores.ts",
+      "line": 4,
+      "params": [
+        "{sku:string}"
+      ],
+      "meta": {
+        "via": "declaredBase",
+        "targetService": "scoring"
+      }
+    },
+    {
+      "from": "shop#src/app.ts:GET /items@7",
+      "to": "shop#src/catalog.client.ts:itemsOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/app.ts",
+      "line": 7
+    },
+    {
+      "from": "shop#src/app.ts:GET /ready@9",
+      "to": "shop#src/catalog.client.ts:healthOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/app.ts",
+      "line": 9
+    },
+    {
+      "from": "shop#src/app.ts:GET /scores/:sku@10",
+      "to": "shop#src/scores.ts:scoreOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "{address:string}[]",
+        "string"
+      ],
+      "returns": "unknown",
+      "file": "src/app.ts",
+      "line": 10
+    },
+    {
+      "from": "shop#src/app.ts:GET /search@8",
+      "to": "shop#src/catalog.client.ts:searchOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [],
+      "returns": "unknown",
+      "file": "src/app.ts",
+      "line": 8
+    },
+    {
+      "from": "shop#src/app.ts:POST /models@12",
+      "to": "shop#src/scores.ts:modelsOf",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "unknown",
+      "file": "src/app.ts",
+      "line": 12
+    },
+    {
+      "from": "shop#src/catalog.client.ts:healthOf",
+      "to": "config_key:shop#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 8
+    },
+    {
+      "from": "shop#src/catalog.client.ts:healthOf",
+      "to": "http_out:shop#src/catalog.client.ts:8:62",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 8
+    },
+    {
+      "from": "shop#src/catalog.client.ts:itemsOf",
+      "to": "config_key:shop#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 2
+    },
+    {
+      "from": "shop#src/catalog.client.ts:itemsOf",
+      "to": "http_out:shop#src/catalog.client.ts:2:61",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 2
+    },
+    {
+      "from": "shop#src/catalog.client.ts:searchOf",
+      "to": "config_key:shop#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 5
+    },
+    {
+      "from": "shop#src/catalog.client.ts:searchOf",
+      "to": "http_out:shop#src/catalog.client.ts:5:62",
+      "type": "calls",
+      "confidence": "heuristic",
+      "file": "src/catalog.client.ts",
+      "line": 5
+    },
+    {
+      "from": "shop#src/scores.ts:modelsOf",
+      "to": "http_out:shop#src/scores.ts:11:77",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/scores.ts",
+      "line": 11
+    },
+    {
+      "from": "shop#src/scores.ts:scoreOf",
+      "to": "http_out:shop#src/scores.ts:4:28",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/scores.ts",
+      "line": 4,
+      "meta": {
+        "inLoop": {
+          "kind": "for-of",
+          "line": 3
+        }
+      }
+    }
+  ],
+  "types": {},
+  "unresolved": [
+    {
+      "file": "app/scores.py",
+      "line": 13,
+      "reason": "dynamic-http-url",
+      "message": "The address requests.get(…) asks for was not read, but that it asks for GET /health: it is handed to checked, and its callers are handed that too, and only one step is followed. The address in front of the path, address, is not read; scoring and shop each serve GET /health, and any of them may be what it asks.",
+      "hint": "Where that address is always one service's, add {\"service\":\"catalog\",\"file\":\"app/scores.py\",\"variable\":\"address\"} to services[].baseUrlAt of that service: the request is then joined there, as declared. Write the address from text and settings where the request is made, or give the client a base_url read from one setting. A request whose address is not read joins no route.",
+      "symbol": "requests.get(…)",
+      "meta": {
+        "request": "http_out:catalog#app/scores.py:13:12"
+      },
+      "service": "catalog"
+    },
+    {
+      "file": "app/scores.py",
+      "line": 18,
+      "reason": "dynamic-http-url",
+      "message": "The address requests.post(…) asks for was not read, but that it asks for POST /train: it is handed to retrained, and its callers are handed that too, and only one step is followed. The address in front of the path, address, is not read; no service read here serves POST /train as it stands.",
+      "hint": "Where that address is always one service's, add {\"service\":\"catalog\",\"file\":\"app/scores.py\",\"variable\":\"address\"} to services[].baseUrlAt of that service: the request is then joined there, as declared. Write the address from text and settings where the request is made, or give the client a base_url read from one setting. A request whose address is not read joins no route.",
+      "symbol": "requests.post(…)",
+      "meta": {
+        "request": "http_out:catalog#app/scores.py:18:12"
+      },
+      "service": "catalog"
+    },
+    {
+      "file": "src/app.ts",
+      "line": 5,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 3,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "POST /predict@5 -> res.json",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 3,
+            "samples": [
+              {
+                "file": "src/app.ts",
+                "line": 5,
+                "symbol": "POST /predict@5 -> res.json"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 6,
+                "symbol": "GET /models@6 -> res.json"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 7,
+                "symbol": "GET /health@7 -> res.json"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "scoring"
+    },
+    {
+      "file": "src/app.ts",
+      "line": 7,
+      "reason": "call-dynamic-receiver",
+      "level": "info",
+      "sites": 6,
+      "hint": "The receiver has no single class type; inject a class to make the edge visible.",
+      "symbol": "GET /items@7 -> res.json",
+      "meta": {
+        "causes": [
+          {
+            "cause": "callback-param",
+            "sites": 6,
+            "samples": [
+              {
+                "file": "src/app.ts",
+                "line": 7,
+                "symbol": "GET /items@7 -> res.json"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 8,
+                "symbol": "GET /search@8 -> res.json"
+              },
+              {
+                "file": "src/app.ts",
+                "line": 9,
+                "symbol": "GET /ready@9 -> res.json"
+              }
+            ]
+          }
+        ]
+      },
+      "service": "shop"
+    },
+    {
+      "service": "shop",
+      "file": "src/catalog.client.ts",
+      "line": 2,
+      "reason": "base-url-from-files",
+      "level": "info",
+      "message": "CATALOG_URL is http://localhost:8000/api in .env.example, which is taken as catalog",
+      "hint": "The value is one the repository writes down for running it, not necessarily the deployed one. Add CATALOG_URL to services[].baseUrlEnv of catalog to say so outright.",
+      "symbol": "http_out:shop#src/catalog.client.ts:2:61",
+      "meta": {
+        "variable": "CATALOG_URL",
+        "value": "http://localhost:8000/api",
+        "from": ".env.example"
+      },
+      "sites": 3
+    },
+    {
+      "file": "src/scores.ts",
+      "line": 3,
+      "reason": "query-in-loop",
+      "level": "info",
+      "sites": 1,
+      "message": "A `for-of` loop runs 1 HTTP call once per item: likely N+1.",
+      "hint": "Read every item in one call - a list of ids, a batch, a join - before the loop, and look each one up in memory.",
+      "symbol": "shop#src/scores.ts:scoreOf",
+      "meta": {
+        "loop": {
+          "kind": "for-of",
+          "line": 3
+        },
+        "reaches": [
+          {
+            "id": "http_out:shop#src/scores.ts:4:28",
+            "type": "http_out",
+            "words": "HTTP call"
+          }
+        ],
+        "severity": "likely",
+        "waysIn": 1,
+        "entries": [
+          "entry:shop:http:GET:/scores/:param"
+        ]
+      },
+      "service": "shop"
+    },
+    {
+      "service": "shop",
+      "file": "src/scores.ts",
+      "line": 11,
+      "reason": "dynamic-http-url",
+      "message": "GET /${…}/models is built in part at run time, and no route is joined across the part (`${…}`) nobody read: the address in front of the path, address, is not read; scoring alone serves GET /models and may be what it asks",
+      "hint": "Where that address is always one service's, add {\"service\":\"shop\",\"file\":\"src/scores.ts\",\"variable\":\"address\"} to services[].baseUrlAt of that service: the request is then joined there, as declared. Write the address from literals and constants, or annotate the function with /** @flowatlas-calls METHOD /path */ naming the route it reaches.",
+      "symbol": "http_out:shop#src/scores.ts:11:77"
+    }
+  ]
+}

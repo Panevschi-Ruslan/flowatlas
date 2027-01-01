@@ -1,5 +1,8 @@
 import Database from 'better-sqlite3';
 import {
+  IN_PLACE,
+  NOT_REACHED_META,
+  PERHAPS_REACHED_META,
   rowKindOf,
   rowRiskOf,
   type GraphEdge,
@@ -13,7 +16,14 @@ import {
   sharedWaysOf,
 } from '@flowatlas/core';
 import type { LinkReport } from '../report.js';
+import { cleanedDatabase, type StoredWhole } from './cleaned.js';
 import { insertWordsOf, nodeWordsRow, queryWordsOf, searchWordsIn, typeWordsRow, WORDS_SQL, type WordHit } from './words.js';
+
+/** The first layout whose writer leaves every password, token and secret default out (R249). */
+const CLEAN_SINCE = 4;
+
+/** Which rows are types somebody declared: what is known of one written in place is kept there too, and is no type of the project (R259). */
+const IS_DECLARED = `name NOT LIKE '${IN_PLACE}%'`;
 
 export interface TraverseOptions {
   from: string | readonly string[];
@@ -144,6 +154,8 @@ interface TypeRow {
   fields: string;
   /** Absent from a database written before the column existed. */
   members?: string;
+  /** The same, before R244. */
+  type_params?: string;
   meta: string;
 }
 
@@ -151,6 +163,7 @@ const toType = (row: TypeRow): TypeEntry & { id: string } => {
   // Absent rather than empty for a shape, which has no members and never had
   // the key. Only a set of values carries one.
   const members = JSON.parse(row.members ?? '[]') as string[];
+  const typeParams = JSON.parse(row.type_params ?? '[]') as string[];
   return {
     id: row.id,
     name: row.name,
@@ -159,6 +172,7 @@ const toType = (row: TypeRow): TypeEntry & { id: string } => {
     structuralHash: row.structural_hash,
     fields: JSON.parse(row.fields) as TypeEntry['fields'],
     ...(members.length === 0 ? {} : { members }),
+    ...(typeParams.length === 0 ? {} : { typeParams }),
     meta: parse(row.meta),
   };
 };
@@ -221,18 +235,41 @@ const once = (result: TraverseResult): TraverseResult => {
  * answer a question without handing back the entire graph.
  */
 export class GraphDb {
-  readonly #db: Database.Database;
+  readonly #file: Database.Database;
+  /** What questions are answered from: the file, or one in memory where an earlier version left a password in it (R249). */
+  #data: Database.Database | undefined;
   readonly #tables = new Map<string, ReadonlySet<string>>();
   #shared: ReadonlyMap<string, StoredRow[]> | undefined;
   /** Where the words of every name are: this database, or one in memory for a database written before P383. */
   #words: Database.Database | undefined;
 
   constructor(path: string, options: { readonly?: boolean } = {}) {
-    this.#db = new Database(path, { readonly: options.readonly ?? true, fileMustExist: true });
+    this.#file = new Database(path, { readonly: options.readonly ?? true, fileMustExist: true });
+  }
+
+  get #db(): Database.Database {
+    return (this.#data ??= (this.formatVersion() < CLEAN_SINCE ? cleanedDatabase(this.#whole()) : undefined) ?? this.#file);
+  }
+
+  /** All the file holds, as it is stored. */
+  #whole(): StoredWhole {
+    const all = <Row>(table: string, order: string): Row[] => this.#file.prepare(`SELECT * FROM ${table} ORDER BY ${order}`).all() as Row[];
+    return {
+      graph: {
+        nodes: all<NodeRow>('nodes', 'id').map(toNode),
+        edges: all<EdgeRow>('edges', 'id').map(toEdge),
+        types: Object.fromEntries(all<TypeRow>('types', 'id').map((row) => [row.id, toType(row)])),
+        unresolved: all<UnresolvedRow & Partial<StoredExtras> & { node_id: string | null }>('unresolved', 'id').map(({ meta, node_id: symbol, ...row }) => {
+          const parsed = parse(meta);
+          return { ...row, symbol, ...(Object.keys(parsed).length === 0 ? {} : { meta: parsed }) } as StoredWhole['graph']['unresolved'][number];
+        }),
+      },
+      meta: all('meta', 'key'),
+    };
   }
 
   schemaVersion(): number {
-    const row = this.#db.prepare('SELECT value FROM meta WHERE key = ?').get('schema_version') as
+    const row = this.#file.prepare('SELECT value FROM meta WHERE key = ?').get('schema_version') as
       | { value: string }
       | undefined;
     return row === undefined ? 0 : Number(row.value);
@@ -247,7 +284,7 @@ export class GraphDb {
 
   /** The version of flowatlas that wrote the graph; undefined where it is not said. */
   flowatlasVersion(): string | undefined {
-    return (this.#db.prepare('SELECT value FROM meta WHERE key = ?').get('flowatlas_version') as { value: string } | undefined)?.value;
+    return (this.#file.prepare('SELECT value FROM meta WHERE key = ?').get('flowatlas_version') as { value: string } | undefined)?.value;
   }
 
   services(): ServiceSummary[] {
@@ -329,7 +366,7 @@ export class GraphDb {
   allTypes(options: { repo?: string; limit?: number } = {}): Array<TypeEntry & { id: string }> {
     const rows = this.#db
       .prepare(
-        `SELECT * FROM types WHERE (? IS NULL OR repo = ?) ORDER BY name, id LIMIT ?`,
+        `SELECT * FROM types WHERE (? IS NULL OR repo = ?) AND ${IS_DECLARED} ORDER BY name, id LIMIT ?`,
       )
       .all(options.repo ?? null, options.repo ?? null, options.limit ?? 100_000) as TypeRow[];
     return rows.map(toType);
@@ -379,7 +416,7 @@ export class GraphDb {
 
   /** The layout version the database was written with: 1 when it says none (P208). */
   formatVersion(): number {
-    const row = this.#db.prepare('SELECT value FROM meta WHERE key = ?').get('db_format_version') as { value: string } | undefined;
+    const row = this.#file.prepare('SELECT value FROM meta WHERE key = ?').get('db_format_version') as { value: string } | undefined;
     return row === undefined ? 1 : Number(row.value);
   }
 
@@ -434,7 +471,7 @@ export class GraphDb {
     const insert = insertWordsOf(memory);
     memory.transaction(() => {
       for (const node of this.#db.prepare('SELECT * FROM nodes').all() as NodeRow[]) insert(nodeWordsRow(toNode(node), node.service));
-      for (const type of this.#db.prepare('SELECT id, name, repo, declared_in FROM types').all() as Array<{ id: string; name: string; repo: string | null; declared_in: string | null }>) {
+      for (const type of this.#db.prepare(`SELECT id, name, repo, declared_in FROM types WHERE ${IS_DECLARED}`).all() as Array<{ id: string; name: string; repo: string | null; declared_in: string | null }>) {
         insert(typeWordsRow(type.id, { name: type.name, declaredIn: type.declared_in ?? '' }, type.repo));
       }
     })();
@@ -450,6 +487,9 @@ export class GraphDb {
    * when its id is part of one: `Auth.refresh` is not on a path through
    * `Auth.refreshToken`, and was once left out of every walk that came
    * through it.
+   *
+   * A walk comes off a channel only at the ends the one it came from reaches,
+   * and as a guess at those only something not read may join it to (R254).
    */
   traverse(options: TraverseOptions): TraverseResult {
     const roots = typeof options.from === 'string' ? [options.from] : [...options.from];
@@ -463,18 +503,24 @@ export class GraphDb {
     const [near, far] = direction === 'out' ? ['from_id', 'to_id'] : ['to_id', 'from_id'];
 
     const sql = `
-      WITH RECURSIVE walk(node_id, depth, path, edge_id) AS (
-        SELECT value, 0, value, NULL FROM json_each(?)
+      WITH RECURSIVE walk(node_id, depth, path, edge_id, is_guess) AS (
+        SELECT value, 0, value, NULL, 0 FROM json_each(?)
         UNION ALL
-        SELECT e.${far}, w.depth + 1, w.path || '>' || e.${far}, e.id
+        SELECT e.${far}, w.depth + 1, w.path || '>' || e.${far}, e.id,
+               EXISTS (
+                 SELECT 1 FROM edges came, json_each(came.meta, '$.${PERHAPS_REACHED_META}') perhaps
+                  WHERE came.id = w.edge_id AND perhaps.value = e.${far})
           FROM walk w JOIN edges e ON e.${near} = w.node_id
          WHERE w.depth < ?
            AND instr('>' || w.path || '>', '>' || e.${far} || '>') = 0
            AND (? IS NULL OR e.type IN (SELECT value FROM json_each(?)))
+           AND NOT EXISTS (
+             SELECT 1 FROM edges came, json_each(came.meta, '$.${NOT_REACHED_META}') apart
+              WHERE came.id = w.edge_id AND apart.value = e.${far})
       )
       SELECT w.node_id AS id, w.depth, w.path,
              n.type, n.kind, n.label, n.service, n.file, n.line, n.meta,
-             e.type AS edge_type, e.confidence
+             e.type AS edge_type, CASE WHEN w.is_guess THEN 'heuristic' ELSE e.confidence END AS confidence
         FROM walk w
         JOIN nodes n ON n.id = w.node_id
         LEFT JOIN edges e ON e.id = w.edge_id
@@ -583,9 +629,14 @@ export class GraphDb {
   }
 
   counts(): { nodes: number; edges: number; types: number; unresolved: number } {
-    const one = (table: string): number =>
-      (this.#db.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
-    return { nodes: one('nodes'), edges: one('edges'), types: one('types'), unresolved: one('unresolved') };
+    const one = (from: string): number =>
+      (this.#db.prepare(`SELECT count(*) AS n FROM ${from}`).get() as { n: number }).n;
+    return { nodes: one('nodes'), edges: one('edges'), types: one(`types WHERE ${IS_DECLARED}`), unresolved: one('unresolved') };
+  }
+
+  /** Whether any type is declared: what is known of one written in place is an entry too, and has nothing to compare by itself (R259). */
+  hasDeclaredTypes(): boolean {
+    return this.#db.prepare(`SELECT 1 FROM types WHERE ${IS_DECLARED} LIMIT 1`).get() !== undefined;
   }
 
   /**
@@ -612,8 +663,7 @@ export class GraphDb {
   }
 
   close(): void {
-    if (this.#words !== undefined && this.#words !== this.#db) this.#words.close();
-    this.#db.close();
+    for (const db of new Set([this.#words, this.#data, this.#file])) db?.close();
   }
 }
 

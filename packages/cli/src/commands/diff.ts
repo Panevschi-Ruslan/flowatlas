@@ -24,39 +24,67 @@
  */
 import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
+import { transportsOfPackage } from '@flowatlas/adapters-broker';
 import { checkContracts, type CheckOptions } from '@flowatlas/contracts';
-import { hashConfig, isWithinDir, loadConfig, ruleSetOf, SCHEMA_VERSION, type LoadedConfig } from '@flowatlas/core';
+import { transportsOfModule } from '@flowatlas/extractor-python';
+import {
+  hashConfig,
+  isWithinDir,
+  listDeclarations,
+  loadConfig,
+  ruleSetOf,
+  SCHEMA_VERSION,
+  type LoadedConfig,
+} from '@flowatlas/core';
 import {
   blastRadius,
   diffGraphs,
   DIFF_FORMAT_VERSION,
+  endOfReadingSaid,
   graphDiffSchema,
+  otherConfigurationSaid,
+  otherVersionSaid,
   impactedNodes,
   openGraphDb,
+  perhapsBroken,
+  perhapsSaid,
+  reachedServices,
+  reachingOf,
+  reachingOfKind,
+  readInPart,
+  readInPartLines,
   type BlastRow,
   type DiffReport,
   type DiffSide,
   type DiffWarning,
   type GraphDb,
+  type ReachedServices,
 } from '@flowatlas/linker';
 import { DEFAULT_WALK_NODES } from '@flowatlas/mcp';
 import type { Command } from 'commander';
 import { DIFF_FILE } from '../build/output-files.js';
 import { cannotRun, CliError, EXIT } from '../exit.js';
-import { forgetRepository } from '../git/superproject.js';
+import { filesInCommit, filesSaid, notComparedAmong } from '../git/ignored-files.js';
+import { commitAtRef, extentOf, forgetRepository } from '../git/superproject.js';
 import { temporaryDir } from '../made-by-run.js';
 import { buildAtRef, type BuildAtRefOptions, type BuildAtRefResult } from '../git/build-at-ref.js';
 import { comparedProject, enclosingOf, type ComparedProject } from '../git/folder-at-ref.js';
 import { packagesNotRead } from '../git/local-packages.js';
+import { sameCodeOf } from '../git/same-code.js';
 import { environmentNameOf, pinSourcesOf, readEnvironment, type EnvironmentSaid, type PinFlags } from '../git/environment.js';
-import { isDirty } from '../git/worktree.js';
+import { isDirty, realPath } from '../git/worktree.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { environmentLead } from '../report/check-render.js';
 import { checkReasonsOf } from '../report/check-verdict.js';
 import { classifyContracts, contractBreaks } from '../report/contract-delta.js';
+import { otherConfigurationsIn, otherConfigurationWarning, pulledConfigures, refConfigures } from '../report/other-configuration.js';
+import { keepsKnown, keepUnchanged, notComparedOf, withContracts, withoutUnseen } from '../report/open-contracts.js';
+import { otherVersionsIn, otherVersionWarning, TEAM_BUILDS } from '../report/other-version.js';
 import { DIFF_MARKDOWN_DEFAULTS, DIFF_SECTIONS, renderDiffMarkdown, saysNotCompared, summariseDiff } from '../report/diff-markdown.js';
 import { pulledSide } from '../team/pulled-side.js';
-import { pulledStandIns } from '../team/stand-in.js';
+import { isDeclared } from '../build/declared.js';
+import { sourceRootOptionsOf } from '../build/extractor.js';
+import { isCheckedOut, pulledStandIns, serviceFilesOf } from '../team/stand-in.js';
 import { COMMENT_FILE, commentFacts, commentMarker, renderDiffComment } from '../report/diff-comment.js';
 
 /** What a comment's marker and verdict take of `--max-chars`. */
@@ -72,6 +100,7 @@ import { sequenceDetailOf } from './flow.js';
 import {
   deliverSarif,
   diffFindings,
+  joinNotes,
   lookupOf,
   sarifBound,
   sarifLevelFlag,
@@ -253,6 +282,40 @@ const dirtyWarnings = async (loaded: LoadedConfig, headRef: string | null): Prom
 };
 
 /**
+ * The source files git ignores in the working tree that the base has not
+ * (R261). They are read, and on that side alone: what they break is found, and
+ * what was in them before is not known to anybody. `ref` is the base's where
+ * it has one name for every repository.
+ */
+const ignoredWarnings = (loaded: LoadedConfig, base: BuildAtRefResult, head: BuildAtRefResult, ref: string | undefined): DiffWarning[] =>
+  loaded.config.services.flatMap((service): DiffWarning[] => {
+    const { name } = service;
+    const [then, now] = [base.sources[name], head.sources[name]];
+    if (isDeclared(service) || then === undefined || then.sha === null || now === undefined || now.sha !== null || head.repoGraphs[name] === undefined) return [];
+    const dir = loaded.repoDir(service);
+    if (!isCheckedOut(loaded, service)) return [];
+    const files = [...serviceFilesOf(loaded, service), ...listDeclarations(dir, service.readTestDirectories, sourceRootOptionsOf(service, dir, loaded.config, loaded.rootDir))];
+    const { ignored, unknown } = notComparedAmong(dir, files);
+    if (ignored.length + unknown.length === 0) return [];
+    const own = enclosingOf(dir)?.top;
+    const commitOf = (top: string): string | undefined => {
+      if (realPath(top) === own) return then.sha ?? undefined;
+      const at = ref === undefined ? undefined : commitAtRef(top, ref, extentOf(loaded));
+      return at?.kind === 'commit' || at?.kind === 'own-ref' ? at.sha : undefined;
+    };
+    const known = filesInCommit(dir, [...ignored, ...unknown], commitOf);
+    const warn = (some: readonly string[], messageOf: (them: string, it: string) => string): DiffWarning[] => {
+      const only = some.filter((file) => !known.has(file));
+      if (only.length === 0) return [];
+      return [{ reason: 'ignored-files-read', service: name, message: `${name}: ${messageOf(filesSaid(only), only.length === 1 ? 'it' : 'them')}`, hint: 'What changed there since the last build is what flowatlas check-change says.' }];
+    };
+    return [
+      ...warn(ignored, (them, it) => `git ignores ${them}, which the working tree has and the base does not, so everything in ${it} is new in this comparison`),
+      ...warn(unknown, (them, it) => `git did not say whether it ignores ${them}, and the base may not have ${it}, so what is in ${it} may be new in this comparison alone`),
+    ];
+  });
+
+/**
  * The blast radius, bounded by how many changed nodes are worth walking.
  *
  * A revision that touches a thousand nodes would otherwise be a thousand
@@ -273,6 +336,24 @@ const impactOf = (
   rows.push(...blastRadius(dbs.base, onBase, { maxEntries: limits.maxEntries, side: 'base' }).rows);
   return { rows, skipped: wanted.length - taken.length };
 };
+
+/**
+ * The services what changed can be reached in from another one, each with how
+ * (R265): by the ways in that reach a changed node, by the node itself where
+ * it is one, and by the messages it sends, which another service may take.
+ */
+const reachedByOthers = (dbs: { head: GraphDb; base: GraphDb }, rows: readonly BlastRow[]): ReachedServices =>
+  reachedServices(
+    rows.flatMap((row) => {
+      const db = dbs[row.side];
+      const node = db.node(row.node);
+      const isSender = node?.type === 'producer' || db.edgesFrom(row.node, ['emits']).length > 0;
+      return [
+        ...Object.keys(row.counts).map((key) => ({ service: key.slice(0, key.lastIndexOf(':')), by: reachingOfKind(key.slice(key.lastIndexOf(':') + 1)) })),
+        { service: row.service, by: [...(node === undefined ? [] : reachingOf(node)), ...(isSender ? (['message'] as const) : [])] },
+      ];
+    }),
+  );
 
 /** Both sides' databases, open for as long as `use` reads them. */
 export const withGraphs = <T>(built: { head: BuildAtRefResult; base: BuildAtRefResult }, use: (dbs: { head: GraphDb; base: GraphDb }) => T): T => {
@@ -299,6 +380,10 @@ export interface CompareInput {
   generatedAt: string;
   /** When the run started, for `timing.totalMs`. */
   started: number;
+  /** What builds the base again where another version built it, or read a service in it (R242); the team's graph where it is not said. */
+  again?: string;
+  /** The same where a part of the base was read under another configuration (R261). */
+  configuredAgain?: string;
   /** Said beside the two sides' own warnings. */
   warnings?: readonly DiffWarning[];
 }
@@ -311,11 +396,17 @@ export interface CompareInput {
  */
 export const compareBuilt = (input: CompareInput): DiffReport => {
   const { loaded, base: builtBase, head: builtHead, limits } = input;
+  const others = otherVersionsIn(builtBase, builtHead);
+  const isOtherVersion = others !== undefined;
+  const configurations = otherConfigurationsIn(builtBase, builtHead);
+  // What is gone from a base read otherwise was not seen to be fixed.
+  const isReadOtherwise = isOtherVersion || configurations !== undefined;
   const { maxEntries, maxNodes, maxFlows } = limits;
   const diffStarted = Date.now();
   const settings = loaded.config.contracts;
   const check: CheckOptions = {
     depth: settings.depth,
+    isWhole: true,
     disableRules: settings.rules.disable,
     ignoreEdges: settings.ignoreEdges,
     generatedAt: input.generatedAt,
@@ -323,20 +414,23 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
   const diff = diffGraphs(builtBase.graph, builtHead.graph, {
     depth: settings.depth,
     disableRules: settings.rules.disable,
+    isSameCode: sameCodeOf(loaded, builtBase, builtHead),
+    transportsOf: (name) => [...transportsOfPackage(name), ...transportsOfModule(name)],
   });
   // The head's rules on both sides, excused by the head's accepted.json: the
   // question is what this revision does to the rules the project has now.
   const ruleSet = ruleSetOf(loaded.config);
   const acceptedBeside = join(loaded.outputDir, 'graph.db');
-  const { impact, flows, rules, spec } = withGraphs({ head: builtHead, base: builtBase }, (dbs) => {
+  const { impact, inPart, flows, rules, spec } = withGraphs({ head: builtHead, base: builtBase }, (dbs) => {
     const rows = impactOf(dbs, diff, { maxEntries, maxNodes });
     return {
       // Each API change with what it does to the code that uses it (P390), read off both sides' graphs.
       // Always compared, asked for or not (R240): the verdict weighs a field as it does a route, and it costs a fraction
       // of a second where the two sides cost a minute.
-      spec: specBetween(loaded, builtBase.graph, builtHead.graph, { use: dbs }),
-      rules: classifyRules(ruleReportOf(dbs.base, ruleSet, acceptedBeside), ruleReportOf(dbs.head, ruleSet, acceptedBeside)),
+      spec: specBetween(loaded, builtBase.graph, builtHead.graph, { use: dbs, isEarlier: isOtherVersion && !keepsKnown(builtBase.graph) }),
+      rules: classifyRules(ruleReportOf(dbs.base, ruleSet, acceptedBeside), ruleReportOf(dbs.head, ruleSet, acceptedBeside), isReadOtherwise),
       impact: rows,
+      inPart: readInPartLines(readInPart(builtHead.graph.unresolved, reachedByOthers(dbs, rows.rows))),
       flows: flowChanges({ impact: rows.rows, nodes: diff.nodes, types: diff.types }, dbs, {
         maxFlows,
         maxNodes: DEFAULT_WALK_NODES,
@@ -344,10 +438,23 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
       }),
     };
   });
-  const contracts = classifyContracts(checkContracts(builtBase.graph, check), checkContracts(builtHead.graph, check));
+  const checked = checkContracts(builtHead.graph, check);
+  const checkedBefore = checkContracts(builtBase.graph, check);
+  const classified = classifyContracts(checkedBefore, checked, isReadOtherwise, { base: builtBase.graph, head: builtHead.graph });
+  const { contracts, unseen } = isOtherVersion ? withoutUnseen(classified, { graph: builtBase.graph, report: checkedBefore }, { graph: builtHead.graph, report: checked }) : { contracts: classified, unseen: [] };
+  const left = notComparedOf(checkedBefore, checked, builtHead.graph, isOtherVersion && !keepsKnown(builtBase.graph));
+  const open = [...left.open, ...unseen];
   const diffMs = Date.now() - diffStarted;
 
-  const warnings: DiffWarning[] = [...builtHead.warnings, ...builtBase.warnings, ...(input.warnings ?? [])];
+  const warnings: DiffWarning[] = [
+    ...(isOtherVersion ? [otherVersionWarning(others, input.again ?? `build the base again: ${TEAM_BUILDS}`)] : []),
+    ...(configurations === undefined ? [] : [otherConfigurationWarning(configurations, input.configuredAgain ?? refConfigures([...configurations.keys()]))]),
+    ...builtHead.warnings,
+    ...builtBase.warnings,
+    ...(input.warnings ?? []),
+    // What to do is in the line itself: `what_changed` hands on the message alone.
+    ...inPart.map((line): DiffWarning => ({ reason: 'service-read-in-part', ...line, hint: '' })),
+  ];
   if (impact.skipped > 0) {
     warnings.push({
       reason: 'impact-truncated',
@@ -365,15 +472,15 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
     });
   }
 
-  return {
+  const report: DiffReport = {
     diffFormatVersion: DIFF_FORMAT_VERSION,
     schemaVersion: SCHEMA_VERSION,
     generatedAt: input.generatedAt,
     // The project as it is today: what is asked later whether the document is still about it.
     config: hashConfig((loaded.today ?? loaded).config),
     inputs: linkInputsOf(loaded.today ?? loaded),
-    base: sideOf(input.baseRef, builtBase),
-    head: sideOf(input.headRef, builtHead),
+    base: { ...sideOf(input.baseRef, builtBase), ...(isOtherVersion ? { flowatlasVersion: others.builtBy === undefined ? VERSION : others.builtBy } : {}) },
+    head: { ...sideOf(input.headRef, builtHead), ...(isOtherVersion ? { flowatlasVersion: VERSION } : {}) },
     nodes: diff.nodes,
     edges: diff.edges,
     types: diff.types,
@@ -384,7 +491,7 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
     flows: flows.flows,
     contracts,
     rules,
-    spec,
+    spec: open.length === 0 ? spec : { ...spec, uncompared: withContracts(spec.uncompared ?? [], open) },
     warnings,
     timing: {
       baseMs: builtBase.ms,
@@ -393,6 +500,7 @@ export const compareBuilt = (input: CompareInput): DiffReport => {
       totalMs: Date.now() - input.started,
     },
   };
+  return keepUnchanged(report, left.asBefore);
 };
 
 /** How both sides are read: where, from which cache, and how many at a time. */
@@ -509,6 +617,7 @@ const pulledSides = async (
     inheritSources: Object.fromEntries(Object.entries(base.sources).filter(([name]) => !here.includes(name))),
   });
   head.warnings.push(...pulled.warnings);
+  base.warnings.push(...packagesNotRead(loaded, base, head));
   return { head, base };
 };
 
@@ -605,6 +714,7 @@ export const runDiff = async (
     // With --env, a service that stays as deployed is read at its pin whatever its tree holds.
     const moving = said === undefined ? null : new Set(said.moved.map((move) => move.service));
     const dirty = (await dirtyWarnings(loaded, head)).filter((warning) => moving === null || moving.has(warning.service ?? ''));
+    const ignored = ignoredWarnings(loaded, builtBase, builtHead, against.kind === 'ref' ? against.ref : undefined);
 
     const report = compareBuilt({
       loaded: compared,
@@ -616,7 +726,8 @@ export const runDiff = async (
       sequenceDetail,
       generatedAt: options.generatedAt ?? new Date().toISOString(),
       started,
-      warnings: dirty,
+      warnings: [...dirty, ...ignored],
+      ...(against.kind === 'pulled' ? { configuredAgain: pulledConfigures(loaded.config.services.filter((service) => !isDeclared(service) && !isCheckedOut(loaded, service)).map(({ name }) => name)) } : {}),
     });
     // Listed when asked for; counted, and weighed in the verdict, in any case (R240).
     const isApiListed = options.spec === true || options.failOnApiBreak === true;
@@ -648,6 +759,12 @@ export const runDiff = async (
       commands: printedCommands({ ...options, ...(baseRef === undefined ? {} : { base: baseRef }), head, pin: pinsSaid(options.pin, said?.pins ?? []) }),
       ...(said === undefined ? {} : { lead: environmentLead(said, head) }),
     };
+    const notes = [
+      ...[otherVersionSaid(report), otherConfigurationSaid(report)].flatMap((said) => (said === undefined ? [] : [{ level: 'warning' as const, text: said }])),
+      ...joinNotes(report.joins),
+      ...ignored.map(({ message, hint }) => ({ level: 'note' as const, text: `${message}. ${hint}` })),
+      ...(!isApiListed || report.spec?.coverage === undefined ? [] : [{ level: 'note' as const, text: report.spec.coverage.said }]),
+    ];
     // The new and fixed contract findings and rule violations (P115): a new
     // one placed on the head side, a fixed one where it was on the base side.
     const text =
@@ -657,7 +774,7 @@ export const runDiff = async (
               command: 'diff',
               version: VERSION,
               findings: diffFindings(isApiListed ? report : { contracts, rules }, { head: lookupOf(builtHead.graph), base: lookupOf(builtBase.graph) }),
-              ...(!isApiListed || report.spec?.coverage === undefined ? {} : { notes: [{ level: 'note' as const, text: report.spec.coverage.said }] }),
+              ...(notes.length === 0 ? {} : { notes }),
               paths: sarifPathsOf({ config: loaded.configPath }, options.sarifRoot),
               maxResults: sarifBound(undefined),
               ...(sarifLevel === undefined ? {} : { minLevel: sarifLevel }),
@@ -714,6 +831,9 @@ export const runDiff = async (
         .map((warning) => warning.service ?? '')
         .filter((name) => name !== ''),
     );
+    // Said and not failed on: an upgrade makes them of code nobody touched (R256), and services built at different times do (R262).
+    const apart = options.failOnContractBreak === true ? (report.spec?.uncompared ?? []).filter(({ behind }) => behind === 'apart' || behind === 'states') : [];
+    for (const each of apart) io.err(`not compared: ${each.operation} ${each.field}, between ${[each.service, ...each.users].join(' and ')}: ${endOfReadingSaid(each)}\n`);
     const ruleBroken = ruleBreaks(rules, ruleSet.failOnHeuristic);
     const refusedContracts = options.failOnContractBreak === true && (breaks.length > 0 || unread.size > 0);
     const refusedRules = options.failOnRuleBreak === true && (ruleBroken.length > 0 || unread.size > 0);
@@ -723,6 +843,8 @@ export const runDiff = async (
         ? checkReasonsOf(report, { deployed: builtBase.graph, candidate: builtHead.graph }).reasons.filter((reason) => reason.kind === 'join')
         : [];
     for (const reason of brokenCalls) io.err(`broken call: ${reason.message}\n`);
+    // Said and not failed on: it rests on a guess (R254).
+    if (options.failOnBrokenCall === true) for (const said of perhapsSaid(perhapsBroken(report.joins.perhaps))) io.err(`${said}\n`);
     const refusedCalls = options.failOnBrokenCall === true && (brokenCalls.length > 0 || unread.size > 0);
     // The API changes a consumer in the project feels (P390): an error from use, never one by kind alone.
     const apiBreaks = options.failOnApiBreak === true ? (report.spec?.changes ?? []).filter((change) => change.level === 'error') : [];

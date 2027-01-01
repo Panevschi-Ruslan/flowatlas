@@ -83,7 +83,7 @@ export const rename = (ast: TypeRefAst, from: string, to: string): TypeRefAst =>
         members: ast.members.map((member) => rename(member, from, to)),
       };
     case 'tuple':
-      return { kind: 'tuple', elements: ast.elements.map((element) => rename(element, from, to)) };
+      return { ...ast, elements: ast.elements.map((element) => rename(element, from, to)) };
     case 'generic':
       return { kind: 'generic', name: ast.name, args: ast.args.map((arg) => rename(arg, from, to)) };
     case 'object':

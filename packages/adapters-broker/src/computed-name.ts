@@ -2,6 +2,7 @@ import { MOST_CHOICES, methodNamedOn, nameReadNowhere, UNREAD_PART, type Binding
 import { Node, SyntaxKind, VariableDeclarationKind, type ArrowFunction, type FunctionDeclaration, type FunctionExpression, type MethodDeclaration, type Node as TsNode } from 'ts-morph';
 import { isResolved, NO_PART_READ, resolveChannelName, type ChannelResolution } from './channel-name.js';
 import { heldValues, type Held } from './forwarded.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * A name a channel is built as, out of text and values (R221).
@@ -222,7 +223,7 @@ export const heldParts = (name: ComputedName, site: TsNode): Held[] =>
     // A parameter of a helper the call handed nothing waits on no caller of
     // the publish: the helper's callers are other calls than this one.
     if (held.kind === 'parameter' && site.getFirstAncestor((node) => node === held.parameter.getParent()) === undefined) {
-      return { kind: 'unread', expression: part.value, why: `${part.value.getText().slice(0, 60)} is handed nothing by the call.` };
+      return { kind: 'unread', expression: part.value, why: `${quoteOf(part.value)} is handed nothing by the call.` };
     }
     return held;
   });

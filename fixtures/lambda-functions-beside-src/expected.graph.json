@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "lending-library-hold-shelf",
-  "generatedAt": "2026-11-23T14:37:11.133Z",
+  "generatedAt": "2026-12-31T03:18:42.825Z",
   "nodes": [
     {
       "id": "entry:lending-library-hold-shelf:invoke:library-holds-cancel-hold",

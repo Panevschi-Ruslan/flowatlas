@@ -1,4 +1,4 @@
-import { declarationOf, defaultHeadersWritten, headersAHookAdds, isPlatformProvided, joinHookHeaders, NO_HOOK_HEADERS, PLATFORM_HEADERS, writtenHeaderNames, type HookHeaders } from '@flowatlas/core';
+import { declarationOf, defaultHeadersWritten, headersAHookAdds, isPlatformProvided, joinHookHeaders, NO_HOOK_HEADERS, PLATFORM_HEADERS, quoteOfCallee, writtenHeaderNames, type HookHeaders } from '@flowatlas/core';
 import type { CallExpression, Node as TsNode, ObjectLiteralExpression, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { CLIENT_FACTORIES, type ClientFactory } from '../clients.js';
@@ -549,7 +549,7 @@ export const clientInstances = (options: InstanceOptions) => {
     if (config === undefined) return { written: false };
     const object = objectOf(config, bindings, 0);
     if (object === undefined) {
-      return { written: true, unread: { at: call, why: `the options ${call.getExpression().getText()} is made with could not be read` } };
+      return { written: true, unread: { at: call, why: `the options ${quoteOfCallee(call.getExpression())} is made with could not be read` } };
     }
     const found = keyIn(object, factory.baseKey, bindings, 0);
     if (found.kind === 'absent') return { written: false };

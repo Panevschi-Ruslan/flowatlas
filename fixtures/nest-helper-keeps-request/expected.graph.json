@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-helper-keeps-request",
-  "generatedAt": "2026-11-23T14:42:54.580Z",
+  "generatedAt": "2026-12-31T03:22:20.417Z",
   "nodes": [
     {
       "id": "config_key:nest-helper-keeps-request#LIBRARY_BOT_TOKEN",

@@ -9,7 +9,7 @@ unresolved: 1 to act on · missed: 1 · notes: 0 · findings: 0
 
 guards: 1 only probable, 0 things in front of a way in not read
   catalog
-    probable: maybe_token, in front of DELETE /items/:param: it was not recognised as a check that turns away every caller without a credential
+    probable: maybe_token, in front of DELETE /items/:param: a 401 or a 403 may come out of it, and a way past that was seen or could not be ruled out (app/access.py:17)
 
 markers: none
   note: no annotation is recorded on any symbol in this graph, so nothing was checked

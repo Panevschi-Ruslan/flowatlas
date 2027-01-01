@@ -1,4 +1,5 @@
 import { lookupOf } from '@flowatlas/contracts';
+import { PERHAPS_REACHED_META } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
 import { specGraph } from '../document/__fixtures__/spec-graph.js';
 import { verifyWritten } from '../document/verify.js';
@@ -36,6 +37,17 @@ describe('writeAsyncapiDocument (P118)', () => {
     expect(components.messages['send.order.created']).toEqual({ name: 'send.order.created', payload: { $ref: '#/components/schemas/OrderCreated' } });
     expect(components.schemas['OrderCreated']).toMatchObject({ properties: { placedAt: { type: 'string', format: 'date-time' } } });
     expect(written.operations.map((operation) => operation.key)).toEqual(['send order.created']);
+  });
+
+  it('counts the far ends that are there as a guess apart, at both ends (R254)', () => {
+    const graph = specGraph();
+    const [emits, consumes] = ['emits', 'consumes'].map((type) => graph.edges.find((edge) => edge.type === type && [edge.from, edge.to].includes('channel:order.created'))!);
+    emits!.meta = { ...emits!.meta, [PERHAPS_REACHED_META]: [consumes!.to] };
+    consumes!.meta = { ...consumes!.meta, [PERHAPS_REACHED_META]: [emits!.from] };
+    const operationOf = (service: string, key: string) => (writeAsyncapiDocument(lookupOf(graph), service)!.document['operations'] as Record<string, object>)[key];
+    expect(operationOf('orders', 'send.order.created')).toMatchObject({ 'x-flowatlas-consumers': { billing: 1 }, 'x-flowatlas-guessed': { billing: 1 } });
+    expect(operationOf('billing', 'receive.order.created')).toMatchObject({ 'x-flowatlas-callers': { orders: 1 }, 'x-flowatlas-guessed': { orders: 1 } });
+    expect(operationOf('billing', 'send.sqs_receipts')).not.toHaveProperty('x-flowatlas-guessed');
   });
 
   it('writes a receive operation with the shape its handler takes', () => {

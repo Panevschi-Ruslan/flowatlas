@@ -22,7 +22,9 @@ import {
 } from '@flowatlas/linker';
 import { narrowRules } from '../commands/rules.js';
 import { halfOf } from '../readers.js';
+import { unlistedLine } from '../report/unlisted.js';
 import {
+  acceptedByOther,
   compareBaseline,
   freshRuleKeys,
   snapshotOf,
@@ -95,12 +97,16 @@ export interface DoctorSettings {
   /** The baseline as it was read, or undefined when the check was not run. */
   baseline?: BaselineRead;
   baselinePath?: string | null;
+  /** The command that accepts the project as it is now, for the baseline of this run (R242). */
+  acceptCommand?: string;
   /** Reasons taken out of the growth check, still printed. */
   ignoreReasons?: readonly string[];
   /** Treat a marker warning as an error, from `doctor.markers.warnAsError`. */
   warnAsError?: boolean;
   /** Passed through to the contract check. */
   check?: CheckOptions;
+  /** What the configuration lists as shared, to tell the findings on types it does not name (R256). */
+  sharedPackages?: readonly string[];
   /** Which services claim each settings key, from the configuration. */
   envOwners?: ReadonlyMap<string, readonly string[]>;
   /** Every alias a service is configured with, to the service's name (P91). */
@@ -768,7 +774,7 @@ export const runDoctorComplete = (input: DoctorInput, settings: DoctorSettings =
             );
       contracts = {
         status: 'ok',
-        note: null,
+        note: settings.sharedPackages === undefined ? null : (unlistedLine(db, errors, settings.sharedPackages) ?? null),
         errors,
         errorCount: errors.length,
         ignored: summary.ignored,
@@ -833,6 +839,10 @@ export const runDoctorComplete = (input: DoctorInput, settings: DoctorSettings =
   const baseline = wanted.has('baseline')
     ? compareBaseline(snapshot, settings.baseline, { schemaVersion: db.schemaVersion() })
     : compareBaseline(snapshot, undefined);
+  if (baseline.status === 'grew' || baseline.newKeys.length + rules.new > 0) {
+    const said = acceptedByOther(settings.baseline, settings.flowatlasVersion, settings.acceptCommand);
+    if (said !== undefined) baseline.otherVersion = said;
+  }
 
   // ---- verdict ----------------------------------------------------------
   const facts: VerdictFacts = {

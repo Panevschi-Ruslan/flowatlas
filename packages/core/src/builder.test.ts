@@ -40,6 +40,7 @@ describe('GraphBuilder', () => {
     const graph = builder().build();
     expect(graph).toEqual({
       schemaVersion: SCHEMA_VERSION,
+      valuesLeftOut: true,
       repo: 'orders',
       generatedAt: FIXED,
       nodes: [],

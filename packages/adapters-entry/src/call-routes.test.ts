@@ -845,8 +845,9 @@ describe('koa routes', () => {
     expect(read.unresolved.filter((item) => item.reason === 'route-path-dynamic')).toEqual([]);
     // And the hint names the call the path is inside. It used to ask for the
     // application to be mounted at a literal path, which is exactly what this
-    // repository has done: the path is `'/api'`, one argument along (R110).
-    expect(row?.hint).toContain("mount('/api', api)");
+    // repository has done: the path is `'/api'`, one argument along (R110). Which
+    // argument of a helper nobody described is a path is not known, so none is shown (R264).
+    expect(row?.hint).toContain("mount('…', api)");
   });
 
   it('reads the prefix of a mount helper it has a record of', () => {
@@ -1098,8 +1099,8 @@ describe('a registry of applications, mounted whole', () => {
     // member of a list nobody can enumerate.
     const rows = read.unresolved.filter((row) => row.reason === 'route-registry-unread');
     expect(rows).toHaveLength(1);
-    expect(rows[0]?.message).toContain("mounts every application in hooks('api').value at /");
-    expect(rows[0]?.symbol).toBe("hooks('api').value");
+    expect(rows[0]?.message).toMatch(/mounts every application in hooks\('…'\)\.value …#[0-9a-f]{2} at \//);
+    expect(rows[0]?.symbol).toMatch(/^hooks\('…'\)\.value …#[0-9a-f]{2}$/);
   });
 });
 

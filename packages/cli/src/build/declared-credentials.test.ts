@@ -124,6 +124,23 @@ describe('a password in an address a document writes (R247)', () => {
     expect(files.filter((file) => SECRET.test(file.data.toString('latin1'))).map((file) => relative(root, file.name))).toEqual([]);
   });
 
+  it('is left out where it is a broker\'s, with a slash in it before a bare host', async () => {
+    const broker = 'amqp://user-document:secret-docu/ment@broker';
+    const file = 'broker.asyncapi.json';
+    writeFileSync(
+      join(root, 'contracts', file),
+      JSON.stringify({
+        asyncapi: '3.0.0',
+        info: { title: 'broker', version: '1' },
+        channels: { placed: { address: `${broker}/placed`, messages: { placed: { payload: { type: 'object', properties: { base: { type: 'string', enum: [broker] } } } } } } },
+        operations: { send: { action: 'send', channel: { $ref: '#/channels/placed' }, summary: `Sent to ${broker}` } },
+      }),
+    );
+    const { graph, declared } = await readDeclaredService({ service: { name: 'broker', document: { kind: 'asyncapi', path: `./contracts/${file}` } } as never, rootDir: root });
+    expect(declared).toBeGreaterThan(0);
+    expect(JSON.stringify(graph)).not.toMatch(/user-document|secret-docu|ment@broker/);
+  });
+
   it('is not repeated in what is said of a document that cannot be read', async () => {
     writeFileSync(join(root, 'contracts', 'broken.json'), `{"url": "${ADDRESS}" oops`);
     const service = { name: 'broken', document: { kind: 'openapi', path: './contracts/broken.json' } };

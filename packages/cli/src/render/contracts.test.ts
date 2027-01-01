@@ -36,6 +36,26 @@ describe('a crossing that was compared in part (R239)', () => {
     expect(lines([['type-parameter-skip:item']]).filter((line) => line.includes('route-0'))[0]).toMatch(/route-0 +item$/);
   });
 
+  it.each([
+    ['a type that was read only so far', 'unreadable-type'],
+    ['a type of a package that was not read', 'type-missing'],
+  ])('is said of %s, of two ends that are identical too', (_name, rule) => {
+    const same = reportOf([[`${rule}:item`]]);
+    const said = renderContractsText({ ...same, summary: { ...same.summary, identical: 1, hash_differs: 0 } }).split('\n');
+    expect(said.filter((line) => line.includes('route-0'))[0]).toMatch(/route-0 +item$/);
+    expect(said.join('\n')).toContain('a type there was not read, or only so far down:');
+  });
+
+  it('says of a type two services read in two states what to do, on a line of its own (R262)', () => {
+    const TO_DO = '  desk and web read a type at (whole type), due in two states of its file: build desk and web again, from one commit, to compare it';
+    const alone = lines([['two-states:.', 'two-states:due'], ['two-states:due']]);
+    expect(alone.filter((line) => line === TO_DO)).toHaveLength(1);
+    expect(alone.join('\n')).not.toContain('may have more fields than were read');
+    const both = lines([['two-states:.', 'two-states:due', 'open-shape:item']]);
+    expect(both).toContain(TO_DO);
+    expect(both.join('\n')).toContain('may have more fields than were read');
+  });
+
   it('is counted past the tenth', () => {
     const said = lines(Array.from({ length: 13 }, () => ['open-shape:.']));
     expect(said.filter((line) => line.includes('route-'))).toHaveLength(10);

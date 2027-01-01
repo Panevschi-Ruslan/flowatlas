@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:13:01.229Z",
+  "builtAt": "2026-12-31T03:15:58.347Z",
   "services": [
     {
       "name": "catalog-api",
       "repo": "./catalog-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "legacy-api",
       "repo": "./legacy-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "storefront",
       "repo": "./storefront",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1067,7 +1070,7 @@
         "path": "/products/:param/release",
         "baseUrlEnv": "CATALOG_API_URL",
         "responseType": null,
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "targetService": "catalog-api"

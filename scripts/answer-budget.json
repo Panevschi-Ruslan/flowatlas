@@ -2113,7 +2113,7 @@
         "rowsSay": {
           "field-never-sent": {
             "ops-bot#src/notify/notify.service.ts:NotifyService.onDeskEvent": {
-              "precision": "high",
+              "precision": "medium",
               "fix": "likely renamed: deskNumber is sent, deskId is read"
             }
           }
@@ -2255,12 +2255,11 @@
       ],
       "expect": {
         "lists": {
-          "rows": [
-            "back-office#src/builds/build-bot.ts:BuildBot.handleJobQueued"
-          ]
+          "rows": []
         },
         "notListed": {
           "rows": [
+            "back-office#src/builds/build-bot.ts:BuildBot.handleJobQueued",
             "back-office#src/builds/build-bot.ts:BuildBot.applyStatus",
             "back-office#src/builds/build-bot.ts:BuildBot.handleBuildDone",
             "back-office#src/builds/build-bot.ts:BuildBot.handleBuildRetry"
@@ -2270,7 +2269,7 @@
           "rows"
         ]
       },
-      "note": "P397: four rows before, three of them a handler's reads set against another type's publishes (the relay's if/else and each parameter say the type); now priority under JOB_QUEUED, and the handler whose parameter and caller disagree held back."
+      "note": "P397: four rows before, three of them a handler's reads set against another type's publishes (the relay's if/else and each parameter say the type); now none: the handler whose parameter and caller disagree is held back, and so is priority under JOB_QUEUED, which its reader declares optional (R243)."
     },
     {
       "id": "findings.client-checks",
@@ -3614,9 +3613,6 @@
       ],
       "expect": {
         "lists": {
-          "field-never-sent": [
-            "back-office#src/catalog/catalog-handlers.ts:CatalogHandlers.onCatalogEvent"
-          ],
           "answer-field-never-returned": [
             "ops-web#src/products.ts:productLine"
           ]
@@ -3624,13 +3620,13 @@
         "notListed": {
           "answer-field-never-returned": [
             "ops-web#src/reports.ts:reportLine"
+          ],
+          "field-never-sent": [
+            "back-office#src/catalog/catalog-handlers.ts:CatalogHandlers.onCatalogEvent"
           ]
-        },
-        "exact": [
-          "field-never-sent"
-        ]
+        }
       },
-      "note": "P400: the else's handler takes STOCK_LOW and PRODUCT_RETIRED, so reason is missing under STOCK_LOW only; the product's answer is compared against the wire (an envelope, a field the serializer leaves out); the report's reads are held back, an interceptor reshaping its answer in a way not read."
+      "note": "P400: the else's handler takes STOCK_LOW and PRODUCT_RETIRED, so reason is missing under STOCK_LOW only, and is held back there, its one type for every message declaring it optional (R243);the product's answer is compared against the wire (an envelope, a field the serializer leaves out); the report's reads are held back, an interceptor reshaping its answer in a way not read."
     },
     {
       "id": "check_contract.answer-wire",
@@ -3784,8 +3780,8 @@
   "fixed": {
     "instructions": 2338,
     "instructionsDb": 2398,
-    "guideBlock": 451,
-    "guideBlockClaude": 283,
+    "guideBlock": 478,
+    "guideBlockClaude": 310,
     "skillDescription": 216,
     "listingCore": 4726,
     "listingDeferred": 274,
@@ -4214,8 +4210,8 @@
       "calls": 1
     },
     "get_flow.detail-2-once": {
-      "chars": 5576,
-      "tokens": 1394,
+      "chars": 5606,
+      "tokens": 1402,
       "rows": 17,
       "complete": true,
       "calls": 1
@@ -4256,30 +4252,30 @@
       "calls": 1
     },
     "findings.multi-repo": {
-      "chars": 3305,
-      "tokens": 827,
-      "rows": 7,
+      "chars": 4652,
+      "tokens": 1163,
+      "rows": 9,
       "complete": null,
       "calls": 1
     },
     "findings.fields-renamed": {
-      "chars": 761,
-      "tokens": 191,
+      "chars": 807,
+      "tokens": 202,
       "rows": 1,
       "complete": null,
       "calls": 1
     },
     "findings.between-services": {
-      "chars": 5281,
-      "tokens": 1321,
+      "chars": 5373,
+      "tokens": 1344,
       "rows": 8,
       "complete": null,
       "calls": 1
     },
     "findings.that-hold": {
-      "chars": 3930,
-      "tokens": 983,
-      "rows": 5,
+      "chars": 3443,
+      "tokens": 861,
+      "rows": 4,
       "complete": null,
       "calls": 1
     },
@@ -4291,9 +4287,9 @@
       "calls": 1
     },
     "findings.handler-types": {
-      "chars": 1504,
-      "tokens": 376,
-      "rows": 1,
+      "chars": 1135,
+      "tokens": 284,
+      "rows": 0,
       "complete": null,
       "calls": 1
     },
@@ -4613,9 +4609,9 @@
       "calls": 1
     },
     "findings.that-agree": {
-      "chars": 2575,
-      "tokens": 644,
-      "rows": 3,
+      "chars": 2158,
+      "tokens": 540,
+      "rows": 2,
       "complete": null,
       "calls": 1
     },

@@ -68,6 +68,7 @@ const answerPath = (fromRef: string, toRef: string, options: PathOptions, io: Qu
         ]
       : [
           `no path from ${from.id} to ${to.id} within ${path.depth} steps${directed ? '' : ' either way'}; searched ${path.searched} nodes`,
+          ...(path.apart === undefined ? [] : [`it would go through ${path.apart.channel}, where ${path.apart.said}`]),
           ...(path.reverse === undefined
             ? []
             : [`${to.id} reaches ${from.id} instead, in ${path.reverse.length} steps: flowatlas path ${said(to.id)} ${said(from.id)}`]),
@@ -89,6 +90,7 @@ const answerPath = (fromRef: string, toRef: string, options: PathOptions, io: Qu
           depth: path.depth,
           unresolvedOnPath: path.unresolvedOnPath,
           ...(path.reverse === undefined ? {} : { reverse: path.reverse }),
+          ...(path.apart === undefined ? {} : { apart: path.apart }),
         },
         ...(path.left === 0 ? {} : { truncated: `${path.left} more nodes on a shortest path (raise --max-nodes)` }),
         ...(edgesOf === undefined ? {} : { siteOf: sitesFrom(edgesOf), stopOf: stopsIn(db), sequenceDetail: sequenceDetailOf(options.sequenceDetail) }),

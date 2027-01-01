@@ -774,6 +774,7 @@ setting is given nowhere is recorded but joined to nothing.
 **`sharedPackages`** is what stops one declaration looking like two. A type both
 repositories import from a shared package is merged into one registry entry, so
 comparing a contract compares the same thing rather than a copy against itself.
+The packages of a service's own repository are read without being named here.
 
 **`readTestDirectories`**, on a service, names directories called like tests
 (`fixtures`, `e2e`, `test`, …) that hold code the application runs. Every other

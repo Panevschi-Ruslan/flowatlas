@@ -165,8 +165,9 @@ describe('a record', () => {
     expect(refs(sent, wanted, {}, WITH)).toEqual(found);
   });
 
-  it('is compared as before between two ends whose types are of a compiler', () => {
-    expect(refs('{a:number}', 'Record<string,number>')).toEqual(['type_mismatch ']);
+  it('is compared by what it holds between two ends whose types are of a compiler too', () => {
+    expect(refs('{a:number}', 'Record<string,number>')).toEqual([]);
+    expect(refs('{a:string}', 'Record<string,number>')).toEqual(['type_mismatch a']);
   });
 
   it('that is taken for a shape is said not to be compared', () => {

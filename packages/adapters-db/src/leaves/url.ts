@@ -6,14 +6,19 @@ import {
   continuesHost,
   endsAtHost,
   holeIn,
+  joinedByRule,
+  nameOfBase,
   normalizePath,
   numberAfterHost,
   PARAM_PLACEHOLDER,
   UNREAD_SPAN,
+  urlMadeOf,
   writtenNumber,
   withoutCredentials,
   writtenSpan,
+  type BasePathDropped,
   type NumberAfterHost,
+  type UrlMade,
 } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node } from 'ts-morph';
@@ -42,6 +47,10 @@ export interface UrlInfo {
   baseUrlEither?: readonly string[];
   /** The settings of `baseUrlAlso` in the tiers they are read in, where a tier holds more than one (P325). */
   baseUrlAlsoTiers?: readonly (readonly string[])[];
+  /** What of the setting's own path the request's takes the place of (R248). */
+  basePathDropped?: BasePathDropped;
+  /** What stands where the base should and was not read, as the code writes it; empty where that has no name (R245). */
+  baseUnread?: string;
   /** Host, when the address names one outright. */
   host: string | null;
   /**
@@ -150,6 +159,8 @@ const readUrl = (node: TsNode, options: { readonly whole?: boolean }): UrlInfo =
   // An address is often given a name before it is used; the name is not the
   // address, so follow it to what it was given.
   const argument = deref(node);
+  const made = urlMadeOf(node);
+  if (made !== undefined) return made === 'moved' ? EMPTY : readUrlMade(made);
   const literal = evaluateExpression(argument);
   if (literal.resolved && typeof literal.value === 'string') {
     return fromAbsolute(literal.value) ?? hostless(literal.value);
@@ -234,7 +245,29 @@ const readUrl = (node: TsNode, options: { readonly whole?: boolean }): UrlInfo =
   const fallback = rooted === null ? {} : extrasOf(rooted);
   const absolute = fromAbsoluteShown(rest, written);
   if (absolute !== null) return absolute.url === null ? EMPTY : { ...absolute, baseUrlEnv, ...fallback };
-  return { ...hostless(written, rest), baseUrlEnv, ...fallback };
+  // `${url}/predict`: what is asked is written, and only the base is not (R245).
+  const isBaseUnread = baseUrlEnv === null && firstSpan !== undefined && head === '' && rest.startsWith(`${UNREAD_SPAN}/`);
+  return { ...hostless(written, rest), baseUrlEnv, ...fallback, ...(isBaseUnread ? { baseUnread: nameOfBase(firstSpan.getExpression()) ?? '' } : {}) };
+};
+
+/**
+ * `new URL(path, base)` (R245, R248), joined by the platform's own rule. The
+ * base is read as the front of a template is: a setting where it stands, or
+ * followed to where it was kept.
+ */
+const readUrlMade = ({ written, base }: UrlMade): UrlInfo => {
+  if (base === undefined) return readUrl(written, { whole: true });
+  const said = deref(base);
+  // `X ?? 'http://orders'` is a setting with a fallback, `X + '/api'` an address put together.
+  const isJoined = Node.isTemplateExpression(said) || (Node.isBinaryExpression(said) && said.getOperatorToken().getText() === '+');
+  const isWritten = isJoined || urlMadeOf(base) !== undefined;
+  const root = isWritten ? null : rootOf(base);
+  const under: UrlInfo =
+    root === null
+      ? readUrl(base, { whole: true })
+      : { url: `\${${root.key}}${root.prefix ?? ''}`, path: routePathOf(root.prefix ?? ''), baseUrlEnv: root.key, host: null, ...extrasOf(root) };
+  const joined = joinedByRule(under, readUrl(written, { whole: true })) ?? EMPTY;
+  return joined.host === null && joined.baseUrlEnv === null && joined.path !== null ? { ...joined, baseUnread: under.baseUnread ?? nameOfBase(base) ?? '' } : joined;
 };
 
 /**
@@ -294,10 +327,16 @@ const piecesOf = (node: TsNode): TsNode[] =>
  */
 const fromWrittenConcatenation = (argument: TsNode): UrlInfo => {
   const [first, ...more] = piecesOf(argument);
-  const opening = first === undefined ? undefined : evaluateExpression(first);
-  if (opening?.resolved !== true || typeof opening.value !== 'string' || opening.value === '') return EMPTY;
-  let rest = opening.value;
-  let written = opening.value;
+  const textOf = (piece: TsNode | undefined): string | undefined => {
+    const value = piece === undefined ? undefined : evaluateExpression(piece);
+    return value?.resolved === true && typeof value.value === 'string' ? value.value : undefined;
+  };
+  const opening = textOf(first);
+  // `url + '/predict'`: what is asked is written, and only the base is not (R245).
+  const isBaseUnread = first !== undefined && !evaluateExpression(first).resolved && textOf(more[0])?.startsWith('/') === true && rootOf(first) === null;
+  if (!isBaseUnread && (opening === undefined || opening === '')) return EMPTY;
+  let rest = opening ?? UNREAD_SPAN;
+  let written = opening ?? HOLE;
   more.forEach((piece, index) => {
     const value = evaluateExpression(piece);
     if (value.resolved && (typeof value.value === 'string' || typeof value.value === 'number')) {
@@ -312,7 +351,7 @@ const fromWrittenConcatenation = (argument: TsNode): UrlInfo => {
     rest += holeAfterHost(rest, text, piece) ?? holeIn(rest, text, index === more.length - 1);
     written += HOLE;
   });
-  return fromAbsoluteShown(rest, written) ?? hostless(written, rest);
+  return fromAbsoluteShown(rest, written) ?? { ...hostless(written, rest), ...(isBaseUnread ? { baseUnread: nameOfBase(first) ?? '' } : {}) };
 };
 
 /** `scheme://host` at the start of an address, and the host inside it. */

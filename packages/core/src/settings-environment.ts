@@ -1,4 +1,5 @@
 import { Node, SyntaxKind, VariableDeclarationKind, type ArrowFunction, type FunctionDeclaration, type FunctionExpression, type Node as TsNode, type PropertyDeclaration } from 'ts-morph';
+import { quoteOf } from './quoted-values.js';
 
 /**
  * Reading settings parsed once from the environment (R212, R215, R218): which
@@ -309,12 +310,12 @@ const computedKeysIn = (objects: readonly TsNode[], depth = 0): string | undefin
   if (depth > MOST_STEPS) return undefined;
   for (const object of objects) {
     const value = bare(object);
-    if (fromEntriesArgument(value) !== undefined && entriesOf(value) === undefined) return value.getText().slice(0, QUOTED);
+    if (fromEntriesArgument(value) !== undefined && entriesOf(value) === undefined) return quoteOf(value, QUOTED);
     if (!Node.isObjectLiteralExpression(value)) continue;
     for (const property of value.getProperties()) {
       if (!Node.isSpreadAssignment(property)) continue;
       const laid = spreadObjects(property.getExpression());
-      if (laid.length === 0) return property.getExpression().getText().slice(0, QUOTED);
+      if (laid.length === 0) return quoteOf(property.getExpression(), QUOTED);
       const inner = computedKeysIn(laid, depth + 1);
       if (inner !== undefined) return inner;
     }

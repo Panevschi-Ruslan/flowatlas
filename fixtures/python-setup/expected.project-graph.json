@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-26T22:56:00.888Z",
+  "builtAt": "2026-12-31T03:26:49.681Z",
   "services": [
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "fastapi",
-      "extractor": "@flowatlas/extractor-python"
+      "extractor": "@flowatlas/extractor-python",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-web",
       "repo": "./shop-web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "fastapi",
-      "extractor": "@flowatlas/extractor-python"
+      "extractor": "@flowatlas/extractor-python",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -138,7 +141,28 @@
         "rawPath": "/items/{item_id}",
         "adapter": "fastapi-routes",
         "registration": "app.delete",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [
+            {
+              "id": "catalog#app/access.py:maybe_token",
+              "name": "maybe_token",
+              "layer": "guard",
+              "where": "route",
+              "via": "the dependencies of app.delete",
+              "file": "app/main.py",
+              "line": 20,
+              "confidence": "heuristic",
+              "unsure": [
+                {
+                  "why": "a 401 or a 403 may come out of it, and a way past that was seen or could not be ruled out",
+                  "file": "app/access.py",
+                  "line": 17
+                }
+              ]
+            }
+          ]
+        }
       }
     },
     {
@@ -155,7 +179,20 @@
         "rawPath": "/exports/prices",
         "adapter": "fastapi-routes",
         "registration": "app.get",
-        "middlewareRead": true
+        "middlewareRead": true,
+        "access": {
+          "guards": [
+            {
+              "id": "catalog#app/access.py:require_token",
+              "name": "require_token",
+              "layer": "guard",
+              "where": "route",
+              "via": "the dependencies of app.get",
+              "file": "app/main.py",
+              "line": 15
+            }
+          ]
+        }
       }
     },
     {

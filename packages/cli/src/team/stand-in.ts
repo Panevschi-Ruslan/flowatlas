@@ -1,13 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
-import { listRepoSources, serviceOutputDir, uninitialisedIn, type Freshness, type LoadedConfig, type RepoGraph, type ServiceConfig } from '@flowatlas/core';
+import { hashReading, listRepoSources, readFreshness, serviceOutputDir, uninitialisedIn, type FlowatlasConfig, type Freshness, type LoadedConfig, type RepoGraph, type ServiceConfig } from '@flowatlas/core';
 import type { DiffSource, DiffWarning } from '@flowatlas/linker';
 import { isDeclared } from '../build/declared.js';
 import { deploymentFiles } from '../build/deployment-files.js';
 import { sourceRootOptionsOf } from '../build/extractor.js';
 import { cannotRun } from '../exit.js';
-import { pulledServiceGraphPath, pulledSource } from './bundle.js';
+import { configurationOf, readHashesIn, readHashSaid } from '../report/other-configuration.js';
+import { builderOfDatabase, otherVersionOf, readerIn, type OtherVersion } from '../report/other-version.js';
+import { PULLED_DIR, pulledServiceGraphPath, pulledSource, type BundleManifest } from './bundle.js';
 
 /**
  * A service that is not checked out here, with the team's graph in its place
@@ -25,12 +27,48 @@ export const PULLED_COPY = 'pulled.json';
 
 export const pulledCopyPath = (outputDir: string, service: string): string => join(serviceOutputDir(outputDir, service), PULLED_COPY);
 
-/** What is known of the pulled graph a service would be taken from: the commit CI read, when it built it, and when it was pulled. */
-export const pulledRecordOf = (outputDir: string, service: string): PulledRecord | undefined => {
+/** The version that built the pulled graph where it is not this one: by the manifest it came with, and by its database. */
+export const pulledBuilder = (outputDir: string, manifest: BundleManifest): OtherVersion => {
+  let builtBy: string | undefined;
+  try {
+    builtBy = builderOfDatabase(join(outputDir, PULLED_DIR, 'graph.db'));
+  } catch {
+    return null;
+  }
+  const packedBy = manifest.flowatlasVersion as string | undefined;
+  // One whose manifest names none is of another version, whatever its database says.
+  return packedBy === undefined ? (otherVersionOf(builtBy) ?? null) : otherVersionOf(packedBy, builtBy);
+};
+
+/** The version that read each service of the pulled graph, where it is not this one (R242). */
+export const pulledReader = (outputDir: string, manifest: BundleManifest): ((service: string) => OtherVersion) =>
+  readerIn(readFreshness(join(outputDir, PULLED_DIR, 'graph.db')), pulledBuilder(outputDir, manifest));
+
+/** What the configuration each service of the pulled graph was read under hashes to (R261), null where nothing says. */
+export const pulledReadHashes = (outputDir: string, manifest: BundleManifest, config: FlowatlasConfig): ((service: string) => string | null) =>
+  readHashesIn(readFreshness(join(outputDir, PULLED_DIR, 'graph.db')), readHashSaid(manifest, config));
+
+/** What is known of the pulled graph each service would be taken from: the commit CI read, when it built it, when it was pulled, and what read it where that is another version or was under another configuration. */
+export const pulledRecordsOf = (outputDir: string, config: FlowatlasConfig): ((service: string) => PulledRecord | undefined) => {
   const source = pulledSource(outputDir);
-  if (source === undefined || !existsSync(pulledServiceGraphPath(outputDir, service))) return undefined;
-  const commit = source.manifest.services.find((item) => item.name === service)?.commit ?? null;
-  return { commit, builtAt: source.manifest.builtAt, pulledAt: source.pulledAt };
+  let readerOf: ReturnType<typeof pulledReader> | undefined;
+  let hashOf: ReturnType<typeof pulledReadHashes> | undefined;
+  const here = hashReading(config);
+  return (service) => {
+    if (source === undefined || !existsSync(pulledServiceGraphPath(outputDir, service))) return undefined;
+    const commit = source.manifest.services.find((item) => item.name === service)?.commit ?? null;
+    readerOf ??= pulledReader(outputDir, source.manifest);
+    const readBy = readerOf(service);
+    hashOf ??= pulledReadHashes(outputDir, source.manifest, config);
+    const readUnder = hashOf(service);
+    return {
+      commit,
+      builtAt: source.manifest.builtAt,
+      pulledAt: source.pulledAt,
+      ...(readBy === undefined ? {} : { readBy }),
+      ...(readUnder === here ? {} : { readUnder }),
+    };
+  };
 };
 
 const lines = (dir: string, args: readonly string[]): string[] => {
@@ -122,11 +160,12 @@ export interface StandIns {
 /** Every service of a project that is not checked out here and that the team's pulled graph holds. */
 export const pulledStandIns = (loaded: LoadedConfig, refs: readonly string[] = []): StandIns => {
   const found: StandIns = { repoGraphs: {}, sources: {}, warnings: [] };
+  const recordOf = pulledRecordsOf(loaded.outputDir, loaded.config);
   for (const service of loaded.config.services) {
-    const record = pulledRecordOf(loaded.outputDir, service.name);
+    const record = recordOf(service.name);
     if (record === undefined || !isElsewhere(loaded, service, refs)) continue;
     found.repoGraphs[service.name] = readPulledGraph(pulledServiceGraphPath(loaded.outputDir, service.name));
-    found.sources[service.name] = { sha: record.commit, ref: 'pulled', cached: true, nodeModules: 'present' };
+    found.sources[service.name] = { sha: record.commit, ref: 'pulled', cached: true, nodeModules: 'present', ...(record.readBy === undefined ? {} : { flowatlasVersion: record.readBy }), ...configurationOf(record.readUnder, loaded.config) };
     found.warnings.push(pulledWarning(service, record));
   }
   return found;

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "react-no-tsconfig",
-  "generatedAt": "2026-11-23T14:46:31.245Z",
+  "generatedAt": "2026-12-31T03:27:08.087Z",
   "nodes": [
     {
       "id": "react-no-tsconfig#src/OrdersPanel.tsx:OrdersPanel",

@@ -1,4 +1,4 @@
-import { lineAndColumnAt, type Unresolved } from '@flowatlas/core';
+import { lineAndColumnAt, maskedCall, quotedWithoutValues, type Unresolved } from '@flowatlas/core';
 import { Node, type CallExpression, type Node as TsNode } from 'ts-morph';
 import { classesNeeded, declaredAs, handedBackBy } from './call-site.js';
 
@@ -21,9 +21,11 @@ interface Place {
 
 const lineOf = (node: TsNode): number => lineAndColumnAt(node.getSourceFile(), node.getStart()).line;
 
+const withoutSpaces = (node: TsNode): string => node.getText().replace(/\s+/g, '');
+
 /** `kafka.consumer()`, as the note names a call that handed a value back. */
 const spelled = (call: CallExpression): string => {
-  const callee = call.getExpression().getText().replace(/\s+/g, '');
+  const callee = maskedCall(withoutSpaces(call.getExpression()));
   return `${callee.length > 50 ? `${callee.slice(0, 47)}...` : callee}()`;
 };
 
@@ -54,7 +56,7 @@ export class HandedBackReads {
     if (!declared) return;
     const stated = declaredAs(receiver);
     if (stated === undefined) return;
-    const holder = receiver.getText().replace(/\s+/g, '').replace(/[?!]+$/, '').slice(0, 50);
+    const holder = maskedCall(withoutSpaces(receiver)).replace(/[?!]+$/, '').slice(0, 50);
     this.#declared.set(call, { ...stated, holder, at: { file: this.fileOf(call), line: lineOf(call) } });
   }
 
@@ -71,7 +73,7 @@ export class HandedBackReads {
     if (!Node.isPropertyAccessExpression(callee)) return;
     const needed = classesNeeded(callee.getExpression(), callee.getName(), patterns);
     if (needed === undefined) return;
-    const written = callee.getText().replace(/\s+/g, '').slice(0, 60);
+    const written = quotedWithoutValues(withoutSpaces(callee));
     const classes = needed.classes.join(' or ');
     this.#unread.set(call, {
       file: this.fileOf(call),

@@ -1,0 +1,178 @@
+{
+  "contractsFormatVersion": 5,
+  "schemaVersion": 8,
+  "generatedAt": "2026-12-31T00:54:59.125Z",
+  "edges": [
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:15:43",
+        "to": "entry:catalog:http:GET:/pages/settings",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:15:43|http_calls|entry:catalog:http:GET:/pages/settings",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PageSettings",
+        "symbol": "catalog#src/pages.controller.ts:PagesController.settings"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#PageSettings",
+        "symbol": "orders#src/pages.client.ts:PagesClient.settings"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:20:26",
+        "to": "entry:catalog:http:POST:/pages/body",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:20:26|http_calls|entry:catalog:http:POST:/pages/body",
+      "direction": "request",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#PageBody",
+        "symbol": "orders#src/pages.client.ts:PagesClient.body"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#PageBody",
+        "symbol": "catalog#src/pages.controller.ts:PagesController.body"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:20:26",
+        "to": "entry:catalog:http:POST:/pages/body",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:20:26|http_calls|entry:catalog:http:POST:/pages/body",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "number",
+        "symbol": "catalog#src/pages.controller.ts:PagesController.body"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "number",
+        "symbol": "orders#src/pages.client.ts:PagesClient.body"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:24:43",
+        "to": "entry:catalog:http:GET:/pages/line",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:24:43|http_calls|entry:catalog:http:GET:/pages/line",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#PageLine",
+        "symbol": "catalog#src/pages.controller.ts:PagesController.line"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#PageLine",
+        "symbol": "orders#src/pages.client.ts:PagesClient.line"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:29:43",
+        "to": "entry:catalog:http:POST:/pages/sections",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:29:43|http_calls|entry:catalog:http:POST:/pages/sections",
+      "direction": "request",
+      "status": "identical",
+      "sender": {
+        "service": "orders",
+        "typeId": "type:orders#Section",
+        "symbol": "orders#src/pages.client.ts:PagesClient.sections"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#Section",
+        "symbol": "catalog#src/pages.controller.ts:PagesController.sections"
+      },
+      "findings": [],
+      "rulesApplied": []
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:29:43",
+        "to": "entry:catalog:http:POST:/pages/sections",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:29:43|http_calls|entry:catalog:http:POST:/pages/sections",
+      "direction": "response",
+      "status": "identical",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#Section",
+        "symbol": "catalog#src/pages.controller.ts:PagesController.sections"
+      },
+      "receiver": {
+        "service": "orders",
+        "typeId": "type:orders#Section",
+        "symbol": "orders#src/pages.client.ts:PagesClient.sections"
+      },
+      "findings": [],
+      "rulesApplied": []
+    }
+  ],
+  "findings": [],
+  "ignored": [],
+  "unchecked": [
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:15:43",
+        "to": "entry:catalog:http:GET:/pages/settings",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:15:43|http_calls|entry:catalog:http:GET:/pages/settings",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/pages.client.ts:PagesClient.settings declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:orders#src/pages.client.ts:24:43",
+        "to": "entry:catalog:http:GET:/pages/line",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:orders#src/pages.client.ts:24:43|http_calls|entry:catalog:http:GET:/pages/line",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "orders#src/pages.client.ts:PagesClient.line declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    }
+  ],
+  "summary": {
+    "edges": 6,
+    "shared": 0,
+    "identical": 6,
+    "hash_differs": 0,
+    "unchecked": 2,
+    "errors": 0,
+    "warnings": 0,
+    "infos": 0,
+    "ignored": 0
+  }
+}

@@ -256,6 +256,7 @@ const rabbitmq: BrokerSpec = {
       // name of the queue `assertQueue` answers - the broker's own where it is '' (P417).
       bindings: [{ method: 'bindQueue', queueArg: 0, exchangeArg: 1, keyArg: 2, receiverPackages: AMQP_CLIENTS }],
       queues: [{ method: 'assertQueue', nameArg: 0, answers: 'queue', receiverPackages: AMQP_CLIENTS }],
+      between: { method: 'bindExchange', toArg: 0, fromArg: 1, option: 'exchangeBindings' },
       // With `wildcards` on, the server binds each handler's pattern as a key
       // of its exchange (the queue's name where none is written), `topic`
       // unless `exchangeType` says otherwise; its own dispatch lets `#` stand

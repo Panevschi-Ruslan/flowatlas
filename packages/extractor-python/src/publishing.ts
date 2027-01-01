@@ -39,6 +39,7 @@ export class Publishers {
     const all = handed === undefined ? said : [{ value: { ...handed, ...(isElsewhere ? { name: { is: 'unread' as const, why: 'its callers do not say all of it in a form that is read' } } : {}) }, place, isCertain: false }];
     const [first] = all;
     if (first?.value.known === undefined) return false;
+    this.channels.options.builder.messageCalls.read(place.file, call.line, call.column);
     // Where only what it is called on is handed over, and the name is written here, it is the function's own.
     const isNamedHere = first.by !== undefined && read(place).name.is === 'known' && all.every(({ value: { exchange, known } }) => exchange === first.value.exchange && known?.client === first.value.known?.client);
     for (const { value, by } of isNamedHere ? [first] : all) {

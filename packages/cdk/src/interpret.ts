@@ -1,5 +1,5 @@
 import { dirname, posix, relative, resolve as resolvePath } from 'node:path';
-import { evaluateExpression, startLineOf, toPosixPath, type Unresolved } from '@flowatlas/core';
+import { evaluateExpression, shortened, startLineOf, toPosixPath, type Unresolved } from '@flowatlas/core';
 import { Node, SyntaxKind, type ClassDeclaration, type ClassExpression, type SourceFile, type Node as TsNode } from 'ts-morph';
 import { cdkModuleOf, CONSTRUCT_BASES, isPathModule } from './modules.js';
 import { importedParameter, staticCall, staticValue } from './statics.js';
@@ -82,10 +82,7 @@ interface Completion {
 
 const NORMAL: Completion = { returned: false, value: undefined };
 
-const shorten = (text: string): string => {
-  const flat = text.replace(/\s+/g, ' ');
-  return flat.length > 60 ? `${flat.slice(0, 57)}...` : flat;
-};
+const shorten = (text: string): string => shortened(text, 60);
 
 const truthy = (value: Value): boolean | undefined => {
   if (value instanceof Unread) return undefined;

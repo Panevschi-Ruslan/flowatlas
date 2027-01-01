@@ -82,6 +82,14 @@ const standInsSchema = z.strictObject({
 
 export type StandInsState = z.infer<typeof standInsSchema>;
 
+/**
+ * The packages a reading said are not installed, to what was there for each:
+ * null where nothing was (R265). Judged in `missing-packages.ts`.
+ */
+const missingStateSchema = z.record(z.string(), z.string().nullable());
+
+export type MissingState = z.infer<typeof missingStateSchema>;
+
 const repoCacheSchema = z.strictObject({
   /** Path as written in the configuration, so a moved repository invalidates. */
   repo: z.string(),
@@ -102,12 +110,17 @@ const repoCacheSchema = z.strictObject({
    * the wrong one half the time.
    */
   dependencies: dependencyStateSchema.optional(),
+  /** What its reading said is not installed (R265); absent where it missed nothing. */
+  missing: missingStateSchema.optional(),
   /**
-   * Declaration files out of installed packages the reading used, by path
-   * relative to the repository, as they were when it was read. Judged in
+   * Declaration files out of installed packages the reading used, and every
+   * other file it used that no listing of the service has, by path relative to
+   * the repository, as they were when it was read. Judged in
    * `dependencies.ts`; absent where the writer could not say.
    */
   packages: z.record(z.string(), fileStampSchema).optional(),
+  /** The declaration files of the service itself there were then, used or not (R261); absent where there was none. */
+  declared: z.array(z.string()).optional(),
   /**
    * What stood in for the packages it has not installed, as it was when it was
    * read (P83). Absent where nothing can stand in for it, or where the writer
@@ -124,6 +137,10 @@ const repoCacheSchema = z.strictObject({
   files: z.record(z.string(), fileStampSchema),
   graphPath: z.string(),
   graphHash: z.string(),
+  /** What read that graph, where it is not what wrote this cache (R242): a build of other services left it as it was. Null where nothing says. */
+  readBy: z.string().nullable().optional(),
+  /** The `readHash` of the configuration it was read under, where that is not this cache's (R261), for the same reason. Null where nothing says. */
+  readUnder: z.string().nullable().optional(),
   counts: z.strictObject({
     nodes: z.number().int().min(0),
     edges: z.number().int().min(0),
@@ -138,6 +155,13 @@ export const buildCacheSchema = z.strictObject({
   flowatlasVersion: z.string(),
   extractors: z.record(z.string(), z.string()),
   configHash: z.string(),
+  /** Of what in it a reading asks (`hashReading`, R261). */
+  readHash: z.string().optional(),
+  /**
+   * There where the build that wrote this failed and left the graph beside it as an earlier one wrote it (R261), so
+   * these entries are not about that graph: the `readHash` it was built under, null where nothing says.
+   */
+  earlierGraph: z.strictObject({ readHash: z.string().nullable() }).optional(),
   builtAt: z.string(),
   repos: z.record(z.string(), repoCacheSchema),
 });
@@ -155,6 +179,7 @@ export interface CacheExpectations {
   flowatlasVersion: string;
   extractors: Record<string, string>;
   configHash: string;
+  readHash?: string;
 }
 
 export const hashText = (text: string): string =>
@@ -243,6 +268,7 @@ export const emptyCache = (expected: CacheExpectations, builtAt: string): BuildC
   flowatlasVersion: expected.flowatlasVersion,
   extractors: { ...expected.extractors },
   configHash: expected.configHash,
+  ...(expected.readHash === undefined ? {} : { readHash: expected.readHash }),
   builtAt,
   repos: {},
 });

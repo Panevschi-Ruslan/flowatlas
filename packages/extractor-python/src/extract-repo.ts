@@ -21,12 +21,13 @@ import { decodeSource } from './decode.js';
 import { Environment } from './environment.js';
 import { Flow } from './flow.js';
 import { Modules } from './modules.js';
-import { otherBrokersRow } from './other-brokers.js';
+import { otherBrokersRow, packagesAskedFor } from './other-brokers.js';
 import { ModuleRoutes, Walked } from './routes.js';
 import { PydanticVersions } from './pydantic-version.js';
 import { PYTHON_SOURCE_ROOTS } from './sources.js';
 import { Swallowing } from './swallowing.js';
 import { parseModule, type BrokenStatement, type Module } from './syntax/index.js';
+import { noteTransports } from './unread-messages.js';
 import { FASTAPI_ROUTES, writeRoutes } from './write.js';
 
 export interface PythonRepoOptions {
@@ -187,12 +188,14 @@ export const extractPythonRepo = (options: PythonRepoOptions): PythonReading => 
   }
   const environment = new Environment(rootDir);
   const { external, listen, work } = writeRoutes(readModules, { service, builder, modules, flow, environment, versions: new PydanticVersions(rootDir) });
+  noteTransports(builder, modules.survey.paths, packagesAskedFor(rootDir));
 
   const stats: RepoStats = {
     files: files.length,
     filesRead: files.length - unreadable,
     filesUnreadable: unreadable,
     skippedExternalCalls: { ...external },
+    ...builder.messageCalls.stats(builder.nodes, builder.edges),
   };
   // With no file at all there is nothing to stand for, and an empty graph is what the build says that by.
   if (files.length === 0) return { graph: builder.build(), files, work };

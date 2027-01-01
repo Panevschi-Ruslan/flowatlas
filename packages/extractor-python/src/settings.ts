@@ -11,6 +11,7 @@
  * It asks the walk of the modules (`meaning.ts`) only what a name of a module
  * stands for, and changes nothing the walk found.
  */
+import type { BasePathDropped } from '@flowatlas/core';
 import { expressionOf, literalOf, pathOf } from './annotations.js';
 import { Asking, type Keep } from './asking.js';
 import { mayEnd } from './catching.js';
@@ -36,7 +37,7 @@ export interface Asked {
 export type Part =
   | { readonly is: 'text'; readonly text: string }
   /** A variable of the environment. `also` are those read where it is not set, in order. */
-  | { readonly is: 'setting'; readonly key: string; readonly default?: string; readonly also?: readonly string[]; /** Taken to end in a slash, or in its host: the join would have dropped its last part. */ readonly isRoot?: true }
+  | { readonly is: 'setting'; readonly key: string; readonly default?: string; readonly also?: readonly string[]; /** What of the path in it the join drops: all of it, or its last part (R248). */ readonly dropped?: BasePathDropped }
   /** `isChoice` where it is one of several things that are read. */
   | { readonly is: 'hole'; readonly asked?: Asked; readonly isChoice?: true; readonly why?: string };
 
@@ -2486,15 +2487,17 @@ const trimmedStart = (on: Extract<Thing, { is: 'value' }>): Extract<Thing, { is:
 
 const ORIGIN = /^[a-z][a-z0-9+.-]*:\/\/[^/?#]*/i;
 
+const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
 /**
  * `urljoin(base, url)`, by RFC 3986, which aiohttp joins by as well: an address
  * of its own replaces the base, a path from the root replaces the base's path,
  * and any other the last part of it.
  *
- * A path from the root over a variable is not read: what the variable holds
- * may have a path that is dropped, a node has no way to say so, and the linker
- * would put that path back. Behind the last part of a variable is where any
- * other goes, if what it holds ends in a slash; that is taken, and marked.
+ * What a variable holds may have a path of its own, which is not known here:
+ * the variable is marked with what of it is dropped, and the linker, which
+ * knows the value, drops it (R248). Over a base nobody read the path is kept
+ * all the same, for what is asked of it is known (R245).
  */
 export const joinedByRule = (base: Thing, url: Thing): Thing => {
   const [own, under] = [joinedParts(partsOf(url)), joinedParts(partsOf(base))];
@@ -2503,14 +2506,17 @@ export const joinedByRule = (base: Thing, url: Thing): Thing => {
   if (own.length === 0) return base;
   if (ORIGIN.test(text) || first?.is === 'setting') return url;
   if (first?.is !== 'text' || text.startsWith('//')) return UNREAD;
+  // `v1:run` is an address of its own, of the scheme `v1`, and no path of the base (R248).
+  if (SCHEME.test(own.map((part) => (part.is === 'text' ? part.text : '0')).join(''))) return UNREAD;
   const [root, ...rest] = under;
-  if (root?.is === 'setting' && text.startsWith('/')) return { is: 'unread', why: `its path begins with a slash, so it takes the place of any path in ${root.key}, and what ${root.key} holds is not known here` };
+  if (root?.is === 'hole') return { is: 'value', parts: joinedParts([root, ...(text.startsWith('/') ? [] : [{ is: 'text', text: '/' } as const]), ...own]) };
+  // `${HOST}:8000`: a part of the host, which is no address by itself.
+  if (root?.is === 'setting' && rest[0] !== undefined && (rest[0].is !== 'text' || !/^[/?#]/.test(rest[0].text))) return UNREAD;
   const origin = root?.is === 'text' ? ORIGIN.exec(root.text)?.[0] : undefined;
   if (root === undefined || (root.is !== 'setting' && origin === undefined)) return UNREAD;
   const path: readonly Part[] = origin === undefined || root.is !== 'text' ? rest : joinedParts([{ is: 'text', text: root.text.slice(origin.length) }, ...rest]);
   const isDropped = text.startsWith('/') || path.length === 0;
-  if (isDropped && root.is === 'setting' && root.default !== undefined && !/^[a-z][a-z0-9+.-]*:\/\/(?:[^/?#]*|[^?#]*\/)$/i.test(root.default)) return { is: 'unread', why: `its path takes the place of the last part of ${root.key}, whose default does not end in a slash` };
-  const front: Part = origin !== undefined ? { is: 'text', text: origin } : isDropped ? ({ ...root, isRoot: true } as Part) : root;
+  const front: Part = origin !== undefined ? { is: 'text', text: origin } : root.is === 'setting' && isDropped ? { ...root, dropped: text.startsWith('/') ? 'all' : (root.dropped ?? 'last') } : root;
   if (isDropped) return { is: 'value', parts: joinedParts([front, ...(text.startsWith('/') ? [] : [{ is: 'text', text: '/' } as const]), ...own]) };
   if (text.startsWith('?') || text.startsWith('#')) return { is: 'value', parts: joinedParts([front, ...path, ...own]) };
   const last = path.at(-1);

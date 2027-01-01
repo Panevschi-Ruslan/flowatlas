@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "angular-lazy-routes",
-  "generatedAt": "2026-12-28T05:46:35.848Z",
+  "generatedAt": "2026-12-31T03:12:35.804Z",
   "nodes": [
     {
       "id": "angular-lazy-routes#src/app/admin/admin-shell.component.ts:AdminShellComponent",

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:19:33.479Z",
+  "builtAt": "2026-12-31T03:13:57.175Z",
   "services": [
     {
       "name": "club",
       "repo": "./club",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1352,7 +1353,7 @@
       "file": "lib/club-stack.ts",
       "line": 54,
       "reason": "construct-repeated-unread",
-      "message": "ClubStack/lib/club-stack.ts:54 is declared once per element of ssm.StringParameter.valueFromLookup(this, '/club/extra-qu..., which the files do not settle; one is read in their place",
+      "message": "ClubStack/lib/club-stack.ts:54 is declared once per element of ssm.StringParameter.valueFromLookup(this, '…').split('…') …#ae, which the files do not settle; one is read in their place",
       "hint": "Write the collection out, or as a constant, and each is read under its own name.",
       "symbol": "ClubStack/lib/club-stack.ts:54",
       "adapter": "aws-lambda",

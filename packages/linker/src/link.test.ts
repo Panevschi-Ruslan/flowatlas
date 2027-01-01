@@ -646,6 +646,13 @@ describe('the report', () => {
     });
     expect(project.services.find((item) => item.name === 'gateway')?.skipped).toBe('no-extractor');
   });
+
+  it('says of each service whether the values are out of the code it quotes, as its own graph does (R264)', () => {
+    const said = (...graphs: RepoGraph[]) => linkGraphs(graphs, config()).project.services.map(({ name, valuesLeftOut }) => [name, valuesLeftOut]);
+    expect(said(graph('gateway', { valuesLeftOut: true }), graph('orders'))).toEqual([['gateway', true], ['orders', undefined]]);
+    // One with no graph quotes nothing.
+    expect(said(graph('orders', { valuesLeftOut: true }))).toEqual([['gateway', true], ['orders', true]]);
+  });
 });
 
 describe('a graph from an older version of the tool', () => {

@@ -1,5 +1,7 @@
+import type { GraphEdge, GraphNode } from '@flowatlas/core';
 import { describe, expect, it } from 'vitest';
 import { deadChannels, deadEntries, deadJudge, deadJudgedCounts, deadMethods, deadProviders, deadVerdict, JUDGED_TYPES, unresolvedInjectCount } from './dead.js';
+import { surveyRoutes } from '../survey.js';
 import { buildTestDb, edge, node } from './__fixtures__/test-db.js';
 
 const route = (id: string, over = {}) =>
@@ -154,6 +156,144 @@ describe('entries nothing reaches', () => {
     db.close();
     expect(rows.map((row) => row.id)).toEqual(['entry:orders:event:orphan.in']);
     expect(rows[0]!.reason).toBe('channel:orphan.in has no publisher in any repo');
+  });
+
+  describe('a handler of several channels, judged over all of them (R254)', () => {
+    const ENTRY = 'entry:orders:event:a';
+    const HANDLER = 'consumer:orders#c:C.on';
+    type Channels = Readonly<Record<string, 'published' | 'silent' | 'apart' | 'unjudged'>>;
+    const judged = (channels: Channels, more: { nodes?: GraphNode[]; edges?: GraphEdge[] } = {}) => {
+      const names = Object.keys(channels);
+      const of = (state: string): string[] => names.filter((name) => channels[name] === state);
+      const db = buildTestDb({
+        nodes: [
+          ...names.map((name) => node(`channel:${name}`, { type: 'channel', label: name })),
+          ...[...of('published'), ...of('apart')].map((name) => node(`producer:shop#p:${name}`, { type: 'producer', repo: 'shop' })),
+          node(HANDLER, { type: 'consumer', meta: { entryId: ENTRY } }),
+          node(ENTRY, { type: 'entry', kind: 'event', file: 'src/c.ts', line: 3 }),
+          ...(more.nodes ?? []),
+        ],
+        edges: [
+          ...names.map((name) => edge(`channel:${name}`, HANDLER, { type: 'consumes', ...(channels[name] === 'apart' ? { meta: { notReached: [`producer:shop#p:${name}`] } } : {}) })),
+          ...of('published').map((name) => edge(`producer:shop#p:${name}`, `channel:${name}`, { type: 'emits' })),
+          ...of('apart').map((name) => edge(`producer:shop#p:${name}`, `channel:${name}`, { type: 'emits', meta: { notReached: [HANDLER] } })),
+          edge(HANDLER, ENTRY, { type: 'triggers' }),
+          ...(more.edges ?? []),
+        ],
+        report: { channels: { total: names.length, linked: of('published').length, noConsumers: [], noProducers: [...of('silent'), ...of('apart')].map((name) => `channel:${name}`).sort() } },
+      });
+      const rows = deadEntries(db, db.report());
+      const answers = { entry: deadVerdict(db, db.report(), ENTRY)!, consumer: deadVerdict(db, db.report(), HANDLER)! };
+      db.close();
+      return { rows, ...answers };
+    };
+
+    it('is alive where one is published, whichever of them that is', () => {
+      for (const channels of [{ a: 'silent', b: 'published' }, { a: 'published', b: 'silent' }, { a: 'apart', b: 'published' }] as const) {
+        const { rows, entry, consumer } = judged(channels);
+        expect(rows).toEqual([]);
+        expect([entry.verdict, consumer.verdict]).toEqual(['alive', 'alive']);
+        expect(entry.evidence.via).toBe(`channel:${Object.entries(channels).find(([, state]) => state === 'published')![0]}`);
+      }
+    });
+
+    it('is one row where none reaches it, with what is wrong of each, and the answer about it says the same', () => {
+      const { rows, entry, consumer } = judged({ a: 'silent', b: 'apart', c: 'silent' });
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ id: ENTRY, verdict: 'dead', evidence: { missing: 'producer', via: 'channel:a' } });
+      expect(rows[0]!.reason).toBe('none of the 3 channels it takes brings it a message: channel:a, channel:c have no publisher in any repo; channel:b has publishers, and none of them reaches it: they are on another transport, or no binding leads from their key to its queue');
+      for (const answer of [entry, consumer]) expect(answer).toMatchObject({ verdict: 'dead', reason: rows[0]!.reason, evidence: rows[0]!.evidence });
+    });
+
+    it('is not known where the build says nothing of one of them', () => {
+      const { rows, entry, consumer } = judged({ a: 'silent', b: 'unjudged' });
+      expect(rows).toEqual([]);
+      expect([entry.verdict, consumer.verdict]).toEqual(['unknown', 'unknown']);
+      expect(entry.reason).toContain('channel:b');
+    });
+
+    it('is alive where something else runs it, in the list as in the answer', () => {
+      const { rows, entry } = judged({ a: 'silent' }, { nodes: [node('shop#src/s.ts:start', { type: 'function', repo: 'shop' })], edges: [edge('shop#src/s.ts:start', ENTRY, { type: 'calls' })] });
+      expect(rows).toEqual([]);
+      expect(entry).toMatchObject({ verdict: 'alive', reason: 'reached', evidence: { callers: 1 } });
+    });
+  });
+
+  it('is not known of a handler that takes a channel whose name was not read beside a silent one (R254)', () => {
+    const judged = (meta: Record<string, unknown>) => {
+      const db = buildTestDb({
+        nodes: [node('channel:quiet', { type: 'channel' }), node('consumer:orders#c', { type: 'consumer', meta: { entryId: 'entry:orders:event:quiet', ...meta } }), node('entry:orders:event:quiet', { type: 'entry', kind: 'event' })],
+        edges: [edge('channel:quiet', 'consumer:orders#c', { type: 'consumes' }), edge('consumer:orders#c', 'entry:orders:event:quiet', { type: 'triggers' })],
+        report: { channels: { total: 1, linked: 0, noConsumers: [], noProducers: ['channel:quiet'] } },
+      });
+      const said = { listed: deadEntries(db, db.report()).length, answers: ['entry:orders:event:quiet', 'consumer:orders#c'].map((id) => deadVerdict(db, db.report(), id)!) };
+      db.close();
+      return said;
+    };
+    expect(judged({})).toMatchObject({ listed: 1, answers: [{ verdict: 'dead' }, { verdict: 'dead' }] });
+    const { listed, answers } = judged({ takesUnread: true });
+    expect(listed).toBe(0);
+    for (const answer of answers) expect(answer).toMatchObject({ verdict: 'unknown', reason: 'it also takes a channel whose name was not read, beside channel:quiet' });
+  });
+
+  it('lists a handler no publish reaches without a report too, as it answers of it (R254)', () => {
+    const db = buildTestDb({
+      nodes: [node('channel:stock', { type: 'channel' }), node('producer:shop#p', { type: 'producer', repo: 'shop' }), node('consumer:orders#c', { type: 'consumer', meta: { entryId: 'entry:orders:event:stock' } }), node('entry:orders:event:stock', { type: 'entry', kind: 'event' })],
+      edges: [edge('producer:shop#p', 'channel:stock', { type: 'emits', meta: { notReached: ['consumer:orders#c'] } }), edge('channel:stock', 'consumer:orders#c', { type: 'consumes', meta: { notReached: ['producer:shop#p'] } })],
+    });
+    const [listed, answer] = [deadEntries(db, undefined), deadVerdict(db, undefined, 'entry:orders:event:stock')!];
+    db.close();
+    expect(listed.map(({ id, reason }) => [id, reason])).toEqual([['entry:orders:event:stock', answer.reason]]);
+    expect(answer.verdict).toBe('dead');
+  });
+
+  it('answers a route by the procedure it answers for, as the build lists it (P58)', () => {
+    const procedure = (key: string) => node(`entry:orders:rpc:${key}`, { type: 'entry', kind: 'rpc', file: 'src/router.ts', meta: { key, call: 'query', served: ['src/mount.ts'] } });
+    const nodes = [
+      procedure('order.byId'),
+      procedure('order.old'),
+      route('entry:orders:http:GET:/order.byId', { meta: { procedure: 'order.byId' } }),
+      route('entry:orders:http:GET:/order.old', { meta: { procedure: 'order.old' } }),
+      route('entry:orders:http:GET:/rpc/*', { file: 'src/mount.ts', meta: { path: '/rpc/*' } }),
+      node('ui_api_call:web#1', { type: 'ui_api_call', repo: 'web' }),
+    ];
+    const edges = [edge('ui_api_call:web#1', 'entry:orders:rpc:order.byId', { type: 'hits' })];
+    const db = buildTestDb({ nodes, edges, report: { routes: surveyRoutes(nodes, edges) } });
+    for (const report of [db.report(), undefined]) {
+      expect(deadEntries(db, report).map(({ id }) => id)).toEqual(['entry:orders:http:GET:/order.old']);
+      for (const id of ['entry:orders:http:GET:/order.byId', 'entry:orders:http:GET:/rpc/*']) expect(deadVerdict(db, report, id)).toMatchObject({ verdict: 'alive', evidence: { callers: 1, caller: 'ui_api_call:web#1', via: 'entry:orders:rpc:order.byId' } });
+      expect(deadVerdict(db, report, 'entry:orders:http:GET:/order.old')).toMatchObject({ verdict: 'dead' });
+    }
+    db.close();
+  });
+
+  it('does not call a pattern dead whose publishers are at the channels it selects', () => {
+    const pattern = (selects: string[]) => node('channel:orders/#', { type: 'channel', meta: { subscribedPattern: { text: 'orders/#' }, patternSelects: selects } });
+    const verdict = (selects: string[]) => {
+      const db = buildTestDb({
+        nodes: [pattern(selects), node('channel:orders/new', { type: 'channel' }), node('producer:shop#p', { type: 'producer', repo: 'shop' }), node('consumer:orders#c', { type: 'consumer' })],
+        edges: [edge('producer:shop#p', 'channel:orders/new', { type: 'emits' }), edge('channel:orders/#', 'consumer:orders#c', { type: 'consumes' })],
+      });
+      const answer = deadVerdict(db, db.report(), 'channel:orders/#')!;
+      db.close();
+      return answer;
+    };
+    expect(verdict(['channel:orders/new'])).toMatchObject({ verdict: 'alive', evidence: { callers: 1, caller: 'producer:shop#p' } });
+    expect(verdict([]).verdict).toBe('dead');
+  });
+
+  it('answers a GraphQL field by the rule it is listed by', () => {
+    const field = (id: string, meta: Record<string, unknown>) => node(`entry:orders:graphql:${id}`, { type: 'entry', kind: 'graphql', meta });
+    const fields = [field('Query.order', { returns: 'Order' }), field('Order.lines', { field: true, type: 'Order' }), field('Query.old', { returns: 'Old' }), field('Old.lines', { field: true, type: 'Old' })];
+    const db = buildTestDb({
+      nodes: [...fields, node('http_out:web#1', { type: 'http_out', repo: 'web' })],
+      edges: [edge('http_out:web#1', fields[0]!.id, { type: 'http_calls' })],
+    });
+    const listed = deadEntries(db, db.report());
+    const answers = fields.map(({ id }) => deadVerdict(db, db.report(), id)!);
+    db.close();
+    expect(listed.map((row) => row.key).sort()).toEqual(['Old.lines', 'Query.old']);
+    expect(answers.map(({ verdict }) => verdict)).toEqual(['alive', 'alive', ...listed.map((row) => row.verdict)]);
   });
 
   it('narrows to one service when asked', () => {

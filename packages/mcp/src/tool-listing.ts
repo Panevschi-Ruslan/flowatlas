@@ -219,7 +219,7 @@ const stamped = (path: string): number => {
 /** What the graph holds that a need asks about, read once per database. */
 const graphFactsOf = (db: GraphDb): NonNullable<ToolFacts['graph']> => {
   const held = db.held();
-  return { nodes: new Set(held.nodes), entryKinds: new Set(held.entryKinds), edges: new Set(held.edges), types: db.counts().types };
+  return { nodes: new Set(held.nodes), entryKinds: new Set(held.entryKinds), edges: new Set(held.edges), types: db.hasDeclaredTypes() ? db.counts().types : 0 };
 };
 
 export interface ListingOptions {

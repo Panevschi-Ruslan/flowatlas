@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:53:55.425Z",
+  "builtAt": "2026-12-31T03:27:16.966Z",
   "services": [
     {
       "name": "console",
       "repo": "./console",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -985,13 +987,13 @@
       "line": 9,
       "reason": "navigation-unresolved",
       "level": "info",
-      "message": "src/components/Resume.tsx navigates to an address under /app whose rest is written as code (/app${search.get('from')}), so which page it shows is not read",
+      "message": "src/components/Resume.tsx navigates to an address under /app whose rest is written as code (/app${search.get('…')} …#36), so which page it shows is not read",
       "hint": "Write the address as a literal or a template of one, or as `{ name: '...' }` with a literal name.",
-      "symbol": "Resume navigates to /app${search.get('from')}",
+      "symbol": "Resume navigates to /app${search.get('…')} …#36",
       "meta": {
         "cause": "navigation-unresolved",
         "why": "dynamic",
-        "navigates": "/app${search.get('from')}",
+        "navigates": "/app${search.get('…')} …#36",
         "prefix": "/app"
       },
       "service": "site"

@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import {
   SCHEMA_VERSION,
   structuralHash,
+  VALUES_LEFT_OUT,
   type GraphEdge,
   type GraphNode,
   type ProjectGraph,
@@ -70,14 +71,20 @@ export interface Parts {
 export const graphOf = (parts: Parts = {}): ProjectGraph => ({
   schemaVersion: SCHEMA_VERSION,
   builtAt: FIXED,
-  services: parts.services ?? [{ name: 'orders', repo: './orders', type: 'nestjs', extractor: null }],
+  services: parts.services ?? [{ name: 'orders', repo: './orders', type: 'nestjs', extractor: null, ...VALUES_LEFT_OUT }],
   nodes: parts.nodes ?? [],
   edges: parts.edges ?? [],
   types: parts.types ?? {},
   unresolved: parts.unresolved ?? [],
 });
 
-export const emptyReport = (): LinkReport => ({
+/** The same as a version wrote it that kept the values handed to a call in the code it quotes (R264). */
+export const ofEarlier = (graph: ProjectGraph): ProjectGraph => ({
+  ...graph,
+  services: graph.services.map(({ valuesLeftOut: _said, ...service }) => service),
+});
+
+export const emptyReport =(): LinkReport => ({
   schemaVersion: SCHEMA_VERSION,
   builtAt: FIXED,
   configHash: 'test',

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-no-data",
-  "generatedAt": "2026-11-23T14:44:20.030Z",
+  "generatedAt": "2026-12-31T03:23:05.994Z",
   "nodes": [
     {
       "id": "entry:nest-no-data:http:DELETE:/notifications/:param",

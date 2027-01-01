@@ -1,5 +1,5 @@
 import { patternSelection } from '@flowatlas/linker';
-import { buildFlowTree, projectDetail, projectEdge, type FlowNode } from '@flowatlas/mcp';
+import { apartSaid, buildFlowTree, inPartLines, projectDetail, projectEdge, reachedIn, type FlowNode } from '@flowatlas/mcp';
 import type { Command } from 'commander';
 import { openDbFromOptions, sourceRootsFor } from '../db.js';
 import { withQueryOptions, type QueryOptions } from '../options.js';
@@ -63,6 +63,10 @@ const answerChannel = (name: string, options: QueryOptions, io: QueryIo = proces
     const mark = settings.ascii ? '!' : '⚠';
     if (producers.length === 0) warnings.push(`${mark} no producers`);
     if (forward.root.children.length === 0) warnings.push(`${mark} no consumers`);
+    const apart = apartSaid(db, channel.id);
+    if (apart !== undefined) warnings.push(`${mark} ${apart}`);
+    // An end in a service read in part is in neither list (R265).
+    for (const line of inPartLines(db, reachedIn(db, drawn === undefined ? [] : [drawn]))) warnings.push(`${mark} ${line}`);
 
     present(
       db,

@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T20:22:28.538Z",
+  "builtAt": "2026-12-31T03:27:29.182Z",
   "services": [
     {
       "name": "orders-api",
       "repo": "./orders-api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog-api",
       "repo": "./catalog-api",
       "type": "fastify",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "cart-api",
       "repo": "./cart-api",
       "type": "koa",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

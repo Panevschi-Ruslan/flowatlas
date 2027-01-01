@@ -9,6 +9,7 @@ import {
   mayClimbTo,
   normalizePath,
   scanCeilingOf,
+  quotedWithoutValues,
   toPosixPath,
   workspaceGlobs,
   workspacePackages,
@@ -596,7 +597,7 @@ const gateOf = (node: ts.Node, file: ts.SourceFile, definition: ModuleDefinition
       unknown ??= condition?.getText(file);
       continue;
     }
-    if (Boolean(value) !== holds) return { outcome: 'skipped', written: condition?.getText(file) ?? '' };
+    if (Boolean(value) !== holds) return { outcome: 'skipped', written: quotedWithoutValues(condition?.getText(file) ?? '', Number.POSITIVE_INFINITY) };
   }
   return unknown === undefined && wants.every(({ condition }) => condition !== undefined) ? { outcome: 'made' } : { outcome: 'conditional' };
 };
@@ -1268,7 +1269,7 @@ export const nuxtModulesOf = (repoDir: string, layers: readonly NuxtLayer[], bou
 
   for (const layer of layers) {
     const written = configValueAt(layer.layout.config?.value, 'modules');
-    if (written instanceof NotLiteral) rows.push(unreadModuleRow(layer, written.text, 'dynamic'));
+    if (written instanceof NotLiteral) rows.push(unreadModuleRow(layer, quotedWithoutValues(written.text, Number.POSITIVE_INFINITY), 'dynamic'));
     for (const listed of Array.isArray(written) ? written : []) {
       // `['@nuxtjs/i18n', { ... }]`: the module and its options.
       const entry: unknown = Array.isArray(listed) ? listed[0] : listed;
@@ -1280,7 +1281,7 @@ export const nuxtModulesOf = (repoDir: string, layers: readonly NuxtLayer[], bou
         else if (entry.startsWith('.') || isAbsolute(entry)) byPath(resolve(layer.dir, entry), entry, layer, inline);
         else byName(entry, layer, inline);
       } else if (entry instanceof NotLiteral) {
-        rows.push(unreadModuleRow(layer, entry.text, /^\s*(?:defineNuxtModule\s*\(|\(|async\b|function\b)/.test(entry.text) ? 'inline' : 'dynamic'));
+        rows.push(unreadModuleRow(layer, quotedWithoutValues(entry.text, Number.POSITIVE_INFINITY), /^\s*(?:defineNuxtModule\s*\(|\(|async\b|function\b)/.test(entry.text) ? 'inline' : 'dynamic'));
       } else if (typeof entry === 'object' && entry !== null) rows.push(unreadModuleRow(layer, 'an object', 'inline'));
     }
     for (const file of ownModuleFiles(root, layer)) take(file, fromRepo(root, file), layer, dirname(file));

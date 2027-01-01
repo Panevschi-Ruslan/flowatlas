@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "koa-react-full-stack",
-  "generatedAt": "2026-11-23T14:37:05.163Z",
+  "generatedAt": "2026-12-31T03:18:36.685Z",
   "nodes": [
     {
       "id": "db_query:koa-react-full-stack#src/server/orders.repository.ts:16:33",

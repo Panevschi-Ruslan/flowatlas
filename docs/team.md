@@ -97,6 +97,30 @@ checkout here behind its upstream branch, as of its last fetch, says so in
 `start_here` (`behind`) and `doctor` (`checkout-behind`), whose hint names
 `flowatlas pull` for the graph of what was merged.
 
+A bundle another version of flowatlas built is compared, and `diff --pulled` says
+so: what only the bundle has is listed as not compared, not as fixed, and no
+verdict is `safe` on it, since the two versions may read the same code
+differently (R242). A finding on a type the bundle has by its name alone, or read less
+of, is not new but not compared, and fails no `--fail-on-contract-break` (R256). The
+same where only some services in the bundle were read by another version. Keep the version in CI and on your machines the same, or build
+and publish again after an update. An older flowatlas reads a graph and a
+baseline of this one as it read its own. It does not know that values are left
+out of the code quoted there (`valuesLeftOut`, [formats](formats.md#values-in-quoted-code)),
+so it lists each row that has one as new and as gone: accept a baseline with
+the version that checks against it.
+
+The same for a bundle, or some services in it, read under another configuration
+(R261): `diff --pulled` is `unknown` and names them. A pull request that edits the
+configuration is the ordinary case, since the team's graph cannot have been read
+under it yet. Compare it with `flowatlas diff <base-ref>`, which reads both sides
+with the configuration of the branch. That needs every service checked out: one that is
+not is still taken from the team's graph, and the answer stays `unknown` and names it.
+With only your own repository here, check the others out, or have the team's graph built
+and published with this configuration. Once the change is merged and CI has published,
+`pull` brings a graph that fits. A change of a rule, an output path or a service's tags
+[changes no reading](CLI.md#flowatlas-diff-base-ref-head-ref) and is compared as before.
+`publish` warns where the graph it packs was not read under the configuration there.
+
 ## Where the bundle comes from
 
 | `remote.url` | Reads |

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:25:56.099Z",
+  "builtAt": "2026-12-31T03:29:29.613Z",
   "services": [
     {
       "name": "lending",
       "repo": ".",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -684,7 +685,7 @@
       "file": "src/handlers/resume-run.ts",
       "line": 7,
       "reason": "start-name-unread",
-      "message": "handler -> orchestrator.start({ runId: event.pathParameters?.['runId'] ",
+      "message": "handler -> orchestrator.start({ runId: event.pathParameters?.['…'] ?? ' …#67",
       "hint": "The name of the workflow this starts is not written where it can be read. Write the deployed name or its ARN, or a value of the environment the deployment sets; where the code names it some other way, say how in the `names` table of a starter description.",
       "symbol": "producer:lending#src/handlers/resume-run.ts:7:9",
       "service": "lending"

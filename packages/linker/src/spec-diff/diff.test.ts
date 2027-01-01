@@ -252,6 +252,42 @@ describe('diffSpecs (P118)', () => {
     expect(diffSpecs(specs({ secondGuard: true }), edited(doubted, { secondGuard: true })).changes).toEqual([]);
   });
 
+  describe('a change of a type that stands at several places (R259)', () => {
+    /** The answer of a route has one type at `first` and at `second.of`. */
+    const answering = (amount: string): WrittenSpec[] =>
+      edited((documents) => {
+        const { schemas } = openapi(documents)['components'];
+        const price = { $ref: '#/components/schemas/Price' };
+        schemas['Price'] = { type: 'object', properties: { amount: { type: amount } }, required: ['amount'] };
+        schemas['Order'] = { type: 'object', properties: { first: price, second: { type: 'object', properties: { of: price }, required: ['of'] } }, required: ['first', 'second'] };
+      });
+    const weighed = (levelAt: (field: string) => 'error' | 'info'): SpecChange[] =>
+      diffSpecs(answering('number'), answering('string'), {
+        isWhole: true,
+        useOf: ({ field }) => ({ direction: 'breaking', why: '', level: levelAt(field ?? ''), verdict: `at ${field}`, among: 1, readers: [], flows: [] }),
+      }).changes.filter(({ operation }) => operation === 'GET /orders/{id}');
+
+    it('is one, at the nearest, and as loud as the use of any of them', () => {
+      expect(weighed(() => 'info')).toMatchObject([{ field: 'response.first.amount', elsewhere: 1, level: 'info', use: { verdict: 'at response.first.amount' } }]);
+      expect(weighed((field) => (field === 'response.second.of.amount' ? 'error' : 'info'))).toMatchObject([{ field: 'response.first.amount', elsewhere: 1, level: 'error', use: { verdict: 'at response.second.of.amount' } }]);
+    });
+
+    it('is no info where not every place is known, and none of those known is used', () => {
+      const many = (amount: string): WrittenSpec[] =>
+        edited((documents) => {
+          const { schemas } = openapi(documents)['components'];
+          const price = { $ref: '#/components/schemas/Price' };
+          schemas['Price'] = { type: 'object', properties: { amount: { type: amount } } };
+          schemas['Order'] = { type: 'object', properties: Object.fromEntries(Array.from({ length: 80 }, (_, at) => [`at${at}`, price])) };
+        });
+      const [change] = diffSpecs(many('number'), many('string'), {
+        isWhole: true,
+        useOf: () => ({ direction: 'breaking', why: '', level: 'info', verdict: 'nobody reads it', among: 1, readers: [], flows: [] }),
+      }).changes.filter(({ operation }) => operation === 'GET /orders/{id}');
+      expect(change).toMatchObject({ level: 'warning', elsewhere: 64, use: { level: 'warning', verdict: expect.stringContaining('there are more') } });
+    });
+  });
+
   it('weighs a change by the callers an override gives', () => {
     const report = diffSpecs(specs(), specs({ requiredChannel: true }), { callers: () => [] });
     expect(said(report.changes)).toEqual(['warning request-property-added-required orders POST /orders body.channel']);

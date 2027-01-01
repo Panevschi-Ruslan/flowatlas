@@ -366,6 +366,12 @@ export interface ExchangeRouting {
    * the broker to choose one.
    */
   readonly queues?: readonly QueueDeclarationCall[];
+  /**
+   * How one exchange is bound to another (R254): the call,
+   * `channel.bindExchange(to, from, key)`, and the option of a module that
+   * lists such bindings.
+   */
+  readonly between?: { readonly method: string; readonly toArg: number; readonly fromArg: number; readonly option: string };
 }
 
 export interface QueueBindingCall {

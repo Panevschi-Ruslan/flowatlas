@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:47.384Z",
+  "builtAt": "2026-12-31T03:20:31.697Z",
   "services": [
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -4501,7 +4505,13 @@
       ],
       "meta": {
         "declKind": "class",
-        "exported": true
+        "exported": true,
+        "known": {
+          "fields": {
+            "counts": "Record<string,number>"
+          }
+        },
+        "knownHash": "8ac8f562d7e10deb"
       }
     },
     "type:web#CreateOrderDto": {

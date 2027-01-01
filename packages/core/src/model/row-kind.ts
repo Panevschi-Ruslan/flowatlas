@@ -76,6 +76,10 @@ const NOTES: readonly string[] = [
   // and a binding read by the type another service declares its exchange with (R201)
   'queue-bound-in-another-service',
   'exchange-type-in-another-service',
+  // One channel name whose publishers and consumers no message passes between: two transports, a key and a queue (R254)
+  'channel-ends-apart',
+  // And such ends that something not read may join: kept joined, as a guess
+  'channel-ends-unsure',
   // A navigation out of the application, to an address with a host (P265)
   'navigation-external',
   // A navigation joined to a page under the locale segment a middleware puts in front (P291)
@@ -104,6 +108,8 @@ const NOTES: readonly string[] = [
   // written description won over, and one nothing in its services matches
   'pattern-shadowed',
   'pattern-unmatched',
+  // An entry of services[].baseUrlAt no request with an unread address is at (R245)
+  'base-url-at-unmatched',
   // A described broker whose calls a reader built in reads already, read once by that reader (R203)
   'description-redundant',
   // Calls read on values a client handed back, by the package the source names, with it not installed (R206)

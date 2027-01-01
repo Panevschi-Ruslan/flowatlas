@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:32:47.183Z",
+  "builtAt": "2026-12-31T03:13:35.012Z",
   "services": [
     {
       "name": "cms",
       "repo": "./cms",
       "type": "strapi",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "poller",
       "repo": "./poller",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -895,7 +898,7 @@
       "level": "info",
       "sites": 2,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "tag.create@4 -> strapi.documents('plugin::tags.tag').create",
+      "symbol": "tag.create@4 -> strapi.documents('…').create …#b3",
       "meta": {
         "causes": [
           {
@@ -905,7 +908,7 @@
               {
                 "file": "src/extensions/tags/strapi-server.ts",
                 "line": 5,
-                "symbol": "tag.create@4 -> strapi.documents('plugin::tags.tag').create"
+                "symbol": "tag.create@4 -> strapi.documents('…').create …#b3"
               },
               {
                 "file": "src/extensions/tags/strapi-server.ts",

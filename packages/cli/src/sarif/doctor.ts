@@ -10,6 +10,7 @@
  * suppressed, with the note it was accepted with.
  */
 import { describeAcceptedProblem, rowKindOf, type AcceptedGap, type RowKind, type Unresolved } from '@flowatlas/core';
+import { unresolvedKey } from '../doctor/baseline.js';
 import { hintFor } from '../doctor/hints.js';
 import { noWayInSentence } from '../doctor/ways-in.js';
 import type { DoctorReport, DoctorRow } from '../doctor/schema.js';
@@ -105,7 +106,8 @@ export const doctorFindings = (report: DoctorReport, options: DoctorSarifOptions
     for (const row of group.rows) {
       if (desynced.has(placeKey({ ...row, reason: group.reason }))) continue;
       const found = rowFinding({ ...row, reason: group.reason, kind: group.kind }, {});
-      const state = stateOf(found.key.value, row.level);
+      const { symbol, ...place } = row;
+      const state = stateOf(unresolvedKey({ ...place, reason: group.reason, ...(symbol === null ? {} : { symbol }) }), row.level);
       findings.push(state === undefined ? found : { ...found, baselineState: state });
     }
   }
@@ -190,7 +192,7 @@ export const doctorCut = (report: DoctorReport): number =>
 /** What the report says of itself that is no one result: why it is partial, and the verdict. */
 export const doctorNotes = (report: DoctorReport): Array<{ level: SarifLevel; text: string }> => [
   ...(report.note === null ? [] : [{ level: 'warning' as const, text: report.note }]),
-  ...(report.contracts.note === null ? [] : [{ level: 'warning' as const, text: report.contracts.note }]),
+  ...(report.contracts.note === null ? [] : [{ level: report.contracts.status === 'ok' ? ('note' as const) : ('warning' as const), text: report.contracts.note }]),
   ...(report.markers.note === null ? [] : [{ level: 'note' as const, text: report.markers.note }]),
   ...(report.unresolved.accepted?.problem === undefined
     ? []
@@ -198,6 +200,7 @@ export const doctorNotes = (report: DoctorReport): Array<{ level: SarifLevel; te
   ...(report.baseline.status === 'missing' || report.baseline.status === 'invalid'
     ? [{ level: 'warning' as const, text: report.baseline.note ?? `baseline ${report.baseline.status}` }]
     : []),
+  ...(report.baseline.otherVersion === undefined ? [] : [{ level: 'warning' as const, text: report.baseline.otherVersion }]),
   ...report.rules.notes.map((note) => ({ level: 'note' as const, text: `${note.rule}: ${note.message} (${note.reason})` })),
   ...report.verdict.reasons.map((reason) => ({ level: report.verdict.exitCode === 0 ? ('note' as const) : ('error' as const), text: `verdict: ${reason}` })),
 ];

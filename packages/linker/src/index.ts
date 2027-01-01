@@ -40,6 +40,7 @@ export { readAsyncapiDocument } from './asyncapi/index.js';
 export { OPENAPI_VERSION, proceduresOf, writeOpenapiDocument, writeOpenapiDocuments } from './openapi/write.js';
 export { ASYNCAPI_VERSION, writeAsyncapiDocument } from './asyncapi/write.js';
 export {
+  BEHIND_KEY,
   DEFAULT_SPEC_DEPTH,
   SCHEMA_REF_PREFIX,
   shapeWriter,
@@ -69,13 +70,16 @@ export { routeInventory } from './document/inventory.js';
 export type { InventoryRow } from './document/inventory.js';
 export * from './spec-diff/index.js';
 export { botCodeBehind, botFileKey, botFilesOf, isBotKind } from './analysis/bots.js';
-export { surveyChannels, surveyRoutes } from './survey.js';
+export { channelsApart, surveyChannels, surveyRoutes } from './survey.js';
+export { BASE_URL_AT_UNMATCHED } from './unread-base.js';
 export type { ChannelSurvey, RouteSurvey } from './survey.js';
 export { matchesRoutePattern } from './route-audit.js';
 export { registeredFirst, routeOrderOf, routerOf } from './route-order.js';
 export { answeringAt, couldReach, isMatch, matchRoute, oneSegmentOff, pathAnswers } from './route-match.js';
 export type { RouteMatch, RouteMiss, RouteResult } from './route-match.js';
 export { missedOf } from './report.js';
+export { reachedServices, reachingOf, reachingOfKind, readInPart, readInPartLines } from './read-in-part.js';
+export type { ReachedServices, Reaching, ReadInPart, ReadInPartLine } from './read-in-part.js';
 export {
   channelToken,
   MISSING_KINDS,
@@ -115,7 +119,7 @@ export { compareDeclarations } from './diff/compare-declarations.js';
 export type { DeclarationCompareOptions } from './diff/compare-declarations.js';
 export { diffGraphs, impactedNodes } from './diff/diff-graphs.js';
 export { edgeFingerprint, nodeFingerprint, stableJson } from './diff/fingerprint.js';
-export { CHECK_FORMAT_VERSION, CHECK_REASON_KINDS, CHECK_REFUSALS, CHECK_VERDICTS, DIFF_WARNINGS } from './diff/report.js';
+export { CHECK_FORMAT_VERSION, CHECK_REASON_KINDS, CHECK_REFUSALS, CHECK_VERDICTS, DIFF_WARNINGS, otherConfigurationSaid, otherVersionSaid } from './diff/report.js';
 export type {
   CheckMove,
   CheckPin,
@@ -217,14 +221,16 @@ export {
   DIFF_SECTIONS,
   GAP_REF_KINDS,
   LOST_JOIN_KINDS,
+  PERHAPS_JOIN_KINDS,
+  SETTLED_JOIN_KINDS,
   TYPE_FIELD_CHANGES,
   edgeKeyOf,
   sectionsMissing,
 } from './diff/types.js';
 export { diffUnresolved, gapRefsOf } from './diff/gap-refs.js';
 export type { GapGraph } from './diff/gap-refs.js';
-export { lostJoins, NEVER_PRODUCED, NO_EDGE, REQUEST_JOIN_EDGES } from './diff/lost-joins.js';
-export type { JoinGraph } from './diff/lost-joins.js';
+export { lostJoins, NEVER_PRODUCED, NO_EDGE, perhapsBroken, perhapsJoins, perhapsSaid, REQUEST_JOIN_EDGES, settledJoins, settledSaid } from './diff/lost-joins.js';
+export type { IsSameCode, JoinGraph } from './diff/lost-joins.js';
 export type {
   BlastEntry,
   BlastOptions,
@@ -243,6 +249,10 @@ export type {
   LostJoinKind,
   NodeChange,
   NodeDiff,
+  PerhapsJoin,
+  PerhapsJoinKind,
+  SettledJoin,
+  SettledJoinKind,
   TypeChange,
   TypeDiff,
   TypeFieldChange,

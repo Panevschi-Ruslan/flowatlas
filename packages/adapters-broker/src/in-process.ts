@@ -7,6 +7,7 @@ import {
 import { Node, SyntaxKind, VariableDeclarationKind, type CallExpression, type ClassDeclaration, type Node as TsNode, type SourceFile } from 'ts-morph';
 import type { InProcessBus, InProcessSettingsSite } from './adapters/types.js';
 import type { ChannelVia } from './channel-name.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * A bus that lives in one process, its settings read (P408).
@@ -113,7 +114,7 @@ const optionIn = <T>(options: TsNode | undefined, key: string, accept: (value: u
     let found: Option<T> | undefined;
     for (const property of object.getProperties()) {
       if (Node.isSpreadAssignment(property)) {
-        spread = property.getExpression().getText().slice(0, 60);
+        spread = quoteOf(property.getExpression());
         // A key written before the spread may be overwritten by it.
         found = undefined;
         continue;
@@ -124,7 +125,7 @@ const optionIn = <T>(options: TsNode | undefined, key: string, accept: (value: u
       found =
         value !== undefined && value.resolved && accept(value.value)
           ? { value: value.value }
-          : { unread: `${said} sets ${key} to ${(written ?? property).getText().slice(0, 60)}, which is worked out when the code runs` };
+          : { unread: `${said} sets ${key} to ${quoteOf(written ?? property)}, which is worked out when the code runs` };
     }
     if (found !== undefined) return found;
     return spread === undefined ? { absent: true } : { unread: `${said} spreads ${spread} into its options, which may set ${key}` };
@@ -135,7 +136,7 @@ const optionIn = <T>(options: TsNode | undefined, key: string, accept: (value: u
     if (held === undefined) return { absent: true };
     return accept(held) ? { value: held } : { unread: `${said} sets ${key} to a value that is not one` };
   }
-  return { unread: `${said} is handed ${object.getText().slice(0, 60)}, options built when the code runs` };
+  return { unread: `${said} is handed ${quoteOf(object)}, options built when the code runs` };
 };
 
 const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
@@ -259,9 +260,9 @@ export const listAt = (node: TsNode | undefined): ListRead | undefined => {
     const entries = value.value as unknown[];
     return entries.every((entry): entry is string => typeof entry === 'string')
       ? { list: entries }
-      : { unread: `the list ${held.getText().slice(0, 60)} holds something other than text` };
+      : { unread: `the list ${quoteOf(held)} holds something other than text` };
   }
-  if (Node.isArrayLiteralExpression(held)) return { unread: `an entry of the list ${held.getText().slice(0, 60)} is worked out when the code runs, or is a symbol` };
+  if (Node.isArrayLiteralExpression(held)) return { unread: `an entry of the list ${quoteOf(held)} is worked out when the code runs, or is a symbol` };
   return undefined;
 };
 
@@ -445,7 +446,7 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
       const other = writes.find((each) => !isMaker(each)) as TsNode;
       return {
         service: true,
-        unread: `${className}.${name} is set to an emitter the class makes at ${at(made[0] as TsNode)} and to ${other.getText().slice(0, 60)} at ${at(other)}, so which emitter a call on it goes through is not read`,
+        unread: `${className}.${name} is set to an emitter the class makes at ${at(made[0] as TsNode)} and to ${quoteOf(other)} at ${at(other)}, so which emitter a call on it goes through is not read`,
       };
     }
     // Handed out: anything but a call on it or a write to it, in the class or one extending it.
@@ -459,7 +460,7 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
       if (own && (called || written)) continue;
       return {
         service: true,
-        unread: `${className}.${name} is an emitter the class makes, and ${(use ?? access).getText().slice(0, 60)} at ${at(reference)} hands it out, so which listeners share it is not read`,
+        unread: `${className}.${name} is an emitter the class makes, and ${quoteOf(use ?? access)} at ${at(reference)} hands it out, so which listeners share it is not read`,
       };
     }
     return { owner: `${fileOf(owner)}:${className}`, className, makers: made.map(bare), declaration: owner };
@@ -555,7 +556,7 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
    */
   const holderOf = (receiver: TsNode, owner: ClassDeclaration, className: string): BusInstance => {
     const at = bare(receiver);
-    const said = at.getText().slice(0, 60);
+    const said = quoteOf(at);
     const not = (why: string): BusInstance => ({
       instanceUnread: `the ${className} it goes through, ${said} at ${placeSaid(at, fileOf)}, ${why}, so which instance's emitter it is is not told apart: read on the class's emitter, every instance's`,
     });
@@ -595,7 +596,7 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
       });
       if (writes.length !== 1 || !makesInstance(writes[0], owner)) return not(`is a field not set once, to a new ${className}()`);
       const elsewhere = setElsewhere(declaringClass, declaration, field);
-      if (elsewhere !== undefined) return not(`is a field set again through ${elsewhere.getText().slice(0, 60)} at ${placeSaid(elsewhere, fileOf)}`);
+      if (elsewhere !== undefined) return not(`is a field set again through ${quoteOf(elsewhere)} at ${placeSaid(elsewhere, fileOf)}`);
       return { instance: `${fileOf(declaringClass)}:${declaringClass.getName() ?? 'the class'}.${field}` };
     }
     return not(`is not a const, a field or a construction`);
@@ -686,7 +687,7 @@ export const busReader = (bus: InProcessBus, fileOf: (node: TsNode) => string) =
         // Still the same instance: a call on `this`, or a function's, made inside the class.
         if ((receiver === undefined || Node.isThisExpression(receiver)) && isOrExtends(classOf(hop), own.declaration)) continue;
         if (receiver === undefined) {
-          return { instanceUnread: `${own.className}'s emitter is reached through ${hop.getText().slice(0, 60)} at ${placeSaid(hop, fileOf)}, a call on no instance, so which one it is is not told apart: read on the class's emitter, every instance's` };
+          return { instanceUnread: `${own.className}'s emitter is reached through ${quoteOf(hop)} at ${placeSaid(hop, fileOf)}, a call on no instance, so which one it is is not told apart: read on the class's emitter, every instance's` };
         }
         return holderOf(receiver, own.declaration, own.className);
       }

@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildJson, buildProject, summariseBuild } from '../commands/build.js';
 import { BUILD_STAMP } from '../version.js';
-import { hashText } from './cache.js';
+import { hashGraphFile } from './incremental.js';
 import { cleanLeftovers, LEFTOVERS_FILE, notCleanedLine } from './leftovers.js';
 
 const scratch = mkdtempSync(join(tmpdir(), 'flowatlas-leftovers-'));
@@ -275,7 +275,7 @@ describe('a build over a directory an earlier version wrote (R249)', () => {
         const text = asWritten({ ...(JSON.parse(readFileSync(graph, 'utf8')) as object), said: OLD });
         const was = JSON.parse(readFileSync(cache, 'utf8')) as { repos: Record<string, { graphHash: string }> };
         writeFileSync(graph, text);
-        was.repos['orders']!.graphHash = hashText(text);
+        was.repos['orders']!.graphHash = hashGraphFile(graph);
         writeFileSync(cache, asWritten(was));
       }
       if (when === 'update') writeFileSync(cache, asWritten({ ...(JSON.parse(readFileSync(cache, 'utf8')) as object), flowatlasVersion: '0.8.1' }));

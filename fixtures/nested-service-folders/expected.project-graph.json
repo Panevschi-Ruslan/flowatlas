@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-29T16:05:25.082Z",
+  "builtAt": "2026-12-31T03:24:03.357Z",
   "services": [
     {
       "name": "server",
       "repo": "./server",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./server/apps/orders",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./server/apps/billing",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -167,7 +170,7 @@
         "fieldsUnread": [
           {
             "line": 11,
-            "why": "handed to res.status(201).json"
+            "why": "handed to res.status(…).json …#80"
           }
         ]
       }

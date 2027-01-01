@@ -1,4 +1,4 @@
-import { declarationOf, evaluateExpression } from '@flowatlas/core';
+import { declarationOf, evaluateExpression, quoteOnOneLine } from '@flowatlas/core';
 import type { ClassDeclaration, Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import type { LoopSource, TemplateAddress, TemplateRead } from './template.js';
@@ -61,7 +61,7 @@ const peeled = (node: TsNode): TsNode => {
   return current;
 };
 
-const said = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 60);
+const said = (node: TsNode): string => quoteOnOneLine(node);
 
 /** What a function hands back: its expression body, or every `return` of its block. */
 const returnsOf = (fn: TsNode): TsNode[] => {

@@ -1,6 +1,6 @@
 import type { Node as TsNode, ObjectLiteralExpression, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
-import { isTestName } from '@flowatlas/core';
+import { isTestName, quoteInId, quoteOf } from '@flowatlas/core';
 import { clientEndpointIn, type GraphqlCall } from './calls.js';
 import { followed } from './gateway.js';
 
@@ -164,7 +164,7 @@ const agreeing = (answers: readonly ClientAddress[], what: string): ClientAddres
 
 /** The address the client an expression stands for is made with. */
 export const clientAddressOf = (client: TsNode, sources: readonly SourceFile[], depth = 0): ClientAddress => {
-  if (depth > DEPTH) return { kind: 'unread', why: `${client.getText()} is followed through too many steps` };
+  if (depth > DEPTH) return { kind: 'unread', why: `${quoteOf(client, Number.POSITIVE_INFINITY)} is followed through too many steps` };
   const value = bare(client);
   if (value === undefined) return { kind: 'unread', why: 'no client is handed' };
   if (Node.isIdentifier(value)) {
@@ -187,7 +187,7 @@ export const clientAddressOf = (client: TsNode, sources: readonly SourceFile[], 
         if (initializer !== undefined) return clientAddressOf(initializer, sources, depth + 1);
       }
     }
-    return { kind: 'unread', why: `${value.getText()} is not bound to a client made in the repository` };
+    return { kind: 'unread', why: `${quoteOf(value, Number.POSITIVE_INFINITY)} is not bound to a client made in the repository` };
   }
   if (Node.isPropertyAccessExpression(value) && value.getExpression().getKind() === SyntaxKind.ThisKeyword) {
     for (const declaration of value.getSymbol()?.getDeclarations() ?? []) {
@@ -196,7 +196,7 @@ export const clientAddressOf = (client: TsNode, sources: readonly SourceFile[], 
         if (initializer !== undefined) return clientAddressOf(initializer, sources, depth + 1);
       }
     }
-    return { kind: 'unread', why: `${value.getText()} is not given a client where it is declared` };
+    return { kind: 'unread', why: `${quoteOf(value, Number.POSITIVE_INFINITY)} is not given a client where it is declared` };
   }
   if (Node.isNewExpression(value) && value.getExpression().getText().replace(/^.*\./, '') === 'ApolloClient') {
     const options = objectOf(value.getArguments()[0]);
@@ -210,7 +210,7 @@ export const clientAddressOf = (client: TsNode, sources: readonly SourceFile[], 
     if (imported !== undefined && imported.module === 'react' && imported.name === 'useContext') {
       const [context] = value.getArguments();
       if (context === undefined) return { kind: 'unread', why: 'useContext is handed no context' };
-      return agreeing(providedValues(context, sources).map((provided) => clientAddressOf(provided, sources, depth + 1)), `${context.getText()}.Provider`);
+      return agreeing(providedValues(context, sources).map((provided) => clientAddressOf(provided, sources, depth + 1)), `${quoteInId(context, Number.POSITIVE_INFINITY)}.Provider`);
     }
     // `useMemo(() => new ApolloClient(...), [])`: what the function answers.
     if (imported !== undefined && imported.module === 'react' && imported.name === 'useMemo') {
@@ -221,13 +221,13 @@ export const clientAddressOf = (client: TsNode, sources: readonly SourceFile[], 
     // A method on a client (`factory.getClient()`, `client.withOptions()`) is the receiver's.
     if (Node.isPropertyAccessExpression(callee) && declaredFunction(callee) === undefined) return clientAddressOf(callee.getExpression(), sources, depth + 1);
     const fn = declaredFunction(callee);
-    if (fn === undefined) return { kind: 'unread', why: `${callee.getText()}() is not a function of the repository this could follow` };
+    if (fn === undefined) return { kind: 'unread', why: `${quoteInId(callee, Number.POSITIVE_INFINITY)}()is not a function of the repository this could follow` };
     // A factory handed the address.
     const handed = value.getArguments().map(objectOf).find((options) => options?.getProperty('uri') !== undefined);
     const uri = handed === undefined ? undefined : propertyOf(handed, 'uri');
     if (uri !== undefined) return { kind: 'address', node: uri };
     const body = (fn as { getBody?: () => TsNode | undefined }).getBody?.();
-    if (body === undefined) return { kind: 'unread', why: `${callee.getText()}() has no body to read` };
+    if (body === undefined) return { kind: 'unread', why: `${quoteInId(callee, Number.POSITIVE_INFINITY)}()has no body to read` };
     // A hook that answers what a context hands down.
     for (const inner of [...(Node.isCallExpression(body) ? [body] : []), ...body.getDescendantsOfKind(SyntaxKind.CallExpression)]) {
       const named = importedFrom(inner.getExpression());
@@ -241,9 +241,9 @@ export const clientAddressOf = (client: TsNode, sources: readonly SourceFile[], 
     for (const made of body.getDescendantsOfKind(SyntaxKind.NewExpression)) {
       if (made.getExpression().getText().replace(/^.*\./, '') === 'ApolloClient') return clientAddressOf(made, sources, depth + 1);
     }
-    return { kind: 'unread', why: `${callee.getText()}() makes no client with an address this could read` };
+    return { kind: 'unread', why: `${quoteInId(callee, Number.POSITIVE_INFINITY)}()makes no client with an address this could read` };
   }
-  return { kind: 'unread', why: `${value.getText().slice(0, 60)} is not a client this could follow` };
+  return { kind: 'unread', why: `${quoteOf(value)} is not a client this could follow` };
 };
 
 /**

@@ -12,6 +12,7 @@ import type { Modules } from './modules.js';
 import type { CallNote } from './notes.js';
 import { isOfData, type Packages } from './packages.js';
 import { lastOf } from './survey.js';
+import { noteMessageCall } from './unread-messages.js';
 
 export interface CallWriting {
   readonly service: string;
@@ -121,9 +122,17 @@ export class Calls {
     for (const { file, note } of this.calls) {
       if (note.raised === true || note.nameless === true) continue;
       const target = this.targetOf(note.callee);
-      if (target.kind === 'outside') outside.set(target.top, (outside.get(target.top) ?? 0) + 1);
-      else if (target.kind === 'function') this.#call(file, note, target.info);
-      else if (target.kind === 'unread') this.#unread(file, note);
+      if (target.kind === 'outside') {
+        outside.set(target.top, (outside.get(target.top) ?? 0) + 1);
+        noteMessageCall(this.options, file, note, target.path);
+      } else if (target.kind === 'function') {
+        // Where nothing here says what it does, whoever is behind it may be a client.
+        if (this.isOnlyDeclared(target.info)) noteMessageCall(this.options, file, note);
+        this.#call(file, note, target.info);
+      } else if (target.kind === 'unread') {
+        if (note.on !== undefined && this.packages.receiver(note.on) === 'unread') noteMessageCall(this.options, file, note);
+        this.#unread(file, note);
+      }
     }
     for (const { note } of this.calls) if (this.options.builder.has(note.from.id)) this.dependencies(note.from);
     return Object.fromEntries([...outside].sort(([a], [b]) => (a < b ? -1 : 1)));
@@ -149,6 +158,15 @@ export class Calls {
       `${note.text} is abstract in ${info.owner?.name ?? 'its class'}, and ${overriding.length} classes here have one of their own: ${overriding.map(({ label }) => label).join(', ')}.`,
       'Annotate what it is called on with the class that is meant to make the edge visible.',
     );
+  }
+
+  /** Whether a method is abstract, or of a protocol, and no class here that is built on it has one of its own. */
+  isOnlyDeclared(info: FunctionInfo): boolean {
+    const isOfProtocol = info.owner?.bases.some((each) => {
+      const base = this.options.modules.follow(each);
+      return base.kind === 'import' && PROTOCOL.test(base.path);
+    });
+    return (isOfProtocol === true || isAbstract(info)) && this.overriding(info).length === 0;
   }
 
   methodsNamed(name: string): readonly FunctionInfo[] {
@@ -187,6 +205,8 @@ export class Calls {
     this.options.builder.addUnresolved({ file, line, reason: 'call-dynamic-receiver', level: 'info', message, hint, symbol: `${from.label} -> ${text}` });
   }
 }
+
+const PROTOCOL = /^typing(?:_extensions)?\.Protocol$/;
 
 const topOf = (path: string): string => path.split('.')[0] ?? path;
 

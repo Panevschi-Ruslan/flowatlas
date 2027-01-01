@@ -14,6 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 import { isNoRepositoryDir, isWithinDir, parseConfig, type FlowatlasConfig, type LoadedConfig, type ServiceConfig } from '@flowatlas/core';
 import { isDeclared } from '../build/declared.js';
+import { namesInGit } from './git-names.js';
 import { commitAtRef, extentOf } from './superproject.js';
 import { real } from './worktree.js';
 
@@ -294,8 +295,40 @@ export const changedSince = (loaded: LoadedConfig, top: string, sha: string, hea
   ].filter((file) => written === undefined || written === '/' || !file.startsWith(written));
 };
 
+/** Whether the repository has a commit: a shallow checkout, or one behind the team's, may not. */
+export const hasCommit = (top: string, sha: string): boolean => git(top, ['cat-file', '-e', `${sha}^{commit}`]) !== undefined;
+
 /** A file of the repository at a commit, or on disk for none. */
 export const textAt = (top: string, sha: string | null, file: string): string | undefined => (sha === null ? textOf(join(top, file)) : git(top, ['cat-file', 'blob', `${sha}:${file}`]));
+
+/** Several files of the repository at a commit in one call to git, by path; one the commit does not have is left out. */
+export const textsAt = (top: string, sha: string, files: readonly string[]): Map<string, string> => {
+  const asked = files.filter((file) => !file.includes('\n'));
+  const texts = new Map<string, string>();
+  if (asked.length === 0) return texts;
+  let output: Buffer;
+  try {
+    output = execFileSync('git', ['-C', top, 'cat-file', '--batch'], { input: asked.map((file) => `${sha}:${file}\n`).join(''), stdio: ['pipe', 'pipe', 'ignore'], env: { ...process.env, GIT_NO_LAZY_FETCH: '1' }, maxBuffer: 256 * 1024 * 1024 });
+  } catch {
+    // Too much for one answer, or a git that failed: each is asked by itself.
+    for (const file of asked) {
+      const text = textAt(top, sha, file);
+      if (text !== undefined) texts.set(file, text);
+    }
+    return texts;
+  }
+  let at = 0;
+  for (const file of asked) {
+    const end = output.indexOf('\n', at);
+    if (end < 0) break;
+    const size = /^[0-9a-f]+ \w+ (\d+)$/.exec(output.toString('utf8', at, end))?.[1];
+    at = end + 1;
+    if (size === undefined) continue;
+    texts.set(file, output.toString('utf8', at, at + Number(size)));
+    at += Number(size) + 1;
+  }
+  return texts;
+};
 
 /** The packages below the top of the repository at a commit, or on disk for none: the name in the manifest, by the folder. */
 export const packagesAt = (top: string, sha: string | null): Map<string, string> => {
@@ -310,9 +343,18 @@ export const packagesAt = (top: string, sha: string | null): Map<string, string>
   );
 };
 
-/** Those of `paths` git ignores. Asked with `./` before each: a leading `:` would be read as pathspec magic. */
-export const ignoredOf = (top: string, paths: readonly string[]): string[] =>
-  paths.length === 0 ? [] : rows(git(top, ['check-ignore', '-z', '--stdin'], paths.map((path) => `./${path}\0`).join(''))).map((path) => path.slice(2));
+/**
+ * Those of `paths` git ignores, as they are spelled here, asked by the name git
+ * has for each. Asked with `./` before each: a leading `:` would be read as
+ * pathspec magic.
+ */
+export const ignoredOf = (top: string, paths: readonly string[]): string[] => {
+  if (paths.length === 0) return [];
+  const nameOf = namesInGit();
+  const asked = paths.map((path) => ({ path, name: `./${nameOf(top, path) ?? path}` }));
+  const said = new Set(rows(git(top, ['check-ignore', '-z', '--stdin'], asked.map(({ name }) => `${name}\0`).join(''))));
+  return asked.flatMap(({ path, name }) => (said.has(name) ? [path] : []));
+};
 
 /** What is on disk below the top of a repository that git ignores, a folder of nothing else as one path; no install. */
 export const ignoredBelow = (top: string): string[] =>

@@ -1,4 +1,4 @@
-import type { GraphNode } from '@flowatlas/core';
+import { inPlaceName, type GraphNode, type TypeEntry } from '@flowatlas/core';
 import type { GraphDb, SpecCaller, SpecNewUseContext } from '@flowatlas/linker';
 import { describe, expect, it } from 'vitest';
 import { newUseOf } from './new-use.js';
@@ -25,6 +25,37 @@ const publishOf = (node: string, callers: SpecCaller[], asked: string[] = []): S
     return field === 'sku' ? 'yes' : 'no';
   },
   takesBody: false,
+});
+
+/** A call with a body whose text is `object`, and what is known of it where it is sent. */
+const ENTRY = 'entry:orders:http:POST:/orders';
+const CALL = 'http_out:web#src/client.ts:12:5';
+const CALLER = 'web#src/client.ts:Client.place';
+const sentAs = (known: string | undefined): GraphDb => {
+  const types: Record<string, TypeEntry> = {
+    'type:web#Line': { name: 'Line', kind: 'object', declaredIn: 'web#src/client.ts', structuralHash: 'x', fields: [{ name: 'sku', type: 'string', optional: false }] },
+    [`type:web#${inPlaceName('object')}`]: { name: inPlaceName('object'), kind: 'unknown', declaredIn: 'web#src/client.ts', structuralHash: 'x', meta: { uses: [{ at: 'src/client.ts:Client.place', as: 'value', ...(known === undefined ? {} : { known }) }] } },
+  };
+  return {
+    node: (id: string) => ({ id, type: 'method', label: id, repo: 'web' }),
+    type: (id: string) => types[id],
+    edgesFrom: (id: string) => (id === CALL ? [{ from: CALL, to: ENTRY, params: ['object'], returns: 'type:web#Line' }] : []),
+    edgesTo: (id: string) => (id === CALL ? [{ from: CALLER, to: CALL }] : []),
+  } as unknown as GraphDb;
+};
+
+describe('a body that is itself a record (R259)', () => {
+  it.each([
+    ['is read where all under its keys was', 'Record<string,type:web#Line>', []],
+    ['is not where something under them was not', 'Record<string,any>', ['body']],
+    ['is not where the source says it is an object and no more', undefined, ['body']],
+  ])('%s', (_name, known, left) => {
+    const db = sentAs(known);
+    const callers = [{ id: CALL, service: 'web', via: 'http_calls' } as unknown as SpecCaller];
+    const operation = { kind: 'request', node: ENTRY } as unknown as SpecNewUseContext['operation'];
+    const { unread } = newUseOf({ base: db, head: db })({ operation, callers, before: callers, isSent: () => 'yes', takesBody: true });
+    expect(unread.filter(({ field }) => field === 'body').map(({ field }) => field)).toEqual(left);
+  });
 });
 
 describe('what a consumer reads now and did not before (R240)', () => {

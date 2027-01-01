@@ -2,9 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { Command } from 'commander';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { commitAll, gitIn, newRepository } from '../git/test-submodules.js';
-import { BLOCK_END, BLOCK_START, hookBlock, hookStatus, installHooks, removeHooks, withBlock, withoutBlock } from './hook.js';
+import { BLOCK_END, BLOCK_START, hookBlock, hookStatus, installHooks, registerHook, removeHooks, withBlock, withoutBlock } from './hook.js';
 
 // Real, as git names it: a temporary directory is often behind a link (macOS's /var), or on
 // Windows under a short name (RUNNER~1) only the native call spells out long.
@@ -101,6 +102,38 @@ describe('installing, checking and removing the hooks', () => {
     expect(run.managed[0]!.lines[0]).toMatch(/^post-checkout: if \[ "\$3" = "1" \]; then .*build --background/);
     expect(existsSync(join(dir('api'), '.husky'))).toBe(false);
     expect(run.changes.every((change) => change.services[0] === 'web')).toBe(true);
+  });
+
+  it('names a hook that is not UTF-8 and never writes it, with our block in it or without (R238)', async () => {
+    const { config, hooks } = project('latin1');
+    const [plain, ours] = ['post-merge', 'post-checkout'].map((name) => join(hooks('api'), name)) as [string, string];
+    const theirs = '#!/bin/sh\necho "caf\u00e9"\n';
+    writeFileSync(plain, Buffer.from(theirs, 'latin1'));
+    writeFileSync(ours, Buffer.from(withBlock(theirs, hookBlock('checkout', 'flowatlas', config)), 'latin1'));
+    const before = [plain, ours].map((file) => readFileSync(file));
+    const stateOf = (run: ReturnType<typeof installHooks>) => Object.fromEntries(run.changes.map((change) => [change.file, change.state]));
+
+    for (const dryRun of [true, false]) expect(stateOf(installHooks({ config, repo: 'api', dryRun }))).toEqual({ [plain]: 'not UTF-8', [ours]: 'not UTF-8', [join(hooks('api'), 'post-rewrite')]: 'installed' });
+    expect(stateOf(hookStatus({ config, repo: 'api' }))).toMatchObject({ [plain]: 'not UTF-8', [ours]: 'not UTF-8' });
+    // One with nothing of ours in it is no business of `remove`.
+    const said: string[] = [];
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation((text) => said.push(String(text)) > 0);
+    try {
+      const program = new Command();
+      registerHook(program);
+      await program.parseAsync(['hook', 'remove', '--dry-run', '--config', config, '--repo', 'api'], { from: 'user' });
+    } finally {
+      write.mockRestore();
+    }
+    expect(said).toContain(`not UTF-8: ${ours} (api); not changed: save it as UTF-8 and run this again\n`);
+    expect(stateOf(removeHooks({ config, repo: 'api' }))).toEqual({ [ours]: 'not UTF-8', [join(hooks('api'), 'post-rewrite')]: 'removed' });
+    expect([plain, ours].map((file, index) => readFileSync(file).equals(before[index]!))).toEqual([true, true]);
+
+    // Saved as UTF-8, it is written and given back like any other.
+    writeFileSync(plain, theirs);
+    installHooks({ config, repo: 'api' });
+    removeHooks({ config, repo: 'api' });
+    expect(readFileSync(plain, 'utf8')).toBe(theirs);
   });
 
   it('leaves a hook that is not a shell script alone', () => {

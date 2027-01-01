@@ -1,10 +1,10 @@
-import { addressWithoutCredentials, calledFunction, classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, quotedCode, resolveTypeOrigin, returnedBy, type Unresolved } from '@flowatlas/core';
+import { addressWithoutCredentials, calledFunction, classMembersOf, evaluateExpression, getDecorator, packageOfSpecifier, resolveTypeOrigin, returnedBy, type Unresolved } from '@flowatlas/core';
 import type { CallExpression, ClassDeclaration, ClassExpression, Node as TsNode, VariableDeclaration } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
 import type { BrokerSpec, ChannelPrefix, EndpointCarrier } from './adapters/types.js';
 import { receiverMatches } from './call-site.js';
 import { trimEndpoint, type ChannelShaping } from './channel-name.js';
-import { rowAbout, type RowSite } from './row-site.js';
+import { quoteOf, rowAbout, type RowSite } from './row-site.js';
 import { importOf, statedOrigin } from './stated-origin.js';
 
 /**
@@ -220,12 +220,12 @@ const endpointOfAddress = (address: TsNode | undefined, bound: Bound): Found => 
   const value = evaluateExpression(address);
   if (value.resolved && typeof value.value === 'string') {
     const endpoint = endpointIn(value.value);
-    return endpoint.includes(HOLE) ? { unreadable: quotedCode(address.getText(), 60) } : { endpoint };
+    return endpoint.includes(HOLE) ? { unreadable: quoteOf(address) } : { endpoint };
   }
   const holes: Holes = [];
   const path = endpointIn(skeletonOf(address, bound, holes));
   if (!path.includes(HOLE)) return { endpoint: path };
-  return { unreadable: quotedCode(address.getText(), 60), holes: holesIn(path, holes) };
+  return { unreadable: quoteOf(address), holes: holesIn(path, holes) };
 };
 
 /** How far a value is followed before it is taken to say nothing. */
@@ -325,7 +325,7 @@ const agreed = (endpoints: ReadonlyArray<Found | undefined>, name: TsNode): Foun
   if (first === undefined) return undefined;
   const key = (each: Found): string => ('endpoint' in each ? `endpoint ${each.endpoint}` : `unreadable ${each.unreadable}`);
   const same = found.every((each) => key(each) === key(first));
-  return same ? first : { unreadable: quotedCode(name.getText(), 60) };
+  return same ? first : { unreadable: quoteOf(name) };
 };
 
 /**
@@ -499,10 +499,10 @@ const endpointOfClass = (
     const property = argument.getProperty(shape.optionKey);
     if (property === undefined || !Node.isPropertyAssignment(property)) continue;
     const initializer = property.getInitializer();
-    if (initializer === undefined) return { unreadable: property.getText() };
+    if (initializer === undefined) return { unreadable: quoteOf(property) };
     const value = evaluateExpression(initializer);
     if (!value.resolved || typeof value.value !== 'string') {
-      return { unreadable: initializer.getText() };
+      return { unreadable: quoteOf(initializer) };
     }
     return { endpoint: trimEndpoint(value.value) };
   }

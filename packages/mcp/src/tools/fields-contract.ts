@@ -1,11 +1,14 @@
-import { guardNamed, isMessageTypeNode, makeMessageTypeId, SELECTION_DIFFERS_META, SELECTS_OTHERS_META, selectionsOf, type GraphNode } from '@flowatlas/core';
+import { notReachedOf, PERHAPS_REACHED_SAID, perhapsReachedOf, guardNamed, isMessageTypeNode, makeMessageTypeId, SELECTION_DIFFERS_META, SELECTS_OTHERS_META, selectionsOf, type GraphNode } from '@flowatlas/core';
 import { messageTypeFacts, messageTypesOn, patternSelection, type GraphDb } from '@flowatlas/linker';
+import { apartSaid } from '../query/apart.js';
 import { resolveChannelRef } from '../query/channel-ref.js';
 import { projectDetail } from '../query/detail.js';
+import { inPartLeft, reachedIn } from '../query/in-part.js';
 import {
   consumerReading,
   fieldNames,
   isWrapping,
+  mayLackOf,
   producerSends,
   readsField,
   requestPath,
@@ -13,6 +16,7 @@ import {
   topField,
   unwrapped,
   unreadIn,
+  type FieldSite,
   type Reading,
 } from '../query/fields.js';
 import { nearNames } from '../query/names.js';
@@ -45,6 +49,12 @@ interface Missing {
   unsure?: string;
   /** Every read of it checks first that it is there (P405): a message without it is handled, not a crash. */
   guarded?: true;
+  /** The receiver declares that it may be absent (R243). */
+  optional?: true;
+  /** The code counts on it all the same, with no check: `body.reason!.trim()` (R243). */
+  countedOn?: true;
+  /** No read of it is plainly unchecked: it was handed to a function first, or a `catch` around it goes on, and what that does was not read (R243). */
+  maybeChecked?: true;
   /** What the reading code does where it is absent, where every read is checked (P405): `returns early`, `throws`, `goes on without it`. */
   effect?: string;
 }
@@ -52,10 +62,20 @@ interface Missing {
 /** What a reading does without a field, said on a `missing` row (P405). */
 const ABSENCE_EFFECT: Readonly<Record<string, string>> = { returns: 'returns early', throws: 'throws' };
 
+/** Each read of `name` a receiver makes, or of a part of it. */
+export const sitesOf = (reading: Reading, name: string): FieldSite[] =>
+  reading.reads.filter((site) => topField(unwrapped(site.field) ?? site.field) === name || topField(site.field) === name);
+
 /** Whether every read of `name` a receiver makes is checked for presence, and what it does without it (P405). */
-const absenceOf = (reading: Reading, name: string): { guarded?: true; effect?: string } => {
-  const sites = reading.reads.filter((site) => topField(unwrapped(site.field) ?? site.field) === name || topField(site.field) === name);
-  if (sites.length === 0 || !sites.every((site) => site.guarded === true)) return {};
+const absenceOf = (reading: Reading, name: string): Pick<Missing, 'guarded' | 'effect' | 'countedOn' | 'maybeChecked'> => {
+  const sites = sitesOf(reading, name);
+  const unchecked = sites.filter((site) => site.guarded !== true);
+  if (sites.length === 0 || unchecked.length > 0) {
+    return {
+      ...(unchecked.some((site) => site.countedOn === true) ? { countedOn: true } : {}),
+      ...(unchecked.length > 0 && unchecked.every((site) => site.maybeChecked === true) ? { maybeChecked: true } : {}),
+    };
+  }
   const exit = sites.find((site) => site.whenAbsent !== undefined)?.whenAbsent;
   return { guarded: true, effect: exit === undefined ? 'goes on without it' : (ABSENCE_EFFECT[exit] ?? exit) };
 };
@@ -102,6 +122,10 @@ interface Receiver {
   id: string;
   label: string;
   reading: Reading;
+  /** The senders only something not read may join it to (R254). */
+  perhapsFrom?: readonly string[];
+  /** The fields it declares it may be handed without. */
+  mayLack?: ReadonlySet<string>;
 }
 
 /** The fields read and not sent, and sent and never read, between senders and receivers. */
@@ -142,7 +166,9 @@ export const compareFields = (
         id: site.id,
         line: site.line,
         ...(lacking.length === known.length ? {} : { notSentBy: lacking.slice(0, MOST_NAMED) }),
+        ...(receiver.mayLack?.has(name) === true ? { optional: true as const } : {}),
         ...absenceOf(receiver.reading, name),
+        ...(lacking.every((id) => receiver.perhapsFrom?.includes(id)) ? { unsure: PERHAPS_REACHED_SAID } : {}),
       });
     }
   }
@@ -192,7 +218,8 @@ export const channelsCarrying = (db: GraphDb, value: string): Array<{ channel: s
 export const channelContract = (
   db: GraphDb,
   reader: ReachReader,
-  input: { channel: string; type?: string | undefined; field?: string | undefined; maxNodes: number },
+  // `endsRead`: judged by the ends that were read alone, for a finding about two of them.
+  input: { channel: string; type?: string | undefined; field?: string | undefined; maxNodes: number; endsRead?: true },
 ): object => {
   const found = resolveChannelRef(db, input.channel);
   if (found === undefined || 'candidates' in found) {
@@ -255,10 +282,17 @@ export const channelContract = (
   producers.sort(byId);
   consumers.sort(byId);
   const senders: Sender[] = producers.map((node) => ({ id: node.id, sends: producerSends(db, node, sentOn.get(node.id) ?? parent.id, wanted) }));
-  const receivers: Receiver[] = consumers.map((node) => ({ id: node.id, label: node.label, reading: consumerReading(db, node, wanted) }));
+  const receivers: Receiver[] = consumers.map((node) => ({
+    id: node.id,
+    label: node.label,
+    reading: consumerReading(db, node, wanted),
+    perhapsFrom: db.edgesTo(node.id, ['consumes']).flatMap(perhapsReachedOf),
+    mayLack: mayLackOf(db, node.id),
+  }));
   const compared =
-    selection.length > 0 ? bySelected(selectedSenders, receivers, field, (use) => unreadIn(db, use)) : wanted === undefined ? byType(db, parent.id, consumers, field) : undefined;
+    selection.length > 0 ? bySelected(selectedSenders, receivers, field, (use) => unreadIn(db, use)) : wanted === undefined ? (byType(db, parent.id, consumers, field) ?? byReached(db, parent.id, senders, receivers, field, (use) => unreadIn(db, use))) : undefined;
   const { missing: compareMissing, unused, left: unsure } = compared ?? compareFields(senders, receivers, field, (use) => unreadIn(db, use));
+  const apart = apartSaid(db, parent.id);
   const differs = compared === undefined ? differsByReader(db, consumers, wanted) : new Map<string, string>();
   const missing = compareMissing.map((row: Missing) => {
     const said = differs.get(row.id);
@@ -290,7 +324,9 @@ export const channelContract = (
       ...(takeEvery === 0 ? {} : { takeEveryType: takeEvery }),
       missing,
       unused,
-      ...completeOf([...unsure, ...left, ...reader.left()]),
+      ...(apart === undefined ? {} : { note: apart }),
+      // An end in a service read in part may send or read what no end here does (R265).
+      ...completeOf([...unsure, ...left, ...(input.endsRead === true ? [] : inPartLeft(db, reachedIn(db, [parent]))), ...reader.left()]),
     },
     wanted === undefined ? [] : [callOf('who_consumes', { channel: parent.id, type: wanted, field })],
   );
@@ -317,6 +353,55 @@ const bySelected = (
     for (const said of compared.left) left.add(said);
   }
   return { missing, unused: [], left: [...left] };
+};
+
+/** The far ends each end of a channel does not reach (R254), for the ends of one side. */
+const apartOn = (db: GraphDb, channel: string, side: 'emits' | 'consumes'): Map<string, readonly string[]> =>
+  new Map(
+    (side === 'emits' ? db.edgesTo(channel, [side]) : db.edgesFrom(channel, [side])).flatMap((edge) => {
+      const far = notReachedOf(edge);
+      return far.length === 0 ? [] : [[side === 'emits' ? edge.from : edge.to, far] as const];
+    }),
+  );
+
+/** Ends that reach the same far ends, together. */
+const alike = <End extends { id: string }>(ends: readonly End[], apart: ReadonlyMap<string, readonly string[]>): Array<{ ends: End[]; away: ReadonlySet<string> }> => {
+  const groups = new Map<string, { ends: End[]; away: ReadonlySet<string> }>();
+  for (const end of ends) {
+    const away = apart.get(end.id) ?? [];
+    const key = [...away].sort().join('\n');
+    const group = groups.get(key) ?? { ends: [], away: new Set(away) };
+    group.ends.push(end);
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+};
+
+/**
+ * A channel some of whose ends no message passes between (R254): what a
+ * handler reads is set only against the publishes that reach it, and what a
+ * publish sends only against the handlers it reaches. Undefined where every
+ * publish reaches every handler.
+ */
+const byReached = (
+  db: GraphDb,
+  channel: string,
+  senders: readonly Sender[],
+  receivers: readonly Receiver[],
+  field: string | undefined,
+  named: (use: { id: string }) => string,
+): { missing: Missing[]; unused: Unused[]; left: string[] } | undefined => {
+  const unfed = apartOn(db, channel, 'consumes');
+  if (unfed.size === 0) return undefined;
+  const read = alike(receivers, unfed).map(({ ends, away }) => compareFields(senders.filter(({ id }) => !away.has(id)), ends, field, named));
+  const sent = alike(senders, apartOn(db, channel, 'emits')).map(({ ends, away }) => compareFields(ends, receivers.filter(({ id }) => !away.has(id)), field, named));
+  const unused = new Map<string, string[]>();
+  for (const { field: name, sentBy } of sent.flatMap((each) => each.unused)) unused.set(name, [...(unused.get(name) ?? []), ...sentBy]);
+  return {
+    missing: read.flatMap((each) => each.missing),
+    unused: [...unused].map(([name, sentBy]) => ({ field: name, sentBy: sentBy.slice(0, MOST_NAMED) })),
+    left: [...new Set([...read, ...sent].flatMap((each) => each.left))],
+  };
 };
 
 /**
@@ -349,7 +434,7 @@ const byType = (
     const differs = differsByReader(db, takers, value);
     const compared = compareFields(
       facts.producers.map((node) => ({ id: node.id, sends: producerSends(db, node, channel, value) })),
-      takers.map((node) => ({ id: node.id, label: node.label, reading: consumerReading(db, node, value) })),
+      takers.map((node) => ({ id: node.id, label: node.label, reading: consumerReading(db, node, value), mayLack: mayLackOf(db, node.id) })),
       field,
       (use) => unreadIn(db, use),
     );
@@ -436,7 +521,7 @@ export const requestFields = (
   const sends = shapeFields(db, caller.params?.[0]);
   const path = bodyReadsOf(db, entry, undefined);
   if (sends === undefined) return path.reading.reads.length === 0 ? undefined : { missing: [], unused: [], read: [], left: [`unsure: the body ${caller.id} sends is a shape not read`] };
-  const compared = compareFields([{ id: caller.id, sends }], [{ id: entry, label: db.node(entry)?.label ?? entry, reading: path.reading }], field, (use) => unreadIn(db, use));
+  const compared = compareFields([{ id: caller.id, sends }], [{ id: entry, label: db.node(entry)?.label ?? entry, reading: path.reading, mayLack: mayLackOf(db, entry) }], field, (use) => unreadIn(db, use));
   const said = new Set<string>();
   const read: SentRead[] = [];
   for (const site of path.reads) {

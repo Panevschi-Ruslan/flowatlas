@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:19:44.994Z",
+  "builtAt": "2026-12-31T03:17:31.562Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "grpc",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "pricing",
       "repo": "./proto",
       "type": "declared",
-      "extractor": "protobuf-document"
+      "extractor": "protobuf-document",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

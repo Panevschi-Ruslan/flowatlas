@@ -6,8 +6,8 @@
  * That leaves five things an import can lead to and a reading does not follow:
  * code nothing declares - a file by a path that climbs out of the folder, a
  * package the manifest does not name - whose routes and calls are therefore not
- * in the graph; a type of a package `sharedPackages` does not list, which the
- * graph has by name alone; a package's build, which says what its source was
+ * in the graph; a type of a package where `types.localPackages` is off and
+ * `sharedPackages` does not list it, which the graph has by name alone; a package's build, which says what its source was
  * when somebody last built it; a copy an install made of a folder; and a
  * package of the repository that resolves to nothing. A graph with one of them
  * is a good graph of what was read. A comparison of two such graphs has nothing
@@ -20,7 +20,7 @@ import { isWithinDir, normalizeFilePath, toPosixPath } from './ids.js';
 import type { Unresolved } from './model/graph.js';
 import { readPackageJson } from './package-json.js';
 import type { TypeRegistry } from './model/types.js';
-import { builtEntriesOf, folderDependencies, installedFiles, isReadFromSource } from './project.js';
+import { builtEntriesOf, folderDependencies, installedFiles, isReadFromSource, sourceEntriesOf } from './project.js';
 import { mountedSourceOf } from './stand-ins.js';
 import { installCeilingOf, isServiceSource, workspacePackages } from './workspace.js';
 
@@ -235,8 +235,13 @@ const filesOnDisk = (project: Project): Array<{ fileName: string; path: string }
  * What a reading took from outside the service's folder and does not list as a
  * file of the service, relative to it and sorted (R235): a file an import led
  * to, and for each package that was entered its manifest and what that names
- * as its build, there or not, since a build that comes is read in the source's
- * place unless the package is listed as shared. For the build to stamp, as it does an install's.
+ * as its build and as its source, there or not: a build that comes may be read
+ * in the source's place, and a source that comes in the build's (R256). Not for
+ * a package that is read from its source whatever was built of it. For the
+ * build to stamp, as it does an install's.
+ *
+ * With them a file inside the folder that no listing has and an import led to
+ * (R261): a declaration file, or one beside the folders the code is kept in.
  */
 export const outsideFilesRead = (project: Project, rootDir: string): string[] => {
   const listed = new Set<string>(project.getSourceFiles().map((source) => source.getFilePath()));
@@ -244,13 +249,13 @@ export const outsideFilesRead = (project: Project, rootDir: string): string[] =>
   const found = new Set<string>();
   const entered = new Set<string>();
   for (const { fileName, path } of filesOnDisk(project)) {
-    if (isWithinDir(path, rootDir)) continue;
     // One that stands in for an install is among the stand-ins' own files.
     if (!listed.has(fileName) && !fileName.includes('/node_modules/')) found.add(path);
+    if (isWithinDir(path, rootDir)) continue;
     const owner = packageAt(dirname(path));
     if (owner === undefined || isWithinDir(rootDir, owner.dir) || entered.has(owner.dir)) continue;
     entered.add(owner.dir);
-    for (const file of [join(owner.dir, 'package.json'), ...(isReadFromSource(project, owner.dir) ? [] : builtEntriesOf(owner.dir))]) found.add(file);
+    for (const file of [join(owner.dir, 'package.json'), ...(isReadFromSource(project, owner.dir) ? [] : [...builtEntriesOf(owner.dir), ...sourceEntriesOf(owner.dir)])]) found.add(file);
   }
   return [...found].map((path) => normalizeFilePath(path, rootDir)).sort();
 };

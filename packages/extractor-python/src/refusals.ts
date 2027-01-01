@@ -117,6 +117,11 @@ export class Refusals {
     return !all.some(({ replaced }) => replaced === true) && among.every((each) => this.#shapes.ofDependency(this.modules.called(each)).length > 0) ? 'sure' : verdictOf(all);
   }
 
+  /** Whether `app.dependency_overrides` may put another in the place of a dependency, or of what it runs. */
+  mayBeReplaced(on: Meaning): boolean {
+    return this.#settled((get) => this.#asked(on, get)).some(({ replaced }) => replaced === true);
+  }
+
   /** Whether all a function of the service raises itself is of another status: a 404 where a feature is off. */
   isOther(on: Meaning): boolean {
     const target = this.targets.targetOf(on);

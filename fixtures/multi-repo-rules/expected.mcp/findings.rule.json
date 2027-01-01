@@ -73,6 +73,9 @@
       "why": "no deployment file of gateway was read: its settings may be set where the reading does not look"
     }
   },
+  "warnings": {
+    "contract-break": 4
+  },
   "next": [
     "check_rules({rule: \"only-orders-writes-orders\"})",
     "check_rules({rule: \"only-billing-consumes-order-events\"})"

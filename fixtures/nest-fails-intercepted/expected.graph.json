@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-fails-intercepted",
-  "generatedAt": "2026-11-23T14:42:12.643Z",
+  "generatedAt": "2026-12-31T03:22:09.836Z",
   "nodes": [
     {
       "id": "entry:nest-fails-intercepted:http:GET:/books/:param",
@@ -654,7 +655,8 @@
           {
             "field": "bookId",
             "in": "nest-fails-intercepted#src/orders/orders.service.ts:OrdersService.place",
-            "line": 15
+            "line": 15,
+            "maybeChecked": true
           },
           {
             "field": "copies",
@@ -664,7 +666,8 @@
           {
             "field": "bookId",
             "in": "nest-fails-intercepted#src/orders/orders.service.ts:OrdersService.place",
-            "line": 16
+            "line": 16,
+            "maybeChecked": true
           }
         ]
       }

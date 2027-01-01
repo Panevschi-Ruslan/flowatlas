@@ -7,7 +7,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { RepoGraph } from '@flowatlas/core';
+import { accessOf, doubtsOf, unreadSaid, type RepoGraph } from '@flowatlas/core';
 import { extractPythonRepo } from './index.js';
 
 const scratch = mkdtempSync(join(tmpdir(), 'flowatlas-python-guards-'));
@@ -497,5 +497,70 @@ describe('an address resting on a setting', () => {
     // One setting is one place in the code, however many ways in are under it.
     expect(row).toMatchObject({ sites: 1, meta: { ways: ['entry:orders:http:GET:/api/x', 'entry:orders:http:GET:/api/y'] } });
     expect(more).toEqual([]);
+  });
+});
+
+/** What `meta.access` says of the first route: each check with why it is only probable, and what was not read. */
+const accessSaid = (graph: RepoGraph): { guards: string[]; unread: string[] } => {
+  const access = accessOf(graph.nodes.find(({ type }) => type === 'entry'));
+  return {
+    guards: (access?.guards ?? []).map((guard) => [`${guard.name} by ${guard.via} (${guard.where})`, ...(doubtsOf(guard) ?? [])].join('; ')),
+    unread: (access?.unread ?? []).map(unreadSaid),
+  };
+};
+
+describe('the reasons a check is only probable (P439)', () => {
+  const MAY_PASS = 'a 401 or a 403 may come out of it, and a way past that was seen or could not be ruled out';
+  const NOT_READ = 'no 401 or 403 was seen in it, and not all of what it runs was read';
+  const said = (source: string) => accessSaid(graphOf(`${HEAD}${source}`));
+  const LINE = HEAD.split('\n').length;
+
+  it('says nothing beside one that is certain, and nothing at all where nothing stands in front', () => {
+    expect(said(`def dep():\n    raise HTTPException(401)\n${APP}`)).toEqual({ guards: ['dep by Depends (route)'], unread: [] });
+    expect(accessOf(graphOf(`${HEAD}def dep():\n    return 1\n${APP}`).nodes.find(({ type }) => type === 'entry'))).toBeUndefined();
+  });
+
+  it('says that a way past the refusal is there, and where', () => {
+    expect(said(`def dep(it=None):\n    if it:\n        raise HTTPException(401)\n${APP}`).guards).toEqual([`dep by Depends (route); ${MAY_PASS} (main.py:${LINE})`]);
+  });
+
+  it('says what was not read, and is not listed among the checks', () => {
+    expect(said(`from kit import look\ndef dep():\n    return look()\n${APP}`)).toEqual({ guards: [], unread: [`dep at main.py:${LINE + 1}: ${NOT_READ}`] });
+  });
+
+  it('names the class where Depends is handed nothing', () => {
+    const { unread } = said('from kit import look\nclass Page:\n    def __init__(self):\n        look()\napp = FastAPI()\n@app.get("/x")\ndef x(page: Page = Depends()): ...\n');
+    expect(unread).toEqual([`Page at main.py:${LINE + 2}: ${NOT_READ}`]);
+  });
+
+  it('says that a condition chooses it, and among what', () => {
+    const { guards } = said(`import os\ndef one():\n    raise HTTPException(401)\ndef two():\n    return 1\ndep = one if os.getenv("A") else two\n${APP}`);
+    expect(guards).toHaveLength(1);
+    expect(guards[0]).toContain('it is chosen by a condition or given more than once: one or two');
+  });
+
+  it('says that a list of dependencies was not read', () => {
+    const { unread } = said('from kit import checks\napp = FastAPI(dependencies=checks())\n@app.get("/x")\ndef x(): ...\n');
+    expect(unread).toEqual([`the dependencies of app at main.py:${LINE + 1}: the list was not read`]);
+  });
+
+  it('says that a condition installs a middleware', () => {
+    const { guards } = said('import os\nfrom starlette.middleware.gzip import GZipMiddleware\napp = FastAPI()\nif os.getenv("A"):\n    app.add_middleware(GZipMiddleware)\n@app.get("/x")\ndef x(): ...\n');
+    expect(guards).toEqual([`GZipMiddleware by app.add_middleware (global); it is installed by a condition (main.py:${LINE + 4})`]);
+  });
+
+  it('says a reason wherever it says that not all was read', () => {
+    for (const source of [
+      `from kit import look\ndef dep():\n    return look()\n${APP}`,
+      `from kit import dep\n${APP}`,
+      `def dep(): ...\n@app.exception_handler(Exception)\ndef all(a, b): ...\n${APP}`,
+      `from kit import wrap\napp = FastAPI()\n@app.get("/x")\n@wrap\ndef x(): ...\n`,
+    ]) {
+      const graph = graphOf(`${HEAD}${source}`);
+      const entry = graph.nodes.find(({ type }) => type === 'entry');
+      const { guards, unread } = accessSaid(graph);
+      const doubts = unread.length + guards.filter((each) => each.includes('; ')).length;
+      expect([source, entry?.meta?.['middlewareRead'], doubts > 0]).toEqual([source, doubts === 0, doubts > 0]);
+    }
   });
 });

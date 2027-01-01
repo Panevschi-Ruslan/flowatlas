@@ -67,6 +67,8 @@ const placesFrom = ({ repoDir, top }: DeclaredFilesOptions): ((path: string) => 
 };
 
 export interface DeclaredFiles {
+  /** Where a folder is, named as a file is. */
+  readonly folderOf: (dir: string) => string;
   readonly placeOf: (source: SourceFile) => string | undefined;
   /** The state of these files and of all they lead to. */
   readonly statesOf: (sources: Iterable<SourceFile>) => Record<string, FileState>;
@@ -88,6 +90,7 @@ export const declaredFiles = (options: DeclaredFilesOptions): DeclaredFiles => {
     return known;
   };
   return {
+    folderOf: (dir) => place(existsSync(dir) ? realpathSync.native(dir) : dir),
     placeOf: (source) => {
       const path = onDisk(source);
       return path === undefined ? undefined : place(path);

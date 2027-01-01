@@ -178,14 +178,52 @@ describe('a build older than the working tree', () => {
     expect(answer.verdict).not.toBe('safe');
   }, 240_000);
 
+  it('with --base says which source files git ignores, and is not safe of one that changed since the build', async () => {
+    const { root, config } = await projectOf();
+    const file = join(root, 'storefront/src/take.client.ts');
+    fileAdded(root);
+    writeFileSync(join(root, 'storefront/.git/info/exclude'), 'take.client.ts\n');
+    const [before, moved] = ['as the last build read it', 'since the last build'];
+    const saidIn = (answer: Record<string, any>): string[] => (answer.left ?? []).filter((each: string) => each.includes('git ignores'));
+
+    // Added since: no commit has it, and the build did not read it.
+    const added = await answerOf(config, { base: 'HEAD' });
+    expect(added.verdict).toBe('unknown');
+    expect(saidIn(added)).toEqual([expect.stringMatching(/^unchecked: storefront: git ignores src\/take\.client\.ts, /)]);
+    expect(added.because.join(' ')).toContain(moved);
+
+    await buildProject({ config });
+    const same = await answerOf(config, { base: 'HEAD' });
+    expect([same.verdict, same.complete]).toEqual(['safe', false]);
+    expect(saidIn(same)).toEqual([expect.stringContaining(before)]);
+    // Against the built graph it is compared as any other.
+    expect(saidIn(await answerOf(config, {}))).toEqual([]);
+
+    // The call goes to a route there is none of. Asked about another service, it is said as well.
+    swap(file, '/take`', '/grab`');
+    expect((await answerOf(config, {})).verdict).toBe('unsafe');
+    for (const services of [undefined, ['alerts-bot']]) {
+      const answer = await answerOf(config, { base: 'HEAD', ...(services === undefined ? {} : { services }) });
+      expect(answer.verdict).toBe('unknown');
+      expect(answer.because.join(' ')).toMatch(/storefront: git ignores src\/take\.client\.ts, .*since the last build/);
+    }
+    rmSync(file);
+    expect((await answerOf(config, { base: 'HEAD' })).verdict).toBe('unknown');
+  }, 240_000);
+
   it('holds a service the configuration gained since on both sides', async () => {
     const { root, config } = await projectOf(['catalog-api', 'alerts-bot']);
     swap(join(root, 'catalog-api/src/items/items.controller.ts'), "':id/archive'", "':id/retire'");
-    for (const input of [{}, { base: 'HEAD' }]) {
+    // The built graph is of the configuration without it, so what is lost against that is named and decides nothing (R261).
+    for (const [input, verdict] of [[{}, 'unknown'], [{ base: 'HEAD' }, 'unsafe']] as const) {
       const answer = await answerOf(config, input);
       expect(lostIn(answer)).toEqual([ROUTE]);
-      expect(answer.verdict).toBe('unsafe');
+      expect(answer.verdict).toBe(verdict);
     }
+    // Asked about that service alone, every other one is read as it is now on both sides, and the graph is still another's.
+    const alone = await answerOf(config, { services: ['storefront'] });
+    expect(alone.verdict).toBe('unknown');
+    expect(alone.because.join(' ')).toContain('configuration');
   }, 240_000);
 
   it('takes a service that moved and was not named as it is now', async () => {
@@ -203,7 +241,7 @@ describe('a build older than the working tree', () => {
     swap(join(root, 'catalog-api/src/items/items.service.ts'), 'return id;', "console.log('found');\n    return id;");
     const answer = await answerOf(config, {});
     expect(answer.verdict).toBe('unknown');
-    expect(answer.because.join(' ')).toContain('run flowatlas build');
+    expect(answer.because.join(' ')).toMatch(/run flowatlas check-change --base <ref>, .*; or flowatlas build, then ask again\. A build takes in /);
     expect((await answerOf(config, { base: 'HEAD' })).verdict).toBe('safe');
     // A graph of a commit kept from a comparison is one configuration's too: the other side is read with this one.
     const cache = new GraphCache(join(root, '.flowatlas'));
@@ -254,6 +292,28 @@ describe('a build older than the working tree', () => {
     }
     const { report } = await runDiff('HEAD', undefined, { config, spec: true }, { out: () => {}, err: () => {} });
     expect(report.joins.lost.length).toBeGreaterThan(0);
+  }, 240_000);
+
+  it('with --base says that a document git ignores was not compared, and where git does not say what it ignores', async () => {
+    const root = copyOf('multi-repo-declared');
+    const config = join(root, 'flowatlas.config.json');
+    for (const dir of [join(root, 'api'), join(root, 'contracts')]) run(dir, 'init', '-q', '-b', 'main');
+    writeFileSync(join(root, 'contracts/.git/info/exclude'), 'billing.json\n');
+    commit(join(root, 'api'));
+    run(join(root, 'contracts'), 'commit', '-q', '--allow-empty', '-m', 'nothing');
+    await buildProject({ config });
+    const leftOf = (answer: Record<string, any>): string => (answer.left ?? []).join('\n');
+    expect(leftOf(await answerOf(config, { base: 'HEAD' }))).toMatch(/git ignores billing\.json, which HEAD does not have, .*It is as the last build read it, but a build made after a change took it in/);
+    swap(join(root, 'contracts/billing.json'), '"/invoices', '"/bills');
+    const moved = await answerOf(config, { base: 'HEAD' });
+    expect(moved.verdict).not.toBe('safe');
+    expect(leftOf(moved)).toMatch(/git ignores billing\.json, .*since the last build/);
+    // A repository git cannot open.
+    rmSync(join(root, 'api/.git'), { recursive: true });
+    writeFileSync(join(root, 'api/.git'), 'gitdir: nowhere\n');
+    const lost = await answerOf(config, { base: 'HEAD' });
+    expect(lost.verdict).not.toBe('safe');
+    expect(leftOf(lost)).toMatch(/git did not say whether it ignores src\/.*, which HEAD may not have/);
   }, 240_000);
 
   it('says what a build would of a checkout nothing was written in, and of one where something was', async () => {
@@ -346,12 +406,332 @@ describe('a build older than the working tree', () => {
     const { root, config } = await projectOf();
     swap(join(root, 'catalog-api/src/items/items.controller.ts'), "':id/archive'", "':id/retire'");
     for (const base of [{}, { base: 'HEAD' }]) {
+      // Nothing changed in the storefront, and what it calls did.
       const answer = await answerOf(config, { ...base, services: ['storefront'] });
-      expect(answer.left).toEqual([expect.stringMatching(/^unchecked: catalog-api changed too and was not judged/)]);
-      expect(answer.complete).toBe(false);
+      expect(answer.because).toEqual([expect.stringMatching(/^catalog-api changed, is joined to storefront by a call, a channel, an API or an import, and was not judged: to judge them together, run flowatlas check-change (?:--base HEAD )?--service storefront --service catalog-api$/)]);
+      expect([answer.verdict, answer.complete]).toEqual(['unknown', false]);
       const all = await answerOf(config, { ...base, services: ['catalog-api'] });
       expect((all.left ?? []).join(' ')).not.toContain('was not judged');
     }
+  }, 240_000);
+
+  /** What an answer about some services says of the others: the verdict, the services a command to judge them all names, and those only said. */
+  const besideIn = async (config: string, input: { base?: string; services: string[] }): Promise<{ verdict: string; together: string[]; apart: string[] }> => {
+    const { verdict, because, left = [] } = await answerOf(config, input);
+    const said = (because as string[]).filter((line) => line.includes(': to judge them together'));
+    const command = /run (flowatlas check-change .*)$/.exec(said[0] ?? '')?.[1];
+    if (command !== undefined) expect(command.startsWith(`flowatlas check-change ${input.base === undefined ? '' : `--base ${input.base} `}--service ${input.services[0]}`)).toBe(true);
+    return {
+      verdict,
+      together: [...(command ?? '').matchAll(/--service (\S+)/g)].map(([, name]) => name as string),
+      apart: (left as string[]).flatMap((line) => /^unchecked: (\S+) changed too and was not judged/.exec(line)?.[1] ?? []),
+    };
+  };
+  const touched = (root: string, file: string): void => writeFileSync(join(root, file), `${readFileSync(join(root, file), 'utf8')}\n// touched\n`);
+  const [CLIENT, ITEMS, ALERTS, NOTE] = ['storefront/src/catalog.client.ts', 'catalog-api/src/items/items.service.ts', 'alerts-bot/src/stock.alerts.ts', 'alerts-bot/src/note.dto.ts'];
+
+  it.each([
+    ['a call into it', CLIENT, ITEMS, 'storefront', 'catalog-api'],
+    ['a call from it', ITEMS, CLIENT, 'catalog-api', 'storefront'],
+    ['a channel it listens to', ITEMS, ALERTS, 'catalog-api', 'alerts-bot'],
+    ['a channel it publishes to', ALERTS, ITEMS, 'alerts-bot', 'catalog-api'],
+  ])('is not safe about some services where another one changed and is reached by %s', async (_how, own, other, asked, reached) => {
+    const { root, config } = await projectOf();
+    touched(root, own);
+    touched(root, other);
+    for (const base of [{}, { base: 'HEAD' }]) {
+      expect(await besideIn(config, { ...base, services: [asked] })).toEqual({ verdict: 'unknown', together: [asked, reached], apart: [] });
+      expect(await besideIn(config, { ...base, services: [asked, reached] })).toEqual({ verdict: 'safe', together: [], apart: [] });
+    }
+  }, 240_000);
+
+  it('only says so of a changed service that nothing joins to the one asked about, and names those that count alone', async () => {
+    const { root, config } = await projectOf();
+    touched(root, ALERTS);
+    // Nothing changed in the storefront, and nothing joins it to what did.
+    expect(await besideIn(config, { services: ['storefront'] })).toEqual({ verdict: 'safe', together: [], apart: ['alerts-bot'] });
+    touched(root, CLIENT);
+    for (const base of [{}, { base: 'HEAD' }]) {
+      expect(await besideIn(config, { ...base, services: ['storefront'] })).toEqual({ verdict: 'safe', together: [], apart: ['alerts-bot'] });
+      expect(await besideIn(config, { ...base, services: ['alerts-bot'] })).toEqual({ verdict: 'safe', together: [], apart: ['storefront'] });
+    }
+    touched(root, ITEMS);
+    expect(await besideIn(config, { services: ['storefront'] })).toEqual({ verdict: 'unknown', together: ['storefront', 'catalog-api'], apart: ['alerts-bot'] });
+  }, 240_000);
+
+  it('stays unknown where something the other one is not joined to changes in the one asked about', async () => {
+    const { root, config } = await projectOf();
+    swap(join(root, 'catalog-api/src/items/items.controller.ts'), "':id/archive'", "':id/retire'");
+    const asked = { verdict: 'unknown', together: ['storefront', 'catalog-api'], apart: [] };
+    for (const file of [undefined, 'storefront/src/main.ts', 'storefront/src/unused.ts']) {
+      if (file?.endsWith('unused.ts') === true) writeFileSync(join(root, file), 'export const unused = (): number => 1;\n');
+      else if (file !== undefined) touched(root, file);
+      for (const base of [{}, { base: 'HEAD' }]) expect(await besideIn(config, { ...base, services: ['storefront'] }), file).toEqual(asked);
+    }
+  }, 240_000);
+
+  it('stays unsafe where another service is reached too', async () => {
+    const { root, config } = await projectOf();
+    callAdded(root);
+    routeGone(root);
+    expect(await besideIn(config, { services: ['catalog-api'] })).toEqual({ verdict: 'unsafe', together: ['catalog-api', 'storefront'], apart: [] });
+  }, 240_000);
+
+  it('knows a channel the other service was on when it was built, and with --base that it cannot know', async () => {
+    const { root, config } = await projectOf();
+    touched(root, ITEMS);
+    swap(join(root, ALERTS), "@Consumes('stock_events')", "@Consumes('stock_news')");
+    expect(await besideIn(config, { services: ['catalog-api'] })).toEqual({ verdict: 'unknown', together: ['catalog-api', 'alerts-bot'], apart: [] });
+    await buildProject({ config });
+    expect(await besideIn(config, { base: 'HEAD', services: ['catalog-api'] })).toEqual({ verdict: 'unknown', together: ['catalog-api', 'alerts-bot'], apart: [] });
+  }, 240_000);
+
+  const requested = (body: string) => (root: string): void => swap(join(root, CLIENT), '  async item(', `  async extra(id: string): Promise<void> {\n    ${body}\n  }\n\n  async item(`);
+  const publishing = (channel: string): string =>
+    `import { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class EventBus {\n  async publish(channel: string, body: unknown): Promise<void> {\n    console.log(channel, body);\n  }\n}\n\n@Injectable()\nexport class Told {\n  constructor(private readonly bus: EventBus) {}\n\n  async tell(id: string): Promise<void> {\n    await this.bus.publish('${channel}', { id });\n  }\n}\n`;
+  const consuming = (channel: string): string =>
+    `import { Injectable } from '@nestjs/common';\nimport { Consumes } from '@flowatlas/markers';\n\n@Injectable()\nexport class Heard {\n  @Consumes('${channel}')\n  heard(evt: { id: string }): void {\n    console.log(evt.id);\n  }\n}\n`;
+  /** The requests of the storefront and the channels that are joined to nothing in the graph just built. */
+  const openIn = (root: string): string[] => {
+    const { nodes, edges } = JSON.parse(readFileSync(join(root, '.flowatlas/project-graph.json'), 'utf8')) as { nodes: Array<{ id: string; type: string; repo: string }>; edges: Array<{ from: string; to: string }> };
+    const [from, to] = [new Set(edges.map((edge) => edge.from)), new Set(edges.map((edge) => edge.to))];
+    return nodes.filter(({ id, type, repo }) => (type === 'http_out' && repo === 'storefront' && !from.has(id)) || (type === 'channel' && !(from.has(id) && to.has(id)))).map(({ id }) => id);
+  };
+  const EXTRA = 'src/extra.ts';
+
+  it.each([
+    ['an address from an environment name nobody configured', requested("await firstValueFrom(this.http.get(`${this.config.get('RATES_API_URL')}/v1/rates`));")],
+    ['the same by fetch', requested('await fetch(`${process.env.RATES_URL}/v1/rates/${id}`);')],
+    ['a whole address from a setting', requested("await firstValueFrom(this.http.get(this.config.get('WEBHOOK_URL') as string));")],
+    ['an address that is a parameter', requested('await firstValueFrom(this.http.get(id));')],
+    ['a health check on localhost', requested("await fetch('http://localhost:3000/health');")],
+    ['a route a known service does not have', requested("await firstValueFrom(this.http.get(`${this.config.get('CATALOG_API_URL')}/health`));")],
+    ['a message nobody consumes', (root: string) => writeFileSync(join(root, 'storefront', EXTRA), publishing('order.audited'))],
+    ['a consumer nobody publishes to', (root: string) => writeFileSync(join(root, 'storefront', EXTRA), consuming('billing.closed'))],
+  ])('with --base is safe where the service has %s, and one it has nothing to do with changed', async (_what, add) => {
+    const { root, config } = await projectOf();
+    add(root);
+    commit(join(root, 'storefront'));
+    await buildProject({ config });
+    expect(openIn(root)).not.toEqual([]);
+    touched(root, CLIENT);
+    touched(root, 'alerts-bot/src/main.ts');
+    expect(await besideIn(config, { base: 'HEAD', services: ['storefront'] })).toEqual({ verdict: 'safe', together: [], apart: ['alerts-bot'] });
+  }, 240_000);
+
+  const ROUTE_OF_NOTES = "import { Controller, Get } from '@nestjs/common';\n\n@Controller('notes')\nexport class Notes {\n  @Get()\n  all(): string[] {\n    return [];\n  }\n}\n";
+  const CALL_OF_NOTES = "import { Injectable } from '@nestjs/common';\n\n@Injectable()\nexport class NotesClient {\n  async all(): Promise<void> {\n    await fetch(`${process.env.ALERTS_BOT_URL}/notes`);\n  }\n}\n";
+  it.each([
+    ['a call', CALL_OF_NOTES, ROUTE_OF_NOTES],
+    ['a channel it publishes to', publishing('notes.told'), consuming('notes.told')],
+    ['a channel it listens to', consuming('notes.told'), publishing('notes.told')],
+  ])('with --base knows %s that joined the two at the ref, whichever of them lost its end before the build', async (_what, ofStorefront, ofAlerts) => {
+    const { root, config } = await projectOf();
+    swap(config, '"repo": "./alerts-bot",', '"repo": "./alerts-bot", "baseUrlEnv": ["ALERTS_BOT_URL"],');
+    const ends = { storefront: ofStorefront, 'alerts-bot': ofAlerts };
+    for (const [repo, text] of Object.entries(ends)) {
+      writeFileSync(join(root, repo, EXTRA), text);
+      commit(join(root, repo));
+    }
+    for (const [loser, named] of [['alerts-bot', 'storefront'], ['storefront', 'alerts-bot']] as const) {
+      rmSync(join(root, loser, EXTRA));
+      await buildProject({ config });
+      // Nothing changed in the named one, and then something did.
+      for (const file of [undefined, 'src/main.ts']) {
+        if (file !== undefined) touched(root, `${named}/${file}`);
+        expect(await besideIn(config, { base: 'HEAD', services: [named] }), named).toEqual({ verdict: 'unknown', together: [named, loser], apart: [] });
+      }
+      // In the built graph they are not joined any more.
+      expect(await besideIn(config, { services: [named] }), named).toEqual({ verdict: 'safe', together: [], apart: [] });
+      for (const repo of [loser, named]) run(join(root, repo), 'checkout', '-q', '--', '.');
+    }
+  }, 480_000);
+
+  it('with --base says that a service with no commit to read there may be joined', async () => {
+    const { root, config } = await projectOf();
+    for (const repo of ['storefront', 'catalog-api']) run(join(root, repo), 'tag', 'v1');
+    touched(root, CLIENT);
+    touched(root, ALERTS);
+    const { because } = await answerOf(config, { base: 'v1', services: ['storefront'] });
+    expect((because as string[]).filter((line) => line.includes('alerts-bot changed'))).toEqual([expect.stringContaining('alerts-bot changed, may be joined to storefront by ')]);
+  }, 240_000);
+
+  /** The services as folders of one repository, the storefront taking a class of the bot's once `imports` is called. */
+  const inOneRepository = (): { root: string; config: string; imports: () => void } => {
+    const root = copyOf('edit-breaks-other-repos');
+    const config = join(root, 'flowatlas.config.json');
+    writeFileSync(config, JSON.stringify({ ...(JSON.parse(readFileSync(config, 'utf8')) as object), sharedPackages: ['alerts-bot', '@shop/notes'] }));
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'shop', private: true, workspaces: ['catalog-api', 'storefront', 'alerts-bot', 'libs/notes'] }));
+    mkdirSync(join(root, 'libs/notes/src'), { recursive: true });
+    writeFileSync(join(root, 'libs/notes/package.json'), JSON.stringify({ name: '@shop/notes', version: '1.0.0', main: 'src/index.ts' }));
+    writeFileSync(join(root, 'libs/notes/src/index.ts'), 'export class NoteDto {\n  text!: string;\n}\n');
+    writeFileSync(join(root, NOTE), 'export class ItemNoteDto {\n  text!: string;\n}\n');
+    // No call or channel leads from the one to the other and nobody calls the route, so only an import can join them.
+    const alerts = join(root, ALERTS);
+    writeFileSync(alerts, `import { Body, Controller, Post } from '@nestjs/common';\nimport { ItemNoteDto } from './note.dto';\n${readFileSync(alerts, 'utf8')}\n@Controller('notes')\nexport class NotesController {\n  @Post()\n  add(@Body() note: ItemNoteDto): string {\n    return note.text;\n  }\n}\n`);
+    run(root, 'init', '-q', '-b', 'main');
+    const imports = (): void => {
+      swap(join(root, CLIENT), 'import { Injectable }', "import { ItemNoteDto } from '../../alerts-bot/src/note.dto';\nimport { Injectable }");
+      swap(join(root, CLIENT), '  async item(', '  note(): ItemNoteDto {\n    return new ItemNoteDto();\n  }\n\n  async item(');
+    };
+    return { root, config, imports };
+  };
+  const fieldAdded = (root: string, file: string): void => swap(join(root, file), 'text!: string;', 'text!: string;\n  by!: string;');
+
+  it.each([
+    ['at the build', true],
+    ['since it', false],
+  ])('is not safe about a service whose class another one imports %s', async (_when, isBuilt) => {
+    const { root, config, imports } = inOneRepository();
+    if (isBuilt) imports();
+    commit(root);
+    await buildProject({ config });
+    fieldAdded(root, NOTE);
+    if (isBuilt) touched(root, CLIENT);
+    else imports();
+    const together = { verdict: 'unknown', together: ['alerts-bot', 'storefront'], apart: [] };
+    for (const base of [{}, { base: 'HEAD' }]) expect(await besideIn(config, { ...base, services: ['alerts-bot'] })).toEqual(together);
+    // Built since, so that the import is in the record of the reading and nothing moved after it.
+    await buildProject({ config });
+    expect(await besideIn(config, { base: 'HEAD', services: ['alerts-bot'] })).toEqual(together);
+  }, 240_000);
+
+  it.each([
+    ['by its path', undefined],
+    ['by the name its package had there', '@shop/old-bot'],
+  ])('with --base knows an import that joined the two at the ref and is gone, %s', async (_how, was) => {
+    const { root, config, imports } = inOneRepository();
+    const without = readFileSync(join(root, CLIENT), 'utf8');
+    imports();
+    if (was !== undefined) {
+      swap(join(root, CLIENT), '../../alerts-bot/src/note.dto', `${was}/src/note.dto`);
+      swap(join(root, 'alerts-bot/package.json'), '"name": "alerts-bot"', `"name": "${was}"`);
+      swap(join(root, 'storefront/package.json'), '"dependencies": {', `"dependencies": {\n    "${was}": "0.0.0",`);
+    }
+    commit(root);
+    writeFileSync(join(root, CLIENT), without);
+    if (was !== undefined) swap(join(root, 'alerts-bot/package.json'), `"name": "${was}"`, '"name": "alerts-bot"');
+    await buildProject({ config });
+    fieldAdded(root, NOTE);
+    for (const [named, other] of [['alerts-bot', 'storefront'], ['storefront', 'alerts-bot']] as const) {
+      expect(await besideIn(config, { base: 'HEAD', services: [named] })).toEqual({ verdict: 'unknown', together: [named, other], apart: [] });
+    }
+  }, 240_000);
+
+  it('with --base takes a service that is new since the ref by what joins it now', async () => {
+    const { root, config, imports } = inOneRepository();
+    run(root, 'add', '-A');
+    run(root, 'rm', '-rq', '--cached', 'alerts-bot');
+    run(root, 'commit', '-qm', 'without the bot');
+    run(root, 'tag', 'start');
+    commit(root);
+    await buildProject({ config });
+    touched(root, CLIENT);
+    const asked = { base: 'start', services: ['storefront'] };
+    expect(await besideIn(config, asked)).toEqual({ verdict: 'safe', together: [], apart: ['alerts-bot'] });
+    imports();
+    expect(await besideIn(config, asked)).toMatchObject({ together: ['storefront', 'alerts-bot'], apart: [] });
+  }, 240_000);
+
+  it('is not safe about a service that takes what changed from a package another one takes it from', async () => {
+    const { root, config } = inOneRepository();
+    for (const [file, name] of [[ALERTS, 'alerts-bot'], [CLIENT, 'storefront']] as const) {
+      swap(join(root, name, 'package.json'), '"dependencies": {', '"dependencies": {\n    "@shop/notes": "1.0.0",');
+      writeFileSync(join(root, file), `import { NoteDto } from '@shop/notes';\n${readFileSync(join(root, file), 'utf8')}\nexport const noteOf = (note: NoteDto): string => note.text;\n`);
+    }
+    commit(root);
+    await buildProject({ config });
+    fieldAdded(root, 'libs/notes/src/index.ts');
+    // With a ref the catalog is read again too, and nothing it takes from changed.
+    for (const base of [{}, { base: 'HEAD' }]) {
+      const answer = await besideIn(config, { ...base, services: ['storefront'] });
+      expect([answer.verdict, answer.together]).toEqual(['unknown', ['storefront', 'alerts-bot']]);
+    }
+  }, 240_000);
+
+  it('with --base does not take a file of the repository that no service has to do with for a change of them', async () => {
+    const { root, config } = inOneRepository();
+    const files = { '.github/workflows/ci.yml': 'name: ci\n', 'scripts/release.sh': 'echo one\n', '.prettierrc.json': '{}\n', 'docs/logo.svg': '<svg></svg>\n', 'package-lock.json': '{}\n', 'tsconfig.base.json': '{ "compilerOptions": { "target": "es2022" } }\n' };
+    for (const [file, text] of Object.entries(files)) {
+      mkdirSync(join(root, file, '..'), { recursive: true });
+      writeFileSync(join(root, file), text);
+    }
+    swap(join(root, 'catalog-api/tsconfig.json'), '{', '{\n  "extends": "../tsconfig.base.json",');
+    commit(root);
+    await buildProject({ config });
+    const base = 'HEAD';
+    const asked = async (file: string, change: (text: string) => string): Promise<unknown[]> => {
+      const was = readFileSync(join(root, file), 'utf8');
+      writeFileSync(join(root, file), change(was));
+      const [some, all] = [await besideIn(config, { base, services: ['storefront'] }), await answerOf(config, { base })];
+      writeFileSync(join(root, file), was);
+      return [some.verdict, some.together, some.apart, all.verdict];
+    };
+    touched(root, CLIENT);
+    const line = (text: string): string => `${text}\n`;
+    for (const file of ['.github/workflows/ci.yml', 'scripts/release.sh', '.prettierrc.json', 'docs/logo.svg', 'package.json', 'package-lock.json', 'libs/notes/src/index.ts']) {
+      expect(await asked(file, line), file).toEqual(['safe', [], [], 'safe']);
+    }
+    writeFileSync(join(root, 'package-lock.json'), '\n{}\n\n');
+    expect(await besideIn(config, { services: ['storefront'] })).toEqual({ verdict: 'safe', together: [], apart: [] });
+    writeFileSync(join(root, 'package-lock.json'), files['package-lock.json']);
+    // These may change how a service is read: the manifest and the lockfile above it, and what its tsconfig extends.
+    const catalog = ['storefront', 'catalog-api'];
+    expect(await asked('package.json', (text) => text.replace('{', '{"devDependencies":{"typescript":"5.0.0"},'))).toEqual(['unknown', catalog, ['alerts-bot'], 'safe']);
+    expect(await asked('package-lock.json', () => '{ "lockfileVersion": 3 }\n')).toEqual(['unknown', catalog, ['alerts-bot'], 'safe']);
+    expect(await asked('tsconfig.base.json', line)).toEqual(['unknown', catalog, [], 'safe']);
+    expect(await asked('flowatlas.config.json', line)).toEqual(['unknown', catalog, ['alerts-bot'], 'safe']);
+  }, 240_000);
+
+  it('follows an import by an alias that is new since the build, and takes one nothing resolves for one of the repository', async () => {
+    const { root, config } = inOneRepository();
+    swap(join(root, 'storefront/tsconfig.json'), '"compilerOptions": {', '"compilerOptions": {\n    "paths": { "@alerts/*": ["../alerts-bot/src/*"] },');
+    commit(root);
+    await buildProject({ config });
+    fieldAdded(root, NOTE);
+    const before = readFileSync(join(root, CLIENT), 'utf8');
+    for (const [specifier, how] of [['@alerts/note.dto', 'is'], ['@nowhere/note.dto', 'may be'], ['@nestjs/common', undefined]] as const) {
+      writeFileSync(join(root, CLIENT), `import type { ItemNoteDto } from '${specifier}';\n${before}\nexport type Note = ItemNoteDto;\n`);
+      const { because } = await answerOf(config, { services: ['alerts-bot'] });
+      expect((because as string[]).flatMap((line) => /^storefront changed, (.+) joined to alerts-bot by /.exec(line)?.[1] ?? []), specifier).toEqual(how === undefined ? [] : [how]);
+    }
+  }, 240_000);
+
+  it('reads a class whose import is newer than the build in full at both ends, where its package is not listed (R256)', async () => {
+    const { root, config, imports } = inOneRepository();
+    writeFileSync(config, JSON.stringify({ ...(JSON.parse(readFileSync(config, 'utf8')) as object), sharedPackages: [] }));
+    swap(config, '"repo":"./alerts-bot",', '"repo":"./alerts-bot","baseUrlEnv":["ALERTS_BOT_URL"],');
+    swap(join(root, ALERTS), '@Body() note: ItemNoteDto', '@Body() note: ItemNoteDto & { text: string }');
+    commit(root);
+    await buildProject({ config });
+    fieldAdded(root, NOTE);
+    imports();
+    const verdicts = async (): Promise<unknown[]> => [(await answerOf(config, {})).verdict, (await answerOf(config, { base: 'HEAD' })).verdict];
+    // Nothing sends it, so one field more breaks nobody.
+    expect(await verdicts()).toEqual(['safe', 'safe']);
+    swap(join(root, CLIENT), '  async item(', "  async send(note: ItemNoteDto): Promise<void> {\n    await firstValueFrom(this.http.post(`${this.config.get('ALERTS_BOT_URL')}/notes`, note));\n  }\n\n  async item(");
+    expect(await verdicts()).toEqual(['safe', 'safe']);
+    // What is sent has no such field now, which only the class itself says.
+    swap(join(root, NOTE), 'text!: string;', '');
+    expect(await verdicts()).toEqual(['unsafe', 'unsafe']);
+  }, 240_000);
+
+  /**
+   * What is said today, and is not right: without --base, asked about all, a class of another service whose import is
+   * newer than the build is known by name alone where local packages are not read, and nothing says so. With --base the
+   * answer is `unknown` (package-not-read).
+   */
+  it('TODAY: is safe without --base about a class whose import is newer than the build, where local packages are not read', async () => {
+    const { root, config, imports } = inOneRepository();
+    writeFileSync(config, JSON.stringify({ ...(JSON.parse(readFileSync(config, 'utf8')) as object), sharedPackages: [], types: { localPackages: false } }));
+    commit(root);
+    await buildProject({ config });
+    fieldAdded(root, NOTE);
+    imports();
+    const { report } = await checkWorkingTree(loadConfig(config), {});
+    expect(report.warnings.map(({ reason }) => reason)).not.toContain('package-not-read');
+    expect((await answerOf(config, {})).verdict).toBe('safe');
+    expect((await answerOf(config, { base: 'HEAD' })).verdict).toBe('unknown');
   }, 240_000);
 
   it('reads both services of one repository, and a package both use', async () => {

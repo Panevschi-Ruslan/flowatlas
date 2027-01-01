@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { rabbitmq } from './adapters/index.js';
 import type { ExchangeRouting } from './adapters/types.js';
 import { bindingOn, readExchangeTypes } from './exchanges.js';
-import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding } from './queue-bindings.js';
+import { bindingsOf, queueOf, queueSaid, readExchangeBindings, readQueueBindings, type QueueBinding } from './queue-bindings.js';
 
 /**
  * A queue's bindings to exchanges on a plain AMQP channel (P417): which
@@ -57,6 +57,23 @@ export async function start(channel: Channel, other: { bindQueue(a: string, b: s
 }`,
     });
     expect(said(readQueueBindings([file!], routing))).toEqual(['updates shipments shipment.*.delayed', 'updates carriers carrier.assigned']);
+  });
+
+  it('reads which exchange is bound to which, and that a list of them is there (R254)', () => {
+    const files = project({
+      'setup.ts': `const PAID = 'paid';
+export async function setup(channel: any, name: string) {
+  await channel.bindExchange(PAID, 'orders', 'order.paid');
+  await channel.bindExchange(name, 'orders', '#');
+}`,
+      'app.module.ts': `export const options = { exchangeBindings: [{ source: 'orders', destination: 'paid', pattern: '#' }] };`,
+      'other.ts': `export const bindings = ['bindExchange'];`,
+    });
+    expect(readExchangeBindings(files, routing)).toEqual([
+      { from: 'orders', to: 'paid' },
+      { from: 'orders', to: null },
+      { from: null, to: null },
+    ]);
   });
 
   it('joins a queue read by its name to every binding of that name, wherever in the repository it is written', () => {

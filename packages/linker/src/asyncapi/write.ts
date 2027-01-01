@@ -32,7 +32,7 @@ import {
   type SpecOptions,
   type WrittenSpec,
 } from '../document/written.js';
-import { shapeWriter, unreadCounts, UNREAD_KEY, type JsonSchema, type ShapeRoot } from '../document/write-shapes.js';
+import { shapeWriter, typesReadBy, unreadCounts, UNREAD_KEY, type JsonSchema, type ShapeRoot } from '../document/write-shapes.js';
 
 /** The version of the specification written. */
 export const ASYNCAPI_VERSION = '3.0.0';
@@ -124,7 +124,7 @@ const endsOf = (lookup: GraphLookup, service: string, omitted: Record<string, nu
         payload,
         ...(payload === undefined ? { unread: 'payload-unread' } : {}),
         confidence: edge.confidence,
-        callers: channelConsumers(lookup, channel.id),
+        callers: channelConsumers(lookup, edge),
         ...((edge.file ?? producer.file) === undefined ? {} : { file: edge.file ?? producer.file }),
         ...((edge.line ?? producer.line) === undefined ? {} : { line: edge.line ?? producer.line }),
       });
@@ -142,7 +142,7 @@ const endsOf = (lookup: GraphLookup, service: string, omitted: Record<string, nu
         edge,
         ...said,
         confidence: edge.confidence,
-        callers: channelProducers(lookup, channel.id),
+        callers: channelProducers(lookup, edge),
         ...(consumer.file === undefined ? {} : { file: consumer.file }),
         ...(consumer.line === undefined ? {} : { line: consumer.line }),
       });
@@ -163,7 +163,7 @@ export const writeAsyncapiDocument = (lookup: GraphLookup, service: string, opti
   const roots: ShapeRoot[] = ends.flatMap((end) =>
     end.payload === undefined ? [] : [{ ref: end.payload, side: end.action === 'send' ? ('sender' as const) : ('receiver' as const) }],
   );
-  const writer = shapeWriter(lookup, roots, options);
+  const writer = shapeWriter(typesReadBy(lookup, service), roots, options);
 
   const channelKeys = new Map<string, string>();
   const takenChannels = new Set<string>();
@@ -197,16 +197,19 @@ export const writeAsyncapiDocument = (lookup: GraphLookup, service: string, opti
     channel.messages[key] = { $ref: `#/components/messages/${key}` };
     channels[channelKey] = channel;
 
-    const payload: JsonSchema | undefined = end.payload === undefined ? undefined : writer.schemaOf(end.payload, end.action === 'send' ? 'sender' : 'receiver');
+    const caller = end.action === 'send' ? lookup.edgesTo(end.node.id, ['calls'])[0]?.from : undefined;
+    const isHandler = end.action === 'receive';
+    const symbol = (isHandler ? consumerHandles(lookup, end.node)?.to : caller) ?? end.node.id;
+    const payload: JsonSchema | undefined = end.payload === undefined ? undefined : writer.schemaOf(end.payload, isHandler ? 'receiver' : 'sender', { symbol, isHandler, ...(isHandler ? {} : { call: end.node.id }) });
     messages[key] = {
       name: key,
       ...(payload === undefined ? {} : { payload }),
       ...(end.unread === undefined ? {} : { [UNREAD_KEY]: end.unread }),
     };
 
-    const caller = end.action === 'send' ? lookup.edgesTo(end.node.id, ['calls'])[0]?.from : undefined;
     const summary = caller === undefined ? end.node.label : (lookup.node(caller)?.label ?? end.node.label);
     const source = sourceOf(end);
+    const guessed = end.callers.filter(({ because }) => because !== undefined);
     operationsOut[key] = {
       action: end.action,
       channel: { $ref: `#/channels/${channelKey}` },
@@ -218,6 +221,8 @@ export const writeAsyncapiDocument = (lookup: GraphLookup, service: string, opti
       ...(source === undefined ? {} : { 'x-flowatlas-source': source }),
       'x-flowatlas-confidence': end.confidence,
       [end.action === 'send' ? 'x-flowatlas-consumers' : 'x-flowatlas-callers']: callersBy(end.callers),
+      // Of those, the ones only something not read may join it to.
+      ...(guessed.length === 0 ? {} : { 'x-flowatlas-guessed': callersBy(guessed) }),
     };
     operations.push({
       // Two ends of one channel in one service are told apart by the code

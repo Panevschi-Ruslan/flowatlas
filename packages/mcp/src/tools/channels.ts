@@ -21,9 +21,11 @@ import {
   type UnselectedOpen,
 } from '@flowatlas/linker';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { apartSaid } from '../query/apart.js';
 import { z } from 'zod';
 import { resolveChannelRef } from '../query/channel-ref.js';
 import { projectDetail, truncate } from '../query/detail.js';
+import { inPartLeft, reachedIn } from '../query/in-part.js';
 import { nearNames } from '../query/names.js';
 import { MAX_NEXT, nextFor, withNext, withoutShown } from '../query/next.js';
 import { reachReader, type ReachReader } from '../query/ways-in.js';
@@ -632,6 +634,8 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
       const id = channel.id;
       // Whether each row runs and where it is reached from (P364).
       const reader = reachReader(db, ctx.handle, detail);
+      // An end in a service read in part is in no graph (R265).
+      const inPart = inPartLeft(db, reachedIn(db, [channel]), input.service);
       const other = key === 'producers' ? 'who_consumes' : 'who_emits';
       const used = found.channelUsed === undefined ? {} : { channelUsed: found.channelUsed };
 
@@ -660,7 +664,7 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
                 `no type ${JSON.stringify(wanted)} is read on ${parent.label}` +
                 (unread.length === 0 ? '' : `; ${unread.length} publish${unread.length === 1 ? '' : 'es'} on it send${unread.length === 1 ? 's' : ''} a type not read, which may be it`),
               ...(unread.length === 0 ? {} : { maybe: unread.slice(0, 3).map((producer) => projectDetail(producer, detail)) }),
-              ...completeOf([unreadSaid(unread.length, parent.label, wanted)]),
+              ...completeOf([unreadSaid(unread.length, parent.label, wanted), ...inPart]),
             },
             [
               ...near.map((value) => callOf(name, { channel: parent.id, type: value.id })),
@@ -733,6 +737,7 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
                     : `unsure: ${selectionUnread.length} consumer${selectionUnread.length === 1 ? '' : 's'} whose choice was not read: selectionUnread${selectionUnread.length > unreadNamed.length ? ` names ${unreadNamed.length}` : ''}`),
               filterLeft(elsewhere, key, input.service),
               ...ends.left,
+              ...inPart,
               ...reader.left(),
             ]),
           },
@@ -779,7 +784,8 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
       const selects = selectedEnds(db, channel, key, input.service);
       // A pattern selecting nothing read beside ends whose name was not read: possibly fed by them (R184).
       const mayBeFed = selects === undefined && total === 0 ? mayBeFedOf(db, channel, key) : undefined;
-      const said = mayBeFed === undefined ? note : note === undefined ? mayBeFed.note : `${mayBeFed.note}; ${note}`;
+      const notes = [mayBeFed?.note, note, apartSaid(db, id)].filter((each) => each !== undefined);
+      const said = notes.length === 0 ? undefined : notes.join('; ');
       return withNext(
         {
           channel: projectDetail(channel, detail),
@@ -797,6 +803,7 @@ export const registerChannels = (server: McpServer, ctx: ToolContext): void => {
             selects?.left,
             mayBeFed?.left,
             ...ends.left,
+            ...inPart,
             ...reader.left(),
           ]),
           ...(said === undefined ? {} : { note: said }),

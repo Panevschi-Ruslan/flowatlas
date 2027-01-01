@@ -13,7 +13,9 @@
         "id": "catalog#app/access.py:require_token",
         "label": "require_token",
         "kind": "guard",
-        "order": 0
+        "order": 0,
+        "where": "route",
+        "via": "the dependencies of app.get"
       }
     ],
     "children": [

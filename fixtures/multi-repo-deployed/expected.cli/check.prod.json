@@ -76,7 +76,7 @@
         "kind": "contract",
         "code": "missing_required",
         "message": "orders → billing: receiver billing requires `customerRef: string`; sender orders does not send it",
-        "key": "producer:orders#src/orders/orders.service.ts:13:5|emits|consumer:billing#src/invoices/placed.consumer.ts:PlacedConsumer.onPlaced|payload|missing_required|type:billing#OrderPlacedEvent|customerRef",
+        "key": "producer:orders#src/orders/orders.service.ts|emits|consumer:billing#src/invoices/placed.consumer.ts:PlacedConsumer.onPlaced|payload|missing_required|type:billing#OrderPlacedEvent|customerRef|orders#src/orders/orders.service.ts:OrdersService.create|billing#src/invoices/placed.consumer.ts:PlacedConsumer.onPlaced",
         "service": "orders",
         "at": {
           "service": "orders",

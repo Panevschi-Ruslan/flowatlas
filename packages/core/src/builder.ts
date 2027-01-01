@@ -2,12 +2,15 @@ import { CAUSE_META, CAUSES_META, CauseTally, HINTS_DIFFER_UNLISTED, PACKAGE_MET
 import { writtenWithoutCredentials } from './address-credentials.js';
 import { attachNotes, type SourceText } from './notes.js';
 import { DanglingEdgeError, DuplicateTypeError } from './errors.js';
+import { MessageCalls } from './message-calls.js';
 import type { GraphEdge } from './model/edges.js';
 import { strongerConfidence } from './model/edges.js';
 import type { RepoGraph, Unresolved } from './model/graph.js';
 import type { GraphNode } from './model/nodes.js';
 import type { TypeEntry, TypeRegistry } from './model/types.js';
 import { SCHEMA_VERSION } from './schema/version.js';
+import { VALUES_LEFT_OUT } from './values-kept-before.js';
+import { declaredTypesIn } from './types/behind.js';
 
 export interface GraphBuilderOptions {
   /** Owning repository, equal to `services[].name`. */
@@ -146,6 +149,9 @@ const disagreeing = (first: Unresolved, row: Unresolved): void => {
  */
 export class GraphBuilder {
   readonly repo: string;
+
+  /** The calls that may be messages and that nothing drew yet (R254). */
+  readonly messageCalls = new MessageCalls();
 
   readonly #nodes = new Map<string, GraphNode>();
   readonly #edges = new Map<string, GraphEdge>();
@@ -324,7 +330,7 @@ export class GraphBuilder {
     return {
       nodes: this.#nodes.size,
       edges: this.#edges.size,
-      types: this.#types.size,
+      types: declaredTypesIn(Object.fromEntries(this.#types)).length,
       unresolved: this.#rows().length,
     };
   }
@@ -368,6 +374,7 @@ export class GraphBuilder {
 
     const graph: RepoGraph = {
       schemaVersion: SCHEMA_VERSION,
+      ...VALUES_LEFT_OUT,
       repo: this.repo,
       generatedAt: this.#generatedAt ?? new Date().toISOString(),
       nodes: [...this.#nodes.values()].sort((a, b) => cmp(a.id, b.id)),

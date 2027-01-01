@@ -9,17 +9,24 @@
  * as a missing request.
  */
 import {
+  PERHAPS_REACHED_SAID,
+  perhapsReachedOf,
+  reachesEnd,
   isMessageTypeNode,
   PATTERN_SELECTS_META,
   CLAIMED_META,
+  EMPTY_OBJECT_REF,
   envelopePath,
+  isEmptyObject,
   formatTypeRef,
   knownPartOf,
   parseTypeRef,
   protoJsonName,
   REQUEST_READ_META,
+  soleReading,
   STATUS_UNKNOWN_META,
   STARTS_META,
+  writtenAt,
   type Envelope,
   type GraphEdge,
   type GraphNode,
@@ -41,6 +48,8 @@ export interface Exchange {
   receiver: ContractParty;
   /** Symbols an annotation could excuse this exchange from. */
   symbols: string[];
+  /** The channel the two meet on, which the edge between them does not name. */
+  channel?: string;
   /** Set when there was never anything to compare. */
   blocked?: Blocked;
   /**
@@ -53,6 +62,8 @@ export interface Exchange {
    * sending end put there and nobody is told about as sent.
    */
   wrapperKeys?: readonly string[];
+  /** Why it is a guess that anything passes between the two at all (R254): what a finding then says is no error. */
+  guess?: string;
   /** Clauses a finding adds, saying what the message passed through on the way (R172). */
   via?: string[];
   /**
@@ -135,6 +146,19 @@ const isParameterRef = (ref: string): boolean => {
 export const namesAShape = (ref: string | undefined): ref is string =>
   ref !== undefined && !EMPTY_REFS.has(ref.trim()) && !isParameterRef(ref.trim());
 
+/**
+ * The same of a type one function declares: a record is `object` in its text,
+ * and what it holds is known at the place it is written (R259).
+ */
+const saysAt = (lookup: GraphLookup, service: string, symbol: string, ref: string | undefined): ref is string => {
+  if (ref?.trim() !== 'object') return namesAShape(ref);
+  const isMore = (isSent: boolean, isHandler: boolean): boolean => {
+    const { ref: known, behind } = writtenAt((id) => lookup.type(id), service, ref, symbol, { isSent, isHandler });
+    return namesAShape(known) || Object.keys(behind).length > 0;
+  };
+  return [true, false].some((isSent) => isMore(isSent, true) || isMore(isSent, false));
+};
+
 const repoOf = (lookup: GraphLookup, id: string | undefined): string =>
   (id === undefined ? undefined : lookup.node(id)?.repo) ?? 'unknown';
 
@@ -151,16 +175,26 @@ const callerOf = (lookup: GraphLookup, callId: string): string =>
 /** The handler a route or a channel entry point leads to. */
 const handlerOf = (edge: GraphEdge | undefined, fallback: string): string => edge?.to ?? fallback;
 
-/** The type a handler declares for the body it is given, when it declares one. */
-export const bodyTypeOf = (handles: GraphEdge | undefined): string | undefined => {
+/** The type a handler declares for the body it is given, when it declares one. `says` tells of a type whose text names no shape whether more is known of it. */
+export const bodyTypeOf = (handles: GraphEdge | undefined, says: (ref: string) => boolean = () => false): string | undefined => {
   const body = handles?.meta?.['body'];
   if (typeof body === 'string') return body;
   // Without an annotated body the only honest candidate is a lone parameter
   // that names a shape: a route whose parameters are all path segments has no
   // body, and guessing one would invent a contract nobody wrote (I3).
-  const named = (handles?.params ?? []).filter(namesAShape);
-  return named.length === 1 ? named[0] : undefined;
+  const params = handles?.params ?? [];
+  const named = params.filter(namesAShape);
+  const found = named.length > 0 ? named : params.filter(says);
+  return found.length === 1 ? found[0] : undefined;
 };
+
+/**
+ * The type of what a request sends. A client writes `{}` where it has nothing
+ * to send as well, so that is a body only to a handler known to take one
+ * (R243): a lone parameter may be the user or an id.
+ */
+const sentTypeOf = (handles: GraphEdge | undefined, sent: string | undefined): string | undefined =>
+  sent === EMPTY_OBJECT_REF && typeof handles?.meta?.['body'] !== 'string' ? undefined : sent;
 
 /** `handles` edges out of an entry point, in a fixed order. */
 export const handlesOf = (lookup: GraphLookup, entryId: string): GraphEdge[] =>
@@ -189,7 +223,7 @@ const party = (
   const document = declaredBy(lookup, symbol);
   return {
     service,
-    typeId: namesAShape(typeId) ? typeId : null,
+    typeId: saysAt(lookup, service, symbol, typeId) ? typeId : null,
     symbol,
     ...(document === undefined ? {} : { declaredBy: document }),
   };
@@ -279,7 +313,7 @@ const procedureExchanges = (
   const inputBlocked: Blocked | undefined =
     typeof schema !== 'string' && declared.input === undefined
       ? { reason: 'procedure-input-undeclared', subject: edge.to }
-      : !namesAShape(declared.input)
+      : receiver.typeId === null
         ? { reason: 'procedure-input-unread', subject: edge.to, ...(typeof schema === 'string' ? { detail: schema } : {}) }
         : asked['inputLater'] === true
           ? { reason: 'procedure-input-not-at-call', subject: caller.symbol, detail: 'later' }
@@ -407,8 +441,8 @@ const together = (parts: ReadonlyArray<TypeRefAst | undefined>): TypeRefAst | un
 };
 
 /** A reference as a shape, or nothing where it is not one that parses. */
-const astOf = (ref: string | undefined): TypeRefAst | undefined => {
-  if (!namesAShape(ref)) return undefined;
+const astOf = (ref: string | undefined, says: (ref: string | undefined) => ref is string = namesAShape): TypeRefAst | undefined => {
+  if (!says(ref)) return undefined;
   try {
     return parseTypeRef(ref);
   } catch {
@@ -424,7 +458,7 @@ const fieldOfRef = (lookup: GraphLookup, ref: string | undefined, name: string):
     const found = ast.fields.find((field) => field.name === name);
     return found === undefined ? undefined : formatTypeRef(found.type);
   }
-  if (ast?.kind === 'id') return entryNamed((id) => lookup.type(id), ast)?.fields?.find((field) => field.name === name)?.type;
+  if (ast?.kind === 'id') return entryNamed((id) => soleReading(lookup.type(id)), ast)?.fields?.find((field) => field.name === name)?.type;
   return undefined;
 };
 
@@ -432,7 +466,8 @@ const fieldOfRef = (lookup: GraphLookup, ref: string | undefined, name: string):
 const fieldNamesOf = (lookup: GraphLookup, ref: string | undefined, name: string): string[] | undefined => {
   const field = astOf(fieldOfRef(lookup, ref, name));
   if (field?.kind === 'object') return field.fields.map((each) => each.name);
-  if (field?.kind === 'id') return entryNamed((id) => lookup.type(id), field)?.fields?.map((each) => each.name);
+  if (field !== undefined && isEmptyObject(field)) return [];
+  if (field?.kind === 'id') return entryNamed((id) => soleReading(lookup.type(id)), field)?.fields?.map((each) => each.name);
   return undefined;
 };
 
@@ -568,9 +603,10 @@ const twinExchanges = (
 
   // The body, where the verb carries one.
   const bodyRef = edge.params?.[0];
-  const bodyWritten = typeof asked['bodyType'] === 'string' || namesAShape(bodyRef);
+  const says = (ref: string | undefined): ref is string => saysAt(lookup, caller.service, caller.symbol, ref);
+  const bodyWritten = typeof asked['bodyType'] === 'string' || says(bodyRef);
   const bodyKeys = stringsIn(asked['bodyKeys']);
-  const bodyShape = astOf(bodyRef);
+  const bodyShape = astOf(bodyRef, says);
   const usesQuery = detailedIn || verb === 'GET';
   const usesBody = detailedIn || verb !== 'GET';
 
@@ -613,7 +649,7 @@ const twinExchanges = (
   const inputBlocked: Blocked | undefined =
     typeof schema !== 'string' && declared.input === undefined
       ? { reason: 'procedure-input-undeclared', subject: edge.to }
-      : !namesAShape(declared.input)
+      : receiver.typeId === null
         ? { reason: 'procedure-input-unread', subject: edge.to, ...(typeof schema === 'string' ? { detail: schema } : {}) }
         : usesQuery && queryUnread
           ? { reason: 'procedure-input-by-name', subject: caller.symbol, detail: 'query' }
@@ -657,9 +693,9 @@ const twinExchanges = (
   }
   const answering = party(lookup, handler.service, output, handler.symbol);
   const reading = party(lookup, caller.service, edge.returns, caller.symbol);
-  const answerBlocked: Blocked | undefined = !namesAShape(edge.returns)
+  const answerBlocked: Blocked | undefined = reading.typeId === null
     ? { reason: 'no-type-on-receiver', subject: caller.symbol }
-    : !namesAShape(output)
+    : answering.typeId === null
       ? { reason: 'no-type-on-sender', subject: handler.symbol }
       : undefined;
   const response: Exchange = { ...both('response', answering, reading), ...(answerBlocked === undefined ? {} : { blocked: answerBlocked }) };
@@ -749,12 +785,12 @@ const requestExchanges = (lookup: GraphLookup, edge: GraphEdge): Exchange[] => {
   const request = both(
     'request',
     {
-      ...party(lookup, callerService, edge.params?.[0], caller),
+      ...party(lookup, callerService, sentTypeOf(handles[0], edge.params?.[0]), caller),
       ...(readable
         ? { writes: written as string[], writesEvery: sender?.['bodyFrom'] === 'literal' }
         : {}),
     },
-    { ...party(lookup, handlerService, bodyTypeOf(handles[0]), handler), ...claimedOf(handles[0], 'body') },
+    { ...party(lookup, handlerService, bodyTypeOf(handles[0], (ref) => saysAt(lookup, handlerService, handler, ref)), handler), ...claimedOf(handles[0], 'body') },
   );
   const replied = answer(
     lookup,
@@ -876,7 +912,7 @@ const unsent = (
   sent: string | undefined,
   symbol: string,
 ): Blocked | undefined => {
-  if (namesAShape(sent)) return undefined;
+  if (saysAt(lookup, repoOf(lookup, producer?.id ?? symbol), symbol, sent)) return undefined;
   return producer !== undefined && deployed(producer)
     ? { reason: 'sender-forwards', subject: producer.id }
     : { reason: 'no-type-on-sender', subject: symbol };
@@ -889,6 +925,8 @@ interface Upstream {
   /** The service whose delivery forwards it. */
   forwarder: string;
   envelope: Envelope;
+  /** Whether that delivery takes it only if something not read brings it there (R254). */
+  isGuess: boolean;
 }
 
 /** What a forwarding delivery does to the message, as a comparison through it says. */
@@ -912,12 +950,12 @@ const forwardedFrom = (lookup: GraphLookup, forwarder: string): Upstream[] =>
       const envelope = envelopeOf(consumer);
       if (envelope === undefined) return [];
       return lookup.edgesTo(consumer.id, ['consumes']).flatMap((consume) =>
-        lookup.edgesTo(consume.from, ['emits']).flatMap((emit) => {
+        lookup.edgesTo(consume.from, ['emits']).filter((emit) => reachesEnd(consume, emit.from)).flatMap((emit) => {
           const sent = emit.params?.[0];
-          const typeId = namesAShape(sent) ? wrapped(sent, envelope) : undefined;
+          const typeId = saysAt(lookup, repoOf(lookup, emit.from), callerOf(lookup, emit.from), sent) ? wrapped(sent, envelope) : undefined;
           return typeId === undefined
             ? []
-            : [{ emit, typeId, forwarder: consumer.repo, envelope }];
+            : [{ emit, typeId, forwarder: consumer.repo, envelope, isGuess: perhapsReachedOf(emit).includes(consumer.id) }];
         }),
       );
     })
@@ -968,20 +1006,22 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
     const upstream = emit.params?.[0] === undefined ? forwardedFrom(lookup, emit.from) : [];
     for (const consume of consumes) {
       const consumer = lookup.node(consume.to);
-      if (consumer === undefined) continue;
+      if (consumer === undefined || !reachesEnd(emit, consume.to)) continue;
       const handles = entryOfConsumer(lookup, consumer);
       const delivered = handles === undefined ? deliveredTo(lookup, consumer) : undefined;
       const handler = delivered?.receiver.symbol ?? handles?.to ?? consume.to;
       const handlerService = consumer.repo;
       const receiver =
-        delivered?.receiver ?? party(lookup, handlerService, bodyTypeOf(handles) ?? handles?.params?.[0], handler);
+        delivered?.receiver ?? party(lookup, handlerService, bodyTypeOf(handles, (ref) => saysAt(lookup, handlerService, handler, ref)) ?? handles?.params?.[0], handler);
       const through = delivered?.carriesOn === true ? { carriesOn: true } : {};
+      const isGuess = perhapsReachedOf(emit).includes(consume.to);
+      const add = (exchange: Exchange, isGuessBefore = false): void => void found.push({ ...exchange, channel: channel.id, ...(isGuess || isGuessBefore ? { guess: PERHAPS_REACHED_SAID } : {}) });
       // Keyed by the publisher that wrote the message and the handler that
       // reads it, like any message on a channel: the forwarding is the medium.
       for (const from of upstream) {
         const shape = { from: from.emit.from, to: consume.to, type: 'emits' };
         const origin = callerOf(lookup, from.emit.from);
-        found.push({
+        add({
           edge: shape,
           edgeKey: edgeKeyOf(shape),
           direction: 'payload',
@@ -992,13 +1032,13 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
           ...(delivered?.blocked === undefined ? {} : { blocked: delivered.blocked }),
           ...(from.envelope.beside === undefined ? {} : { wrapperKeys: from.envelope.beside }),
           via: [handedOn(from), ...(delivered?.via ?? [])],
-        });
+        }, from.isGuess);
       }
       if (upstream.length > 0) continue;
       const shape = { from: emit.from, to: consume.to, type: 'emits' };
       const edgeKey = edgeKeyOf(shape);
       const blocked = unsent(lookup, producer, emit.params?.[0], publisher) ?? delivered?.blocked;
-      found.push({
+      add({
         edge: shape,
         edgeKey,
         direction: 'payload',
@@ -1016,7 +1056,7 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
       const sentRest = emit.params ?? [];
       const takenRest = delivered === undefined ? (handles?.params ?? []) : [];
       for (let at = 1; at < Math.min(sentRest.length, takenRest.length); at += 1) {
-        found.push({
+        add({
           edge: shape,
           edgeKey: `${edgeKey}#${at + 1}`,
           direction: 'payload',
@@ -1031,7 +1071,7 @@ const channelExchanges = (lookup: GraphLookup, channel: GraphNode): Exchange[] =
       // whether there is an answer at all; whether either end declares its type
       // is the comparison's to say, in the words it says it for a route.
       if (asksForAnswer(lookup, emit)) {
-        found.push({
+        add({
           edge: shape,
           edgeKey,
           direction: 'response',

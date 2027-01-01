@@ -120,6 +120,8 @@ export interface BaselineDelta {
   newKeys: string[];
   /** Keys in the baseline and not present now. */
   goneKeys: string[];
+  /** Said beside new rows where another version accepted the baseline (R242): they may be new to this version alone. */
+  otherVersion?: string;
   truncated?: number;
 }
 
@@ -485,6 +487,7 @@ export const doctorReportSchema = z.object({
     ),
     newKeys: z.array(z.string()),
     goneKeys: z.array(z.string()),
+    otherVersion: z.string().optional(),
     truncated,
   }),
   traffic: z

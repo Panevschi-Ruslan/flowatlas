@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
-import { causePartsOf, HINTS_DIFFER_UNLISTED, isMessageTypeNode, readAccepted, wayInBodyRead, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { edgeAfter, reachesEnd, causePartsOf, HINTS_DIFFER_UNLISTED, isMessageTypeNode, readAccepted, wayInBodyRead, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { acceptedSplitOf, neverSeen, type GraphDb } from '@flowatlas/linker';
 import { blindSpotsBeside, cantFollowFor, deadOptionsOf, deadRows, loadContractBreaks, rankedFindingsOf, rulesReportOf, type DbHandle } from '@flowatlas/mcp';
-import { loadGraph } from '../analysis/graph.js';
+import { isUnreachedTake, loadGraph } from '../analysis/graph.js';
 import { tarjanScc } from '../analysis/scc.js';
 import { CYCLE_EDGES } from '../commands/cycles.js';
 import { driftOf } from '../commands/types.js';
@@ -214,10 +214,10 @@ export const overviewOf = (db: GraphDb, handle: DbHandle | undefined, options: O
       for (const handle of handlers) {
         const from = repoOf(publish.from);
         const to = repoOf(handle.to);
-        if (from === undefined || to === undefined || from === to) continue;
+        if (from === undefined || to === undefined || from === to || !reachesEnd(publish, handle.to)) continue;
         const crossing = pair(from, to);
         crossing.messages += 1;
-        crossing.guessed += Math.max(guessed(publish), guessed(handle));
+        crossing.guessed += Math.max(guessed(publish), guessed(edgeAfter(publish, handle, handle.to)));
       }
     }
   }
@@ -257,9 +257,11 @@ export const overviewOf = (db: GraphDb, handle: DbHandle | undefined, options: O
     })
     .filter((row) => row.count > 0)
     .sort(byCount);
+  /** What handles a channel, less the handlers nothing published on it reaches (R254). */
+  const takenFrom = (channel: string): GraphEdge[] => db.edgesFrom(channel, ['consumes']).filter((edge) => !isUnreachedTake(db, edge));
   const channelLoad = channels
     .map((node) => {
-      const handlers = db.edgesFrom(node.id, ['consumes']).map((edge) => repoOf(edge.to)).filter((repo): repo is string => repo !== undefined);
+      const handlers = takenFrom(node.id).map((edge) => repoOf(edge.to)).filter((repo): repo is string => repo !== undefined);
       return loadedOf(node, handlers.length, handlers);
     })
     .filter((row) => row.count > 0 && relevant(...row.services))
@@ -409,7 +411,7 @@ export const overviewOf = (db: GraphDb, handle: DbHandle | undefined, options: O
   for (const store of tables.filter((row) => row.services.length > 1).slice(0, 1)) {
     questions.push({ ask: `Who writes ${store.label}, and why two services?`, command: `flowatlas explain ${JSON.stringify(store.id)}`, tool: `describe_for_prompt({id: ${JSON.stringify(store.id)}})` });
   }
-  const lonely = channels.find((channel) => db.edgesFrom(channel.id, ['consumes']).length === 0 && relevant(channel.repo));
+  const lonely = channels.find((channel) => takenFrom(channel.id).length === 0 && relevant(channel.repo));
   if (lonely !== undefined) {
     questions.push({ ask: `Does anything handle ${lonely.label}?`, command: `flowatlas channel ${JSON.stringify(lonely.label)}`, tool: `who_consumes({channel: ${JSON.stringify(lonely.label)}})` });
   }

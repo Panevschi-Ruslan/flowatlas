@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T02:39:31.119Z",
+  "builtAt": "2026-12-31T03:21:35.156Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "reports",
       "repo": "./reports",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -640,7 +642,7 @@
         ],
         "package": "knex",
         "method": "insert",
-        "receiver": "this.knex('archive')",
+        "receiver": "this.knex('…') …#66",
         "source": "string-arg"
       }
     },
@@ -659,7 +661,7 @@
         ],
         "package": "knex",
         "method": "select",
-        "receiver": "this.knex('orders')",
+        "receiver": "this.knex('…') …#35",
         "source": "string-arg"
       }
     },

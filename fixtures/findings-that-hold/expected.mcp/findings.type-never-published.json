@@ -37,8 +37,8 @@
       "why": "no deployment file of back-office was read: its settings may be set where the reading does not look"
     },
     "field-never-sent": {
-      "count": 1,
-      "why": "`attempt` is compared under a type said two ways (BuildBot.handleBuildRetry: its parameter's type says BUILD_RETRIED; the code that calls it does so for BUILD_FAILED)"
+      "count": 2,
+      "why": "1: `attempt` is compared under a type said two ways (BuildBot.handleBuildRetry: its parameter's type says BUILD_RETRIED; the code that calls it does so for BUILD_FAILED); 1: `priority` is declared as one that may be left out"
     },
     "answer-field-never-returned": {
       "count": 3,

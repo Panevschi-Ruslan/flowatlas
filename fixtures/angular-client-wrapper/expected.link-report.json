@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:32:06.521Z",
+  "builtAt": "2026-12-31T00:40:09.293Z",
   "configHash": "3a270910539f",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 56,
       "types": 9,
       "unresolved": 1,
-      "durationMs": 1080,
+      "durationMs": 1001,
       "packages": {
         "name": "angular-client-wrapper",
         "runtime": [

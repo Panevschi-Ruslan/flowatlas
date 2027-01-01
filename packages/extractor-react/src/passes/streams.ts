@@ -1,5 +1,7 @@
 import {
   applicationOfFile,
+  BASE_PATH_DROPPED_META,
+  BASE_UNREAD_META,
   callSitesOf,
   delegateOf,
   EVENT_SOURCE,
@@ -9,7 +11,7 @@ import {
   makeExternalApiId,
   makeLeafId,
   normalizeFilePath,
-  quotedCode,
+  quoteOfRequest,
   recordStreamConsumer,
   recordSubjectSubscribers,
   siteOf,
@@ -102,6 +104,8 @@ export const streamsPass = definePass('streams', (ctx: ReactExtractContext) => {
         ...(address.baseUrlEnv === null || address.baseUrlAlso === undefined ? {} : { baseUrlAlso: address.baseUrlAlso }),
         ...(address.baseUrlEnv === null || address.baseUrlEither === undefined ? {} : { baseUrlEither: address.baseUrlEither }),
         ...(address.baseUrlEnv === null || address.baseUrlAlsoTiers === undefined ? {} : { baseUrlAlsoTiers: address.baseUrlAlsoTiers }),
+        ...(address.basePathDropped === undefined ? {} : { [BASE_PATH_DROPPED_META]: address.basePathDropped }),
+        ...(address.baseUnread === undefined ? {} : { [BASE_UNREAD_META]: address.baseUnread }),
         // Nothing is sent, and what arrives is a sequence of frames rather
         // than one answer with a type the call site declares.
         responseType: null,
@@ -134,7 +138,7 @@ export const streamsPass = definePass('streams', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the function with /** @flowatlas-calls GET /path */.',
-        symbol: quotedCode(network.getText(), 80),
+        symbol: quoteOfRequest(network),
       });
     }
     return id;

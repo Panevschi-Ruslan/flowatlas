@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "remix-flat-routes",
-  "generatedAt": "2026-11-23T14:46:43.847Z",
+  "generatedAt": "2026-12-31T03:27:24.163Z",
   "nodes": [
     {
       "id": "entry:remix-flat-routes:http:DELETE:/api/orders/:param",

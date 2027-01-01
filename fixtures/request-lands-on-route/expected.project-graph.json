@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:07:52.922Z",
+  "builtAt": "2026-12-31T03:27:26.488Z",
   "services": [
     {
       "name": "shop-api",
       "repo": "./shop-backend",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-admin",
       "repo": "./shop-frontend",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -704,7 +706,7 @@
         "path": "/admin/:param/catalog/export",
         "baseUrlEnv": "apiUrl",
         "responseType": "string",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],

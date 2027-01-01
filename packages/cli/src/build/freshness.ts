@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync, renameSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { FRESHNESS_FILE, FRESHNESS_FORMAT_VERSION, headOf, inSubmoduleBelow, submodulesApartBelow, type Freshness, type FreshnessService } from '@flowatlas/core';
-import type { BuildCache } from './cache.js';
+import { VERSION } from '../version.js';
+import type { BuildCache, RepoCache } from './cache.js';
+import { isInstalled } from './dependencies.js';
 import type { RepoSurvey } from './incremental.js';
 
 /**
@@ -24,6 +26,12 @@ const isDirty = (dir: string): boolean => {
   } catch {
     return false;
   }
+};
+
+/** The version that read a service where it is not this one (R242); the cache names a build of it, with its time. */
+const readByOf = ({ readBy }: RepoCache): { readBy?: string | null } => {
+  const version = readBy?.replace(/\+\d+$/, '') ?? readBy;
+  return version === undefined || version === VERSION ? {} : { readBy: version };
 };
 
 /**
@@ -61,9 +69,9 @@ export const writeFreshness = (
     services[name] = {
       dir,
       ...checkout,
-      // With the files an import reached in a submodule below it (R233) or outside it (R235), which an answer may cite as well.
+      // With the files an import reached in a submodule below it (R233), outside it (R235) or in no listing of it (R261), which an answer may cite as well.
       files: Object.fromEntries(
-        [...Object.entries(repo.packages ?? {}).filter(([file]) => (file.startsWith('../') && !file.includes('/node_modules/')) || inSubmodule(resolve(dir, file))), ...Object.entries(repo.files)].map(([file, stamp]) => [
+        [...Object.entries(repo.packages ?? {}).filter(([file]) => !isInstalled(file) || inSubmodule(resolve(dir, file))), ...Object.entries(repo.files)].map(([file, stamp]) => [
           file,
           [stamp.size, stamp.mtimeMs, stamp.hash],
         ]),
@@ -71,6 +79,8 @@ export const writeFreshness = (
       ...(survey?.dirs === undefined ? {} : { dirs: survey.dirs }),
       ...(survey?.select === undefined ? {} : { select: survey.select }),
       ...(survey?.absent === undefined ? {} : { absent: survey.absent }),
+      ...readByOf(repo),
+      ...(repo.readUnder === undefined ? {} : { readUnder: repo.readUnder }),
     };
   }
   const freshness: Freshness = { freshnessFormatVersion: FRESHNESS_FORMAT_VERSION, builtAt, services, ...(Object.keys(pulled).length === 0 ? {} : { pulled }), ...(inputs === undefined ? {} : { inputs }) };

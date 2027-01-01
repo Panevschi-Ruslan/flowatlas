@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bySeverity, checkContracts, errorsOf, stripImpact } from './check.js';
+import { bySeverity, checkContracts, crossingsOf, errorsOf, stripImpact } from './check.js';
 import { parseProto, protoTypes, type TypeEntry, type TypeRegistry } from '@flowatlas/core';
 import type { ContractReport } from './types.js';
 import { edge, field, graphOf, node, object } from './test-graph.js';
@@ -277,6 +277,26 @@ describe('a message on a channel', () => {
     expect(report.findings.map((finding) => finding.field)).toEqual(['channel']);
   });
 
+  it('is none between two ends no message passes between (R254)', () => {
+    const graph = channel();
+    const apart: Record<string, string> = { emits: 'consumer:billing#1', consumes: 'producer:api#1' };
+    graph.edges = graph.edges.map((row) => (apart[row.type] === undefined ? row : { ...row, meta: { ...row.meta, notReached: [apart[row.type]!] } }));
+    const report = checkContracts(graph, { generatedAt: FIXED });
+    expect(report.edges).toEqual([]);
+    expect(report.findings).toEqual([]);
+    expect(report.unchecked.map((row) => row.reason)).toEqual([]);
+  });
+
+  it('is no error, and says why, between two that only something not read may join (R254)', () => {
+    const graph = channel();
+    expect(checkContracts(graph, { generatedAt: FIXED }).findings.map(({ severity }) => severity)).toEqual(['error']);
+    const far: Record<string, string> = { emits: 'consumer:billing#1', consumes: 'producer:api#1' };
+    graph.edges = graph.edges.map((row) => (far[row.type] === undefined ? row : { ...row, meta: { ...row.meta, perhapsReached: [far[row.type]!] } }));
+    const [finding] = checkContracts(graph, { generatedAt: FIXED }).findings;
+    expect(finding?.severity).toBe('warning');
+    expect(finding?.message).toContain('nothing read passes a message between the two ends here');
+  });
+
   it('says so when nothing handles what is published', () => {
     const graph = channel();
     graph.edges = graph.edges.filter((row) => row.type !== 'consumes');
@@ -418,7 +438,7 @@ describe('the answer to a request over a channel', () => {
 });
 
 describe('the two short-circuits', () => {
-  const pair = (sent: string, expected: string, types: TypeRegistry = registry, isAnswer = false) =>
+  const pair = (sent: string, expected: string, types: TypeRegistry = registry, isAnswer = false, isWhole = false) =>
     checkContracts(
       graphOf({
         nodes: [
@@ -432,7 +452,7 @@ describe('the two short-circuits', () => {
         ],
         types,
       }),
-      { generatedAt: FIXED },
+      { generatedAt: FIXED, isWhole },
     ).edges.find((row) => row.direction === (isAnswer ? 'response' : 'request'));
 
   it('calls one declaration imported by both ends shared', () => {
@@ -472,6 +492,17 @@ describe('the two short-circuits', () => {
     expect(found?.findings[0]?.message).toContain('do not hold the same copy');
   });
 
+  it('warns where the copies are one file that an end read before it was written anew, and says whom to build (R262)', () => {
+    const versions = [{ repo: 'caller', structuralHash: 'aaa' }, { repo: 'api', structuralHash: 'bbb' }];
+    const readBy = (...buildAgain: string[]) => {
+      const money = { ...object('Money', [field('amount', 'number')]), meta: { sharedPackage: '@fx/wire', versions, buildAgain } };
+      return pair('type:@fx/wire#Money', 'type:@fx/wire#Money', { 'type:@fx/wire#Money': money });
+    };
+    expect(readBy('caller')?.findings).toMatchObject([{ severity: 'warning', message: expect.stringContaining('build caller again') }]);
+    // Only a third service has the older one: these two read the same.
+    expect(readBy('other')).toMatchObject({ status: 'shared', findings: [] });
+  });
+
   const said = (sent: string, expected: string, types: TypeRegistry, isAnswer = false): Array<[string, string, string]> =>
     (pair(sent, expected, types, isAnswer)?.findings ?? []).map(({ severity, kind, field: path }) => [severity, kind, path]);
 
@@ -506,6 +537,223 @@ describe('the two short-circuits', () => {
         const types = { 'type:api#Order': at('api', { annotated: true }, id, coupon), 'type:caller#Order': at('caller', other, id) };
         expect([other, said('type:caller#Order', 'type:api#Order', types)]).toEqual([other, [['error', 'missing_required', 'coupon']]]);
       }
+    });
+
+    it('does not take one name in one file for one type (R262)', () => {
+      const types = {
+        'type:api#Order': at('api', { reading: 'r', called: 'Create.Order' }, id, field('due', 'string')),
+        'type:caller#Order': at('caller', { reading: 'r', called: 'Find.Order', shape: 'other', text: 'other' }, id),
+      };
+      expect(said('type:caller#Order', 'type:api#Order', types)).toEqual([['error', 'missing_required', 'due']]);
+    });
+
+    it('takes a build for one of the class of its whole name alone, where a field is renamed (R262)', () => {
+      const own = at('api', { annotated: true, called: 'Create.Order' }, field('number', 'string', false, { exposeAs: 'order_no' }));
+      const built = (called: string) => ({ 'type:api#Order': own, 'type:caller#Order': at('caller', { at: 'dist/order.d.ts', text: undefined, builtOf: 'api', called }, field('number', 'string')) });
+      expect(said('type:caller#Order', 'type:api#Order', built('Create.Order'))).toContainEqual(['warning', 'missing_required', 'order_no']);
+      expect(said('type:caller#Order', 'type:api#Order', built('Find.Order'))).toContainEqual(['error', 'missing_required', 'order_no']);
+    });
+
+    describe('that the ends read in two states of its file (R262)', () => {
+      const inStates = (sentState: TypeEntry, wanted: TypeEntry, more: TypeRegistry = {}): TypeRegistry => ({ 'type:caller#Order': sentState, 'type:api#Order': wanted, ...more });
+      const states = (by: string[] = ['caller']) => ({ of: 'order', in: by, states: ['new', 'old'] });
+      const old = (...fields: Parameters<typeof object>[1]) => at('caller', { reading: 'old', behind: states(), text: 'old', shape: 'old' }, ...fields);
+      const now = (...fields: Parameters<typeof object>[1]) => at('api', { reading: 'new', behind: states(), annotated: true }, ...fields);
+      const due = field('due', 'string', true);
+
+      it('fails for a body that is another whatever state it is of, and an optional field is all that was added', () => {
+        const types = inStates(old(id), now(id, due));
+        expect(said('type:caller#Order', 'type:api#Order', types)).toEqual([]);
+        for (const [sent, wanted] of [['type:caller#Order[]', 'type:api#Order'], ['type:caller#Order', 'type:api#Order[]'], ['type:caller#Order|null', 'type:api#Order'], ['{order:type:caller#Order[]}', '{order:type:api#Order}']] as const) {
+          expect([sent, said(sent, wanted, types).map(([severity, kind]) => `${severity} ${kind}`)]).toEqual([sent, ['error type_mismatch']]);
+        }
+      });
+
+      it('is asked for no field it would have after a build, inside a choice, a list, a generic or beside more', () => {
+        const page = (service: string, reading: string): TypeEntry => ({ ...at(service, { reading, behind: { of: 'page', in: ['caller'], states: ['new', 'old'] } }, field('items', 'T[]')), name: 'Page', typeParams: ['T'] });
+        const types = inStates(old(id), now(id, field('due', 'string')), { 'type:caller#Page': page('caller', 'old'), 'type:api#Page': page('api', 'new') });
+        for (const [sent, wanted, path] of [
+          ['type:caller#Order&{more:string}', 'type:api#Order', 'due'],
+          ['type:caller#Order|{due:string;id:string}', 'type:api#Order', 'due'],
+          ['type:caller#Order[]', 'type:api#Order[]', '[].due'],
+          ['type:caller#Page<type:caller#Order>', 'type:api#Page<type:api#Order>', 'items[].due'],
+        ] as const) {
+          expect([sent, said(sent, wanted, types).filter(([, kind]) => kind !== 'extra_field')]).toEqual([sent, [['warning', 'missing_required', path]]]);
+        }
+      });
+
+      it('says of what only one state of it shows that it was read in two, and reports nothing', () => {
+        // The caller was built last, and what else it sends lacks a field the server's own reading does not have yet.
+        const types = inStates({ ...now(id, field('due', 'string')), declaredIn: 'caller#order.ts' }, { ...old(id), declaredIn: 'api#order.ts' });
+        const found = pair('type:caller#Order|{id:string}', 'type:api#Order', types);
+        expect(found?.status).toBe('hash_differs');
+        expect(found?.findings.map(({ severity }) => severity)).toEqual(['info']);
+        expect(found?.rulesApplied).toContain('two-states:due');
+        // Nothing is missing in either state here.
+        expect(pair('type:caller#Order', 'type:api#Order', types)?.rulesApplied.filter((rule) => rule.startsWith('two-states'))).toEqual([]);
+      });
+
+      it('is certain of a place that is wrong in either state, whatever is wrong with it', () => {
+        // The class had the field with another type, and has none now.
+        const types = inStates(old(id, field('due', 'string')), now(id));
+        expect(said('type:caller#Order', 'type:api#Order&{due:number}', types)).toEqual([['error', 'missing_required', 'due']]);
+        // One field more is not wrong, so it makes nothing else certain.
+        const more = inStates(old(id), now(id, field('due', 'string')));
+        expect(said('type:caller#Order', '{id:string;due:string}', more)).toEqual([['error', 'missing_required', 'due']]);
+        expect(said('type:caller#Order', 'type:api#Order', more)).toEqual([['warning', 'missing_required', 'due']]);
+      });
+
+      it('leaves a crossing open that is wrong once both are built alone, and not one with a field more', () => {
+        const crossing = (wanted: string, types: TypeRegistry, sent = 'type:caller#Order') =>
+          crossingsOf(
+            checkContracts(
+              graphOf({
+                nodes: [node('http_out:caller#1', 'http_out', 'caller'), node('entry:api:http:POST:/orders', 'entry', 'api', { kind: 'http' }), node('api#Controller.create', 'method', 'api')],
+                edges: [edge('http_out:caller#1', 'http_calls', 'entry:api:http:POST:/orders', { params: [sent] }), edge('entry:api:http:POST:/orders', 'handles', 'api#Controller.create', { meta: { body: wanted } })],
+                types,
+              }),
+              { generatedAt: FIXED },
+            ),
+          )[0];
+        const gone = inStates(old(id, field('due', 'string')), now(id));
+        const left = crossing('type:api#Order&{due:string}', gone);
+        expect(left).toMatchObject({ left: 'states', onceBuilt: { at: ['due'], build: ['caller'] } });
+        expect(left?.input?.()).toBe(crossing('type:api#Order&{due:string}', gone)?.input?.());
+        expect(left?.input?.()).not.toBe(crossing('type:api#Order&{due:string}', inStates(old(id, field('due', 'string'), field('paid', 'string')), now(id)))?.input?.());
+        // A build of both would say that more is sent than is wanted, which breaks nobody.
+        expect(crossing('{a:type:api#Order;b:{id:string}}', inStates(old(id), now(id, field('due', 'string'))), '{a:type:caller#Order;b:type:caller#Order}')?.left).toBeUndefined();
+        expect(crossing('type:api#Order', inStates(old(id), now(id, field('due', 'string'))))?.left).toBeUndefined();
+      });
+
+      it('says of an error that the type there may be written out of an earlier state of the class, and stays certain', () => {
+        const messageOf = (sent: string, more: TypeRegistry, by?: string[]) => {
+          const wanted = at('api', { reading: 'new', behind: states(by), annotated: true }, id, field('due', 'string'));
+          const [found] = pair(sent, 'type:api#Order', { 'type:api#Order': wanted, ...more })?.findings.filter(({ kind }) => kind === 'missing_required') ?? [];
+          expect(found?.severity).toBe('error');
+          return found?.message ?? '';
+        };
+        const mine = { 'type:caller#Mine': object('Mine', [id]) };
+        expect(messageOf('type:caller#Mine', mine)).toContain('; caller read the file of `Order` at an earlier build: if what it has there is written out of `Order`, build caller again');
+        expect(messageOf('type:caller#Mine', mine, ['api', 'caller'])).toContain('build both from one commit');
+        // Another service read the earlier one.
+        expect(messageOf('type:caller#Mine', mine, ['stock'])).not.toContain('build');
+      });
+
+      it('says so of one of a listed package, which has one id for both', () => {
+        const listed = (by: string[]) => ({ 'type:@fx/wire#Order': object('Order', [id], {}, { sharedPackage: '@fx/wire', buildAgain: by }) });
+        const inside = (by: string[]) => pair('{order:type:@fx/wire#Order}', '{order:type:@fx/wire#Order}', listed(by));
+        expect(inside(['caller'])).toMatchObject({ status: 'hash_differs', findings: [], rulesApplied: ['two-states:.'] });
+        expect(inside(['other'])).toMatchObject({ status: 'identical', findings: [], rulesApplied: [] });
+        expect(pair('type:@fx/wire#Order', 'type:@fx/wire#Order', listed(['caller']))).toMatchObject({ status: 'hash_differs', rulesApplied: ['two-states:.'] });
+      });
+
+      it('knows of a field an annotation renames that the other end has the class too, in whichever state', () => {
+        const renamed = field('number', 'string', false, { exposeAs: 'order_no' });
+        const wanted = (plain: string[]) => ({ 'type:api#Order': at('api', { reading: 'new', behind: { ...states(), plain }, annotated: true }, id, renamed) });
+        expect(said('{id:string;number:string}', 'type:api#Order', wanted(['caller']))).toContainEqual(['warning', 'missing_required', 'order_no']);
+        expect(said('{id:string;number:string}', 'type:api#Order', wanted(['stock']))).toContainEqual(['error', 'missing_required', 'order_no']);
+      });
+
+      it('names both services where which state is the earlier one is not known', () => {
+        const both = states(['api', 'caller']);
+        const types = inStates(at('caller', { reading: 'old', behind: both, text: 'old', shape: 'old' }, id), at('api', { reading: 'new', behind: both }, id, field('due', 'string')));
+        const [found] = pair('type:caller#Order', 'type:api#Order', types)?.findings ?? [];
+        expect(found?.severity).toBe('warning');
+        expect(found?.message).toContain('build caller and api from one commit');
+      });
+
+      it('takes the state read last under every id the declaration has', () => {
+        const types = inStates(old(id), now(id, field('due', 'string')), { 'type:@shop/api#Order': { ...old(id), declaredIn: '@shop/api' } });
+        const wanted = '{a:type:api#Order;b:type:api#Order}';
+        expect(said('{a:type:caller#Order;b:type:@shop/api#Order}', wanted, types)).toEqual([['warning', 'missing_required', 'a.due'], ['warning', 'missing_required', 'b.due']]);
+      });
+    });
+
+    it('is not certain of one an end read before its file was written anew, unless something else can stand there (R262)', () => {
+      const behind = { of: 'order', in: ['caller'], states: ['new', 'old'] };
+      const types = {
+        'type:api#Order': at('api', { reading: 'new', behind }, id, field('due', 'string')),
+        'type:caller#Order': at('caller', { reading: 'old', behind, text: 'old', shape: 'old' }, id),
+        'type:caller#Other': object('Other', [id]),
+      };
+      expect(said('type:caller#Order', 'type:api#Order', types)).toEqual([['warning', 'missing_required', 'due']]);
+      expect(said('{orders:type:caller#Order[]}', '{orders:type:api#Order[]}', types)).toEqual([['warning', 'missing_required', 'orders[].due']]);
+      for (const sent of ['{id:string}', 'type:caller#Other', 'type:caller#Order|{id:string}']) expect([sent, ...new Set(said(sent, 'type:api#Order', types).map(([severity]) => severity))]).toEqual([sent, 'error']);
+      const others = { ...types, 'type:caller#Order': at('caller', { reading: 'old', behind: { of: 'other', in: ['caller'], states: ['new', 'old'] }, text: 'old', shape: 'old' }, id) };
+      expect(said('type:caller#Order', 'type:api#Order', others)).toEqual([['error', 'missing_required', 'due']]);
+    });
+
+    describe('whose types are known beyond their text (R259)', () => {
+      const behind = { of: 'order', in: ['caller'], states: ['new', 'old'] };
+      const states = {
+        'type:api#Order': at('api', { reading: 'new', behind, annotated: true }, id, field('due', 'string')),
+        'type:caller#Order': at('caller', { reading: 'old', behind, text: 'old', shape: 'old' }, id),
+      };
+      /** A type whose text says `object` for a field that is known. */
+      const knowing = (name: string, fields: Record<string, string>): TypeEntry => ({ ...object(name, Object.keys(fields).map((each) => field(each, 'object')), {}, { known: { fields } }), structuralHash: name });
+
+      it('compares nothing in one state by what was found out in two, where a type of each end’s own leads to both', () => {
+        const types = {
+          ...states,
+          'type:caller#Wrap': object('Wrap', [field('order', 'type:caller#Order')], states),
+          'type:api#Wrap': object('Wrap', [field('order', 'type:api#Order')], states),
+        };
+        for (const isWhole of [false, true]) {
+          expect(pair('type:caller#Wrap', 'type:api#Wrap', types, false, isWhole)?.findings.map(({ severity, field: path }) => [severity, path])).toEqual([['warning', 'order.due']]);
+        }
+      });
+
+      it('takes no arm of a choice in one state by what was found out of it in two', () => {
+        const [sent, wanted] = ['type:caller#Order', 'type:api#Order'];
+        const types: TypeRegistry = {
+          ...states,
+          'type:caller#Cash': { ...object('Cash', [field('at', sent)]), structuralHash: 'sent' },
+          // The arm it is, in one state, is not the one of its name.
+          'type:api#Bank': { ...object('Bank', [field('at', wanted)]), structuralHash: 'bank' },
+          'type:api#Cash': { ...object('Cash', [field('c', 'string')]), structuralHash: 'cash' },
+        };
+        const found = pair('{pay:type:caller#Cash}', '{pay:type:api#Bank|type:api#Cash}', types, false, true)?.findings ?? [];
+        expect(found.filter(({ severity }) => severity === 'error')).toEqual([]);
+        expect(found.map(({ severity }) => severity)).toContain('warning');
+      });
+
+      it('is certain of what both states lack, wherever the nearest place of it is in each', () => {
+        const types = { ...states, 'type:@shop/api#Order': { ...(states['type:caller#Order'] as TypeEntry), declaredIn: '@shop/api' }, 'type:api#Mine': object('Mine', [field('paid', 'string')]) };
+        const found = pair('{far:{one:type:caller#Order};near:type:@shop/api#Order;order:type:caller#Order}', '{far:{one:type:api#Mine};near:type:api#Mine;order:type:api#Order}', types, false, true)?.findings ?? [];
+        const missing = found.filter(({ kind }) => kind === 'missing_required').map(({ severity, field: path }) => `${severity} ${path}`);
+        expect(missing.filter((each) => each.startsWith('error')).length).toBeGreaterThan(0);
+        expect(missing.filter((each) => each.startsWith('warning') && each.includes('paid'))).toEqual([]);
+        expect(missing.filter((each) => each.endsWith('due'))).toEqual(['warning order.due']);
+      });
+
+      it('knows a field by its other name under any key of a record, written or known', () => {
+        const renamed = (service: string, more: object) => at(service, more, field('number', 'string', false, { exposeAs: 'order_no' }));
+        const types = {
+          'type:api#Order': renamed('api', { annotated: true, takenBy: ['caller'] }),
+          'type:api#Known': knowing('Known', { by: 'Record<string,type:api#Order>' }),
+          'type:api#Under': { ...object('Under', [], {}, { index: 'type:api#Order' }), structuralHash: 'under' },
+        };
+        for (const [sent, wanted, path] of [
+          ['{by:Record<string,{number:string}>}', '{by:Record<string,type:api#Order>}', 'by.*.order_no'],
+          ['{by:Record<string,{number:string}>}', 'type:api#Known', 'by.*.order_no'],
+          ['{by:{a:{number:string}}}', '{by:Record<string,type:api#Order>}', 'by.a.order_no'],
+          ['Record<string,{number:string}>', 'type:api#Under', '*.order_no'],
+        ] as const) {
+          expect([path, said(sent, wanted, types).filter(([, kind]) => kind !== 'extra_field')]).toEqual([path, [['warning', 'missing_required', path]]]);
+        }
+        expect(said('{by:Record<string,{id:string}>}', 'type:api#Known', types)).toContainEqual(['error', 'missing_required', 'by.*.order_no']);
+      });
+
+      it('has each end’s own type of an id in what is known, where two services have two (R256)', () => {
+        const LINE = 'type:@shop/kit#Line';
+        const other = object('Line', [field('sku', 'string')]);
+        const types = {
+          [LINE]: object('Line', [field('sku', 'string'), field('due', 'string')], {}, { readings: [{ in: ['caller'], type: other }] }),
+          'type:caller#Sent': knowing('Sent', { by: `Record<string,${LINE}>` }),
+          'type:api#Taken': knowing('Taken', { by: `Record<string,${LINE}>` }),
+        };
+        expect(said('type:caller#Sent', 'type:api#Taken', types)).toEqual([['error', 'missing_required', 'by.*.due']]);
+      });
     });
   });
 

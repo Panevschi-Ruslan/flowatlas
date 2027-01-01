@@ -1,7 +1,29 @@
 import { parseConfig } from '@flowatlas/core';
 import { Project, SyntaxKind, type SourceFile } from 'ts-morph';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { isResolved, nameForKind, resolveChannelName } from './channel-name.js';
+import { isResolved, nameForKind, resolveChannelName, withoutEmptyNames, type ResolvedChannel, type UnresolvedChannel } from './channel-name.js';
+
+describe('an empty name is one that was not read', () => {
+  const read = (...names: readonly string[]): ResolvedChannel => ({ name: names[0] as string, names, via: 'literal' });
+  const unread: UnresolvedChannel = { unresolved: 'channel-dynamic', text: 'nameFor(key)' };
+
+  it('and no channel has it, nor has one of spaces alone', () => {
+    for (const each of ['', ' ', '\t\n']) expect(withoutEmptyNames(read(each))).toMatchObject({ unresolved: 'channel-dynamic', text: "''", why: expect.stringContaining('empty') as unknown });
+  });
+
+  it('the names beside it stay, and it is said beside them', () => {
+    expect(withoutEmptyNames(read('', 'orders', ' ', 'refunds'))).toMatchObject({ name: 'orders', names: ['orders', 'refunds'], beside: [{ text: "''" }] });
+    expect(withoutEmptyNames({ ...read('orders', ''), beside: [unread] })).toMatchObject({ names: ['orders'], beside: [unread, { text: "''" }] });
+  });
+
+  it('what was not read beside it says more', () => {
+    expect(withoutEmptyNames({ ...read(''), beside: [unread] })).toBe(unread);
+  });
+
+  it('and any other is as it was', () => {
+    for (const each of [read('orders'), read(' orders '), unread]) expect(withoutEmptyNames(each)).toBe(each);
+  });
+});
 
 const SHARED = `export const EVENTS = { orderShipped: 'order.shipped' } as const;
 export declare const ORDER_CHANNELS: readonly ['order.created', 'order.paid'];`;
@@ -667,7 +689,7 @@ describe('a name read through settings whose keys Object.fromEntries lays out (R
     expect(isResolved(read) ? undefined : read.settings).toEqual({
       object: 's.env',
       key: 'ORDERS_TOPIC',
-      computed: "Object.fromEntries(keysFor('orders').map((key) => [key, str()]))",
+      computed: expect.stringMatching(/^Object\.fromEntries\(keysFor\('…'\)\.map\(\(key\) => \[key, str\(\)\]\)\) …#[0-9a-f]{2}$/) as unknown,
     });
     expect(isResolved(read) ? '' : read.why).toContain('settings parsed from the environment whose keys are computed');
     // A key mapped to something other than the element is computed too.

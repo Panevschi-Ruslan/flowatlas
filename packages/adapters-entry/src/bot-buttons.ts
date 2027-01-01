@@ -1,4 +1,4 @@
-import { definePass, resolveStaticString, UNREAD_SPAN, type ExtractorPass } from '@flowatlas/core';
+import { definePass, quoteOnOneLine, resolveStaticString, UNREAD_SPAN, type ExtractorPass } from '@flowatlas/core';
 import { repoSourceFiles, scopesOf, type PassContext } from '@flowatlas/extract-scopes';
 import type { Node as TsNode } from 'ts-morph';
 import { Node } from 'ts-morph';
@@ -109,7 +109,7 @@ export const extractBotButtons = (ctx: PassContext): void => {
         level: 'info',
         message: 'A bot button is built here, outside any function the reading draws, so the callback data it sends is not held against the handlers.',
         hint: 'Build the keyboard in a function or a method.',
-        symbol: node.getText().replace(/\s+/g, ' ').slice(0, 80),
+        symbol: quoteOnOneLine(node, 80),
       });
     });
   }

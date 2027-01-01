@@ -16,6 +16,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SCHEMA_VERSION, parseRepoGraph, writtenWithoutCredentials, type RepoGraph } from '@flowatlas/core';
+import type { MissingState } from '../build/cache.js';
+import { missingChange } from '../build/missing-packages.js';
 import { BUILD_STAMP } from '../version.js';
 
 /** What a cached graph was, so a later run can tell whether it may be used. */
@@ -37,6 +39,8 @@ export interface CacheMeta {
    */
   flowatlasVersion: string;
   nodeModules: 'linked' | 'present' | 'missing';
+  /** The packages it was read without, as they were in the working tree, whose install it was resolved against (R265). */
+  missing?: MissingState;
   /** Whether each submodule it was read with was taken to start by itself, by path (R233). */
   starts?: Record<string, boolean>;
   /** What the configuration said of its submodules (`services[].submodules`), as it was read. */
@@ -114,7 +118,7 @@ export class GraphCache {
    * rather than an error: shas do not collide in practice, and if they ever did
    * the honest answer is to read the repository again.
    */
-  get(sha: string, service: string, repo: string, decided: SubmodulesDecided = {}, folder = ''): CacheEntry | null {
+  get(sha: string, service: string, repo: string, decided: SubmodulesDecided = {}, folder = '', missingNow?: (names: readonly string[]) => MissingState): CacheEntry | null {
     const dir = this.directoryFor(sha, service, folder);
     try {
       const meta = JSON.parse(readFileSync(join(dir, META), 'utf8')) as CacheMeta;
@@ -122,6 +126,8 @@ export class GraphCache {
       if (meta.flowatlasVersion !== BUILD_STAMP) return null;
       if (meta.service !== service || meta.repo !== repo) return null;
       if (!decidedAlike(meta, decided)) return null;
+      // Read before a package came, it lacks what the other side has now: the install would read as a change of the code (R265).
+      if (meta.missing !== undefined && missingChange(meta.missing, missingNow?.(Object.keys(meta.missing))) !== undefined) return null;
       const graph = parseRepoGraph(JSON.parse(readFileSync(join(dir, GRAPH), 'utf8')));
       return { graph, meta };
     } catch {
@@ -129,7 +135,7 @@ export class GraphCache {
     }
   }
 
-  put(entry: { sha: string; service: string; repo: string; ref: string | null; graph: RepoGraph; nodeModules: CacheMeta['nodeModules']; folder?: string } & SubmodulesDecided): CacheMeta {
+  put(entry: { sha: string; service: string; repo: string; ref: string | null; graph: RepoGraph; nodeModules: CacheMeta['nodeModules']; missing?: MissingState; folder?: string } & SubmodulesDecided): CacheMeta {
     const dir = this.directoryFor(entry.sha, entry.service, entry.folder);
     mkdirSync(dir, { recursive: true });
     const meta: CacheMeta = {
@@ -141,6 +147,7 @@ export class GraphCache {
       schemaVersion: SCHEMA_VERSION,
       flowatlasVersion: BUILD_STAMP,
       nodeModules: entry.nodeModules,
+      ...(entry.missing === undefined || Object.keys(entry.missing).length === 0 ? {} : { missing: entry.missing }),
       ...(entry.starts === undefined || Object.keys(entry.starts).length === 0 ? {} : { starts: entry.starts }),
       ...(entry.submodules === undefined ? {} : { submodules: entry.submodules }),
       ...(entry.config === undefined ? {} : { config: entry.config }),

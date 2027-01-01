@@ -6,7 +6,7 @@ import {
   joinedTests,
   PLATFORM_HEADERS,
   prefixSidesOfRewrite,
-  quotedCode,
+  quoteOnOneLine,
   rewriteTestOf,
   UNREAD_SPAN,
   writtenHeaderNames,
@@ -124,7 +124,7 @@ const baseOfRewrite = (written: TsNode, request: TsNode, sharedPackages: readonl
   prefixSidesOfRewrite(written, (node) => isRequestUrl(node, request), (node) => analyzeBaseUrl(node, sharedPackages));
 
 /** How much of a written expression a row quotes. */
-const quoted = (node: TsNode): string => quotedCode(node.getText().replace(/\s+/g, ' '), 60);
+const quoted = (node: TsNode): string => quoteOnOneLine(node);
 
 /** Whether the repository registers an interceptor of this name. */
 const registered = (name: string, texts: readonly string[]): boolean => {
@@ -158,7 +158,7 @@ export const interceptorBaseOf = (files: readonly SourceFile[], sharedPackages: 
       const test = rewriteTestOf(call, interceptor.fn, isAddress);
       if (test === undefined) {
         const conditional = conditionsAround(call, interceptor.fn).filter((condition) => !asksAbsolute(condition, isAddress));
-        rewrites.push({ at: call, name: interceptor.name, why: `${interceptor.name} rewrites the address only when ${conditional[0]?.getText().slice(0, 60)}, so which requests go out under the base is not known` });
+        rewrites.push({ at: call, name: interceptor.name, why: `${interceptor.name} rewrites the address only when ${conditional[0] === undefined ? 'a condition holds' : quoted(conditional[0])}, so which requests go out under the base is not known` });
         continue;
       }
       const unreadBase = { at: call, name: interceptor.name, why: `${interceptor.name} rewrites the address and the base it puts in front could not be read` };

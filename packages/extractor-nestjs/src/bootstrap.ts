@@ -11,6 +11,7 @@ import {
   isWithinDir,
   normalizeFilePath,
   pathKey,
+  quoteOfRequest,
   toPosixPath,
   resolveStaticString,
   UNREAD_SPAN,
@@ -215,7 +216,7 @@ const siteOf = (call: CallExpression, file: string): Omit<UnreadAddressing, 'cal
   line: startLineOf(call),
   // One line, however it was laid out in the source: an options object spread
   // over six lines is six lines of noise in a report that has one row per line.
-  text: call.getText().replace(/\s+/g, ' ').slice(0, 90),
+  text: quoteOfRequest(call, 90, true),
 });
 
 /**

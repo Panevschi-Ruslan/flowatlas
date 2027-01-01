@@ -56,7 +56,7 @@ and `reason`.
 
 | Question | Before P400 | After |
 |---|---|---|
-| `field-never-sent` | `reason` read by `onCatalogEvent` under `PRICE_CHANGED`: the else's handler chose no type, so it was compared under every type | `reason` under `STOCK_LOW`, the one remaining type that does not send it (`onCatalogEvent` takes `STOCK_LOW` and `PRODUCT_RETIRED`, `via: else`) |
+| `field-never-sent` | `reason` read by `onCatalogEvent` under `PRICE_CHANGED`: the else's handler chose no type, so it was compared under every type | `reason` under `STOCK_LOW`, the one remaining type that does not send it (`onCatalogEvent` takes `STOCK_LOW` and `PRODUCT_RETIRED`, `via: else`); `check_contract` names it, and `findings` holds it back, since it is declared `reason?` (R243) |
 | `message-type-unselected` | `STOCK_LOW` and `PRODUCT_RETIRED`, "nothing selects" | none: the else's handler selects both |
 | `answer-field-never-returned` | `revenue` of `GET /reports/daily` listed; `success` held back as guarded; `data.costPrice` and `price` read as fields of the declared answer, not said | `data.costPrice` (left out by the serializer) and `price` (read at the top of the envelope; fix: read `data.price`) listed; `data.revenue` held back, the report's interceptor reshaping it in a way not read |
 | `check_contract` on `GET /products/:id` | `missing`: `success` | `wire`: `{ data: ProductCard, success } (EnvelopeInterceptor); costPrice left out by ClassSerializerInterceptor (@Exclude)`; `missing`: `price` (`wrapped`), `data.costPrice` (`excluded`) |

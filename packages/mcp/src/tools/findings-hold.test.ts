@@ -64,12 +64,14 @@ describe('findings that hold', () => {
 
   it("compares a handler's reads only under the types it is chosen for, and holds back one whose type two sources say differently (P397)", async () => {
     const answer = await call('findings', { kind: 'field-never-sent' });
-    // priority is read under JOB_QUEUED, the type the relay's if calls the handler for; no read is set against another type's publishes.
-    expect(answer.rows.map((row: { message: string }) => row.message)).toEqual([
-      '`priority` is read by BuildBot.handleJobQueued on build_updates (JOB_QUEUED) and sent by none of its publishers',
-    ]);
+    // priority is declared as one that may be left out, so it is held back beside attempt (R243).
+    expect(answer.rows).toEqual([]);
+    expect(answer.heldBack['field-never-sent'].count).toBe(2);
+    // Each reason is named with its count, not the first alone.
+    expect(answer.heldBack['field-never-sent'].why).toMatch(/^1: `attempt` is compared under a type said two ways .*; 1: `priority` is declared as one that may be left out$/);
     expect(answer.heldBack['field-never-sent'].why).toContain('its parameter\'s type says BUILD_RETRIED; the code that calls it does so for BUILD_FAILED');
     const contract = await call('check_contract', { channel: 'build_updates' });
+    // priority is read under JOB_QUEUED, the type the relay's if calls the handler for; no read is set against another type's publishes.
     const said = contract.missing.map((row: { field: string; type?: string; unsure?: string }) => `${row.field}@${row.type}${row.unsure === undefined ? '' : ' unsure'}`);
     expect(said.sort()).toEqual(['attempt@BUILD_FAILED unsure', 'priority@JOB_QUEUED']);
   });

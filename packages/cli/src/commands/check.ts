@@ -42,10 +42,12 @@ import { processIo, type QueryIo } from '../query/answer.js';
 import { checkReasonsOf } from '../report/check-verdict.js';
 import { renderCheckMarkdown, renderCheckText, summariseCheck } from '../report/check-render.js';
 import { DIFF_MARKDOWN_DEFAULTS } from '../report/diff-markdown.js';
+import { unchangedIn } from '../report/open-contracts.js';
 import { pinsSaid, printedCommands } from '../report/printed-commands.js';
 import {
   checkFindings,
   deliverSarif,
+  joinNotes,
   lookupOf,
   sarifBound,
   sarifLevelFlag,
@@ -143,7 +145,7 @@ const undecided = (base: Omit<CheckReport, 'verdict' | 'diff'>, refusals: CheckR
 
 /** The fields a request declares its answer to have, by the routes it is joined to; undefined where it does not say. */
 const declaredAnswer = (db: GraphDb, request: string): string[] | undefined => {
-  const shapes = db.edgesFrom(request).filter((edge) => edge.to.startsWith('entry:')).map((edge) => shapeFields(db, edge.returns));
+  const shapes = db.edgesFrom(request).filter((edge) => edge.to.startsWith('entry:')).map((edge) => shapeFields(db, edge.returns, { service: db.node(request)?.repo }));
   return shapes.length === 0 || shapes.includes(undefined) ? undefined : [...new Set(shapes.flatMap((fields) => fields ?? []))];
 };
 
@@ -194,6 +196,7 @@ const checkEnvironment = async (environment: string, ctx: SectionContext): Promi
         failOnHeuristic: ruleSetOf(loaded.config).failOnHeuristic,
         moved: read.moved.map((move) => move.service),
         open,
+        unchanged: unchangedIn(diff),
         crossings: { deployed: excusedBoundaries(deployed.graph, { ignoreEdges }), candidate: excusedBoundaries(candidate.graph, { ignoreEdges }) },
         declared: (request) => declaredAnswer(dbs.head.node(request) === undefined ? dbs.base : dbs.head, request),
       },
@@ -285,6 +288,7 @@ export const runCheck = async (options: CheckCommandOptions, io: QueryIo = proce
                   ...(section.candidate === undefined ? {} : { candidate: lookupOf(section.candidate) }),
                 })),
               ),
+              notes: sections.flatMap(({ report }) => (report.diff === null ? [] : joinNotes(report.diff.joins, `${report.environment}: `))),
               paths: sarifPathsOf({ config: loaded.configPath }, options.sarifRoot),
               maxResults: sarifBound(undefined),
               ...(sarifLevel === undefined ? {} : { minLevel: sarifLevel }),

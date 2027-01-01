@@ -16,6 +16,10 @@ describe('two readings of one declaration (R235)', () => {
     ['of one file in one state, whatever each made of it', { shape: 'a', text: 't', reading: 'r' }, { shape: 'b', text: 'u', open: true, reading: 'r' }, true],
     ['of one file in two states', { shape: 'a', text: 't', reading: 'r' }, { shape: 'b', text: 't', reading: 's' }, false],
     ['of two states that say the same of it', { shape: 'a', text: 't', reading: 'r' }, { shape: 'a', text: 't', reading: 's' }, true],
+    ['of two types of one name in one file (R262)', { shape: 'a', text: 't', reading: 'r', called: 'Create.Item' }, { shape: 'b', text: 'u', reading: 'r', called: 'Find.Item' }, false],
+    ['of two such types that are written the same', { shape: 'a', text: 't', reading: 'r', called: 'Create.Item' }, { shape: 'a', text: 't', reading: 'r', called: 'Find.Item' }, false],
+    ['of two such types, one of them out of a build', { shape: 'a', text: 't', called: 'Create.Item' }, { shape: 'a', called: 'Find.Item' }, false],
+    ['of one such type in one file', { shape: 'a', text: 't', reading: 'r', called: 'Create.Item' }, { shape: 'b', text: 'u', reading: 'r', called: 'Create.Item' }, true],
     ['where one says nothing',{ shape: 'a', text: 't' }, undefined, false],
   ])('are told %s', (_name, one, other, expected) => {
     expect(isSameDeclaration(read(one), read(other))).toBe(expected);
@@ -36,7 +40,7 @@ describe('the shape of a declaration (R235)', () => {
   const chain = (last: TypeEntry): TypeRegistry => ({
     'type:p#A': type({ b: 'type:p#B' }), 'type:p#B': type({ c: 'type:p#C[]' }), 'type:p#C': type({ d: '{in:type:p#D}' }), 'type:p#D': type({ e: 'type:p#E|null' }), 'type:p#E': last,
   });
-  const shapeOf = (registry: TypeRegistry, isCut: (id: string) => boolean = () => false, repo = 'orders', id = 'type:p#A') => shapesOf(repo, registry, isCut)(id);
+  const shapeOf = (registry: TypeRegistry, isCut: (id: string) => boolean = () => false, repo = 'orders', id = 'type:p#A') => shapesOf([repo], registry, isCut)(id);
 
   it('takes in everything it leads to, however far, and through a circle', () => {
     const one = shapeOf(chain(type({ amount: 'string', back: 'type:p#A' })));

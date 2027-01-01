@@ -1,6 +1,7 @@
 import { declarationOf, evaluateExpression, MOST_CHOICES } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
+import { quoteOnOneLine } from './row-site.js';
 
 /**
  * A channel name chosen from an object literal of names (P416).
@@ -182,7 +183,7 @@ const lookupAt = (node: TsNode): LookupChoice | undefined => {
   if (names.length === 0 || names.length > MOST_CHOICES) return undefined;
   return {
     names,
-    lookup: at.getText().replace(/\s+/g, ' ').slice(0, 60),
+    lookup: quoteOnOneLine(at),
     ...(fallback !== undefined && missed && fallback !== '' ? { fallback } : {}),
   };
 };

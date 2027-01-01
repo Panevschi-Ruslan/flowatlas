@@ -2,6 +2,7 @@ import { Node, SyntaxKind, type CallExpression, type Node as TsNode, type Source
 import type { ExchangeRouting, QueueDeclarationCall } from './adapters/types.js';
 import { receiverEvidence } from './call-site.js';
 import { bare, declarationOfName, follow, stringOf } from './nest-transports.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * The bindings of a queue to an exchange (P417).
@@ -42,8 +43,6 @@ export interface QueueBinding {
   readonly key?: string;
   readonly keyText: string;
 }
-
-const MOST_TEXT = 60;
 
 /** Past an `await`, and the parentheses and casts around a value. */
 const unwrapped = (node: TsNode): TsNode => {
@@ -133,7 +132,7 @@ export const readQueueBindings = (sources: Iterable<SourceFile>, routing: Exchan
       const described = calls.find((each) => each.method === callee.getName() && receiverEvidence(callee.getExpression(), each) !== undefined);
       if (described === undefined) continue;
       const args = call.getArguments();
-      const textOf = (index: number): string => args[index]?.getText().slice(0, MOST_TEXT) ?? '';
+      const textOf = (index: number): string => (args[index] === undefined ? '' : quoteOf(args[index]));
       const queue = queueOf(args[described.queueArg], routing);
       const exchange = stringOf(args[described.exchangeArg]);
       const key = args[described.keyArg] === undefined ? '' : stringOf(args[described.keyArg]);
@@ -149,6 +148,38 @@ export const readQueueBindings = (sources: Iterable<SourceFile>, routing: Exchan
     }
   }
   return bindings;
+};
+
+/** One exchange bound to another, by the names read; one not read is null. */
+export interface ExchangeBinding {
+  readonly from: string | null;
+  readonly to: string | null;
+}
+
+/**
+ * The exchanges a repository binds to one another (R254): `bindExchange(to,
+ * from, key)`, on whatever it is called, since what is missed here parts two
+ * ends a message passes between; and a module's list of them, of which only
+ * that it is there is read.
+ */
+export const readExchangeBindings = (sources: Iterable<SourceFile>, { between }: ExchangeRouting): ExchangeBinding[] => {
+  if (between === undefined) return [];
+  const found: ExchangeBinding[] = [];
+  for (const source of sources) {
+    const text = source.getFullText();
+    if (text.includes(between.option) && source.getDescendantsOfKind(SyntaxKind.PropertyAssignment).some((each) => each.getName() === between.option)) found.push({ from: null, to: null });
+    if (!text.includes(between.method)) continue;
+    for (const call of source.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+      const callee = call.getExpression();
+      if (!Node.isPropertyAccessExpression(callee) || callee.getName() !== between.method) continue;
+      const nameAt = (index: number): string | null => {
+        const written = call.getArguments()[index];
+        return (written === undefined ? undefined : stringOf(written)) ?? null;
+      };
+      found.push({ from: nameAt(between.fromArg), to: nameAt(between.toArg) });
+    }
+  }
+  return found;
 };
 
 /** The bindings of one queue: by its name where it is read, else by the variable holding it. */

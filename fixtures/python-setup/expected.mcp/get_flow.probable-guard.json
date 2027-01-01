@@ -14,7 +14,9 @@
         "label": "maybe_token",
         "kind": "guard",
         "order": 0,
-        "confidence": "heuristic"
+        "confidence": "heuristic",
+        "where": "route",
+        "via": "the dependencies of app.delete"
       }
     ],
     "children": [

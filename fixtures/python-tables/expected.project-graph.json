@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-27T21:30:02.566Z",
+  "builtAt": "2026-12-31T03:26:52.368Z",
   "services": [
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "fastapi",
-      "extractor": "@flowatlas/extractor-python"
+      "extractor": "@flowatlas/extractor-python",
+      "valuesLeftOut": true
     },
     {
       "name": "shop-web",
       "repo": "./shop-web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -892,7 +894,18 @@
         "rawPath": "/orders/{order_id}",
         "adapter": "fastapi-routes",
         "registration": "app.delete",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {
@@ -926,7 +939,18 @@
         "rawPath": "/labels/{text}/orders",
         "adapter": "fastapi-routes",
         "registration": "app.get",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {
@@ -943,7 +967,18 @@
         "rawPath": "/orders/{order_id}",
         "adapter": "fastapi-routes",
         "registration": "app.get",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {
@@ -960,7 +995,18 @@
         "rawPath": "/paid",
         "adapter": "fastapi-routes",
         "registration": "app.get",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {
@@ -1011,7 +1057,18 @@
         "rawPath": "/reports/{table}",
         "adapter": "fastapi-routes",
         "registration": "app.get",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "get_session",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/db.py",
+              "line": 17
+            }
+          ]
+        }
       }
     },
     {
@@ -1028,7 +1085,18 @@
         "rawPath": "/reports/totals",
         "adapter": "fastapi-routes",
         "registration": "app.get",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "get_session",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/db.py",
+              "line": 17
+            }
+          ]
+        }
       }
     },
     {
@@ -1062,7 +1130,18 @@
         "rawPath": "/orders/{order_id}",
         "adapter": "fastapi-routes",
         "registration": "app.patch",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {
@@ -1079,7 +1158,18 @@
         "rawPath": "/orders",
         "adapter": "fastapi-routes",
         "registration": "app.post",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {
@@ -1096,7 +1186,18 @@
         "rawPath": "/orders/{order_id}/items",
         "adapter": "fastapi-routes",
         "registration": "app.post",
-        "middlewareRead": false
+        "middlewareRead": false,
+        "access": {
+          "guards": [],
+          "unread": [
+            {
+              "what": "OrderRepository",
+              "why": "no 401 or 403 was seen in it, and not all of what it runs was read",
+              "file": "app/orders.py",
+              "line": 14
+            }
+          ]
+        }
       }
     },
     {

@@ -19,6 +19,7 @@ import { CARD_NAMES_FILE } from '../agents/card-names.js';
 import { EDITS_FILE } from '../agents/edit-match.js';
 import { NAMES_FILE } from '../agents/names.js';
 import { hashConfig } from '../build/cache.js';
+import { readHashOfGraph } from '../report/other-configuration.js';
 import { VERSION } from '../version.js';
 import { readTarGz, writeTarGz, type ArchiveFile } from './archive.js';
 
@@ -47,6 +48,8 @@ export interface BundleManifest {
   schemaVersion: number;
   builtAt: string;
   configHash: string;
+  /** What the configuration the graph was built under hashes to (`hashReading`, R261); null where the build does not say, absent in a bundle from before. */
+  readHash?: string | null;
   services: Array<{ name: string; commit: string | null; branch: string | null; dirty: boolean }>;
 }
 
@@ -167,6 +170,7 @@ export const packBundle = (loaded: LoadedConfig, outputDir: string): { archive: 
     schemaVersion: SCHEMA_VERSION,
     builtAt: report.builtAt ?? freshness?.builtAt ?? new Date().toISOString(),
     configHash: hashConfig(loaded.config),
+    readHash: readHashOfGraph(outputDir, report.builtAt ?? freshness?.builtAt, loaded.config),
     services: loaded.config.services.map((service) => {
       const checkout = freshness?.services[service.name];
       return { name: service.name, commit: checkout?.commit ?? null, branch: checkout?.branch ?? null, dirty: checkout?.dirty ?? false };

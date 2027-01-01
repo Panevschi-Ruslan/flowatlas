@@ -23,6 +23,7 @@ import {
   type Node as TsNode,
   type ParameterDeclaration,
 } from 'ts-morph';
+import { quoteOf } from './row-site.js';
 
 /**
  * A publish whose queue the code that calls it decides (P267).
@@ -289,7 +290,7 @@ const branchesOf = (expression: TsNode, depth = 0): TsNode[] => {
  * callers.
  */
 export const heldValues = (start: TsNode, path: readonly string[], site: TsNode, bound: Bindings = new Map(), depth = 0): Held => {
-  if (depth > MOST_FOLLOWED) return { kind: 'unread', expression: start, why: `${start.getText().slice(0, 60)} is made of more values than are followed.` };
+  if (depth > MOST_FOLLOWED) return { kind: 'unread', expression: start, why: `${quoteOf(start)} is made of more values than are followed.` };
   const found: Held[] = [];
   const reached: TsNode[] = [];
   const slots = walkPath(start, path, bound);
@@ -298,7 +299,7 @@ export const heldValues = (start: TsNode, path: readonly string[], site: TsNode,
   if (slots.length === 0) return { kind: 'written', expression: start, choices: [] };
   for (const slot of slots) {
     if (slot === undefined) {
-      return { kind: 'unread', expression: start, why: `${start.getText().slice(0, 60)} writes no ${path.join('.')}.` };
+      return { kind: 'unread', expression: start, why: `${quoteOf(start)} writes no ${path.join('.')}.` };
     }
     if (slot.reached) {
       reached.push(slot.expression);
@@ -343,11 +344,11 @@ const combined = (given: readonly Held[], start: TsNode, elements: boolean, expr
   // A value that is one of several is each of them, read on its own.
   const found = distinctWaiting(given.flatMap((each) => (each.kind === 'several' ? each.options : [each])));
   const [first, ...more] = found;
-  if (first === undefined) return { kind: 'unread', expression: start, why: `${start.getText().slice(0, 60)} holds nothing written out.` };
+  if (first === undefined) return { kind: 'unread', expression: start, why: `${quoteOf(start)} holds nothing written out.` };
   if (more.length === 0) return first;
   const written = found.filter((each): each is Extract<Held, { kind: 'written' }> => each.kind === 'written');
   const choices = written.flatMap((each) => each.choices ?? [each.expression]);
-  const several = `${start.getText().slice(0, 60)} is one of several values, some decided further out than others.`;
+  const several = `${quoteOf(start)} is one of several values, some decided further out than others.`;
   if (written.length === found.length) {
     const partial = written.find((each) => each.partial !== undefined)?.partial;
     return { kind: 'written', expression: expression ?? first.expression, choices, ...(partial === undefined ? {} : { partial }) };
@@ -376,7 +377,7 @@ const combined = (given: readonly Held[], start: TsNode, elements: boolean, expr
         ? several
         : other.kind === 'unread'
           ? other.why
-          : `${other.expression.getText().slice(0, 60)}, an element of ${start.getText().slice(0, 60)}, is decided further out than the elements written beside it, and is not followed there.`;
+          : `${quoteOf(other.expression)}, an element of ${quoteOf(start)}, is decided further out than the elements written beside it, and is not followed there.`;
     return { kind: 'written', expression: expression ?? (written[0] as Held).expression, choices, partial: why };
   }
   return found.find((each) => each.kind === 'unread') ?? { kind: 'unread', expression: start, why: several };
@@ -677,11 +678,11 @@ const heldIn = (expression: TsNode, bound: Bindings, site: TsNode, depth: number
               {
                 kind: 'unread',
                 expression: node,
-                why: `${node.getText()}.${rest.map((key) => (key === EVERY_ELEMENT ? '[]' : key)).join('.')} may be read off an error of ${first.module}, which ${first.call.getExpression().getText().slice(0, 60)}() throws, ${PACKAGE_ERROR_UNREAD}`,
+                why: `${quoteOf(node)}.${rest.map((key) => (key === EVERY_ELEMENT ? '[]' : key)).join('.')} may be read off an error of ${first.module}, which ${quoteOf(first.call.getExpression())}() throws, ${PACKAGE_ERROR_UNREAD}`,
               },
             ];
       if (thrown.length === 0 && fromPackage.length === 0) {
-        return { kind: 'unread', expression: node, why: `${node.getText()} is what its try block throws, and nothing it throws is written in this repository.` };
+        return { kind: 'unread', expression: node, why: `${quoteOf(node)} is what its try block throws, and nothing it throws is written in this repository.` };
       }
       // Each value it may be is read on its own: those written are read, and
       // why the others are not is kept beside them.
@@ -718,7 +719,7 @@ const heldIn = (expression: TsNode, bound: Bindings, site: TsNode, depth: number
   const held = heldAtSite(node, site);
   if (rest.length === 0) return held;
   if (held.kind === 'parameter' || held.kind === 'set') return { ...held, path: [...held.path, ...rest] };
-  return { kind: 'unread', expression: node, why: `${node.getText().slice(0, 60)} is not written out where ${rest[0]} would be read.` };
+  return { kind: 'unread', expression: node, why: `${quoteOf(node)} is not written out where ${rest[0]} would be read.` };
 };
 
 /** The function callers call, for a parameter: the method, the function, or what holds the arrow. */
@@ -801,7 +802,7 @@ const heldThroughSuper = (cls: ClassDeclaration, owner: ClassDeclaration, index:
       holder = each;
       continue;
     }
-    return held.kind === 'written' ? held : { kind: 'unread', expression: handed, why: `${handed.getText().slice(0, 60)} is not written where ${each.getName() ?? 'the class'} hands it to its base class.` };
+    return held.kind === 'written' ? held : { kind: 'unread', expression: handed, why: `${quoteOf(handed)} is not written where ${each.getName() ?? 'the class'} hands it to its base class.` };
   }
   return { kind: 'field', owner: holder, index: at, ...(name === undefined ? {} : { name }), expression };
 };
@@ -832,21 +833,21 @@ const receiverDeclaration = (receiver: TsNode): TsNode | undefined => {
 const setOn = (receiver: TsNode, value: Extract<Held, { kind: 'set' }>, call: CallExpression): Held => {
   const declaration = receiverDeclaration(receiver);
   const unread = (why: string): Held => ({ kind: 'unread', expression: receiver, why });
-  if (declaration === undefined) return unread(`${receiver.getText().slice(0, 60)} is set up by ${value.method.getName()} somewhere this cannot see.`);
+  if (declaration === undefined) return unread(`${quoteOf(receiver)} is set up by ${value.method.getName()} somewhere this cannot see.`);
   const answers: Held[] = [];
   for (const setter of callSitesOf(value.method)) {
     const on = receiverOf(setter);
     if (on === undefined || receiverDeclaration(on) !== declaration) continue;
     const argument = setter.getArguments()[value.index];
-    if (argument === undefined) return unread(`${setter.getText().slice(0, 60)} hands ${value.method.getName()} nothing.`);
+    if (argument === undefined) return unread(`${quoteOf(setter)} hands ${value.method.getName()} nothing.`);
     const held = heldValues(argument, value.path, call);
     // A field of the instance the setter is called from is the caller's own: the same instance.
     answers.push(held.kind === 'field' || held.kind === 'set' ? { ...held, expression: call } : held);
   }
   const [first, ...more] = answers;
-  if (first === undefined) return unread(`Nothing calls ${value.method.getName()} on ${receiver.getText().slice(0, 60)}.`);
+  if (first === undefined) return unread(`Nothing calls ${value.method.getName()} on ${quoteOf(receiver)}.`);
   const same = more.every((each) => each.kind === first.kind && each.expression.getText() === first.expression.getText());
-  return same ? first : unread(`${receiver.getText().slice(0, 60)} is set up with different values by different calls of ${value.method.getName()}.`);
+  return same ? first : unread(`${quoteOf(receiver)} is set up with different values by different calls of ${value.method.getName()}.`);
 };
 
 const positionOf = (parameter: ParameterDeclaration): number => {
@@ -1054,9 +1055,9 @@ const instanceValue = (receiver: TsNode, owner: ClassDeclaration, index: number,
   const made = constructionOf(receiver, owner);
   if (made !== undefined) {
     const argument = index < 0 ? undefined : made[index];
-    if (index < 0) return { kind: 'unread', expression: receiver, why: `${receiver.getText().slice(0, 60)} is an instance of ${owner.getName() ?? 'a class'}, which does not set ${name ?? 'the field'}.` };
+    if (index < 0) return { kind: 'unread', expression: receiver, why: `${quoteOf(receiver)} is an instance of ${owner.getName() ?? 'a class'}, which does not set ${name ?? 'the field'}.` };
     return argument === undefined
-      ? { kind: 'unread', expression: receiver, why: `${receiver.getText()} is constructed without the value its queue is.` }
+      ? { kind: 'unread', expression: receiver, why: `${quoteOf(receiver)} is constructed without the value its queue is.` }
       : heldAt(argument);
   }
   const holder = receiver.getFirstAncestorByKind(SyntaxKind.ClassDeclaration);
@@ -1075,7 +1076,7 @@ const instanceValue = (receiver: TsNode, owner: ClassDeclaration, index: number,
     kind: 'unread',
     expression: receiver,
     why:
-      `${receiver.getText()} is an instance of ${owner.getName() ?? 'a class'} and its queue is what the instance was built with; ` +
+      `${quoteOf(receiver)} is an instance of ${owner.getName() ?? 'a class'} and its queue is what the instance was built with; ` +
       'no provider of it that builds the instance, and no construction of it, could be read.',
   };
 };
@@ -1091,7 +1092,7 @@ const stepped = (value: Held, call: CallExpression, holder: Forwarder, di: DiMap
   if (value.kind === 'written' || value.kind === 'unread') return value;
   if (value.kind === 'several') return combined(value.options.map((option) => stepped(option, call, holder, di)), call, false, value.expression);
   if (holderAt(value, value.expression) !== holder) {
-    return { kind: 'unread', expression: value.expression, why: `${value.expression.getText().slice(0, 60)} is decided by a caller of another function.` };
+    return { kind: 'unread', expression: value.expression, why: `${quoteOf(value.expression)} is decided by a caller of another function.` };
   }
   if (value.kind === 'field' || value.kind === 'set') {
     const receiver = receiverOf(call);
@@ -1113,7 +1114,7 @@ const stepped = (value: Held, call: CallExpression, holder: Forwarder, di: DiMap
   if (value.parameter.isRestParameter()) {
     const [step, ...after] = value.path;
     if (step !== EVERY_ELEMENT) {
-      return { kind: 'unread', expression: call, why: `${value.parameter.getName()} is the whole list ${call.getText().slice(0, 60)} hands, not one element of it.` };
+      return { kind: 'unread', expression: call, why: `${value.parameter.getName()} is the whole list ${quoteOf(call)} hands, not one element of it.` };
     }
     const elements = call
       .getArguments()
@@ -1124,7 +1125,7 @@ const stepped = (value: Held, call: CallExpression, holder: Forwarder, di: DiMap
   }
   const argument: TsNode | undefined = call.getArguments()[position] ?? value.parameter.getInitializer();
   if (argument === undefined || Node.isSpreadElement(argument)) {
-    return { kind: 'unread', expression: call, why: `${call.getText().slice(0, 60)} hands nothing for ${value.parameter.getName()}.` };
+    return { kind: 'unread', expression: call, why: `${quoteOf(call)} hands nothing for ${value.parameter.getName()}.` };
   }
   return heldValues(argument, value.path, call);
 };

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:28:33.199Z",
+  "builtAt": "2026-12-31T03:24:56.313Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nuxt",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -228,7 +229,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{fetchReport:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{fetchReport:Function}"
         }
       }
     },
@@ -269,7 +270,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{record:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{record:Function}"
         }
       }
     },
@@ -406,7 +407,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{load:Function}"
         }
       }
     },
@@ -838,7 +839,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{fetchReport:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{fetchReport:Function}",
       "file": "../admin-layer/screens/admin.vue",
       "line": 11
     },
@@ -864,7 +865,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{fetchReport:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{fetchReport:Function}",
       "file": "../admin-layer/screens/admin.vue",
       "line": 11
     },
@@ -910,7 +911,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{record:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{record:Function}",
       "file": "app/views/index.vue",
       "line": 19
     },
@@ -920,7 +921,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{record:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{record:Function}",
       "file": "app/views/index.vue",
       "line": 19
     },
@@ -990,7 +991,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{load:Function}",
       "file": "modules/catalog/runtime/pages/catalog.vue",
       "line": 15
     },
@@ -1026,7 +1027,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{load:Function}",
       "file": "modules/catalog/runtime/pages/catalog.vue",
       "line": 15
     },

@@ -244,8 +244,12 @@ describe('what a service reads above its folder', () => {
     expect(check.report.contracts.new).toHaveLength(2);
   });
 
-  it('is not compared, and said, where the configuration does not name the package', async () => {
-    const shop = makeShop({ ...shopFiles, 'flowatlas.config.json': { ...(shopFiles['flowatlas.config.json'] as object), sharedPackages: [] } });
+  it('is so where the configuration does not name the package (R256)', async () => {
+    await found(makeShop({ ...shopFiles, 'flowatlas.config.json': { ...(shopFiles['flowatlas.config.json'] as object), sharedPackages: [] } }));
+  });
+
+  it('is not compared, and said, where the types of local packages are not read', async () => {
+    const shop = makeShop({ ...shopFiles, 'flowatlas.config.json': { ...(shopFiles['flowatlas.config.json'] as object), sharedPackages: [], types: { localPackages: false } } });
     expect(changes(await shop.diff())).toEqual(NOTHING);
     shop.edit('packages/contracts/src/index.ts', contracts(), contracts('dueOn'));
     const run = await shop.diff('v1', { failOnContractBreak: true, cache: false });
@@ -465,6 +469,15 @@ describe('what cannot be read', () => {
     expect((await unread(cut, 'HEAD~1')).hint).toBe('Fetch it first: git -C . fetch --unshallow');
     git(shallow, 'fetch', '--unshallow', '-q');
     expect(verdict(await cut.diff('HEAD~1'))).toBe('unsafe');
+  });
+
+  // Git composes the names of folders on macOS alone.
+  it.runIf(process.platform === 'darwin')('is a folder git ignores by a name the disk keeps as a letter and a mark', async () => {
+    const folder = 'apps/cafe\u0301';
+    const shop = makeShop({ ...shopFiles, '.gitignore': '.flowatlas/\nnode_modules\napps/caf\u00e9/\n' });
+    writeFiles(shop.at(folder), taker('local'));
+    writeFiles(shop.root, { 'flowatlas.config.json': configOf(entry('gateway'), entry('orders'), entry('catalog'), { ...entry('local'), repo: `./${folder}` }) });
+    expect((await unread(shop, 'v1', 'local')).message).toContain('git ignores ./apps/caf');
   });
 
   it('is a folder git ignores, which no commit says anything of', async () => {

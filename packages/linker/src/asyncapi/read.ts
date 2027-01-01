@@ -30,6 +30,7 @@
 import {
   DECLARED_CONFIDENCE,
   SCHEMA_VERSION,
+  VALUES_LEFT_OUT,
   makeChannelId,
   makeEntryId,
   makeSymbolId,
@@ -411,6 +412,7 @@ export const readAsyncapiDocument = (
     declared: ends.length,
     graph: {
       schemaVersion: SCHEMA_VERSION,
+      ...VALUES_LEFT_OUT,
       repo: service,
       generatedAt: options.generatedAt ?? new Date().toISOString(),
       nodes,

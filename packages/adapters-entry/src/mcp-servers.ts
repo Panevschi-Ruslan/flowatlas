@@ -1,5 +1,5 @@
 import type { EntryAdapter, EntryHandler, EntryNode, ExtractContext } from '@flowatlas/core';
-import { declarationOf, evaluateExpression, hasAnyDependency, makeEntryId, packageOfSpecifier, startLineOf } from '@flowatlas/core';
+import { declarationOf, evaluateExpression, hasAnyDependency, makeEntryId, markApart, packageOfSpecifier, quoteOf, quoteOfCallee, quoteOnOneLine, startLineOf } from '@flowatlas/core';
 import type { CallExpression, Node as TsNode, ObjectLiteralExpression } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { fileOfNode, handlerOfFunction, inlineHandlerOf, repoFunctionOf, repoSources, unwrapValue } from './shared.js';
@@ -144,8 +144,18 @@ type WrittenName =
   | { readonly kind: 'whole'; readonly name: string }
   | { readonly kind: 'pattern'; readonly name: string; readonly decided: readonly string[] };
 
-/** The placeholder a part decided at run time is written as in a pattern key, `find{collection}`. */
-const placeholder = (part: TsNode): string => `{${part.getText().replace(/\s+/g, ' ').slice(0, 40)}}`;
+/**
+ * The placeholder a part decided at run time is written as in a pattern key,
+ * `find{collection}`. With the mark of what is left out of it: two names that
+ * differ by nothing else are two ways in.
+ */
+const placeholder = (part: TsNode): string => `{${quoteOnOneLine(part, 40)}}`;
+
+/** A part decided at run time as a row says it. */
+const inTemplate = (quoted: string): string => {
+  const [part, mark] = markApart(quoted);
+  return `\${${part}}${mark}`;
+};
 
 /**
  * The name a registration writes (P277): text, or a template whose written
@@ -168,7 +178,7 @@ const writtenNameOf = (written: TsNode): WrittenName | undefined => {
       text += String(value.value);
     } else {
       name += placeholder(part);
-      decided.push(part.getText());
+      decided.push(quoteOf(part, Number.POSITIVE_INFINITY));
     }
     name += span.getLiteral().getLiteralText();
     text += span.getLiteral().getLiteralText();
@@ -219,7 +229,7 @@ const registrationOf = (call: CallExpression, ctx: ExtractContext, records: Reco
   const line = startLineOf(call);
   const written = args[0] as TsNode;
   const site = `${file}:${line}`;
-  const symbol = `${callee.getName()}(${written.getText().slice(0, 40)})`;
+  const symbol = `${callee.getName()}(${quoteOf(written, 40)})`;
   const name = writtenNameOf(written);
   if (name === undefined) {
     const read = fromRecords(call, written, primitive, ctx, records);
@@ -231,8 +241,8 @@ const registrationOf = (call: CallExpression, ctx: ExtractContext, records: Reco
       ...(read.length === 0 ? {} : { level: 'info' as const }),
       message:
         read.length === 0
-          ? `${callee.getText()}(${written.getText().slice(0, 40)}, ...) registers a ${primitive} under a name decided at run time, so no way in was drawn for it and nothing says which ${primitive}s the server offers.`
-          : `${callee.getText()}(${written.getText().slice(0, 40)}, ...) registers each ${primitive} under the name its record carries: ${read.length} read from the records the repository writes (${names.slice(0, 8).join(', ')}${names.length > 8 ? ', ...' : ''}), each drawn where it is defined; whether each is served, and any other name, is decided at run time by the configuration.`,
+          ? `${quoteOfCallee(callee)}(${quoteOf(written, 40)}, ...) registers a ${primitive} under a name decided at run time, so no way in was drawn for it and nothing says which ${primitive}s the server offers.`
+          : `${quoteOfCallee(callee)}(${quoteOf(written, 40)}, ...) registers each ${primitive} under the name its record carries: ${read.length} read from the records the repository writes (${names.slice(0, 8).join(', ')}${names.length > 8 ? ', ...' : ''}), each drawn where it is defined; whether each is served, and any other name, is decided at run time by the configuration.`,
       hint:
         read.length === 0
           ? `Register each ${primitive} under a name written as text, so a client's request for it can be named and followed.`
@@ -254,7 +264,7 @@ const registrationOf = (call: CallExpression, ctx: ExtractContext, records: Reco
       line,
       reason: 'mcp-name-dynamic',
       level: 'info',
-      message: `${callee.getText()}(${written.getText().slice(0, 40)}, ...) registers a ${primitive} whose ${uri === undefined ? 'name' : 'URI'} is written in part: ${keyed.decided.map((part) => '${' + part + '}').join(' and ')} ${keyed.decided.length === 1 ? 'is' : 'are'} decided at run time, so it is drawn as the pattern ${keyed.name} and a client's request is joined to it by the written parts alone.`,
+      message: `${quoteOfCallee(callee)}(${quoteOf(written, 40)}, ...) registers a ${primitive} whose ${uri === undefined ? 'name' : 'URI'} is written in part: ${keyed.decided.map(inTemplate).join(' and ')} ${keyed.decided.length === 1 ? 'is' : 'are'} decided at run time, so it is drawn as the pattern ${keyed.name} and a client's request is joined to it by the written parts alone.`,
       hint: `Nothing is wrong. Register it under ${uri === undefined ? 'a name' : 'a URI'} written as text to have each request joined exactly.`,
       symbol,
       adapter: ADAPTER,
@@ -265,7 +275,7 @@ const registrationOf = (call: CallExpression, ctx: ExtractContext, records: Reco
       file,
       line,
       reason: 'mcp-name-dynamic',
-      message: `${callee.getText()}(${written.getText().slice(0, 40)}, ...) registers a resource whose URI is decided at run time, so it is drawn under its name and no client's request, which names the URI, is joined to it.`,
+      message: `${quoteOfCallee(callee)}(${quoteOf(written, 40)}, ...) registers a resource whose URI is decided at run time, so it is drawn under its name and no client's request, which names the URI, is joined to it.`,
       hint: 'Write the URI as text, or as a ResourceTemplate written as text, so a client reading it can be joined.',
       symbol,
       adapter: ADAPTER,

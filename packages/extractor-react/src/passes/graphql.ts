@@ -1,4 +1,4 @@
-import { forEachCall, makeLeafId, normalizeFilePath, siteOf } from '@flowatlas/core';
+import { forEachCall, makeLeafId, normalizeFilePath, quoteOfCallee, siteOf } from '@flowatlas/core';
 import { callAddressOf, clientAddressOf, documentOf, GRAPHQL_META, graphqlCallOf, operationMeta, operationsOf, pageClientIn, type GraphqlCall } from '@flowatlas/graphql';
 import type { Node as TsNode, SourceFile } from 'ts-morph';
 import type { CallExpression } from 'ts-morph';
@@ -82,7 +82,7 @@ export const graphqlPass = definePass('graphql', (ctx: ReactExtractContext) => {
     if (reading.kind === 'read') {
       const [operation] = operationsOf(reading.document, reading.fragments);
       if (operation === undefined) {
-        ctx.report({ file, line: at.line, reason: 'graphql-document-dynamic', level: 'action', message: 'the document holds no operation', hint: 'Hand the call a document with a query, a mutation or a subscription.', symbol: call.getExpression().getText() });
+        ctx.report({ file, line: at.line, reason: 'graphql-document-dynamic', level: 'action', message: 'the document holds no operation', hint: 'Hand the call a document with a query, a mutation or a subscription.', symbol: quoteOfCallee(call.getExpression()) });
       } else {
         graphql = { ...operationMeta(operation, reading, (path) => normalizeFilePath(path, ctx.repoDir), found.library, found.transport) };
         if (operation.missingFragments.length > 0 || reading.unread > 0) {
@@ -93,7 +93,7 @@ export const graphqlPass = definePass('graphql', (ctx: ReactExtractContext) => {
             level: 'info',
             message: `the operation spreads ${operation.missingFragments.length === 0 ? 'a fragment' : operation.missingFragments.join(', ')} this could not read, so the fields it selects are not compared`,
             hint: 'Write the fragment in a gql template the document interpolates, or in the document itself.',
-            symbol: operation.name ?? call.getExpression().getText(),
+            symbol: operation.name ?? quoteOfCallee(call.getExpression()),
           });
         }
       }
@@ -105,7 +105,7 @@ export const graphqlPass = definePass('graphql', (ctx: ReactExtractContext) => {
         level: 'action',
         message: reading.why,
         hint: reading.kind === 'invalid' ? 'The document is not valid GraphQL; the server would refuse it too.' : 'Write the document as a gql template or a .graphql file, so the fields it asks for can be joined.',
-        symbol: placed?.through ?? call.getExpression().getText(),
+        symbol: placed?.through ?? quoteOfCallee(call.getExpression()),
       });
     }
 
@@ -128,7 +128,7 @@ export const graphqlPass = definePass('graphql', (ctx: ReactExtractContext) => {
           found.library === 'codegen-sdk'
             ? 'Hand getSdk a function of the repository that sends with fetch or a GraphQL client, or a GraphQLClient made with its address, so the endpoint the operation reaches can be read.'
             : 'Make the client with its uri written where it is made, or hand it down through a context provider whose value is one, so the endpoint the operation reaches can be read.',
-        symbol: call.getExpression().getText(),
+        symbol: quoteOfCallee(call.getExpression()),
       });
     }
     const address: ApiUrl | undefined = chosen.kind === 'address' && chosen.node !== undefined ? clientAddress(chosen.node, ctx.config.sharedPackages, SENT.has(found.library)) : undefined;

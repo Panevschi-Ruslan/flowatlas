@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:18:45.929Z",
+  "builtAt": "2026-12-31T03:16:25.869Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "status",
       "repo": "./status",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders",
       "repo": "./orders",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "reviews",
       "repo": "./reviews",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1805,7 +1810,7 @@
       "level": "info",
       "sites": 6,
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "handler -> res.status(405).end",
+      "symbol": "handler -> res.status(…).end …#46",
       "meta": {
         "causes": [
           {
@@ -1816,7 +1821,7 @@
               {
                 "file": "pages/api/auth/verify-email.ts",
                 "line": 4,
-                "symbol": "handler -> res.status(405).end"
+                "symbol": "handler -> res.status(…).end …#46"
               },
               {
                 "file": "pages/api/auth/verify-email.ts",

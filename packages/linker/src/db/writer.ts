@@ -1,12 +1,15 @@
 import { renameSync, rmSync } from 'node:fs';
 import Database from 'better-sqlite3';
 import {
+  declaredTypesIn,
   rowClassOf,
   SCHEMA_VERSION,
   type GraphEdge,
   type GraphNode,
   type ProjectGraph,
   type RepoGraph,
+  type Risk,
+  type RowKind,
   type SettingNames,
   type TypeEntry,
   type Unresolved,
@@ -28,6 +31,10 @@ export interface WriteOptions {
   settingNames?: Readonly<Record<string, SettingNames>>;
 }
 
+/** Whether the database keeps the parameters of a generic: one written before R244 has no place for them. */
+const holdsTypeParams = (db: Database.Database): boolean =>
+  db.prepare("SELECT 1 FROM pragma_table_info('types') WHERE name = 'type_params'").get() !== undefined;
+
 /** The four statements every writer needs, prepared once per connection. */
 const statementsOf = (db: Database.Database) => ({
   node: db.prepare(
@@ -37,7 +44,10 @@ const statementsOf = (db: Database.Database) => ({
     'INSERT OR IGNORE INTO edges (from_id, to_id, type, confidence, params, returns, file, line, meta) VALUES (?,?,?,?,?,?,?,?,?)',
   ),
   type: db.prepare(
-    'INSERT INTO types (id, name, kind, repo, declared_in, structural_hash, fields, members, meta) VALUES (?,?,?,?,?,?,?,?,?)',
+    // A database written before R244 has no place for the parameters of a generic, and is left without it.
+    holdsTypeParams(db)
+      ? 'INSERT INTO types (id, name, kind, repo, declared_in, structural_hash, fields, members, meta, type_params) VALUES (@id, @name, @kind, @repo, @declaredIn, @structuralHash, @fields, @members, @meta, @typeParams)'
+      : 'INSERT INTO types (id, name, kind, repo, declared_in, structural_hash, fields, members, meta) VALUES (@id, @name, @kind, @repo, @declaredIn, @structuralHash, @fields, @members, @meta)',
   ),
   row: db.prepare(
     'INSERT INTO unresolved (service, file, line, reason, level, sites, message, hint, node_id, meta, kind, risk) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
@@ -53,7 +63,7 @@ const typeRepoOf = (id: string): string | null => /^type:([^#]+)#/.exec(id)?.[1]
 const insertWords = (db: Database.Database, nodes: readonly GraphNode[], types: Readonly<Record<string, TypeEntry>>): void => {
   const insert = insertWordsOf(db);
   for (const item of nodes) insert(nodeWordsRow(item, serviceOf(item)));
-  for (const [id, entry] of Object.entries(types)) insert(typeWordsRow(id, entry, typeRepoOf(id)));
+  for (const id of declaredTypesIn(types)) insert(typeWordsRow(id, types[id] as TypeEntry, typeRepoOf(id)));
 };
 
 /** Whether the database holds the words table: one written before P383 does not, and is left without it. */
@@ -90,22 +100,26 @@ const insertEdge = (statements: Statements, item: GraphEdge): void => {
 };
 
 const insertType = (statements: Statements, id: string, entry: TypeEntry): void => {
-  statements.type.run(
+  statements.type.run({
     id,
-    entry.name,
-    entry.kind,
-    typeRepoOf(id),
-    entry.declaredIn,
-    entry.structuralHash,
-    JSON.stringify(entry.fields ?? []),
-    JSON.stringify(entry.members ?? []),
-    JSON.stringify(entry.meta ?? {}),
-  );
+    name: entry.name,
+    kind: entry.kind,
+    repo: typeRepoOf(id),
+    declaredIn: entry.declaredIn,
+    structuralHash: entry.structuralHash,
+    fields: JSON.stringify(entry.fields ?? []),
+    members: JSON.stringify(entry.members ?? []),
+    meta: JSON.stringify(entry.meta ?? {}),
+    typeParams: JSON.stringify(entry.typeParams ?? []),
+  });
 };
 
-const insertRow = (statements: Statements, item: Unresolved, service?: string): void => {
+/** What a row is, where a database already says it. */
+type StoredClass = { kind?: RowKind | null; risk?: Risk | null };
+
+const insertRow = (statements: Statements, item: Unresolved & StoredClass, service?: string): void => {
   // Decided once, by the one place that decides it, and read back by every reader (P208).
-  const { kind, risk } = rowClassOf(item);
+  const { kind, risk } = item.kind === undefined || item.kind === null ? rowClassOf(item) : { kind: item.kind, risk: item.risk };
   statements.row.run(
     item.service ?? service ?? null,
     item.file,
@@ -123,6 +137,30 @@ const insertRow = (statements: Statements, item: Unresolved, service?: string): 
     kind,
     risk ?? null,
   );
+};
+
+/** What a database holds of a graph, with each row's class where one was stored. */
+export type StoredGraph = Pick<ProjectGraph, 'nodes' | 'edges' | 'types'> & { unresolved: Array<Unresolved & StoredClass> };
+
+const insertGraph = (db: Database.Database, statements: Statements, graph: StoredGraph): void => {
+  for (const item of graph.nodes) insertNode(statements, item);
+  for (const item of graph.edges) insertEdge(statements, item);
+  for (const [id, entry] of Object.entries(graph.types)) insertType(statements, id, entry);
+  for (const item of graph.unresolved) insertRow(statements, item);
+  insertWords(db, graph.nodes, graph.types);
+};
+
+/** A graph as a database in memory, with what the `meta` table is to say (R249). */
+export const graphInMemory = (graph: StoredGraph, meta: ReadonlyArray<{ key: string; value: string }>): Database.Database => {
+  const db = new Database(':memory:');
+  db.exec(SCHEMA_SQL);
+  const said = db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)');
+  const statements = statementsOf(db);
+  db.transaction(() => {
+    for (const { key, value } of meta) said.run(key, value);
+    insertGraph(db, statements, graph);
+  })();
+  return db;
 };
 
 /**
@@ -178,11 +216,7 @@ export const writeGraphDb = (
       // The names each service's deployment files set (P388), beside the graph rather than in it.
       if (options.settingNames !== undefined) meta.run('setting_names', JSON.stringify(options.settingNames));
 
-      for (const item of project.nodes) insertNode(statements, item);
-      for (const item of project.edges) insertEdge(statements, item);
-      for (const [id, entry] of Object.entries(project.types)) insertType(statements, id, entry);
-      for (const item of project.unresolved) insertRow(statements, item);
-      insertWords(db, project.nodes, project.types);
+      insertGraph(db, statements, project);
     })();
   } finally {
     db.close();

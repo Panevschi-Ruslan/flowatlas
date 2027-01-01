@@ -1,0 +1,757 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-31T10:48:49.463Z",
+  "services": [
+    {
+      "name": "api",
+      "repo": "./apps/api",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "web",
+      "repo": "./apps/web",
+      "type": "react",
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "api#src/app.module.ts:AppModule",
+      "type": "module",
+      "label": "AppModule",
+      "repo": "api",
+      "file": "src/app.module.ts",
+      "line": 5,
+      "kind": "static",
+      "meta": {
+        "controllers": [
+          "OrdersController"
+        ],
+        "providers": [],
+        "exports": []
+      }
+    },
+    {
+      "id": "api#src/orders.controller.ts:OrdersController",
+      "type": "provider",
+      "label": "OrdersController",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 5,
+      "kind": "controller",
+      "meta": {
+        "module": "AppModule"
+      }
+    },
+    {
+      "id": "api#src/orders.controller.ts:OrdersController.add",
+      "type": "method",
+      "label": "OrdersController.add",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 7,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:@shop/contracts#CreateOrder"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "api#src/orders.controller.ts:OrdersController.refund",
+      "type": "method",
+      "label": "OrdersController.refund",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 10,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "refund",
+              "type": "type:@shop/contracts#Refund"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "api#src/orders.controller.ts:OrdersController.reserve",
+      "type": "method",
+      "label": "OrdersController.reserve",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 13,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "item",
+              "type": "type:@shop/contracts#Item"
+            }
+          ],
+          "returns": "void"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "entry:api:http:POST:/orders",
+      "type": "entry",
+      "label": "POST /orders",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/orders",
+        "rawPath": "/orders",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:api:http:POST:/refunds",
+      "type": "entry",
+      "label": "POST /refunds",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/refunds",
+        "rawPath": "/refunds",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:api:http:POST:/reservations",
+      "type": "entry",
+      "label": "POST /reservations",
+      "repo": "api",
+      "file": "src/orders.controller.ts",
+      "line": 13,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/reservations",
+        "rawPath": "/reservations",
+        "controller": "OrdersController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "repo:api",
+      "type": "repo",
+      "label": "api",
+      "repo": "api",
+      "meta": {
+        "stats": {
+          "files": 6,
+          "filesRead": 6,
+          "filesUnreadable": 0,
+          "classes": 3,
+          "skippedExternalCalls": {}
+        },
+        "bootstrap": "src/main.ts",
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        },
+        "listen": [
+          {
+            "port": 3000,
+            "file": "src/main.ts",
+            "line": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "repo:web",
+      "type": "repo",
+      "label": "web",
+      "repo": "web",
+      "meta": {
+        "stats": {
+          "files": 4,
+          "filesRead": 4,
+          "filesUnreadable": 0,
+          "functions": 4,
+          "components": 1,
+          "hooks": 0,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "frontend": [
+            "react"
+          ],
+          "entry": []
+        }
+      }
+    },
+    {
+      "id": "ui_action:web#src/OrderPage.tsx:17:13",
+      "type": "ui_action",
+      "label": "onClick={() => void placeOrder(order)}",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 17,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => void placeOrder(order)",
+        "component": "web#src/OrderPage.tsx:OrderPage",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:web#src/OrderPage.tsx:18:13",
+      "type": "ui_action",
+      "label": "onClick={() => void askForRefund('a')}",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 18,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => void askForRefund('a')",
+        "component": "web#src/OrderPage.tsx:OrderPage",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_action:web#src/OrderPage.tsx:19:13",
+      "type": "ui_action",
+      "label": "onClick={() => void reserve(item)}",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 19,
+      "kind": "event",
+      "meta": {
+        "event": "onClick",
+        "handler": "() => void reserve(item)",
+        "component": "web#src/OrderPage.tsx:OrderPage",
+        "handlerVia": "enclosing"
+      }
+    },
+    {
+      "id": "ui_api_call:web#src/OrderPage.tsx:10:3",
+      "type": "ui_api_call",
+      "label": "POST /refunds",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 10,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "${VITE_API_URL}/refunds",
+        "path": "/refunds",
+        "baseUrlEnv": "VITE_API_URL",
+        "responseType": null,
+        "bodyType": "{orderId:string}",
+        "bodyFrom": "literal",
+        "bodyKeys": [
+          "orderId"
+        ],
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "web#src/OrderPage.tsx:OrderPage",
+            "line": 18,
+            "why": "the promise used as void askForRefund('…') …#3f"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "template-env",
+        "targetService": "api"
+      }
+    },
+    {
+      "id": "ui_api_call:web#src/OrderPage.tsx:13:3",
+      "type": "ui_api_call",
+      "label": "POST /reservations",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 13,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "${VITE_API_URL}/reservations",
+        "path": "/reservations",
+        "baseUrlEnv": "VITE_API_URL",
+        "responseType": null,
+        "bodyType": "type:@shop/contracts#Item",
+        "bodyFrom": "literal",
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "web#src/OrderPage.tsx:OrderPage",
+            "line": 19,
+            "why": "the promise used as void reserve(item)"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "template-env",
+        "targetService": "api"
+      }
+    },
+    {
+      "id": "ui_api_call:web#src/OrderPage.tsx:7:3",
+      "type": "ui_api_call",
+      "label": "POST /orders",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 7,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "url": "${VITE_API_URL}/orders",
+        "path": "/orders",
+        "baseUrlEnv": "VITE_API_URL",
+        "responseType": null,
+        "bodyType": "type:@shop/contracts#CreateOrder",
+        "bodyFrom": "literal",
+        "answerRead": [],
+        "answerUnread": [
+          {
+            "in": "web#src/OrderPage.tsx:OrderPage",
+            "line": 17,
+            "why": "the promise used as void placeOrder(order)"
+          }
+        ],
+        "package": null,
+        "client": "fetch",
+        "via": "template-env",
+        "targetService": "api"
+      }
+    },
+    {
+      "id": "web#src/OrderPage.tsx:OrderPage",
+      "type": "ui_component",
+      "label": "OrderPage",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 15,
+      "kind": "function",
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "{ order, item }",
+              "type": "{order:type:@shop/contracts#CreateOrder;item:type:@shop/contracts#Item}"
+            }
+          ],
+          "returns": "any"
+        }
+      }
+    },
+    {
+      "id": "web#src/OrderPage.tsx:askForRefund",
+      "type": "function",
+      "label": "askForRefund",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 9,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "orderId",
+              "type": "string"
+            }
+          ],
+          "returns": "Response"
+        }
+      }
+    },
+    {
+      "id": "web#src/OrderPage.tsx:placeOrder",
+      "type": "function",
+      "label": "placeOrder",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "order",
+              "type": "type:@shop/contracts#CreateOrder"
+            }
+          ],
+          "returns": "Response"
+        }
+      }
+    },
+    {
+      "id": "web#src/OrderPage.tsx:reserve",
+      "type": "function",
+      "label": "reserve",
+      "repo": "web",
+      "file": "src/OrderPage.tsx",
+      "line": 12,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "item",
+              "type": "type:@shop/contracts#Item"
+            }
+          ],
+          "returns": "Response"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:api:http:POST:/orders",
+      "to": "api#src/orders.controller.ts:OrdersController.add",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:@shop/contracts#CreateOrder"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 7,
+      "meta": {
+        "body": "type:@shop/contracts#CreateOrder"
+      }
+    },
+    {
+      "from": "entry:api:http:POST:/refunds",
+      "to": "api#src/orders.controller.ts:OrdersController.refund",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:@shop/contracts#Refund"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 10,
+      "meta": {
+        "body": "type:@shop/contracts#Refund"
+      }
+    },
+    {
+      "from": "entry:api:http:POST:/reservations",
+      "to": "api#src/orders.controller.ts:OrdersController.reserve",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:@shop/contracts#Item"
+      ],
+      "returns": "void",
+      "file": "src/orders.controller.ts",
+      "line": 13,
+      "meta": {
+        "body": "type:@shop/contracts#Item"
+      }
+    },
+    {
+      "from": "ui_action:web#src/OrderPage.tsx:17:13",
+      "to": "web#src/OrderPage.tsx:OrderPage",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/OrderPage.tsx",
+      "line": 17
+    },
+    {
+      "from": "ui_action:web#src/OrderPage.tsx:18:13",
+      "to": "web#src/OrderPage.tsx:OrderPage",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/OrderPage.tsx",
+      "line": 18
+    },
+    {
+      "from": "ui_action:web#src/OrderPage.tsx:19:13",
+      "to": "web#src/OrderPage.tsx:OrderPage",
+      "type": "handles",
+      "confidence": "static",
+      "file": "src/OrderPage.tsx",
+      "line": 19
+    },
+    {
+      "from": "ui_api_call:web#src/OrderPage.tsx:10:3",
+      "to": "entry:api:http:POST:/refunds",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/OrderPage.tsx",
+      "line": 10,
+      "params": [
+        "{orderId:string}"
+      ],
+      "meta": {
+        "via": "unique-route",
+        "targetService": "api"
+      }
+    },
+    {
+      "from": "ui_api_call:web#src/OrderPage.tsx:13:3",
+      "to": "entry:api:http:POST:/reservations",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/OrderPage.tsx",
+      "line": 13,
+      "params": [
+        "type:@shop/contracts#Item"
+      ],
+      "meta": {
+        "via": "unique-route",
+        "targetService": "api"
+      }
+    },
+    {
+      "from": "ui_api_call:web#src/OrderPage.tsx:7:3",
+      "to": "entry:api:http:POST:/orders",
+      "type": "hits",
+      "confidence": "heuristic",
+      "file": "src/OrderPage.tsx",
+      "line": 7,
+      "params": [
+        "type:@shop/contracts#CreateOrder"
+      ],
+      "meta": {
+        "via": "unique-route",
+        "targetService": "api"
+      }
+    },
+    {
+      "from": "web#src/OrderPage.tsx:OrderPage",
+      "to": "web#src/OrderPage.tsx:askForRefund",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "string"
+      ],
+      "returns": "Response",
+      "file": "src/OrderPage.tsx",
+      "line": 18
+    },
+    {
+      "from": "web#src/OrderPage.tsx:OrderPage",
+      "to": "web#src/OrderPage.tsx:placeOrder",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:@shop/contracts#CreateOrder"
+      ],
+      "returns": "Response",
+      "file": "src/OrderPage.tsx",
+      "line": 17
+    },
+    {
+      "from": "web#src/OrderPage.tsx:OrderPage",
+      "to": "web#src/OrderPage.tsx:reserve",
+      "type": "calls",
+      "confidence": "static",
+      "params": [
+        "type:@shop/contracts#Item"
+      ],
+      "returns": "Response",
+      "file": "src/OrderPage.tsx",
+      "line": 19
+    },
+    {
+      "from": "web#src/OrderPage.tsx:askForRefund",
+      "to": "ui_api_call:web#src/OrderPage.tsx:10:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/OrderPage.tsx",
+      "line": 10
+    },
+    {
+      "from": "web#src/OrderPage.tsx:placeOrder",
+      "to": "ui_api_call:web#src/OrderPage.tsx:7:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/OrderPage.tsx",
+      "line": 7
+    },
+    {
+      "from": "web#src/OrderPage.tsx:reserve",
+      "to": "ui_api_call:web#src/OrderPage.tsx:13:3",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/OrderPage.tsx",
+      "line": 13
+    }
+  ],
+  "types": {
+    "type:@shop/contracts#CreateOrder": {
+      "name": "CreateOrder",
+      "kind": "object",
+      "declaredIn": "@shop/contracts",
+      "structuralHash": "018a6574ce775d3b",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false,
+          "meta": {
+            "validators": [
+              "IsString"
+            ]
+          }
+        },
+        {
+          "name": "quantity",
+          "type": "number",
+          "optional": false,
+          "meta": {
+            "validators": [
+              "IsInt"
+            ]
+          }
+        },
+        {
+          "name": "coupon",
+          "type": "string",
+          "optional": true,
+          "meta": {
+            "validators": [
+              "IsOptional",
+              "IsString"
+            ],
+            "optionalBy": "IsOptional"
+          }
+        }
+      ],
+      "meta": {
+        "declKind": "class",
+        "exported": true,
+        "plain": {
+          "in": [
+            "web"
+          ],
+          "fields": [
+            {
+              "name": "sku",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "quantity",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "coupon",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "structuralHash": "fb807486a2b185d2"
+        },
+        "sharedPackage": "@shop/contracts"
+      }
+    },
+    "type:@shop/contracts#Item": {
+      "name": "Item",
+      "kind": "object",
+      "declaredIn": "@shop/contracts",
+      "structuralHash": "c1a78740ef7bf7d5",
+      "fields": [
+        {
+          "name": "sku",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "warehouse",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "declared": {
+          "shape": "a2dfa5c23ee1c5ff",
+          "text": "829424beeb931bb8",
+          "annotated": true,
+          "reading": "e38ce841670ffe63"
+        },
+        "sharedPackage": "@shop/contracts",
+        "readings": [
+          {
+            "in": [
+              "web"
+            ],
+            "type": {
+              "name": "Item",
+              "kind": "object",
+              "declaredIn": "@shop/contracts",
+              "structuralHash": "df608caaa849a62e",
+              "fields": [
+                {
+                  "name": "sku",
+                  "type": "string",
+                  "optional": false
+                },
+                {
+                  "name": "price",
+                  "type": "number",
+                  "optional": false
+                }
+              ],
+              "meta": {
+                "declKind": "interface",
+                "exported": true,
+                "declared": {
+                  "shape": "f34ff1fd59fe1473",
+                  "text": "569cd236d30dbad9",
+                  "reading": "074f560b33ccffd7"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "type:@shop/contracts#Refund": {
+      "name": "Refund",
+      "kind": "object",
+      "declaredIn": "@shop/contracts",
+      "structuralHash": "fb48963ae9ad6b6c",
+      "fields": [
+        {
+          "name": "orderId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "sharedPackage": "@shop/contracts"
+      }
+    }
+  },
+  "unresolved": []
+}

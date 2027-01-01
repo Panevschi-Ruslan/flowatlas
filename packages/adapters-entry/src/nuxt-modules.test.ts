@@ -114,6 +114,14 @@ describe('which modules of the repository a Nuxt application is built with (P251
       ['framework-module-unread', 'missing'],
     ]);
   });
+
+  it('says one written as code without a value that is handed over (R264)', () => {
+    for (const written of ["modulesFrom('hunter2')", "[pick('hunter2'), defineNuxtModule({ meta: { name: 'hunter2' }, setup() {} })]"]) {
+      const { rows } = nuxtApplicationOf(repo({ 'nuxt.config.ts': `export default defineNuxtConfig({ modules: ${written} });` }), NUXT_4).modules;
+      expect(rows.length, written).toBeGreaterThan(0);
+      expect(JSON.stringify(rows), written).not.toContain('hunter2');
+    }
+  });
 });
 
 describe('what a module adds (P251)', () => {

@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:52:52.496Z",
+  "builtAt": "2026-12-31T03:16:37.510Z",
   "services": [
     {
       "name": "wiki",
       "repo": "./wiki",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "console",
       "repo": "./console",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -861,7 +864,7 @@
           "params": [
             {
               "name": "make",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "T"
@@ -1825,7 +1828,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "T",
       "file": "src/hooks/useSettingsEntries.ts",

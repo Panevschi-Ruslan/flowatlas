@@ -9,10 +9,11 @@
  */
 import type { Exchange } from '@flowatlas/contracts';
 import type { GraphNode } from '@flowatlas/core';
-import type { CheckPlace, CheckRefusal, DiffReport, SpecChange, SpecUseReader } from '@flowatlas/linker';
-import { REQUEST_JOIN_EDGES } from '@flowatlas/linker';
+import type { CheckPlace, CheckRefusal, DiffReport, SpecChange, SpecUncompared, SpecUseReader } from '@flowatlas/linker';
+import { endOfReadingSaid, REQUEST_JOIN_EDGES } from '@flowatlas/linker';
 import { compareCrossings, type Gone } from './check-gone.js';
 import type { CheckGraph } from './check-verdict.js';
+import { withoutNames } from './open-contracts.js';
 
 /** One consumer, caller or publisher of a change of a field, and what it does with it. */
 export interface FieldUse {
@@ -31,6 +32,8 @@ type NodeOf = (id: string) => GraphNode | undefined;
 export interface OpenOptions {
   /** What the comparison says it could not read at all: `verdictOf`'s. */
   open?: readonly string[];
+  /** The crossings that were not compared, with both ends as they run now. */
+  unchanged?: readonly SpecUncompared[];
   crossings?: { deployed: readonly Crossing[]; candidate: readonly Crossing[] };
   /** The fields a request declares its answer to have, where it says: what it does not declare it does not read. */
   declared?: (request: string) => readonly string[] | undefined;
@@ -107,7 +110,8 @@ const isUnknown = ({ change, reader }: FieldUse, declared: OpenOptions['declared
   const fields = declared?.(reader.id);
   if (fields === undefined) return true;
   // The contract compared what it declares; only a field it may do without tells nothing.
-  return change.kind === 'response-property-removed' && fields.includes(bare(change.field ?? '').split('.')[0] ?? '');
+  const [top = ''] = bare(change.field ?? '').split(/[.[]/).filter((step) => step !== '');
+  return change.kind === 'response-property-removed' && (top === '*' || fields.includes(top));
 };
 
 /**
@@ -149,11 +153,20 @@ export const openOf = (
   const excused = excusedBy(options.crossings, nodes);
 
   const untyped: string[] = [];
-  for (const { service, operation, field, side, file, line, users, usedAt, isNew } of report.spec?.uncompared ?? []) {
+  const unkept: string[] = [];
+  for (const { service, operation, field, side, file, line, users, usedAt, isNew, type, behind, build = [] } of report.spec?.uncompared ?? []) {
     if (excused.place({ service, ...(file === undefined ? {} : { file }), ...(line === undefined ? {} : { line }) }, usedAt ?? users.map((name) => ({ service: name })))) continue;
     const at = checkPlace(service, file, line);
     const said = `\`${operation} ${field}\` in ${at === undefined ? service : placeSaid(at)}`;
-    if (side !== 'head' || isNew === true) untyped.push(said);
+    // What runs was read by an earlier flowatlas: that is so of every deployment until the next one, so it stops none.
+    if (behind === 'unknown') unkept.push(said);
+    else if (behind === 'apart') refusals.push(notCompared(service, `${said} is ${endOfReadingSaid({ behind, ...(type === undefined ? {} : { type }) })}`, 'Make both ends say the same, or look at them by hand.'));
+    else if (behind === 'states') refusals.push(notCompared(service, `${said} was not compared with ${users.join(', ')} to its end: that is ${endOfReadingSaid({ behind, ...(type === undefined ? {} : { type }) })}`, `Build ${build.join(' and ')} again${build.length === 1 ? '' : ', from one commit'}.`));
+    else if (behind !== undefined) {
+      refusals.push(
+        notCompared(service, `${said} was not compared with ${users.join(', ')} to its end: that is ${endOfReadingSaid({ behind, ...(type === undefined ? {} : { type }) })}`, 'Give what is nested there a type of its own that flowatlas reads, or look at both ends by hand.'),
+      );
+    } else if (side !== 'head' || isNew === true) untyped.push(said);
     else {
       refusals.push(
         notCompared(service, `the type of ${said} was read in what runs and is not in what ships, so its fields were not compared with ${users.join(', ')}`, 'Give it a type flowatlas reads, or look at both ends by hand.'),
@@ -163,6 +176,18 @@ export const openOf = (
   if (untyped.length > 0) {
     notes.push(
       `the fields of ${counted(untyped.length, 'crossing')} were not compared, since no type was read there before this deploy either: ${listed([...new Set(untyped)])}. To have them compared, give the body, the answer or the event a declared type at both ends`,
+    );
+  }
+  const never = new Set((options.unchanged ?? []).map(({ operation, field }) => `\`${operation} ${field}\``));
+  const unchanged = [...never].filter((said) => !untyped.some((other) => withoutNames(other).startsWith(withoutNames(said))));
+  if (unchanged.length > 0) {
+    notes.push(
+      `${counted(unchanged.length, 'crossing')} ${unchanged.length === 1 ? 'was' : 'were'} not compared, since there are more types than are compared, it is not known which of several is meant, or the two ends read a type in two states of its file; both ends are what runs now: ${listed(unchanged)}. Look at ${unchanged.length === 1 ? 'it' : 'them'} by hand`,
+    );
+  }
+  if (unkept.length > 0) {
+    notes.push(
+      `${counted(unkept.length, 'place')} where the reading of a type ends ${unkept.length === 1 ? 'was' : 'were'} not compared further, since what runs was read by an earlier flowatlas, which kept nothing of what is behind: ${listed([...new Set(unkept)])}. Build what runs again, or look at it by hand`,
     );
   }
 
@@ -185,7 +210,7 @@ export const openOf = (
     notes.push(`nothing that runs sends ${counted(first.length, 'field')} read by a service that takes the message or the answer for the first time: ${listed(first)}. Deploy what sends ${first.length === 1 ? 'it' : 'them'} first`);
   }
 
-  const compared = compareCrossings(options.crossings, sides, report.joins.lost);
+  const compared = compareCrossings(options.crossings, sides, report.joins.lost, [...(report.joins.settled ?? []), ...(report.joins.perhaps ?? [])]);
   const crossing: string[] = [];
   const inside: string[] = [];
   const named = new Map<Gone, { crossing: Crossing; service: string; at: string[] }>();

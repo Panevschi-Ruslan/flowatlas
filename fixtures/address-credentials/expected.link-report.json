@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T05:46:13.441Z",
+  "builtAt": "2026-12-29T12:49:00.748Z",
   "configHash": "8ad5cfcce526",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 9,
       "types": 0,
       "unresolved": 2,
-      "durationMs": 1559,
+      "durationMs": 1470,
       "packages": {
         "name": "address-credentials-console",
         "runtime": [
@@ -29,10 +29,10 @@
       "type": "nestjs",
       "extractor": "@flowatlas/extractor-nestjs",
       "nodes": 85,
-      "edges": 88,
+      "edges": 90,
       "types": 1,
-      "unresolved": 17,
-      "durationMs": 2359,
+      "unresolved": 15,
+      "durationMs": 2174,
       "packages": {
         "name": "address-credentials-gateway",
         "runtime": [
@@ -66,7 +66,7 @@
       "edges": 10,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1873,
+      "durationMs": 1737,
       "packages": {
         "name": "address-credentials-orders",
         "runtime": [
@@ -82,10 +82,10 @@
       "type": "react",
       "extractor": "@flowatlas/extractor-react",
       "nodes": 26,
-      "edges": 31,
+      "edges": 32,
       "types": 0,
-      "unresolved": 3,
-      "durationMs": 1648,
+      "unresolved": 2,
+      "durationMs": 1530,
       "packages": {
         "name": "address-credentials-shop",
         "runtime": [
@@ -100,20 +100,20 @@
   ],
   "httpOut": {
     "total": 32,
-    "linked": 14,
+    "linked": 16,
     "byMarker": 0,
     "unknownEnv": 0,
     "noRoute": 0,
     "ambiguous": 0,
     "external": 1,
-    "dynamic": 17
+    "dynamic": 15
   },
   "ui": {
     "total": 16,
-    "resolved": 10,
-    "unresolved": 6,
+    "resolved": 11,
+    "unresolved": 5,
     "byReason": {
-      "api-path-dynamic": 4,
+      "api-path-dynamic": 3,
       "target-route-not-found": 2
     }
   },
@@ -129,12 +129,11 @@
   },
   "routes": {
     "total": 13,
-    "called": 8,
+    "called": 9,
     "uncalled": [
       "entry:gateway:http:GET:/proxy/keys/:param",
       "entry:gateway:http:GET:/proxy/requests/:param",
       "entry:gateway:http:GET:/proxy/stores",
-      "entry:orders:http:GET:/built",
       "entry:orders:http:POST:/client"
     ],
     "duplicated": []
@@ -219,12 +218,12 @@
   ],
   "totals": {
     "nodes": 145,
-    "edges": 141,
+    "edges": 144,
     "types": 1,
-    "missed": 24,
-    "sites": 28,
+    "missed": 21,
+    "sites": 25,
     "notes": 4,
     "findings": 1,
-    "unresolved": 24
+    "unresolved": 21
   }
 }

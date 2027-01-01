@@ -50,6 +50,7 @@ export {
 } from './query/questions.js';
 export type { QuestionEntry, QuestionLogSettings } from './query/questions.js';
 export type { PathOptions, PathResult, ReversePath } from './query/path.js';
+export { apartSaid } from './query/apart.js';
 export { projectDetail, projectEdge, truncate, clampDetail, CLAMP_NOTE, MAX_DETAIL } from './query/detail.js';
 export type { Truncated } from './query/detail.js';
 export { truncationMessage } from './query/types.js';
@@ -200,6 +201,7 @@ export {
   MAX_MENTIONS,
 } from './query/docs.js';
 export type { DocAsk, DocCheck, DocRef, DocSubject, DocTarget } from './query/docs.js';
+export { inPartLines, reachedIn } from './query/in-part.js';
 export { impactOf, throughByConsumer } from './tools/reach.js';
 export type { ImpactInput, ImpactOf, ThroughChannel, ThroughConsumer } from './tools/reach.js';
 export { viaSaid } from './query/ways-in.js';

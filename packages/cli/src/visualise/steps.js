@@ -681,6 +681,8 @@ export const stepsOf = (model, entry, options = {}) => {
   const opening = stepBreakOf(model, entry);
   if (opening) rows.push(breakRow(rows[0], 0, opening));
   const cut = { depth: 0, rows: 0 };
+  // A channel goes on to the consumers the publisher it was reached from reaches (R254).
+  const stepsOn = (i, came) => stepChildren(model, i, follows).filter((child) => model.goesOn(came, model.edges[child][1]));
   const walked = new Set([entry]);
   const stack = stepChildren(model, entry, follows).reverse().map((k) => ({ k, parent: 0, path: [entry] }));
   while (stack.length > 0) {
@@ -692,11 +694,12 @@ export const stepsOf = (model, entry, options = {}) => {
     const e = model.edges[k];
     const to = e[1];
     const up = rows[parent];
-    const confidence = confidences[e[3]];
+    const confidence = model.isGuess(up.edge, to) ? 'heuristic' : confidences[e[3]];
     // A setting read is a leaf of its own each time: nothing runs under it.
     const leaf = STEP_LEAVES.has(edgeTypes[e[2]]);
     const loop = !leaf && path.includes(to);
-    const again = !leaf && !loop && walked.has(to);
+    const visit = model.visitOf(to, k);
+    const again = !leaf && !loop && walked.has(visit);
     const join = seen.join(k);
     const row = {
       node: to, depth: up.depth + 1, edge: k, parent, kind: leaf ? 'config' : stepKindOf(model, to), inline: stepInline(model, to),
@@ -710,16 +713,16 @@ export const stepsOf = (model, entry, options = {}) => {
     };
     rows.push(row);
     if (loop || again || leaf) continue;
-    walked.add(to);
+    walked.add(visit);
     const broken = stepBreakOf(model, to);
     if (broken) rows.push(breakRow(row, rows.length - 1, broken));
     if (row.depth >= depth) {
-      cut.depth += stepChildren(model, to, follows).length;
+      cut.depth += stepsOn(to, k).length;
       continue;
     }
     const at = rows.length - 1;
     const next = [...path, to];
-    for (const child of stepChildren(model, to, follows).reverse()) stack.push({ k: child, parent: at, path: next });
+    for (const child of stepsOn(to, k).reverse()) stack.push({ k: child, parent: at, path: next });
   }
   stepUnits(rows);
   const timed = stepTimes(rows);
@@ -1131,7 +1134,8 @@ const promptWalkOf = (model, start, walk) => {
   while (queue.length > 0) {
     const item = pop();
     const edges = (item.at < 0 ? [] : promptEdgesOf(model, item.at))
-      .filter((edge) => !(edge.type === 'consumes' && item.takenBy !== undefined && !item.takenBy.has(edge.to)))
+      .filter((edge) => !(edge.type === 'consumes' && item.takenBy !== undefined && !item.takenBy.has(edge.to)) && model.goesOn(item.came ?? -1, edge.to))
+      .map((edge) => (edge.confidence !== 'heuristic' && model.isGuess(item.came ?? -1, edge.to) ? { ...edge, confidence: 'heuristic', guess: model.data.sites.perhapsSaid } : edge))
       .sort(promptInCallOrder);
     if (edges.length === 0) continue;
     if (item.level >= depth) {
@@ -1149,8 +1153,9 @@ const promptWalkOf = (model, start, walk) => {
         cut[stopped] += 1;
         continue;
       }
-      const repeat = item.path.has(edge.id) ? 'cycle' : reached.has(edge.id) ? 'again' : undefined;
-      if (repeat === undefined) reached.add(edge.id);
+      const visit = model.visitOf(edge.id, edge.k);
+      const repeat = item.path.has(edge.id) ? 'cycle' : reached.has(visit) ? 'again' : undefined;
+      if (repeat === undefined) reached.add(visit);
       let row = item.flow === undefined || stopped !== undefined
         ? undefined
         : { at: edge.to, id: edge.id, edge, repeat, ...(repeat === 'again' && placed.has(edge.id) ? { seenAt: placed.get(edge.id) } : {}), children: [] };
@@ -1159,7 +1164,7 @@ const promptWalkOf = (model, start, walk) => {
         row = undefined;
       }
       const taken = edge.k >= 0 ? takenBy.get(edge.k) : undefined;
-      const next = { at: edge.to, id: edge.id, path: new Set([...item.path, edge.id]), level: item.level + 1, rank, ...(taken ? { takenBy: taken } : {}) };
+      const next = { at: edge.to, id: edge.id, path: new Set([...item.path, edge.id]), level: item.level + 1, rank, came: edge.k, ...(taken ? { takenBy: taken } : {}) };
       if (row === undefined) {
         cut[stopped || 'maxNodes'] += 1;
         if (repeat === undefined) queue.push({ ...next, flow: undefined, seq: seq++ });
@@ -1215,7 +1220,8 @@ const promptStepsOf = (model, root, seen) => {
       return;
     }
     const carried = edge.k >= 0 ? carries.get(edge.k) : undefined;
-    const reasons = edge.k >= 0 ? because.get(edge.k) : undefined;
+    const known = edge.k >= 0 ? because.get(edge.k) : undefined;
+    const reasons = edge.guess === undefined ? known : [...(known || []), edge.guess];
     const marks = row.at < 0 ? {} : promptMarksOf(model, edge, underFailure, seen);
     const logs = row.at < 0 ? [] : promptLogsOf(model, row.at);
     steps.push({
@@ -1255,17 +1261,18 @@ const promptGapOf = (model, r, id) => {
 const promptReachedFromAny = (model, starts, walk) => {
   const { edgeTypes, types } = model.data.dicts;
   const seen = new Set(starts);
-  let layer = [...starts];
+  let layer = starts.map((at) => ({ at, came: -1 }));
   const found = [];
   for (let hop = 0; hop < walk.reachDepth && layer.length > 0 && seen.size < walk.reachNodes; hop += 1) {
     const next = [];
-    for (const at of layer) {
+    for (const { at, came } of layer) {
       for (const k of model.incoming[at]) {
         const from = model.edges[k][0];
-        if (seen.has(from) || !PROMPT_FOLLOWS.has(edgeTypes[model.edges[k][2]])) continue;
-        seen.add(from);
+        const visit = model.visitOf(from, k);
+        if (seen.has(visit) || !PROMPT_FOLLOWS.has(edgeTypes[model.edges[k][2]]) || !model.goesOn(came, from)) continue;
+        seen.add(visit);
         if (types[model.nodes[from][0]] === 'entry') found.push(from);
-        next.push(from);
+        next.push({ at: from, came: k });
       }
     }
     layer = next;
@@ -1537,7 +1544,7 @@ const promptCrossingsBetween = (model, a, b) => {
     } else if (type === 'emits') {
       for (const c of model.outgoing[edge[1]]) {
         const consumed = model.edges[c];
-        if (edgeTypes[consumed[2]] !== 'consumes' || repoOf(consumed[1]) !== b) continue;
+        if (edgeTypes[consumed[2]] !== 'consumes' || repoOf(consumed[1]) !== b || !model.goesOn(k, consumed[1])) continue;
         crossings.push({ from: edge[0], to: consumed[1], type: 'emits', rank: verdicts[k + ':' + c] ?? PROMPT_UNCHECKED });
       }
     }

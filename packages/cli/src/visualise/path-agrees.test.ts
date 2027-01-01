@@ -12,9 +12,10 @@ const ROOT = resolve(import.meta.dirname, '../../../..');
  * `shortestWays` (P229), so with the page showing the edges a flow walks they
  * must find the same paths: from every way in to every node of a fixture,
  * the same answer, the same length, the same count and the same nodes. The
- * largest project fixture, and one joined by channels.
+ * largest project fixture, one joined by channels, and one where not every end
+ * of a channel reaches every other (R254).
  */
-const FIXTURES = ['multi-repo', 'multi-repo-events'];
+const FIXTURES = ['multi-repo', 'multi-repo-events', 'one-name-two-transports'];
 
 const loaded = (config: string) => {
   const db = openDbFromOptions({ config });

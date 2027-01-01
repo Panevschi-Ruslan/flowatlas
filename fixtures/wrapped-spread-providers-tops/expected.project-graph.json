@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:56:07.138Z",
+  "builtAt": "2026-12-31T03:30:51.104Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "pages",
       "repo": "./pages",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1707,6 +1712,7 @@
       "to": "catalog#src/index.ts:GET /account/profile@25",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 25,
       "meta": {
@@ -1718,6 +1724,7 @@
       "to": "catalog#src/index.ts:GET /both@17",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 17,
       "meta": {
@@ -1740,6 +1747,7 @@
       "to": "catalog#src/index.ts:GET /field@13",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 13,
       "meta": {
@@ -1751,6 +1759,7 @@
       "to": "catalog#src/index.ts:GET /panel@9",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 9,
       "meta": {
@@ -1774,6 +1783,7 @@
       "to": "catalog#src/index.ts:GET /summary@29",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 29,
       "meta": {
@@ -1797,6 +1807,7 @@
       "to": "catalog#src/index.ts:GET /tile@21",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 21,
       "meta": {
@@ -1808,6 +1819,7 @@
       "to": "stock#src/index.ts:GET /both@17",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 17,
       "meta": {
@@ -1830,6 +1842,7 @@
       "to": "stock#src/index.ts:GET /field@13",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 13,
       "meta": {
@@ -1863,6 +1876,7 @@
       "to": "stock#src/index.ts:GET /panel@9",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 9,
       "meta": {
@@ -1874,6 +1888,7 @@
       "to": "stock#src/index.ts:GET /tile@21",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 21,
       "meta": {

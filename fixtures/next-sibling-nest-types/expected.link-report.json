@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:21.998Z",
+  "builtAt": "2026-12-29T23:46:29.674Z",
   "configHash": "ef851b9ed9cb",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 3,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 1968,
+      "durationMs": 1641,
       "packages": {
         "name": "@sibling-types/web",
         "runtime": [
@@ -56,7 +56,7 @@
   },
   "types": {
     "total": 1,
-    "sharedPackage": 0
+    "sharedPackage": 1
   },
   "unresolved": [],
   "totals": {

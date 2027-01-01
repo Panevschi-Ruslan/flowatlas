@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T06:06:51.169Z",
+  "builtAt": "2026-12-31T03:29:24.775Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -67,7 +69,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -238,7 +240,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -407,7 +409,8 @@
         "kind": "event",
         "adapter": "house-bus",
         "decorator": "pSubscribe",
-        "entryId": "entry:api:event:depot:${…}:events"
+        "entryId": "entry:api:event:depot:${…}:events",
+        "takesUnread": true
       }
     },
     {
@@ -700,7 +703,7 @@
         "path": "/depots/:param/orders/:param/cancel",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -1146,7 +1149,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
@@ -1171,7 +1174,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
@@ -1208,7 +1211,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/events/event-bus.service.ts",
@@ -1465,7 +1468,7 @@
       "file": "src/app/orders-api.service.ts",
       "line": 12,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {

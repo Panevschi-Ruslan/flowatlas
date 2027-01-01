@@ -18,6 +18,8 @@
  * is left out, counted.
  */
 import { isAbsolute, join, relative, sep } from 'node:path';
+import { comparePlaces } from '@flowatlas/contracts';
+import { withoutMarks } from '@flowatlas/core';
 import { fileIn } from '../shell-path.js';
 import { atLeast, levelRank } from './levels.js';
 import { fingerprintOf, partialFingerprints } from './fingerprints.js';
@@ -146,6 +148,15 @@ interface Placed {
 
 const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
+/** In the order they are written; two of one key at one line, as two calls in one function are, by the place of the call. */
+const byPlace = (a: Placed, b: Placed): number =>
+  cmp(a.uri, b.uri) ||
+  a.line - b.line ||
+  cmp(a.finding.rule.id, b.finding.rule.id) ||
+  cmp(a.finding.key.value, b.finding.key.value) ||
+  comparePlaces(a.finding.key.place ?? [], b.finding.key.place ?? []) ||
+  cmp(a.finding.message, b.finding.message);
+
 const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
 /** The log's own notes: what was cut, what belongs elsewhere, what the report said of itself. */
@@ -192,12 +203,20 @@ const baseIdsOf = (paths: SarifPaths): SarifRun['originalUriBaseIds'] => {
   return bases;
 };
 
+/** Without the marks of the values a row leaves out (R264): the log is uploaded, and neither a text nor a hash in it is to say anything of them. */
+const unmarked = <T>(said: T): T => {
+  if (typeof said === 'string') return withoutMarks(said) as T;
+  if (Array.isArray(said)) return said.map(unmarked) as T;
+  if (typeof said !== 'object' || said === null) return said;
+  return Object.fromEntries(Object.entries(said).map(([key, each]) => [key, unmarked(each)])) as T;
+};
+
 /** The log. Deterministic: two runs over one input write the same bytes. */
 export const toSarif = (input: SarifInput): SarifLog => {
   const { paths } = input;
   let outside = 0;
   const placed: Placed[] = [];
-  for (const finding of input.findings) {
+  for (const finding of input.findings.map(unmarked)) {
     if (finding.level === undefined || !atLeast(finding.level, input.minLevel)) continue;
     const primary = primaryOf(finding, paths);
     if (primary !== undefined && 'outside' in primary) {
@@ -215,15 +234,7 @@ export const toSarif = (input: SarifInput): SarifLog => {
   }
   // The loudest first, so a cut keeps what matters (code scanning keeps the
   // most severe too), then by place.
-  placed.sort(
-    (a, b) =>
-      levelRank(a.level) - levelRank(b.level) ||
-      cmp(a.uri, b.uri) ||
-      a.line - b.line ||
-      cmp(a.finding.rule.id, b.finding.rule.id) ||
-      cmp(a.finding.key.value, b.finding.key.value) ||
-      cmp(a.finding.message, b.finding.message),
-  );
+  placed.sort((a, b) => levelRank(a.level) - levelRank(b.level) || byPlace(a, b));
   const max = Math.min(input.maxResults ?? DEFAULT_SARIF_RESULTS, SARIF_RESULT_LIMIT);
   const kept = placed.slice(0, max);
   const cut = placed.length - kept.length;
@@ -248,11 +259,18 @@ export const toSarif = (input: SarifInput): SarifLog => {
     };
   });
 
+  // Those with one key are numbered as they are written, whatever is loudest and whatever is cut: a number is what an alert is found by.
   const occurrences = new Map<string, number>();
-  const results: SarifResult[] = kept.map(({ finding, level, primary }) => {
-    const fingerprint = fingerprintOf(finding.key.kind, finding.key.value);
+  const printed = new Map<Placed, readonly [fingerprint: string, occurrence: number]>();
+  for (const each of [...placed].sort(byPlace)) {
+    const fingerprint = fingerprintOf(each.finding.key.kind, each.finding.key.value);
     const occurrence = (occurrences.get(fingerprint) ?? 0) + 1;
     occurrences.set(fingerprint, occurrence);
+    printed.set(each, [fingerprint, occurrence]);
+  }
+  const results: SarifResult[] = kept.map((each) => {
+    const { finding, level, primary } = each;
+    const [fingerprint, occurrence] = printed.get(each) as readonly [string, number];
     const related = (finding.related ?? []).map((step, index) => ({ id: index + 1, ...stepOf(step, paths) }));
     const flows = [...(finding.flow === undefined ? [] : [finding.flow]), ...(finding.flows ?? [])]
       .filter((steps) => steps.length > 0)

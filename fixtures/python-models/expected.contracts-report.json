@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-26T10:29:23.304Z",
+  "generatedAt": "2026-12-30T21:22:56.151Z",
   "edges": [
     {
       "edge": {
@@ -2343,10 +2343,38 @@
         "typeId": "type:catalog#Counts",
         "symbol": "catalog#app/values.py:counts"
       },
-      "findings": [],
-      "rulesApplied": [
-        "any-unknown-skip:by_store"
-      ]
+      "findings": [
+        {
+          "severity": "warning",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:shop-api#src/catalog.ts:75:47",
+            "to": "entry:catalog:http:POST:/values/counts",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:shop-api#src/catalog.ts:75:47|http_calls|entry:catalog:http:POST:/values/counts",
+          "direction": "request",
+          "sender": {
+            "service": "shop-api",
+            "typeId": "type:shop-api#Counts",
+            "symbol": "shop-api#src/catalog.ts:valuesCounts"
+          },
+          "receiver": {
+            "service": "catalog",
+            "typeId": "type:catalog#Counts",
+            "symbol": "catalog#app/values.py:counts"
+          },
+          "typeId": "type:catalog#Counts",
+          "field": "by_store.*",
+          "expected": "number",
+          "actual": "string",
+          "rule": "converted",
+          "message": "sender shop-api sends `by_store.*` as `string`; receiver catalog declares it `number`; the receiver converts what it is sent where it can, and refuses the request where it cannot",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
     },
     {
       "edge": {
@@ -2367,10 +2395,38 @@
         "typeId": "type:shop-api#Counts",
         "symbol": "shop-api#src/catalog.ts:valuesCounts"
       },
-      "findings": [],
-      "rulesApplied": [
-        "any-unknown-skip:by_store"
-      ]
+      "findings": [
+        {
+          "severity": "error",
+          "kind": "type_mismatch",
+          "edge": {
+            "from": "http_out:shop-api#src/catalog.ts:75:47",
+            "to": "entry:catalog:http:POST:/values/counts",
+            "type": "http_calls"
+          },
+          "edgeKey": "http_out:shop-api#src/catalog.ts:75:47|http_calls|entry:catalog:http:POST:/values/counts",
+          "direction": "response",
+          "sender": {
+            "service": "catalog",
+            "typeId": "type:catalog#Counts",
+            "symbol": "catalog#app/values.py:counts"
+          },
+          "receiver": {
+            "service": "shop-api",
+            "typeId": "type:shop-api#Counts",
+            "symbol": "shop-api#src/catalog.ts:valuesCounts"
+          },
+          "typeId": "type:shop-api#Counts",
+          "field": "by_store.*",
+          "expected": "string",
+          "actual": "number",
+          "rule": null,
+          "message": "sender catalog sends `by_store.*` as `number`; receiver shop-api declares it `string`",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
+      "rulesApplied": []
     },
     {
       "edge": {
@@ -6583,9 +6639,7 @@
         "symbol": "catalog#app/values.py:counts"
       },
       "findings": [],
-      "rulesApplied": [
-        "any-unknown-skip:by_store"
-      ]
+      "rulesApplied": []
     },
     {
       "edge": {
@@ -6607,9 +6661,7 @@
         "symbol": "shop-web#src/catalog.ts:valuesCounts"
       },
       "findings": [],
-      "rulesApplied": [
-        "any-unknown-skip:by_store"
-      ]
+      "rulesApplied": []
     },
     {
       "edge": {
@@ -8993,6 +9045,64 @@
       "actual": "string[]",
       "rule": null,
       "message": "sender catalog sends `colours` as `string[]`; receiver shop-api declares it `string`",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "warning",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:shop-api#src/catalog.ts:75:47",
+        "to": "entry:catalog:http:POST:/values/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:shop-api#src/catalog.ts:75:47|http_calls|entry:catalog:http:POST:/values/counts",
+      "direction": "request",
+      "sender": {
+        "service": "shop-api",
+        "typeId": "type:shop-api#Counts",
+        "symbol": "shop-api#src/catalog.ts:valuesCounts"
+      },
+      "receiver": {
+        "service": "catalog",
+        "typeId": "type:catalog#Counts",
+        "symbol": "catalog#app/values.py:counts"
+      },
+      "typeId": "type:catalog#Counts",
+      "field": "by_store.*",
+      "expected": "number",
+      "actual": "string",
+      "rule": "converted",
+      "message": "sender shop-api sends `by_store.*` as `string`; receiver catalog declares it `number`; the receiver converts what it is sent where it can, and refuses the request where it cannot",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "error",
+      "kind": "type_mismatch",
+      "edge": {
+        "from": "http_out:shop-api#src/catalog.ts:75:47",
+        "to": "entry:catalog:http:POST:/values/counts",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:shop-api#src/catalog.ts:75:47|http_calls|entry:catalog:http:POST:/values/counts",
+      "direction": "response",
+      "sender": {
+        "service": "catalog",
+        "typeId": "type:catalog#Counts",
+        "symbol": "catalog#app/values.py:counts"
+      },
+      "receiver": {
+        "service": "shop-api",
+        "typeId": "type:shop-api#Counts",
+        "symbol": "shop-api#src/catalog.ts:valuesCounts"
+      },
+      "typeId": "type:shop-api#Counts",
+      "field": "by_store.*",
+      "expected": "string",
+      "actual": "number",
+      "rule": null,
+      "message": "sender catalog sends `by_store.*` as `number`; receiver shop-api declares it `string`",
       "ignored": false,
       "ignoredBy": null
     },
@@ -11966,8 +12076,8 @@
     "identical": 20,
     "hash_differs": 145,
     "unchecked": 63,
-    "errors": 80,
-    "warnings": 9,
+    "errors": 81,
+    "warnings": 10,
     "infos": 39,
     "ignored": 0
   }

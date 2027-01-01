@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-kafka",
-  "generatedAt": "2026-11-23T14:43:25.404Z",
+  "generatedAt": "2026-12-31T03:22:27.428Z",
   "nodes": [
     {
       "id": "channel:get.order",
@@ -1989,7 +1990,7 @@
       "reason": "channel-dynamic",
       "hint": "The channel name cannot be read here. Annotate OrdersService.checksum with the channel it uses.",
       "symbol": "producer:nest-kafka#src/orders/orders.service.ts:104:5",
-      "message": "OrdersService.checksum -> { name: 'order.checksum', data: {} }"
+      "message": "OrdersService.checksum -> { name: '…', data: {} } …#57"
     },
     {
       "file": "src/orders/orders.service.ts",

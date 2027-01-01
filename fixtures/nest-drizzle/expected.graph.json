@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-drizzle",
-  "generatedAt": "2026-11-23T14:41:54.534Z",
+  "generatedAt": "2026-12-31T03:22:02.732Z",
   "nodes": [
     {
       "id": "db_query:nest-drizzle#src/orders/orders.service.ts:14:12",

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "lending-library-loans",
-  "generatedAt": "2026-11-23T14:37:39.287Z",
+  "generatedAt": "2026-12-31T03:19:15.973Z",
   "nodes": [
     {
       "id": "entry:lending-library-loans:http:GET:/loans/:param",

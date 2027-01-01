@@ -2,6 +2,7 @@ import { Node, SyntaxKind, type Node as TsNode, type ObjectLiteralExpression, ty
 import type { ExchangeRoute, ExchangeRouting, ExchangeServer } from './adapters/types.js';
 import { receiverEvidence } from './call-site.js';
 import { answerOf, calledOn, follow, optionBoolean, propertyValue, stringOf, type TransportReading } from './nest-transports.js';
+import { quoteOf } from './row-site.js';
 import type { PatternsAt } from './subscribed.js';
 
 /**
@@ -60,7 +61,7 @@ export const readExchangeTypes = (
   const typeAt = (node: TsNode | undefined, otherwise: string | undefined): Declared => {
     if (node === undefined) return otherwise === undefined ? { why: 'no type is written' } : { type: otherwise };
     const type = stringOf(node);
-    return type === undefined ? { why: `its type is ${follow(node).getText().slice(0, 60)}, which is not read` } : { type };
+    return type === undefined ? { why: `its type is ${quoteOf(follow(node))}, which is not read` } : { type };
   };
 
   const markers = markersOf(routing);

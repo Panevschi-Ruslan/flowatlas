@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
-import { allDependencies, devOnlyDependencies, ownEntriesOf, importableByName, readPackageJson, sourceImportersOf, type PackageJson } from '@flowatlas/core';
+import { join, resolve } from 'node:path';
+import { allDependencies, checkoutTopOf, devOnlyDependencies, ownEntriesOf, importableByName, readPackageJson, refusedSubmodulesOf, sourceImportersOf, submodulesOf, type PackageJson } from '@flowatlas/core';
 import { deploymentReadersFor } from '@flowatlas/adapters-entry';
 import { unreadDeploymentOf } from '@flowatlas/terraform';
 import './framework-starts.js';
@@ -308,9 +308,12 @@ const TYPED = /\.(?:ts|tsx|mts|cts|jsx|vue|svelte)$/i;
  * are, with nothing to build them and no framework to read them by. A file of
  * TypeScript, JSX or a component format anywhere says something builds it,
  * and the directory is not this. Bounded in depth as `nestedManifests` is.
+ * A submodule below it is a repository of its own, and says nothing of it (R260).
  */
 export const isPlainBrowserCode = (dir: string, depth = 3): boolean => {
   if (existsSync(join(dir, 'package.json'))) return false;
+  const top = checkoutTopOf(dir) ?? dir;
+  const apart = new Set([...submodulesOf(top).map((submodule) => submodule.dir), ...refusedSubmodulesOf(top).map(({ superproject, path }) => resolve(superproject, path))]);
   let page = false;
   let script = false;
   let built = false;
@@ -325,6 +328,7 @@ export const isPlainBrowserCode = (dir: string, depth = 3): boolean => {
     for (const entry of entries) {
       if (entry.name.startsWith('.') || NOT_NESTED.has(entry.name)) continue;
       if (entry.isDirectory()) {
+        if (apart.has(join(at, entry.name))) continue;
         if (existsSync(join(at, entry.name, 'package.json'))) built = true;
         else walk(join(at, entry.name), level + 1);
         continue;

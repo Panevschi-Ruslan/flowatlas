@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-bullmq",
-  "generatedAt": "2026-11-25T13:05:18.555Z",
+  "generatedAt": "2026-12-31T03:21:45.289Z",
   "nodes": [
     {
       "id": "channel:digest",
@@ -1134,7 +1135,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "known": {
+          "fields": {
+            "variables": "Record<string,string>"
+          }
+        },
+        "knownHash": "879f1bd8c4e6353a"
       }
     }
   },

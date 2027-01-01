@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:49:37.957Z",
+  "builtAt": "2026-12-31T00:54:11.589Z",
   "configHash": "fd704d3b0785",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 5,
       "types": 0,
       "unresolved": 3,
-      "durationMs": 1237,
+      "durationMs": 1299,
       "packages": {
         "name": "start-functions-assistant",
         "runtime": [
@@ -31,7 +31,7 @@
       "edges": 12,
       "types": 0,
       "unresolved": 2,
-      "durationMs": 1060,
+      "durationMs": 1149,
       "packages": {
         "name": "start-functions-storefront",
         "runtime": [

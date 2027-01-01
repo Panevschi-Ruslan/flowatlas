@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-23T14:45:57.618Z",
+  "generatedAt": "2026-12-29T12:48:46.547Z",
   "edges": [
     {
       "edge": {
@@ -49,10 +49,44 @@
       },
       "receiver": {
         "service": "api",
-        "typeId": "{status:'open'|'shipped'}",
+        "typeId": "{status?:'open'|'shipped'}",
         "symbol": "api#src/server/store.ts:findOrders"
       },
-      "findings": [],
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "optionality_mismatch",
+          "edge": {
+            "from": "ui_api_call:api#app/orders/page.tsx:9:24",
+            "to": "entry:api:rpc:orders.list",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:api#app/orders/page.tsx:9:24|hits|entry:api:rpc:orders.list",
+          "direction": "request",
+          "sender": {
+            "service": "api",
+            "typeId": "{status:'open'}",
+            "symbol": "api#app/orders/page.tsx:OrdersPage",
+            "writes": [
+              "status"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "api",
+            "typeId": "{status?:'open'|'shipped'}",
+            "symbol": "api#src/server/store.ts:findOrders"
+          },
+          "typeId": "{status?:'open'|'shipped'}",
+          "field": "status",
+          "expected": "'open'|'shipped'",
+          "actual": "'open'",
+          "rule": null,
+          "message": "`status` is optional for receiver api and always sent by sender api",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
       "rulesApplied": []
     },
     {
@@ -129,10 +163,44 @@
       },
       "receiver": {
         "service": "api",
-        "typeId": "{status:'open'|'shipped'}",
+        "typeId": "{status?:'open'|'shipped'}",
         "symbol": "api#src/server/store.ts:findOrders"
       },
-      "findings": [],
+      "findings": [
+        {
+          "severity": "info",
+          "kind": "optionality_mismatch",
+          "edge": {
+            "from": "ui_api_call:web#src/Orders.tsx:5:27",
+            "to": "entry:api:rpc:orders.list",
+            "type": "hits"
+          },
+          "edgeKey": "ui_api_call:web#src/Orders.tsx:5:27|hits|entry:api:rpc:orders.list",
+          "direction": "request",
+          "sender": {
+            "service": "web",
+            "typeId": "{status:'open'}",
+            "symbol": "web#src/Orders.tsx:Orders",
+            "writes": [
+              "status"
+            ],
+            "writesEvery": true
+          },
+          "receiver": {
+            "service": "api",
+            "typeId": "{status?:'open'|'shipped'}",
+            "symbol": "api#src/server/store.ts:findOrders"
+          },
+          "typeId": "{status?:'open'|'shipped'}",
+          "field": "status",
+          "expected": "'open'|'shipped'",
+          "actual": "'open'",
+          "rule": null,
+          "message": "`status` is optional for receiver api and always sent by sender web",
+          "ignored": false,
+          "ignoredBy": null
+        }
+      ],
       "rulesApplied": []
     },
     {
@@ -146,23 +214,88 @@
       "status": "hash_differs",
       "sender": {
         "service": "web",
-        "typeId": "{}",
+        "typeId": "Record<string,never>",
         "symbol": "web#src/legacy.ts:legacyOrders",
         "writes": [],
         "writesEvery": true
       },
       "receiver": {
         "service": "api",
-        "typeId": "{status:'open'|'shipped'}",
+        "typeId": "{status?:'open'|'shipped'}",
         "symbol": "api#src/server/store.ts:findOrders"
       },
       "findings": [],
-      "rulesApplied": [
-        "any-unknown-skip:."
-      ]
+      "rulesApplied": []
     }
   ],
-  "findings": [],
+  "findings": [
+    {
+      "severity": "info",
+      "kind": "optionality_mismatch",
+      "edge": {
+        "from": "ui_api_call:api#app/orders/page.tsx:9:24",
+        "to": "entry:api:rpc:orders.list",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:api#app/orders/page.tsx:9:24|hits|entry:api:rpc:orders.list",
+      "direction": "request",
+      "sender": {
+        "service": "api",
+        "typeId": "{status:'open'}",
+        "symbol": "api#app/orders/page.tsx:OrdersPage",
+        "writes": [
+          "status"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "api",
+        "typeId": "{status?:'open'|'shipped'}",
+        "symbol": "api#src/server/store.ts:findOrders"
+      },
+      "typeId": "{status?:'open'|'shipped'}",
+      "field": "status",
+      "expected": "'open'|'shipped'",
+      "actual": "'open'",
+      "rule": null,
+      "message": "`status` is optional for receiver api and always sent by sender api",
+      "ignored": false,
+      "ignoredBy": null
+    },
+    {
+      "severity": "info",
+      "kind": "optionality_mismatch",
+      "edge": {
+        "from": "ui_api_call:web#src/Orders.tsx:5:27",
+        "to": "entry:api:rpc:orders.list",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:web#src/Orders.tsx:5:27|hits|entry:api:rpc:orders.list",
+      "direction": "request",
+      "sender": {
+        "service": "web",
+        "typeId": "{status:'open'}",
+        "symbol": "web#src/Orders.tsx:Orders",
+        "writes": [
+          "status"
+        ],
+        "writesEvery": true
+      },
+      "receiver": {
+        "service": "api",
+        "typeId": "{status?:'open'|'shipped'}",
+        "symbol": "api#src/server/store.ts:findOrders"
+      },
+      "typeId": "{status?:'open'|'shipped'}",
+      "field": "status",
+      "expected": "'open'|'shipped'",
+      "actual": "'open'",
+      "rule": null,
+      "message": "`status` is optional for receiver api and always sent by sender web",
+      "ignored": false,
+      "ignoredBy": null
+    }
+  ],
   "ignored": [],
   "unchecked": [
     {
@@ -294,7 +427,7 @@
     "unchecked": 10,
     "errors": 0,
     "warnings": 0,
-    "infos": 0,
+    "infos": 2,
     "ignored": 0
   }
 }

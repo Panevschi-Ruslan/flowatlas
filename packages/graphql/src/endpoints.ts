@@ -1,7 +1,7 @@
 import type { CallExpression, ClassDeclaration, Decorator, Node as TsNode, ObjectLiteralExpression, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind } from 'ts-morph';
 import { posix } from 'node:path';
-import { isTestFile, resolveStaticString } from '@flowatlas/core';
+import { isTestFile, quoteOf, resolveStaticString } from '@flowatlas/core';
 import { followed } from './gateway.js';
 
 /**
@@ -337,12 +337,12 @@ const stringIn = (node: TsNode | undefined, bindings: Bindings, defaulted: strin
     const [only] = values;
     if (only !== undefined && values.length === 1 && only !== documented) {
       const where = [...new Set(written.map((each) => each.file))].join(', ');
-      defaulted.push(`${value.node.getText()} is a setting the code does not write where it is read, read as '${only}', the value ${where} writes for it${documented === undefined ? '' : ` over the default '${documented}' its declaration documents`}`);
+      defaulted.push(`${quoteOf(value.node, Number.POSITIVE_INFINITY)} is a setting the code does not write where it is read, read as '${only}', the value ${where} writes for it${documented === undefined ? '' : ` over the default '${documented}' its declaration documents`}`);
       return only;
     }
     if (documented !== undefined) {
       const also = values.length > 1 ? `; the repository writes ${values.length} values for it (${written.map((each) => `'${each.value}' in ${each.file}`).join(', ')}) and which one runs is not read` : '';
-      defaulted.push(`${value.node.getText()} is a setting the code does not write, read as '${documented}', the default its declaration documents${also}`);
+      defaulted.push(`${quoteOf(value.node, Number.POSITIVE_INFINITY)} is a setting the code does not write, read as '${documented}', the default its declaration documents${also}`);
       return documented;
     }
   }
@@ -544,7 +544,7 @@ const openReason = (options: ObjectLiteralExpression): string | undefined => {
     const fn = callee === undefined ? undefined : functionOf(callee);
     if (fn === undefined || fn.getSourceFile().isInNodeModules() || fn.getSourceFile().isDeclarationFile()) continue;
     // A cache answers what the schema answered once, which it keeps as it goes out.
-    if (ANSWERS_ITSELF.test(fn.getText()) && !KEEPS_ANSWERS.test(fn.getText())) return `its plugin ${callee?.getText() ?? ''} answers requests itself`;
+    if (ANSWERS_ITSELF.test(fn.getText()) && !KEEPS_ANSWERS.test(fn.getText())) return `its plugin ${callee === undefined ? '' : quoteOf(callee, Number.POSITIVE_INFINITY)} answers requests itself`;
   }
   return undefined;
 };
@@ -593,7 +593,7 @@ export const nestEndpointsIn = (sources: readonly SourceFile[], tags: ReadonlySe
         const written = options === undefined ? undefined : valueOf(options, 'path');
         if (written !== undefined) {
           const value = stringIn(written, bound, defaulted);
-          if (value === undefined) unread.push(`its path ${written.getText()} is not a string this could read`);
+          if (value === undefined) unread.push(`its path ${quoteOf(written, Number.POSITIVE_INFINITY)} is not a string this could read`);
           else path = value.startsWith('/') ? value : `/${value}`;
         }
         let include: Set<ClassDeclaration> | undefined;
@@ -602,7 +602,7 @@ export const nestEndpointsIn = (sources: readonly SourceFile[], tags: ReadonlySe
           const named = classesIn(included, bound);
           modules ??= modulesIn(sources);
           include = providedUnder(named, modules);
-          if (named.length === 0) unread.push(`its include ${included.getText()} names no module this could read`);
+          if (named.length === 0) unread.push(`its include ${quoteOf(included, Number.POSITIVE_INFINITY)} names no module this could read`);
         }
         let scope: string | undefined;
         for (const property of options?.getProperties() ?? []) {

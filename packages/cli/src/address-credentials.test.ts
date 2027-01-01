@@ -3,7 +3,9 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative, resolve, sep } from 'node:path';
-import { looksSecret, writtenWithoutCredentials, type GraphEdge, type GraphNode, type ProjectGraph } from '@flowatlas/core';
+import { BROKER_SCHEMES } from '@flowatlas/adapters-broker';
+import { STORE_SCHEMES } from '@flowatlas/adapters-db';
+import { looksSecret, withoutCredentials, writtenWithoutCredentials, type GraphEdge, type GraphNode, type ProjectGraph } from '@flowatlas/core';
 import { openGraphDb } from '@flowatlas/linker';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -240,6 +242,20 @@ describe('a user name and a password in the address of a request (R247)', () => 
     expect(graphOf(dir).edges.filter((edge) => edge.type === 'http_calls').map((edge) => edge.to)).toEqual(['entry:orders:http:GET:/items', 'entry:orders:http:GET:/items']);
   }, 120_000);
 
+  it('are left out with a slash in the password and a bare host, for every scheme of a store and a broker there is', () => {
+    // What is left of such an address by a reading that ends the password at its slash: `ker@broker`.
+    const settings = new Map(graphOf(project).nodes.filter((node) => node.type === 'config_key').map((node) => [node.label, node.meta]));
+    for (const name of ['BROKER_ADDRESS', 'STORE_ADDRESS']) expect(settings.get(name)).toMatchObject({ defaultValue: '…' });
+    const kept = filesIn(join(project, '.flowatlas')).filter((path) => /(?:ker@broker|re@db)(?![\w.])/.test(readFileSync(path, 'latin1')));
+    expect(kept.map((path) => relative(project, path))).toEqual([]);
+
+    // The lists themselves, as `address-schemes.ts` registers them for every command.
+    const schemes = [...STORE_SCHEMES, ...BROKER_SCHEMES];
+    expect(schemes).toEqual(expect.arrayContaining(['amqp', 'amqps', 'kafka', 'mongodb', 'mysql', 'nats', 'postgres', 'redis', 'rediss']));
+    const asked = [...schemes, 'mongodb+srv', 'orders'].map((scheme) => `${scheme}://user:sec/ret@broker`);
+    expect(asked.map(withoutCredentials)).toEqual([...schemes.map(() => '…'), '…', 'orders://user:sec/ret@broker']);
+  });
+
   it('are in no manifest kept for the readers, which keeps the way into a package', () => {
     const text = readFileSync(join(project, '.flowatlas', 'stand-ins.json'), 'utf8');
     expect(secretsIn(text)).toEqual([]);
@@ -255,8 +271,10 @@ describe('a user name and a password in the address of a request (R247)', () => 
     const asked = graph.nodes.find((node) => node.meta?.['url'] === 'http://orders.example.test/literal?token=…&page=1');
     expect(graph.edges.some((edge) => edge.from === asked?.id && edge.type === 'http_calls' && edge.to === 'entry:orders:http:GET:/literal')).toBe(true);
     const quoted = graph.unresolved.map((row) => row.symbol);
-    expect(quoted).toContain("fetch(this.pick('http://orders.example.test/literal?key=…&page=4', id))");
-    expect(quoted).toContain("fetch(this.pick('/literal', id), { headers: { Authorization: 'Bearer …' } })");
+    // What is handed to a call in it goes whole, an address too, and is told apart by the mark (R264).
+    expect(quoted).toContainEqual(expect.stringMatching(/^fetch\(this\.pick\('…', id\)\) …#[0-9a-f]{2}$/));
+    expect(quoted).toContainEqual(expect.stringMatching(/^fetch\(this\.pick\('…', id\), \{ headers: \{ Authorization: '…' \} \}\) …#[0-9a-f]{2}$/));
+    expect(quoted).toContainEqual(expect.stringContaining("url: 'http://orders.example.test/literal'"));
   });
 
   it('leave the settings whose name says they are a secret without what stands in for them', () => {
@@ -278,8 +296,8 @@ describe('a user name and a password in the address of a request (R247)', () => 
     const page = join(project, 'PAGE.md');
     const kept = readFileSync(config, 'utf8');
     const channel = 'redis://cache.example.test/orders';
-    // As 0.8.0 wrote them: the address with its password, and the header with its key.
-    const old = (text: string): string => text.replaceAll('//cache.example.test', '//user-old:secret-old@cache.example.test').replaceAll('Bearer …', 'Bearer secret-old').replaceAll("'x-api-key': '…'", "'x-api-key': 'secret-old'");
+    // As 0.8.0 wrote them: the address with its password, the header with its key, and nothing said of the values (R264).
+    const old = (text: string): string => text.replace(/,\s*"valuesLeftOut": true/g, '').replaceAll('//cache.example.test', '//user-old:secret-old@cache.example.test').replaceAll('Bearer …', 'Bearer secret-old').replaceAll("'x-api-key': '…'", "'x-api-key': 'secret-old'");
     try {
       const edge = graphOf(project).edges.find((each) => each.to === `channel:${channel}` && each.type === 'emits');
       expect(edge).toBeDefined();

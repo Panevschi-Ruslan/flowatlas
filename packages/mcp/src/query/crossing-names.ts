@@ -1,4 +1,4 @@
-import { DISCRIMINATOR_FIELDS, isMessageTypeNode, type GraphEdge, type GraphNode } from '@flowatlas/core';
+import { reachesEnd, DISCRIMINATOR_FIELDS, isMessageTypeNode, type GraphEdge, type GraphNode } from '@flowatlas/core';
 import { messageTypeFacts, type GraphDb } from '@flowatlas/linker';
 import { bodyReadsOf } from '../tools/fields-contract.js';
 import { consumerReading, producerSends, shapeFields, topField, type FieldSite } from './fields.js';
@@ -119,14 +119,14 @@ export const crossingNamesOf = (db: GraphDb): CrossingName[] => {
     for (const edge of emits) {
       const producer = db.node(edge.from);
       if (producer?.file === undefined) continue;
-      const far = takes.map((take) => db.node(take.to)).filter(elsewhere(producer.repo));
+      const far = takes.filter((take) => reachesEnd(edge, take.to)).map((take) => db.node(take.to)).filter(elsewhere(producer.repo));
       const at = { service: producer.repo, file: edge.file ?? producer.file, line: edge.line ?? producer.line ?? 0, kind: 'channel' as const, literal: channel.label, said: channel.label, id: channel.id };
       add({ ...at, role: 'consumed by' }, far.map((node) => userOf(db, node)));
     }
     for (const edge of takes) {
       const consumer = db.node(edge.to);
       if (consumer?.file === undefined) continue;
-      const far = emits.map((emit) => db.node(emit.from)).filter(elsewhere(consumer.repo));
+      const far = emits.filter((emit) => reachesEnd(edge, emit.from)).map((emit) => db.node(emit.from)).filter(elsewhere(consumer.repo));
       add(
         { service: consumer.repo, file: consumer.file, line: consumer.line ?? 0, kind: 'channel', literal: channel.label, said: channel.label, role: 'published by', id: channel.id },
         far.map((node) => userOf(db, node)),
@@ -212,7 +212,7 @@ const bodyFields = (db: GraphDb, entry: GraphNode, calls: readonly GraphEdge[], 
   const on = `in the body of ${routeSaid(entry)}`;
   for (const call of calls) {
     const caller = db.node(call.from);
-    const sends = shapeFields(db, call.params?.[0]);
+    const sends = shapeFields(db, call.params?.[0], { service: caller?.repo });
     if (caller === undefined || sends === undefined) continue;
     const file = call.file ?? caller.file;
     for (const field of sends) {

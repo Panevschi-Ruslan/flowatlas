@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:52:40.375Z",
+  "builtAt": "2026-12-31T03:14:57.241Z",
   "services": [
     {
       "name": "console",
       "repo": "./console",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "site",
       "repo": "./site",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1197,7 +1199,7 @@
         "link": "FindLink",
         "wrapper": "FindLink",
         "alsoNavigates": [
-          "/find${search.get('again')}"
+          "/find${search.get('…')} …#e5"
         ]
       }
     },
@@ -1241,7 +1243,7 @@
       "file": "src/components/Recent.tsx",
       "line": 9,
       "meta": {
-        "navigates": "/search${search.get('last')}",
+        "navigates": "/search${search.get('…')} …#36",
         "route": "/search",
         "page": "src/app/search/page.tsx",
         "query": "guess",
@@ -1549,9 +1551,9 @@
       "reason": "navigation-unresolved",
       "level": "info",
       "sites": 2,
-      "message": "src/components/Footer.tsx navigates to an address under /portal/ whose rest is written as code (/portal/${search.get('to')}), so which page it shows is not read",
+      "message": "src/components/Footer.tsx navigates to an address under /portal/ whose rest is written as code (/portal/${search.get('…')} …#b4), so which page it shows is not read",
       "hint": "Write the address as a literal or a template of one, or as `{ name: '...' }` with a literal name.",
-      "symbol": "Footer navigates to /portal/${search.get('to')}",
+      "symbol": "Footer navigates to /portal/${search.get('…')} …#b4",
       "meta": {
         "why": "dynamic",
         "causes": [
@@ -1562,18 +1564,18 @@
               {
                 "file": "src/components/Footer.tsx",
                 "line": 14,
-                "symbol": "Footer navigates to /portal/${search.get('to')}",
+                "symbol": "Footer navigates to /portal/${search.get('…')} …#b4",
                 "meta": {
-                  "navigates": "/portal/${search.get('to')}",
+                  "navigates": "/portal/${search.get('…')} …#b4",
                   "prefix": "/portal/"
                 }
               },
               {
                 "file": "src/components/Recent.tsx",
                 "line": 9,
-                "symbol": "Recent navigates to /search${search.get('last')}",
+                "symbol": "Recent navigates to /search${search.get('…')} …#36",
                 "meta": {
-                  "navigates": "/search${search.get('last')}",
+                  "navigates": "/search${search.get('…')} …#36",
                   "prefix": "/search"
                 }
               }

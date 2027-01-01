@@ -11,7 +11,7 @@ unresolved: 5 to act on · missed: 5 over 7 sites · notes: 0 · findings: 1
         ↳ @library/jobs is not installed, so what submit does is not read. It is called from a deployed function and it is handed job.id, read off what prepare returned earlier in the same body. If it starts a workflow or invokes a function by its deployed name, describe it under adapters.starters as {"module":"@library/jobs","function":"submit","target":"workflow","name":[{"kind":"origin-call-argument","call":"prepare","path":["kind"]}],"names":{"Job.OverdueNotices":"<deployed name>"}} (`"target": "invoke"` for a function); or install the package, so its source is read.
   start-name-unread: 1 row
     The name of the workflow this starts is not written where it can be read. Write the deployed name or its ARN, or a value of the environment the deployment sets; where the code names it some other way, say how in the `names` table of a starter description.
-      lending src/handlers/resume-run.ts:7  handler -> orchestrator.start({ runId: event.pathParameters?.['runId']
+      lending src/handlers/resume-run.ts:7  handler -> orchestrator.start({ runId: event.pathParameters?.['…'] ?? ' …#67
   type-unresolved: 1 row
     The checker could not resolve this type. Install the dependencies or fix the tsconfig paths.
       lending src/handlers/create-loan.ts:24  any

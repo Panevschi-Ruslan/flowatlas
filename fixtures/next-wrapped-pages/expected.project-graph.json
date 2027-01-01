@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:45:29.921Z",
+  "builtAt": "2026-12-31T03:24:35.310Z",
   "services": [
     {
       "name": "storefront",
       "repo": "./storefront",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -590,7 +591,7 @@
               "type": "{name:string}"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "fieldsRead": []
       }
@@ -645,10 +646,10 @@
           "params": [
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -664,10 +665,10 @@
           "params": [
             {
               "name": "fn",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "logs": [
           {
@@ -689,10 +690,10 @@
           "params": [
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         },
         "logs": [
           {
@@ -1335,9 +1336,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "app/api/stores/route.ts",
       "line": 10
     },
@@ -1357,9 +1358,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "app/api/stores/route.ts",
       "line": 10,
       "meta": {
@@ -1549,9 +1550,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "pages/api/basket.ts",
       "line": 33,
       "meta": {
@@ -1574,9 +1575,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "pages/api/catalog/index.ts",
       "line": 6,
       "meta": {
@@ -1601,9 +1602,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "pages/api/checkout.ts",
       "line": 13,
       "meta": {
@@ -1616,9 +1617,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "pages/api/checkout.ts",
       "line": 13,
       "meta": {
@@ -1757,7 +1758,14 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": true
+        "exported": true,
+        "known": {
+          "fields": {
+            "headers": "Record<string,string>",
+            "query": "Record<string,string|string[]>"
+          }
+        },
+        "knownHash": "f5e94ab8a97ae064"
       }
     },
     "type:storefront#ApiResponse": {
@@ -1837,7 +1845,13 @@
       ],
       "meta": {
         "declKind": "interface",
-        "exported": false
+        "exported": false,
+        "known": {
+          "fields": {
+            "queryParams": "Record<string,string>"
+          }
+        },
+        "knownHash": "de956e5637c75880"
       }
     }
   },
@@ -1873,7 +1887,7 @@
               {
                 "file": "lib/with-tracing.ts",
                 "line": 37,
-                "symbol": "withSession -> response.status(401).send"
+                "symbol": "withSession -> response.status(…).send …#a1"
               },
               {
                 "file": "lib/with-tracing.ts",

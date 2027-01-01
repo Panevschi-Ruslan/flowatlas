@@ -26,7 +26,6 @@ import {
   parametersOf,
   type ClassMethod,
 } from './di/member-call.js';
-import { quotedCode } from './address-credentials.js';
 import { classOfListing, injectedInto } from './di/injected.js';
 import { HTTP_METHODS, holeIn, UNREAD_SPAN } from './ids.js';
 import type { Unresolved } from './model/graph.js';
@@ -2999,9 +2998,10 @@ export const gluedHostUnmeant = (host: string): boolean => /^(localhost|\d+(\.\d
  * server's. Read as spelled, the address names another host; after
  * `localhost` or an address of numbers that host cannot be meant, so the row
  * asks for action, and after any other name it may be a name ending in
- * digits (`worker3`), so it informs.
+ * digits (`worker3`), so it informs. The request is handed in as it is quoted,
+ * by `quoteOfRequest` where it is one.
  */
-export const portWithoutColonRow = (glued: Pick<NumberAfterHost, 'number' | 'host'>, file: string, line: number, symbol: string): Unresolved => {
+export const portWithoutColonRow = (glued: Pick<NumberAfterHost, 'number' | 'host'>, file: string, line: number, quoted: string): Unresolved => {
   const meant = gluedHostUnmeant(glued.host);
   return {
     file,
@@ -3010,7 +3010,7 @@ export const portWithoutColonRow = (glued: Pick<NumberAfterHost, 'number' | 'hos
     ...(meant ? {} : { level: 'info' as const }),
     message: `The address writes ${glued.number} straight after the host ${glued.host} with no colon before it: it is read as spelled, the host ${glued.host}${glued.number}, which is no port.`,
     hint: `Write a colon before the port, ${glued.host}:${glued.number}, or hand the port with its colon (':${glued.number}'). If ${glued.host}${glued.number} is the host's name, nothing is wrong.`,
-    symbol: quotedCode(symbol, 80),
+    symbol: quoted,
     meta: { number: glued.number, host: glued.host },
   };
 };

@@ -4,7 +4,9 @@ import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { GraphDb } from '@flowatlas/linker';
 import { createFlowatlasServer } from '../server.js';
+import { classify } from './contract.js';
 import type { TrafficChecker, TrafficCompared } from './common.js';
 
 const ROOT = resolve(import.meta.dirname, '../../../..');
@@ -67,6 +69,23 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const client of clients) await client.close();
   rmSync(copy, { recursive: true, force: true });
+});
+
+describe('two types that are alike (R259)', () => {
+  const typed = (one: object, other: object) => {
+    const types: Record<string, object> = { 'type:web#Order': one, 'type:desk#Order': other };
+    return classify({ type: (id: string) => types[id] } as unknown as GraphDb, 'type:web#Order', 'type:desk#Order');
+  };
+  const whole = { structuralHash: 'a' };
+  const cut = { structuralHash: 'a', meta: { leadsToUnread: true } };
+
+  it('are identical where both were read to their end, and not said to be where one was not', () => {
+    expect(typed(whole, whole).status).toBe('identical');
+    for (const [one, other] of [[cut, cut], [whole, cut], [cut, whole]] as const) {
+      expect(typed(one, other)).toMatchObject({ status: 'unchecked', note: expect.stringContaining('was not read any further') });
+    }
+    expect(typed(cut, { ...cut, structuralHash: 'b' }).status).toBe('hash_differs');
+  });
 });
 
 describe('check_contract with traffic shapes (P113)', () => {

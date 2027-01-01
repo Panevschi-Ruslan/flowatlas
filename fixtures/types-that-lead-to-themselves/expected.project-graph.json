@@ -1,0 +1,1198 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-31T09:47:19.468Z",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#src/pages.controller.ts:PagesController",
+      "type": "provider",
+      "label": "PagesController",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 4,
+      "kind": "controller"
+    },
+    {
+      "id": "catalog#src/pages.controller.ts:PagesController.body",
+      "type": "method",
+      "label": "PagesController.body",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 11,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "page",
+              "type": "type:catalog#PageBody"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "blocks.length",
+            "line": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/pages.controller.ts:PagesController.line",
+      "type": "method",
+      "label": "PagesController.line",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 16,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#PageLine"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/pages.controller.ts:PagesController.sections",
+      "type": "method",
+      "label": "PagesController.sections",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 21,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "section",
+              "type": "type:catalog#Section"
+            }
+          ],
+          "returns": "type:catalog#Section"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/pages.controller.ts:PagesController.settings",
+      "type": "method",
+      "label": "PagesController.settings",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 6,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#PageSettings"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "config_key:orders#CATALOG_URL",
+      "type": "config_key",
+      "label": "CATALOG_URL",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 15,
+      "meta": {
+        "key": "CATALOG_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/pages/line",
+      "type": "entry",
+      "label": "GET /pages/line",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 16,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/pages/line",
+        "rawPath": "/pages/line",
+        "controller": "PagesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/pages/settings",
+      "type": "entry",
+      "label": "GET /pages/settings",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 6,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/pages/settings",
+        "rawPath": "/pages/settings",
+        "controller": "PagesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/pages/body",
+      "type": "entry",
+      "label": "POST /pages/body",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 11,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/pages/body",
+        "rawPath": "/pages/body",
+        "controller": "PagesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/pages/sections",
+      "type": "entry",
+      "label": "POST /pages/sections",
+      "repo": "catalog",
+      "file": "src/pages.controller.ts",
+      "line": 21,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/pages/sections",
+        "rawPath": "/pages/sections",
+        "controller": "PagesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "http_out:orders#src/pages.client.ts:15:43",
+      "type": "http_out",
+      "label": "GET /pages/settings",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 15,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/pages/settings",
+        "path": "/pages/settings",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#PageSettings",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/pages.client.ts:20:26",
+      "type": "http_out",
+      "label": "POST /pages/body",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 20,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/pages/body",
+        "path": "/pages/body",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#PageBody",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/pages.client.ts:24:43",
+      "type": "http_out",
+      "label": "GET /pages/line",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 24,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/pages/line",
+        "path": "/pages/line",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#PageLine",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/pages.client.ts:29:43",
+      "type": "http_out",
+      "label": "POST /pages/sections",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 29,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/pages/sections",
+        "path": "/pages/sections",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#Section",
+        "bodyType": "type:orders#Section",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/axios:HttpService",
+      "type": "provider",
+      "label": "HttpService",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/axios",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/axios",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/config:ConfigService",
+      "type": "provider",
+      "label": "ConfigService",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/config",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/config",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#src/pages.client.ts:PagesClient",
+      "type": "provider",
+      "label": "PagesClient",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 7,
+      "kind": "injectable"
+    },
+    {
+      "id": "orders#src/pages.client.ts:PagesClient.body",
+      "type": "method",
+      "label": "PagesClient.body",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 19,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "page",
+              "type": "type:orders#PageBody"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/pages.client.ts:PagesClient.line",
+      "type": "method",
+      "label": "PagesClient.line",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 23,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#PageLine"
+        }
+      }
+    },
+    {
+      "id": "orders#src/pages.client.ts:PagesClient.sections",
+      "type": "method",
+      "label": "PagesClient.sections",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 28,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "section",
+              "type": "type:orders#Section"
+            }
+          ],
+          "returns": "type:orders#Section"
+        }
+      }
+    },
+    {
+      "id": "orders#src/pages.client.ts:PagesClient.settings",
+      "type": "method",
+      "label": "PagesClient.settings",
+      "repo": "orders",
+      "file": "src/pages.client.ts",
+      "line": 14,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#PageSettings"
+        }
+      }
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 1,
+          "skippedExternalCalls": {
+            "@nestjs/axios": 4,
+            "@nestjs/config": 4
+          }
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:catalog:http:GET:/pages/line",
+      "to": "catalog#src/pages.controller.ts:PagesController.line",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#PageLine",
+      "file": "src/pages.controller.ts",
+      "line": 16
+    },
+    {
+      "from": "entry:catalog:http:GET:/pages/settings",
+      "to": "catalog#src/pages.controller.ts:PagesController.settings",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#PageSettings",
+      "file": "src/pages.controller.ts",
+      "line": 6
+    },
+    {
+      "from": "entry:catalog:http:POST:/pages/body",
+      "to": "catalog#src/pages.controller.ts:PagesController.body",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PageBody"
+      ],
+      "returns": "number",
+      "file": "src/pages.controller.ts",
+      "line": 11,
+      "meta": {
+        "body": "type:catalog#PageBody"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/pages/sections",
+      "to": "catalog#src/pages.controller.ts:PagesController.sections",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#Section"
+      ],
+      "returns": "type:catalog#Section",
+      "file": "src/pages.controller.ts",
+      "line": 21,
+      "meta": {
+        "body": "type:catalog#Section"
+      }
+    },
+    {
+      "from": "http_out:orders#src/pages.client.ts:15:43",
+      "to": "entry:catalog:http:GET:/pages/settings",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 15,
+      "returns": "type:orders#PageSettings",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/pages.client.ts:20:26",
+      "to": "entry:catalog:http:POST:/pages/body",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 20,
+      "params": [
+        "type:orders#PageBody"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/pages.client.ts:24:43",
+      "to": "entry:catalog:http:GET:/pages/line",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 24,
+      "returns": "type:orders#PageLine",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/pages.client.ts:29:43",
+      "to": "entry:catalog:http:POST:/pages/sections",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 29,
+      "params": [
+        "type:orders#Section"
+      ],
+      "returns": "type:orders#Section",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient",
+      "to": "orders#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 10
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient",
+      "to": "orders#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 11
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.body",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 20
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.body",
+      "to": "http_out:orders#src/pages.client.ts:20:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 20
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.line",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 24
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.line",
+      "to": "http_out:orders#src/pages.client.ts:24:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 24
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.sections",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 29
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.sections",
+      "to": "http_out:orders#src/pages.client.ts:29:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 29
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.settings",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 15
+    },
+    {
+      "from": "orders#src/pages.client.ts:PagesClient.settings",
+      "to": "http_out:orders#src/pages.client.ts:15:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/pages.client.ts",
+      "line": 15
+    }
+  ],
+  "types": {
+    "type:catalog#Anchor": {
+      "name": "Anchor",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "d68736d0bdfc04f1",
+      "fields": [
+        {
+          "name": "href",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "inside",
+          "type": "null|type:catalog#Anchor|type:catalog#Mark|type:catalog#Word",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#Block": {
+      "name": "Block",
+      "kind": "union",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "f123e74db004c19f",
+      "members": [
+        "type:catalog#Text",
+        "type:catalog#Bold",
+        "type:catalog#Link"
+      ],
+      "meta": {
+        "declKind": "alias",
+        "exported": true
+      }
+    },
+    "type:catalog#Bold": {
+      "name": "Bold",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "b12d844bdefc6ca9",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "'bold'",
+          "optional": false
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "inside",
+          "type": "type:catalog#Block[]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#Json": {
+      "name": "Json",
+      "kind": "union",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "be79e6aa830a3121",
+      "members": [
+        "null",
+        "string",
+        "number",
+        "false",
+        "true",
+        "type:catalog#Json[]",
+        "object"
+      ],
+      "meta": {
+        "declKind": "alias",
+        "exported": true,
+        "known": {
+          "members": [
+            "null",
+            "string",
+            "number",
+            "false",
+            "true",
+            "type:catalog#Json[]",
+            "Record<string,type:catalog#Json>"
+          ]
+        },
+        "knownHash": "2cbde57ec9b8af5b"
+      }
+    },
+    "type:catalog#Link": {
+      "name": "Link",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "5ee803a6294d4c7a",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "'link'",
+          "optional": false
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "inside",
+          "type": "type:catalog#Block[]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#Mark": {
+      "name": "Mark",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "240f2642203f0b13",
+      "fields": [
+        {
+          "name": "weight",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "inside",
+          "type": "null|type:catalog#Anchor|type:catalog#Mark|type:catalog#Word",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#PageBody": {
+      "name": "PageBody",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "a650d7f510fc9ebc",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "blocks",
+          "type": "type:catalog#Block[]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#PageLine": {
+      "name": "PageLine",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "ffeb93037e29900d",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "first",
+          "type": "type:catalog#Part",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#PageSettings": {
+      "name": "PageSettings",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "0e287d87a7fc962f",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "settings",
+          "type": "type:catalog#Json",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "knownHash": "3fe00284475b5850"
+      }
+    },
+    "type:catalog#Part": {
+      "name": "Part",
+      "kind": "union",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "38657bacb4837c9f",
+      "members": [
+        "type:catalog#Word",
+        "type:catalog#Mark",
+        "type:catalog#Anchor"
+      ],
+      "meta": {
+        "declKind": "alias",
+        "exported": true
+      }
+    },
+    "type:catalog#Section": {
+      "name": "Section",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "ce8e781ebf2b3d30",
+      "fields": [
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "children",
+          "type": "(type:catalog#Section&{depth:number})[]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#Text": {
+      "name": "Text",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "0128ff2133eb09e2",
+      "fields": [
+        {
+          "name": "kind",
+          "type": "'text'",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "inside",
+          "type": "type:catalog#Block[]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#Word": {
+      "name": "Word",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "441305cc039d6e58",
+      "fields": [
+        {
+          "name": "value",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "inside",
+          "type": "null|type:catalog#Anchor|type:catalog#Mark|type:catalog#Word",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Anchor": {
+      "name": "Anchor",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "d68736d0bdfc04f1",
+      "fields": [
+        {
+          "name": "inside",
+          "type": "null|type:orders#Anchor|type:orders#Mark|type:orders#Word",
+          "optional": false
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Block": {
+      "name": "Block",
+      "kind": "union",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "f123e74db004c19f",
+      "members": [
+        "type:orders#Link",
+        "type:orders#Text",
+        "type:orders#Bold"
+      ],
+      "meta": {
+        "declKind": "alias",
+        "exported": true
+      }
+    },
+    "type:orders#Bold": {
+      "name": "Bold",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "b12d844bdefc6ca9",
+      "fields": [
+        {
+          "name": "inside",
+          "type": "type:orders#Block[]",
+          "optional": false
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": "'bold'",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Json": {
+      "name": "Json",
+      "kind": "union",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "be79e6aa830a3121",
+      "members": [
+        "null",
+        "string",
+        "number",
+        "false",
+        "true",
+        "object",
+        "type:orders#Json[]"
+      ],
+      "meta": {
+        "declKind": "alias",
+        "exported": true,
+        "known": {
+          "members": [
+            "null",
+            "string",
+            "number",
+            "false",
+            "true",
+            "Record<string,type:orders#Json>",
+            "type:orders#Json[]"
+          ]
+        },
+        "knownHash": "2cbde57ec9b8af5b"
+      }
+    },
+    "type:orders#Link": {
+      "name": "Link",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "5ee803a6294d4c7a",
+      "fields": [
+        {
+          "name": "inside",
+          "type": "type:orders#Block[]",
+          "optional": false
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": "'link'",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Mark": {
+      "name": "Mark",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "240f2642203f0b13",
+      "fields": [
+        {
+          "name": "inside",
+          "type": "null|type:orders#Anchor|type:orders#Mark|type:orders#Word",
+          "optional": false
+        },
+        {
+          "name": "weight",
+          "type": "number",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#PageBody": {
+      "name": "PageBody",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "a650d7f510fc9ebc",
+      "fields": [
+        {
+          "name": "blocks",
+          "type": "type:orders#Block[]",
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#PageLine": {
+      "name": "PageLine",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "ffeb93037e29900d",
+      "fields": [
+        {
+          "name": "first",
+          "type": "type:orders#Part",
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#PageSettings": {
+      "name": "PageSettings",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "0e287d87a7fc962f",
+      "fields": [
+        {
+          "name": "settings",
+          "type": "type:orders#Json",
+          "optional": false
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "knownHash": "3fe00284475b5850"
+      }
+    },
+    "type:orders#Part": {
+      "name": "Part",
+      "kind": "union",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "38657bacb4837c9f",
+      "members": [
+        "type:orders#Anchor",
+        "type:orders#Word",
+        "type:orders#Mark"
+      ],
+      "meta": {
+        "declKind": "alias",
+        "exported": true
+      }
+    },
+    "type:orders#Section": {
+      "name": "Section",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "ce8e781ebf2b3d30",
+      "fields": [
+        {
+          "name": "children",
+          "type": "({depth:number}&type:orders#Section)[]",
+          "optional": false
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Text": {
+      "name": "Text",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "0128ff2133eb09e2",
+      "fields": [
+        {
+          "name": "inside",
+          "type": "type:orders#Block[]",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "kind",
+          "type": "'text'",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Word": {
+      "name": "Word",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "441305cc039d6e58",
+      "fields": [
+        {
+          "name": "inside",
+          "type": "null|type:orders#Anchor|type:orders#Mark|type:orders#Word",
+          "optional": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "catalog"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "orders"
+    }
+  ]
+}

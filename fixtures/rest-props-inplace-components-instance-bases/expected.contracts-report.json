@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-23T14:46:49.963Z",
+  "generatedAt": "2026-12-29T12:48:03.025Z",
   "edges": [],
   "findings": [],
   "ignored": [],
@@ -50,9 +50,9 @@
       },
       "edgeKey": "ui_api_call:jobs#src/readers.ts:20:12@11:12|hits|entry:catalog:http:GET:/summary",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /summary@33 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "jobs#src/readers.ts:Summary.onModuleInit declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -98,9 +98,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:32:7|hits|entry:catalog:http:GET:/row",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /row@13 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:Row declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -122,9 +122,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:42:5|hits|entry:catalog:http:GET:/frame",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /frame@17 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:Frame declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -146,9 +146,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:55:17|hits|entry:stock:http:GET:/badge",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "stock#src/index.ts:GET /badge@13 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:Badge declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -170,9 +170,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:63:14@13:5|hits|entry:catalog:http:GET:/board",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /board@5 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:CatalogPage declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -194,9 +194,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:64:14@22:7|hits|entry:catalog:http:GET:/chart",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /chart@9 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:CatalogPage declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -218,9 +218,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:74:14@13:5|hits|entry:stock:http:GET:/board",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "stock#src/index.ts:GET /board@5 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:StockPage declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -242,9 +242,9 @@
       },
       "edgeKey": "ui_api_call:web#src/pages.jsx:75:14@22:7|hits|entry:stock:http:GET:/chart",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "stock#src/index.ts:GET /chart@9 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/pages.jsx:StockPage declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -266,9 +266,9 @@
       },
       "edgeKey": "ui_api_call:web#src/profile.jsx:21:5@16:10|hits|entry:catalog:http:GET:/v1/summary",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /v1/summary@25 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/profile.jsx:CatalogSummary declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -290,9 +290,9 @@
       },
       "edgeKey": "ui_api_call:web#src/profile.jsx:28:5@16:10|hits|entry:stock:http:GET:/v2/summary",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "stock#src/index.ts:GET /v2/summary@21 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/profile.jsx:StockSummary declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {
@@ -314,9 +314,9 @@
       },
       "edgeKey": "ui_api_call:web#src/profile.jsx:7:5|hits|entry:catalog:http:GET:/v1/profile",
       "direction": "response",
-      "reason": "no-type-on-sender",
-      "message": "catalog#src/index.ts:GET /v1/profile@21 answers through the response it is handed, and states no type for the answer",
-      "hint": "Hand the response a typed value, or type the response itself with what it answers, so there is a shape to compare."
+      "reason": "no-type-on-receiver",
+      "message": "web#src/profile.jsx:Profile declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     },
     {
       "edge": {

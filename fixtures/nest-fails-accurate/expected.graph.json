@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-fails-accurate",
-  "generatedAt": "2026-11-23T14:42:06.978Z",
+  "generatedAt": "2026-12-31T03:22:08.347Z",
   "nodes": [
     {
       "id": "entry:nest-fails-accurate:http:GET:/loans",
@@ -494,7 +495,8 @@
           {
             "field": "bookId",
             "in": "nest-fails-accurate#src/loans/loans.service.ts:LoansService.create",
-            "line": 34
+            "line": 34,
+            "maybeChecked": true
           },
           {
             "field": "memberId",
@@ -504,7 +506,8 @@
           {
             "field": "bookId",
             "in": "nest-fails-accurate#src/loans/loans.service.ts:LoansService.create",
-            "line": 37
+            "line": 37,
+            "maybeChecked": true
           }
         ],
         "fieldsUnread": [

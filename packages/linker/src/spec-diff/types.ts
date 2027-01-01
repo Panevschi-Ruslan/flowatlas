@@ -9,6 +9,7 @@
  * receives - and a breaking change nobody in the project calls, on a route
  * nobody marked public, is a warning saying so rather than an error (D2).
  */
+import { alsoAt, MOST_PLACES } from '@flowatlas/contracts';
 import type { Confidence } from '@flowatlas/core';
 import type { SpecCaller, SpecKind } from '../document/written.js';
 
@@ -109,6 +110,8 @@ export interface SpecChange {
   confidence: Confidence;
   /** `kind|document|operation|field`, what a baseline and a SARIF fingerprint key on. */
   key: string;
+  /** In how many other places of the operation the same type stands, at most 64 (R259): a change of a type is one change, said at the nearest. */
+  elsewhere?: number;
   /**
    * What the change does to the code that uses it (P390), read off both
    * sides' graphs: set by `diff --spec` and `spec diff`, never by a document
@@ -249,7 +252,41 @@ export interface SpecUncompared {
   usedAt?: Array<{ service: string; file: string; line?: number }>;
   /** Set where the use is new on the head side (R241): nothing was read of it before, so no knowledge was lost. */
   isNew?: true;
+  /** The type whose reading ended at that place, where it has a name (R259). */
+  type?: string;
+  /**
+   * Set where the reading of a type ends at that place (R259), and what the
+   * source declares behind it `changed`, is `unknown` on the base side, which
+   * an earlier flowatlas read or which says no more than `object`, or was read
+   * there and is not now (`new`). `large`: there are more types behind it than
+   * are compared. `apart`: the two ends do not say the same there, and the
+   * base side, which an earlier flowatlas read, does not say whether they did.
+   * `states`: the two services read a type in two states of its file, and they
+   * would not agree there once those in `build` are built again (R262).
+   */
+  behind?: SpecBehind;
+  /** The services to build again, where `behind` is `states`. */
+  build?: string[];
+  /** In how many other places the same type stands, at most 64 (R259). */
+  elsewhere?: number;
 }
+
+export const SPEC_BEHINDS = ['changed', 'unknown', 'new', 'large', 'apart', 'several', 'states'] as const;
+export type SpecBehind = (typeof SPEC_BEHINDS)[number];
+
+const BEHIND_SAID: Readonly<Record<SpecBehind, (of: string) => string>> = {
+  changed: (of) => `where the reading of ${of} ends, and what the source declares behind it changed`,
+  unknown: (of) => `where the reading of ${of} ends, and the base side, read by an earlier flowatlas or declared as an object and no more, says nothing of what is behind it`,
+  new: (of) => `where the reading of ${of} ends, and it was read there before`,
+  large: (of) => `where the comparison of ${of} ends, since more types are behind it than are compared`,
+  apart: (of) => `where the two ends of ${of} do not say the same, and the base side, read by an earlier flowatlas, does not say whether they did`,
+  several: (of) => `where ${of} may be any of several types written alike, it is not known which, and one of them is new or changed`,
+  states: (of) => `where the two services read a type of ${of} in two states of its file, and with one state they do not agree`,
+};
+
+/** Whose reading ended at a place, and what is known of what is behind it. */
+export const endOfReadingSaid = ({ type, behind = 'changed', elsewhere, build = [] }: Pick<SpecUncompared, 'type' | 'behind' | 'elsewhere' | 'build'>): string =>
+  `${BEHIND_SAID[behind](type === undefined ? 'a shape written in place' : `\`${type.slice(type.indexOf('#') + 1)}\``)}${build.length === 0 ? '' : `: build ${build.join(' and ')} again${build.length === 1 ? '' : ', from one commit'}`}${elsewhere === undefined ? '' : `; ${alsoAt(elsewhere, elsewhere >= MOST_PLACES)}`}`;
 
 /** `spec-diff.json`, and `diff.json`'s `spec`. */
 export interface SpecDiffReport {

@@ -9,8 +9,10 @@
  * `package.json` is there too, what it says decides, as it always did.
  */
 import { existsSync, readdirSync } from 'node:fs';
-import { basename, join, relative, sep } from 'node:path';
+import { basename, join, relative, resolve, sep } from 'node:path';
+import { refusedSubmodulesOf } from '@flowatlas/core';
 import { readPythonManifest, type PythonManifest } from './python-manifest.js';
+import { submodulesUnder } from './submodules-under.js';
 
 /** The type a configuration gives a service the Python reader reads. */
 export const PYTHON_SERVICE_TYPE = 'fastapi';
@@ -160,6 +162,21 @@ export const pythonProjectsBelow = (root: string, passed: ReadonlySet<string>, d
         return project === undefined ? pythonProjectsBelow(dir, passed, depth - 1) : [project];
       });
 
+/** The checked-out submodules below a directory, at any depth, each a repository looked at by itself (R260). */
+const checkedOutBelow = (dir: string): string[] => submodulesUnder(dir).flatMap((submodule) => (submodule.checkedOut ? [submodule.dir] : []));
+
+/** The Python projects of one repository: its own and those below it, none inside another of `repositories`. */
+const projectsIn = (dir: string, repositories: ReadonlySet<string>): PythonProject[] => {
+  const project = pythonProjectAt(dir);
+  return [...(project === undefined ? [] : [project]), ...pythonProjectsBelow(dir, repositories)];
+};
+
+/** Whether one of a superproject's submodules, of those given, is or holds a FastAPI service (R260). */
+export const holdPythonService = (submodules: readonly string[]): boolean => {
+  const apart = new Set(submodules);
+  return submodules.some((dir) => projectsIn(dir, apart).some(({ isRead }) => isRead));
+};
+
 /** Files an application is usually started from. */
 const STARTED_FROM: ReadonlySet<string> = new Set(['main.py', 'app.py', 'asgi.py']);
 /** Directories a service keeps its package in, which are not the service's own. */
@@ -194,8 +211,8 @@ const NAMED = 5;
  * the project is offered, since which of its directories are services is not in
  * the manifest.
  */
-const coversLine = (project: PythonProject, repo: string, taken: Set<string>): string | undefined => {
-  const folders = startedBelow(project.dir).filter((folder) => folder !== '');
+const coversLine = (project: PythonProject, repo: string, taken: Set<string>, repositories: readonly string[] = checkedOutBelow(project.dir)): string | undefined => {
+  const folders = startedBelow(project.dir, repositories).filter((folder) => folder !== '');
   if (folders.length < 2) return undefined;
   const name = freeName(basename(folders[0] ?? ''), taken);
   const more = folders.length > NAMED ? ` and ${folders.length - NAMED} more` : '';
@@ -247,6 +264,8 @@ export interface PythonScan {
   readonly self: string;
   /** The type of a repository nothing gave away. */
   readonly unknown: string;
+  /** The name of a repository of a superproject, told apart from those in `taken` by the folder it is in, and added to them. */
+  readonly nameApart: (name: string, dir: string, taken: Set<string>) => string;
 }
 
 const isIn = (dir: string, path: string): boolean => path === dir || path.startsWith(dir.endsWith(sep) ? dir : `${dir}${sep}`);
@@ -271,7 +290,7 @@ const nestedLine = (project: PythonProject, nested: readonly PythonProject[], ta
  * it is never sorted again.
  */
 export const addPython = <T extends Offered>(scanned: Scanned<T>, scan: PythonScan): { candidates: Array<T | Offered>; pythonNotes: PythonNote[]; python: PythonProject[] } => {
-  const { root, folders, repoOf, unknown, self } = scan;
+  const { root, folders, repoOf, unknown, self, nameApart } = scan;
   const candidates: Array<T | Offered> = [...scanned.candidates];
   const notes: PythonNote[] = [];
   const python: PythonProject[] = [];
@@ -282,12 +301,14 @@ export const addPython = <T extends Offered>(scanned: Scanned<T>, scan: PythonSc
     candidates.splice(next < 0 ? candidates.length : next, 0, added);
   };
 
-  const offer = (project: PythonProject): void => {
+  const offer = (project: PythonProject, isInSubmodule: boolean): void => {
     const repo = repoOf(project.dir);
     const at = candidates.findIndex(({ absPath }) => absPath === project.dir);
     const own = candidates[at];
     if (own === undefined) {
-      insert({ absPath: project.dir, repo, name: freeName(project.name, taken), type: PYTHON_SERVICE_TYPE });
+      // Repositories of one superproject are told apart as those with a package.json are (R260).
+      const name = isInSubmodule ? nameApart(project.name, project.dir, taken) : freeName(project.name, taken);
+      insert({ absPath: project.dir, repo, name, type: PYTHON_SERVICE_TYPE });
       if (existsSync(join(project.dir, 'package.json'))) notes.push(() => besideUnseenLine(project, repo));
       return;
     }
@@ -300,34 +321,49 @@ export const addPython = <T extends Offered>(scanned: Scanned<T>, scan: PythonSc
     notes.push(() => untypedLine(project, repo));
   };
 
-  const lookAt = (dir: string, isRepository: boolean): void => {
+  /** Offers the services of one repository, and gives the projects there nothing reads; less the submodules in `apart`, which are looked at by themselves: where a file of theirs starts an application, that is not this one. */
+  const lookAt = (dir: string, { isRepository, isSubmodule = false, apart = [] }: { isRepository: boolean; isSubmodule?: boolean; apart?: readonly string[] }, passed: ReadonlySet<string>): PythonProject[] => {
     const offered = scanned.candidates.filter(({ absPath }) => isIn(dir, absPath));
     const project = pythonProjectAt(dir);
     // A folder that is nothing yet is not looked into: its own repositories are for a scan of it to find.
     const isLookedInto = isRepository || project !== undefined || offered.some(({ type }) => type !== unknown);
-    const below = isLookedInto ? pythonProjectsBelow(dir, new Set([self])) : [];
+    const below = isLookedInto ? pythonProjectsBelow(dir, passed) : [];
     for (const { dir: of, manifest } of [...(project === undefined ? [] : [project]), ...below]) notes.push(...unreadableLines(manifest, repoOf(of)).map((line) => () => line));
 
     const nested = below.filter(({ isRead }) => isRead);
-    const takesOuter = project?.isRead === true && (nested.length === 0 || startedBelow(dir, nested.map((each) => each.dir)).length > 0);
-    if (project?.isRead === true && nested.length > 0) notes.push((names) => nestedLine(project, nested, takesOuter, repoOf, names));
+    const inSubmodules = project?.isRead === true ? apart.flatMap((each) => projectsIn(each, passed)).filter(({ isRead }) => isRead) : [];
+    const takesOuter =
+      project?.isRead === true && (nested.length + inSubmodules.length === 0 || startedBelow(dir, [...nested.map((each) => each.dir), ...apart]).length > 0);
+    // A submodule is offered whichever way that goes, so it is named only where it is why the outer one is not.
+    const others = takesOuter ? nested : [...nested, ...inSubmodules];
+    if (project?.isRead === true && others.length > 0) notes.push((names) => nestedLine(project, others, takesOuter, repoOf, names));
     if (takesOuter) {
-      offer(project);
-      if (nested.length === 0) notes.push((names) => coversLine(project, repoOf(dir), names) ?? '');
+      offer(project, isSubmodule);
+      if (nested.length === 0) notes.push((names) => coversLine(project, repoOf(dir), names, apart) ?? '');
     } else {
-      for (const each of nested) offer(each);
+      for (const each of nested) offer(each, isSubmodule);
     }
 
-    const isFound = candidates.some(({ absPath }) => isIn(dir, absPath));
-    for (const each of [...(project === undefined ? [] : [project]), ...below]) {
-      // One of no framework is worth a line only where nothing else is said of the place.
-      if (each.isRead) continue;
-      if (!isFound || each.framework !== PLAIN || each.manifest.unreadable.length > 0) python.push(each);
-    }
+    return [...(project === undefined ? [] : [project]), ...below].filter(({ isRead }) => !isRead);
   };
 
-  if (folders === undefined) lookAt(root, true);
-  else for (const folder of folders) if (folder !== self) lookAt(folder, false);
+  /**
+   * A repository and each of its submodules (R260). `.gitmodules` names those
+   * exactly, so they are asked for a manifest where it says, however deep, and
+   * the walk of what is around them passes them by: each is offered once.
+   */
+  const lookAtAll = (dir: string, isRepository: boolean): void => {
+    const apart = checkedOutBelow(dir);
+    const refused = refusedSubmodulesOf(dir).map(({ superproject, path }) => resolve(superproject, path));
+    const passed = new Set([self, ...apart, ...refused]);
+    const unread = [...apart.flatMap((submodule) => lookAt(submodule, { isRepository: true, isSubmodule: true }, passed)), ...lookAt(dir, { isRepository: isRepository || holdPythonService(apart), apart }, passed)];
+    // One of no framework is worth a line only where nothing else is said of the place.
+    const isFound = candidates.some(({ absPath }) => isIn(dir, absPath));
+    python.push(...unread.filter(({ framework, manifest }) => !isFound || framework !== PLAIN || manifest.unreadable.length > 0));
+  };
+
+  if (folders === undefined) lookAtAll(root, true);
+  else for (const folder of folders) if (folder !== self) lookAtAll(folder, false);
   return { candidates, pythonNotes: notes, python };
 };
 

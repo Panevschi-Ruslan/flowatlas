@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:34:37.009Z",
+  "builtAt": "2026-12-31T03:15:13.573Z",
   "services": [
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "browser",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1219,6 +1223,7 @@
       "to": "catalog#src/index.ts:POST /orders@23",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 23,
       "meta": {
@@ -1381,7 +1386,7 @@
       "type": "emits",
       "confidence": "heuristic",
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "file": "src/mailer.ts",
       "line": 34
@@ -1392,7 +1397,7 @@
       "type": "emits",
       "confidence": "heuristic",
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "file": "src/mailer.ts",
       "line": 38
@@ -1639,7 +1644,7 @@
               {
                 "file": "src/index.ts",
                 "line": 12,
-                "symbol": "POST /@11 -> res.status(204).end"
+                "symbol": "POST /@11 -> res.status(…).end …#fa"
               },
               {
                 "file": "src/index.ts",
@@ -1669,7 +1674,7 @@
       "reason": "dynamic-http-url",
       "message": "The path after shop.example.test is a value nothing here reads, and no caller hands it one that is read.",
       "hint": "Call the function with the path written out, or annotate the call with the service and route it reaches.",
-      "symbol": "fetch('https://shop.example.test' + path, { method: 'DELETE' })",
+      "symbol": "fetch('https://shop.example.test' + path, { method: '…' }) …#0f",
       "service": "jobs"
     },
     {
@@ -1678,7 +1683,7 @@
       "reason": "api-path-dynamic",
       "message": "The path after shop.example.test is a value nothing here reads, and no caller hands it one that is read.",
       "hint": "Call the function with the path written out, or annotate it with /** @flowatlas-calls METHOD /path */.",
-      "symbol": "fetch('https://shop.example.test' + path, { method: 'POST', body })",
+      "symbol": "fetch('https://shop.example.test' + path, { method: '…', body }) …#88",
       "service": "web"
     },
     {

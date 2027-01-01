@@ -2,14 +2,20 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { hashConfig, loadConfig, type DetailLevel } from '@flowatlas/core';
 import {
+  endOfReadingSaid,
   findingKindOf,
   flowChanged,
   isCheckDocument,
   NEVER_PRODUCED,
+  otherConfigurationSaid,
+  otherVersionSaid,
   parseCheckReport,
   parseGraphDiff,
+  perhapsBroken,
+  perhapsSaid,
   sayStep,
   sectionsMissing,
+  settledSaid,
   type BlastEntry,
   type FlowChange,
   type DiffReport,
@@ -18,6 +24,8 @@ import {
   type GraphDb,
   type LinkInputs,
   type LostJoin,
+  type PerhapsJoin,
+  type SettledJoin,
   type SpecChange,
   type SpecChangeLevel,
 } from '@flowatlas/linker';
@@ -112,7 +120,8 @@ export interface WhatChanged {
     edges: { added: number; removed: number; changed: number };
     types: { added: number; removed: number; changed: number };
     entries: number;
-    contracts: { new: number; breaks: number; fixed: number };
+    /** `notCompared` in place of `fixed` where another version of flowatlas built the base (R242). */
+    contracts: { new: number; breaks: number; fixed: number; notCompared?: number };
     /** Gap ids added and removed, gaps and findings (format 2). */
     gaps: { added: number; removed: number };
     /** Calls and channel ends that stopped joining (format 2). */
@@ -255,6 +264,8 @@ export interface VerdictOptions {
   notRead?: NotRead;
   /** What the comparison rests on that is not as it is now, each a sentence (R236). */
   notNow?: readonly string[];
+  /** Why what was found may not be the change's, each a sentence (R265): it is listed, and the verdict is `unknown`. */
+  cannotTell?: readonly string[];
 }
 
 /** The services one side of a comparison could not give, so that one graph stands on both (R233). */
@@ -268,9 +279,6 @@ const UNREAD_WARNINGS: ReadonlySet<string> = new Set(['ref-not-found', 'not-a-gi
 
 /** The `diff.json` sections the verdict is decided by; a document without one of them is `unknown` (I11). */
 const VERDICT_SECTIONS: ReadonlySet<string> = new Set(['unresolved', 'joins', 'rules']);
-
-/** How far back from a change the path to a way in is walked: as far as the blast radius goes, bounded (I9). */
-const PATH_WALK = { maxDepth: 25, maxNodes: 5000 } as const;
 
 /**
  * The service an id names, for a row the report and the graph both lost:
@@ -330,9 +338,14 @@ interface Scoped {
   /** New violations of a rule at error along edges that are not guesses (P114). */
   ruleBreaks: DiffReport['rules']['new'];
   fixed: number;
+  /** What the base alone has, where another version built it (R242). */
+  notCompared: number | undefined;
   gapsAdded: GapRef[];
   gapsRemoved: GapRef[];
   lost: LostJoin[];
+  /** Channel ends one side joins by a guess, and those that are apart and that the change did not part (R254). */
+  perhaps: PerhapsJoin[];
+  settled: SettledJoin[];
   /** The changed flows of the ways in kept (P116). */
   flows: FlowChange[];
   known: boolean;
@@ -395,9 +408,16 @@ const scopeOf = (report: DiffReport, service: string | undefined, serviceOf?: (i
       (item) => item.severity === 'error' && !item.heuristic && (service === undefined || item.fromService === service || item.toService === service),
     ),
     fixed: report.contracts.fixed.filter(touches).length,
+    notCompared: report.contracts.notCompared?.filter(touches).length,
     gapsAdded: report.unresolved.added.filter((ref) => keep(ref.service)),
     gapsRemoved: report.unresolved.removed.filter((ref) => keep(ref.service)),
     lost: report.joins.lost.filter((join) => keep(join.service) || (service !== undefined && join.targetService === service)),
+    // Asked of the service that may have carried the messages, too: it is where the change was made.
+    perhaps: (report.joins.perhaps ?? []).filter(
+      ({ publishers, consumers, calls }) =>
+        service === undefined || [...publishers, ...consumers].some((id) => ownerOf(id) === service) || calls.some((call) => call === service || call.startsWith(`${service} (`) || call.startsWith(`${service}: `)),
+    ),
+    settled: (report.joins.settled ?? []).filter(({ publishers, consumers }) => service === undefined || [...publishers, ...consumers].some((id) => ownerOf(id) === service)),
     flows: [...flows.values()].filter((flow) => keep(flow.service) || flow.participants.some((participant) => participant.service === service)),
     known: service === undefined || servicesIn(report).has(service),
   };
@@ -405,14 +425,17 @@ const scopeOf = (report: DiffReport, service: string | undefined, serviceOf?: (i
 
 /**
  * The nodes on a path from a changed or added node back to a way in: the
- * nodes themselves and everything that reaches them, walked once on the head
- * graph. A gap in one of them is a change the reader can no longer see past.
+ * nodes themselves and everything that reaches them, on the head graph. A gap
+ * in one of them is a change the reader can no longer see past. Each node is
+ * asked once and none is left out: a walk of every path to it takes twice as
+ * long with each service that calls all later ones, and one bounded in how
+ * many it lists ends before a gap it should have found (R246).
  */
 const changedPaths = (report: DiffReport, db: GraphDb | undefined): Set<string> => {
-  const starts = [...report.nodes.changed.map((change) => change.id), ...report.nodes.added];
-  const on = new Set(starts);
-  if (db === undefined || starts.length === 0) return on;
-  for (const row of db.traverse({ from: starts, direction: 'in', edgeTypes: REVERSE_EDGES, ...PATH_WALK }).rows) on.add(row.id);
+  const on = new Set([...report.nodes.changed.map((change) => change.id), ...report.nodes.added]);
+  if (db === undefined) return on;
+  // A set is walked in the order it is filled, what is added on the way included.
+  for (const id of on) for (const { from } of db.edgesTo(id, REVERSE_EDGES)) on.add(from);
   return on;
 };
 
@@ -451,7 +474,8 @@ const mayMoveFields = ({ nodes, edges, types }: DiffReport): boolean =>
  * left with nothing at the other end; a removed way in another service still
  * calls. Unknown: a service read from its working tree on both sides (or not
  * read), a new gap on a path from a change to a way in, code that moved since
- * it was compared (R236), or a `diff.json` too old to hold gaps, lost joins and
+ * it was compared (R236), a base another version of flowatlas built (R242),
+ * or a `diff.json` too old to hold gaps, lost joins and
  * rule violations. Safe otherwise. Every reason is a sentence
  * under `because`, unsafe ones first, so a reviewer disagrees with a reason
  * rather than with a score. Findings are listed and never decide it.
@@ -499,6 +523,9 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
     unsafe.push(`${plural(removedEntries.length, 'removed way in is', 'removed ways in are')} still called from another service: ${removedEntries.join(', ')}`);
   }
 
+  // A guess that ended may have been right: what carried the messages is then what the change took away (R254).
+  unknown.push(...perhapsSaid(perhapsBroken(scoped.perhaps)));
+
   // Only the sections the verdict reads: a document with no flows says nothing
   // less about whether a branch is safe.
   const missing = sectionsMissing(report).filter((section) => VERDICT_SECTIONS.has(section));
@@ -510,9 +537,14 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
     unknown.push('the fields of bodies, answers and events were not compared, and a crossing or a type changed; rerun flowatlas diff, which compares them');
   }
   // Read before and not now: whatever happened to those fields is in what was not read (R240).
-  const lost = (report.spec?.uncompared ?? []).filter((each) => each.side === 'head' && (service === undefined || each.service === service || each.users.includes(service)));
+  const uncompared = (report.spec?.uncompared ?? []).filter((each) => service === undefined || each.service === service || each.users.includes(service));
+  const lost = uncompared.filter((each) => each.side === 'head' && each.behind === undefined);
   const typesLost = `the fields of ${plural(lost.length, 'crossing')} could not be compared, since a type is no longer read${firstOf(lost, (each) => `${quoted(`${each.operation} ${each.field}`)} in ${each.service}${each.file === undefined ? '' : ` ${each.file}${each.line === undefined ? '' : `:${each.line}`}`}`)}`;
   if (lost.length > 0) unknown.push(typesLost);
+  // Neither side reads on there, and what the source declares behind it is not the same (R259).
+  const behind = uncompared.filter((each) => each.behind !== undefined);
+  const behindSaid = `${plural(behind.length, 'place')} where the reading of a type ends ${behind.length === 1 ? 'is' : 'are'} not known to have the same behind ${behind.length === 1 ? 'it' : 'them'} as before${firstOf(behind, (each) => `${quoted(`${each.operation} ${each.field}`)} in ${each.service}${each.file === undefined ? '' : ` ${each.file}${each.line === undefined ? '' : `:${each.line}`}`}, ${endOfReadingSaid(each)}`)}`;
+  if (behind.length > 0) unknown.push(behindSaid);
   const unread = [
     ...new Set(
       report.warnings
@@ -533,11 +565,12 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
     unknown.push(`${names.join(', ')} ${names.length === 1 ? 'was' : 'were'} not read ${where}, so ${names.length === 1 ? 'it is' : 'they are'} reported unchanged without being compared`);
   }
 
-  const open = unknown.filter((said) => said !== typesLost);
+  const open = unknown.filter((said) => said !== typesLost && said !== behindSaid);
 
-  const paths = changedPaths(report, db);
-  const files = changedFilesOf(report);
   const gapRefs = scoped.gapsAdded.filter((ref) => ref.kind === 'gap');
+  // Asked of a gap in a method alone.
+  const paths = gapRefs.some((ref) => ref.node !== undefined) ? changedPaths(report, db) : new Set<string>();
+  const files = changedFilesOf(report);
   const newGaps: NewGap[] = gapRefs
     .map((ref): NewGap => {
       const path = onPath(ref, paths, files);
@@ -565,6 +598,9 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
       `${plural(hidden.length, 'new gap')} on a path from a change to a way in, which the reading cannot see past${firstOf(hidden, (gap) => `${gap.reason} in ${quoted(gap.node ?? `${gap.service} ${gap.file}`)}`)}`,
     );
   }
+  // Two versions may read one code differently, both ways: what the older did not read, the change may have broken (R242).
+  const otherVersion = otherVersionSaid(report);
+  if (otherVersion !== undefined) unknown.push(otherVersion);
   unknown.push(...(options.notNow ?? []));
   if (!scoped.known) unknown.push(`no such service in the diff: ${quoted(service ?? '')}`);
 
@@ -597,8 +633,13 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
     })
     .sort((a, b) => b.changed - a.changed || (b.observed ?? 0) - (a.observed ?? 0));
 
-  const verdict: VerdictWord = unsafe.length > 0 ? 'unsafe' : unknown.length > 0 ? 'unknown' : 'safe';
-  const because = [...unsafe, ...unknown];
+  // A configuration decides what is read at all, so what looks broken against another may be a crossing it never had
+  // read (R261): what was found is still listed, and decides nothing.
+  const otherConfiguration = otherConfigurationSaid(report);
+  // The same where a package came in beside an edit, and what it let be read can't be told from the edit (R265).
+  const undecided = [...(otherConfiguration === undefined ? [] : [otherConfiguration]), ...(options.cannotTell ?? [])];
+  const verdict: VerdictWord = undecided.length > 0 ? 'unknown' : unsafe.length > 0 ? 'unsafe' : unknown.length > 0 ? 'unknown' : 'safe';
+  const because = [...undecided, ...unsafe, ...unknown];
   if (verdict === 'safe') {
     because.push('no new contract error, no new violation of an architecture rule, no call or channel lost what it joined, and no new gap on a path from a change to a way in');
     const off = newGaps.length - hidden.length;
@@ -607,6 +648,7 @@ export const verdictOf = (report: DiffReport, options: VerdictOptions = {}): Ver
   if (newFindings.length > 0) {
     because.push(`${plural(newFindings.length, 'new finding')}, listed under newFindings, which do not decide the verdict`);
   }
+  because.push(...perhapsSaid(scoped.perhaps.filter(({ kind }) => kind === 'guessed')), ...settledSaid(scoped.settled));
   const apiToCheck = apiChanges.filter((change) => apiLevel(change) === 'warning');
   if (apiToCheck.length > 0) {
     because.push(`${plural(apiToCheck.length, 'API change')} to check, listed under api, which ${apiToCheck.length === 1 ? 'does' : 'do'} not decide the verdict`);
@@ -691,7 +733,7 @@ export const summariseChanges = (
       edges: { added: scoped.edges.added.length, removed: scoped.edges.removed.length, changed: scoped.edges.changed.length },
       types: { added: scoped.types.added.length, removed: scoped.types.removed.length, changed: scoped.types.changed.length },
       entries: scoped.entries.size,
-      contracts: { new: scoped.fresh.length, breaks: scoped.breaks.length, fixed: scoped.fixed },
+      contracts: { new: scoped.fresh.length, breaks: scoped.breaks.length, fixed: scoped.fixed, ...(scoped.notCompared === undefined ? {} : { notCompared: scoped.notCompared }) },
       gaps: { added: scoped.gapsAdded.length, removed: scoped.gapsRemoved.length },
       lostJoins: scoped.lost.length,
       flows: scoped.flows.length,
@@ -934,6 +976,10 @@ export interface ChangeCheck {
   readAsNow?: string[];
   /** What the comparison rests on that is not as it is now, each a sentence: with one the verdict is never `safe` (R236). */
   notNow?: string[];
+  /** Services edited and given a package they lacked since the build, where the two can't be told apart, each a sentence: with one the verdict is `unknown` (R265). */
+  cannotTell?: string[];
+  /** The settings files a comparison with the base does not see that are as at the last build, by service (R261): the answer counts them in one line. */
+  settingsNotCompared?: Record<string, string[]>;
   ms: number;
 }
 
@@ -966,11 +1012,11 @@ export const checkChangeAnswer = (
     maxNodes: options.maxNodes,
     ...(options.offset === undefined ? {} : { offset: options.offset }),
     ...(options.detail === undefined ? {} : { detail: options.detail }),
-    verdict: { ...(db === undefined ? {} : { db }), ...(check.notRead === undefined ? {} : { notRead: check.notRead }), ...(check.notNow === undefined ? {} : { notNow: check.notNow }) },
+    verdict: { ...(db === undefined ? {} : { db }), ...(check.notRead === undefined ? {} : { notRead: check.notRead }), ...(check.notNow === undefined ? {} : { notNow: check.notNow }), ...(check.cannotTell === undefined ? {} : { cannotTell: check.cannotTell }) },
   });
   const { base, head, generatedAt: _generatedAt, verdict, because, truncated, nextOffset, warnings: _warnings, ...rest } = changes;
   // Each with what to do about it: the command that brings what is not here (R233).
-  const unchecked = [...check.unchecked, ...(check.notNow ?? []), ...check.report.warnings.map(({ message, hint }) => (hint === '' ? message : `${message}. ${hint}`))];
+  const unchecked = [...check.unchecked, ...(check.notNow ?? []), ...(check.cannotTell ?? []),...check.report.warnings.map(({ message, hint }) => (hint === '' ? message : `${message}. ${hint}`))];
   return {
     verdict,
     because,
@@ -981,6 +1027,7 @@ export const checkChangeAnswer = (
     ...rest,
     ...(truncated === undefined ? {} : { truncated }),
     ...(nextOffset === undefined ? {} : { nextOffset }),
+    ...(check.settingsNotCompared === undefined ? {} : { settingsNotCompared: check.settingsNotCompared }),
     ...completeOf([...unchecked.map((said) => `unchecked: ${said}`), truncated === undefined ? undefined : `page: ${truncated}`]),
   };
 };

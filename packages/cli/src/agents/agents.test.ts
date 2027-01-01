@@ -519,7 +519,18 @@ describe('the review skill, written when asked (P431)', () => {
       expect(at).not.toContain(-1);
       expect(at).toEqual([...at].sort((a, b) => a - b));
       for (const limit of REVIEW_LIMITS) expect(skill).toContain(`- ${limit}\n`);
-      for (const word of ['breaks', 'check', 'cleared', 'proved', 'read', 'unproven']) expect(skill).toContain(`- \`${word}\`: `);
+      for (const word of ['breaks', 'check', 'cleared', 'proved', 'read', 'false', 'unproven']) expect(skill).toContain(`- \`${word}\`: `);
+      // What the trial sessions decided each in its own way.
+      for (const rule of [
+        'so are a removed route and the caller it loses',
+        'or breaks an architecture rule set to `error`',
+        'A contract error of the graph that has no effect today is one',
+        'A gap you read may be `cleared` with the line that settles it, otherwise it is `check`; it is counted either way',
+        'needs a package the repository does not have, say where that came from',
+        '`proved`, `read`, `false` or `unproven` with what shows it',
+      ]) {
+        expect(skill).toContain(rule);
+      }
       // What a person typed after the skill's name.
       expect(skill).toContain('$ARGUMENTS');
     }

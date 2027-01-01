@@ -75,6 +75,18 @@ describe('where a type name is written', () => {
     expect(takes('ROW_CLAIMED')).toEqual([]);
   });
 
+  it('keeps the code of a place with the name and without another value that is handed over (R264)', () => {
+    const said = (text: string, file = 'a.ts'): string[] => {
+      const { sites, tests } = typeNamesIn(file, text, new Set(['ROW_CLAIMED']));
+      return [...sites, ...tests].map((each) => each.text);
+    };
+    expect(said("bus.emit('ROW_CLAIMED', { pin: 'hunter2' });")).toEqual(["bus.emit('ROW_CLAIMED', { pin: '…' });"]);
+    expect(said("open('hunter2').kind.startsWith('ORDER_');")).toEqual(["open('…').kind.startsWith('ORDER_')"]);
+    expect(said("open('hunter2').kind.match(/^ORDER_/);")).toEqual(["open('…').kind.match(/^ORDER_/)"]);
+    expect(said("const at = new RegExp('^ORDER_', 'i');")).toEqual(["new RegExp('^ORDER_', 'i')"]);
+    expect(said(`<b class="on" (click)="send('ROW_CLAIMED', 'hunter2')">`, 'a.html')).toEqual([`<b class="on" (click)="send('ROW_CLAIMED', '…')">`]);
+  });
+
   it('reads back what a type node says', () => {
     expect(nameWrittenOf({ meta: {} })).toBeUndefined();
     expect(

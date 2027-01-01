@@ -128,6 +128,15 @@ describe('what aio-pika consumes', () => {
     });
   });
 
+  it('keeps which exchange is bound to which (R254)', () => {
+    const graph = connected('orders = await channel.declare_exchange("orders", "topic")', 'paid = await channel.declare_exchange("paid")', 'await paid.bind(orders, routing_key="order.paid")', 'await paid.bind(settings.exchange, routing_key="x")');
+    expect(factsOf(graph)['between']).toEqual([
+      { adapter: 'nestjs-rabbitmq', from: 'orders', to: 'paid' },
+      { adapter: 'nestjs-rabbitmq', from: null, to: 'paid' },
+    ]);
+    expect(factsOf(graph)).not.toHaveProperty('bindings');
+  });
+
   it('follows a queue the broker names to its bindings, and no further', () => {
     const graph = connected('orders = await channel.declare_exchange("orders", "topic")', 'mine = await channel.declare_queue(exclusive=True)', 'await mine.bind(orders, "order.*")', 'await mine.consume(handle)', 'other = await channel.declare_queue(exclusive=True)', 'await other.bind(orders, "stock.*")');
     expect(joinsOf(graph)).toEqual(['order.* (exchange orders) -> handle']);
@@ -152,6 +161,15 @@ describe('pika', () => {
     const graph = blocking('channel.basic_publish(exchange="", routing_key="stock", body=b"x")', 'channel.basic_publish("orders", "order.created", json.dumps({}))', 'channel.basic_publish(exchange=name, routing_key="order.lost", body=b"")', 'channel.basic_publish(exchange="", routing_key=name, body=b"")');
     expect(joinsOf(graph)).toEqual(['run -> order.created @orders', 'run -> order.lost @null', 'run -> stock']);
     expect(rowsOf(graph)).toEqual(['channel-dynamic']);
+  });
+
+  it('keeps which exchange is bound to which (R254)', () => {
+    const graph = blocking('channel.exchange_bind(destination="paid", source="orders", routing_key="order.paid")', 'channel.exchange_bind("audit", "orders")', 'channel.exchange_bind(destination="paid", source=name)');
+    expect(factsOf(graph)['between']).toEqual([
+      { adapter: 'nestjs-rabbitmq', from: 'orders', to: 'paid' },
+      { adapter: 'nestjs-rabbitmq', from: 'orders', to: 'audit' },
+      { adapter: 'nestjs-rabbitmq', from: null, to: 'paid' },
+    ]);
   });
 
   it('consumes a queue and what is bound to it', () => {

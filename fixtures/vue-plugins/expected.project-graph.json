@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:50:22.621Z",
+  "builtAt": "2026-12-31T03:30:26.143Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "vue",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [

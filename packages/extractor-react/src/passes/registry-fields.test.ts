@@ -77,7 +77,7 @@ describe("a class's field and another module's class reaching a registry, a view
     // `AppLink` renders `<Link href={`/app${to}`}>`: no navigation of its own.
     expect(navigations(site)).toEqual([]);
     const found = rows(site, 'navigation-unresolved');
-    expect(found.map((row) => row.at)).toEqual(["src/components/Resume.tsx Resume navigates to /app${search.get('from')}"]);
+    expect(found.map((row) => row.at)).toEqual(["src/components/Resume.tsx Resume navigates to /app${search.get('…')} …#36"]);
     expect(found[0]?.meta).toMatchObject({ why: 'dynamic', prefix: '/app' });
   });
 });

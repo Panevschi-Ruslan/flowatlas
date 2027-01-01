@@ -150,6 +150,7 @@ export class FastStream {
       if (found === undefined) this.channels.row('channel-dynamic', info.file, call, text, `${text} subscribes by ${name.name}, which is written in a way only Python reads, so it is joined to no channel.`, NAME_HINT);
       return found === undefined ? [] : [{ ...found, ...more }];
     });
+    if (to.length < names.length) this.channels.takesUnread(info, known);
     if (to.length > 0) this.channels.consume({ ...base, to, type: to.length === 1 ? type : undefined });
   }
 

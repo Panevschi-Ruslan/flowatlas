@@ -167,8 +167,12 @@ export interface SarifFinding {
   flow?: SarifStep[];
   /** Several chains, each its own code flow: an API change's way in to each consumer it breaks (P390). */
   flows?: SarifStep[][];
-  /** The line-free key a baseline already keys on, with the kind it belongs to (D2). */
-  key: { kind: string; value: string };
+  /**
+   * The line-free key a finding is known by, with the kind it belongs to (D2).
+   * `place` is where it is written, for the order of two with one key whose
+   * `at` is the same: two calls are both placed at the function they are in.
+   */
+  key: { kind: string; value: string; place?: readonly number[] };
   baselineState?: BaselineState;
   suppression?: SarifSuppression;
   properties?: Record<string, unknown>;

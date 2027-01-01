@@ -1,4 +1,5 @@
 import { normalizePath } from './ids.js';
+import type { BasePathDropped } from './url-join.js';
 
 /**
  * An address a front-end reader has read, as far as it could be read.
@@ -29,6 +30,12 @@ export interface ReadAddress {
   baseUrlEither?: readonly string[];
   /** The settings of `baseUrlAlso` in the tiers they are read in, where a tier holds more than one (P325). */
   baseUrlAlsoTiers?: readonly (readonly string[])[];
+  /** What of the setting's own path the request's takes the place of (R248). */
+  basePathDropped?: BasePathDropped;
+  /** What stands where the base should and was not read, as the code writes it; empty where that has no name (R245). */
+  baseUnread?: string;
+  /** It is a whole address already, its base read or not: no client puts another in front (R245). */
+  isWhole?: true;
   /** Host, when the address names one outright. */
   host: string | null;
   /** How the address was arrived at, for the reader of the node. */
@@ -81,7 +88,7 @@ export const isSomewhere = (address: ReadAddress): boolean =>
  */
 export const underBase = <Address extends ReadAddress>(base: ReadAddress | undefined, address: Address): Address => {
   if (base === undefined || address.path === null) return address;
-  if (address.host !== null || address.baseUrlEnv !== null) return address;
+  if (address.host !== null || address.baseUrlEnv !== null || address.isWhole === true) return address;
   const opening = base.path === null ? '' : base.path.replace(/\/+$/, '');
   if (opening === '' && base.baseUrlEnv === null && base.host === null) return address;
   // A path written without its opening slash (the spelling some clients
@@ -90,7 +97,7 @@ export const underBase = <Address extends ReadAddress>(base: ReadAddress | undef
   const written = address.url ?? address.path;
   const joint = written.startsWith('/') ? written : `/${written}`;
   // The fallback is the setting's, so it is the base's where the base names the setting.
-  const { baseUrlDefault: _own, baseUrlDefaultFile: _ownFile, baseUrlAlso: _ownAlso, baseUrlEither: _ownEither, baseUrlAlsoTiers: _ownTiers, ...rest } = address;
+  const { baseUrlDefault: _own, baseUrlDefaultFile: _ownFile, baseUrlAlso: _ownAlso, baseUrlEither: _ownEither, baseUrlAlsoTiers: _ownTiers, baseUnread: _ownUnread, ...rest } = address;
   return {
     ...(rest as Address),
     url: `${(base.url ?? '').replace(/\/+$/, '')}${joint}`,
@@ -101,6 +108,8 @@ export const underBase = <Address extends ReadAddress>(base: ReadAddress | undef
     ...(base.baseUrlEnv === null || base.baseUrlAlso === undefined ? {} : { baseUrlAlso: base.baseUrlAlso }),
     ...(base.baseUrlEnv === null || base.baseUrlEither === undefined ? {} : { baseUrlEither: base.baseUrlEither }),
     ...(base.baseUrlEnv === null || base.baseUrlAlsoTiers === undefined ? {} : { baseUrlAlsoTiers: base.baseUrlAlsoTiers }),
+    ...(base.baseUrlEnv === null || base.basePathDropped === undefined ? {} : { basePathDropped: base.basePathDropped }),
+    ...(base.baseUnread === undefined ? {} : { baseUnread: base.baseUnread }),
     host: base.host,
     // How the *address* was arrived at, and an address rooted at a settings key
     // is that whichever end of it the key came from.

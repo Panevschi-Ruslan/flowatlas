@@ -135,6 +135,7 @@ const READ_SHELF = `  private async readShelf(id: string): Promise<number> {\n${
 const shelfExtracted = (get = 'this.http.get') => (swap: Swap): void => swap(CLIENT, `  async shelf(id: string): Promise<number> {\n${SHELF_CALL}  }\n\n`, `  async shelf(id: string): Promise<number> {\n    return this.readShelf(id);\n  }\n\n${READ_SHELF.replace('this.http.get', get)}`);
 const HANDLER = "  @Consumes('stock_events')\n  onStock(evt: StockEvent): void {";
 const HANDED = "  @Consumes('stock_events')\n  handle(evt: StockEvent): void {\n    this.onStock(evt);\n  }\n\n  onStock(evt: StockEvent): void {";
+const handlerWrapped = (swap: Swap): void => swap(ALERTS, HANDLER, HANDED);
 const NO_ALERTS = ['catalog-api', 'storefront'];
 /** The file of the service under another name, as `git mv` leaves it. */
 const RENAMED = SERVICE.replace('items.service', 'stock.service');
@@ -176,8 +177,7 @@ const ROWS: Record<string, Row> = {
     },
     edit: sendsOne,
   },
-  // `{}` is read as some object, and so its fields as not known.
-  'a body sent as an empty object': { was: 0, now: 2, edit: (swap) => swap(CLIENT, 'archive`, { reason }', 'archive`, {}'), says: /was read in what runs and is not in what ships/ },
+  'a body sent as an empty object': { was: 0, now: 1, edit: (swap) => swap(CLIENT, 'archive`, { reason }', 'archive`, {}'), says: /reason/ },
 
   'a comment beside a body nothing read before': { was: 0, now: 0, deployed: takenAsAny, edit: comment(CONTROLLER, 'interface ArchiveBody {'), says: /the fields of 1 crossing were not compared.*`PATCH \/items\/\{id\}\/archive body` in catalog-api src\/items\/items\.controller\.ts:\d+\. To have them compared/ },
   'a comment beside the caller of such a body': { was: 0, now: 0, deployed: takenAsAny, edit: comment(CLIENT, '@Injectable()'), says: /the fields of 1 crossing were not compared/ },
@@ -442,6 +442,9 @@ const ROWS: Record<string, Row> = {
   'a consumer left out, the method it handed on to in its place': { was: 0, now: 0, deployed: (swap) => swap(ALERTS, HANDLER, HANDED), edit: (swap) => swap(ALERTS, HANDED, HANDLER) },
 
   'a publish taken out of a method that calls another which published before': { was: 0, now: 0, deployed: callsRestock, edit: publishTakenOut },
+  'the same, and the handler wrapped in a new one in the same deploy': { was: 0, now: 0, deployed: callsRestock, edit: both(publishTakenOut, handlerWrapped) },
+  'the same with the publish on a bus cast to any': { was: 0, now: 2, deployed: callsRestock, edit: both(busUntyped, handlerWrapped) },
+  'a publish moved into a method of its own, and the handler wrapped in a new one': { was: 0, now: 0, deployed: twoPublishesAndAGap, edit: both(announced(), handlerWrapped) },
   'a publish moved into a method of its own, on a bus cast to any': { was: 0, now: 2, deployed: twoPublishesAndAGap, edit: announced(CAST) },
   'a publish moved into a method of another class, on a bus cast to any': { was: 0, now: 2, deployed: twoPublishesAndAGap, edit: announcedElsewhere(CAST) },
   'a publish on a bus cast to any, in a method that now calls another which publishes': {

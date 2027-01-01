@@ -9,12 +9,14 @@
  * to join. What the deployed side already does wrong is somebody else's
  * incident (D1): listed under `already`, never failing the run.
  */
-import { findingKey, type ContractFinding } from '@flowatlas/contracts';
+import { lineFreeKey, type ContractFinding } from '@flowatlas/contracts';
 import type { Confidence, GraphEdge, GraphNode, Unresolved } from '@flowatlas/core';
 import {
   edgeKeyOf,
   NEVER_PRODUCED,
+  perhapsSaid,
   ruleFailures,
+  settledSaid,
   type CheckPlace,
   type CheckReason,
   type CheckRefusal,
@@ -71,7 +73,7 @@ const contractReason = (finding: ContractFinding, graph: Indexed): CheckReason =
     kind: 'contract',
     code: finding.kind,
     message: `${finding.sender.service} → ${finding.receiver.service}: ${finding.message}${heuristic(confidence) ? ' (along a guessed edge)' : ''}`,
-    key: findingKey(finding),
+    key: lineFreeKey(finding),
     service: finding.sender.service,
     ...(at === undefined ? {} : { at }),
     ...(other === undefined ? {} : { other }),
@@ -277,7 +279,8 @@ export const checkReasonsOf = (
     ...report.contracts.preexisting.filter((finding) => finding.severity === 'error').map((finding) => contractReason(finding, deployed)),
     ...ruleFailures({ violations: report.rules.existing, unchecked: [] }, 'error', failOnHeuristic).violations.map(ruleReason),
   ];
-  const notes: string[] = [];
+  // One that may be broken is among what `verdictOf` leaves open.
+  const notes: string[] = [...perhapsSaid((report.joins.perhaps ?? []).filter(({ kind }) => kind === 'guessed')), ...settledSaid(report.joins.settled)];
   const warned = report.contracts.new.filter((finding) => finding.severity !== 'error').length;
   if (warned > 0) notes.push(`${warned} new contract finding${warned === 1 ? '' : 's'} below error, in the document and not counted`);
   const guessed = report.rules.new.filter((item) => item.severity === 'error' && item.heuristic && !failOnHeuristic).length;

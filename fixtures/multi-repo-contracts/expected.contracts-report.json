@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-11-23T14:39:31.653Z",
+  "generatedAt": "2026-12-30T21:16:26.043Z",
   "edges": [
     {
       "edge": {
@@ -1266,7 +1266,7 @@
           },
           "typeId": "type:orders#WireDto",
           "field": "counts",
-          "expected": "object",
+          "expected": "Record<string,number>",
           "actual": "Record<string,number>",
           "rule": "set-map-json",
           "message": "`counts` is a Set or a Map; JSON carries neither, so what receiver orders reads is whatever a replacer wrote by hand",
@@ -2494,7 +2494,7 @@
       },
       "typeId": "type:orders#WireDto",
       "field": "counts",
-      "expected": "object",
+      "expected": "Record<string,number>",
       "actual": "Record<string,number>",
       "rule": "set-map-json",
       "message": "`counts` is a Set or a Map; JSON carries neither, so what receiver orders reads is whatever a replacer wrote by hand",

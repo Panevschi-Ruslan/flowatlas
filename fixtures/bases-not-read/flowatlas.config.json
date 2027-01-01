@@ -1,0 +1,32 @@
+{
+  "services": [
+    {
+      "name": "shop",
+      "repo": "./shop",
+      "type": "express"
+    },
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "fastapi"
+    },
+    {
+      "name": "scoring",
+      "repo": "./scoring",
+      "type": "express",
+      "baseUrlAt": [
+        {
+          "service": "catalog",
+          "file": "app/scores.py",
+          "variable": "url"
+        },
+        {
+          "service": "shop",
+          "file": "src/scores.ts",
+          "variable": "url"
+        }
+      ]
+    }
+  ],
+  "output": ".flowatlas"
+}

@@ -1,6 +1,7 @@
 import type { CallExpression, ClassDeclaration, ClassExpression, NewExpression, Node as TsNode } from 'ts-morph';
 import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
 import { startLineOf } from './line-numbers.js';
+import { quoteInId } from './quoted-values.js';
 
 /**
  * The name a class is known by from where it is held, the one naming every
@@ -202,7 +203,7 @@ const ownedClass = (cls: ClassExpression, depth: number): string | undefined => 
 /** A value handed to a call, by the call and its place (R211): `register(arg 0)@62`. */
 const argumentAs = (at: TsNode, call: CallExpression | NewExpression): string => {
   const index = (call.getArguments() as TsNode[]).indexOf(at);
-  const callee = call.getExpression().getText().replace(/\s+/g, '').slice(0, 40);
+  const callee = quoteInId(call.getExpression(), 40).replaceAll(' ', '');
   return `${Node.isNewExpression(call) ? 'new ' : ''}${callee}(arg ${index})@${startLineOf(call)}`;
 };
 

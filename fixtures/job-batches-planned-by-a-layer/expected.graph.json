@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "job-batches-planned-by-a-layer",
-  "generatedAt": "2026-11-23T14:36:45.427Z",
+  "generatedAt": "2026-12-31T03:18:22.650Z",
   "nodes": [
     {
       "id": "channel:invoices",
@@ -1409,7 +1410,7 @@
       "file": "src/server.ts",
       "line": 30,
       "params": [
-        "object"
+        "Record<string,never>"
       ]
     },
     {
@@ -1504,7 +1505,7 @@
       "reason": "call-dynamic-receiver",
       "level": "info",
       "hint": "The receiver has no single class type; inject a class to make the edge visible.",
-      "symbol": "POST /signup@12 -> res.status(202).end",
+      "symbol": "POST /signup@12 -> res.status(…).end …#08",
       "meta": {
         "causes": [
           {
@@ -1514,7 +1515,7 @@
               {
                 "file": "src/server.ts",
                 "line": 14,
-                "symbol": "POST /signup@12 -> res.status(202).end"
+                "symbol": "POST /signup@12 -> res.status(…).end …#08"
               },
               {
                 "file": "src/server.ts",
@@ -1524,7 +1525,7 @@
               {
                 "file": "src/server.ts",
                 "line": 23,
-                "symbol": "POST /orders/:orderId/invoices@17 -> res.status(202).end"
+                "symbol": "POST /orders/:orderId/invoices@17 -> res.status(…).end …#08"
               }
             ]
           }

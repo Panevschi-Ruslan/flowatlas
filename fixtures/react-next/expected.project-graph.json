@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:46:29.606Z",
+  "builtAt": "2026-12-31T03:27:06.402Z",
   "services": [
     {
       "name": "shop",
       "repo": "./shop",
       "type": "nextjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -762,10 +764,10 @@
           "params": [
             {
               "name": "job",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{POST:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{POST:Function}"
         }
       }
     },
@@ -781,10 +783,10 @@
           "params": [
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+          "returns": "Function"
         }
       }
     },
@@ -1116,7 +1118,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{refresh:{prototype:any;length:number;arguments:any;caller:Function;name:string};rename:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{refresh:Function;rename:Function}"
         }
       }
     },
@@ -1136,7 +1138,7 @@
               "type": "string"
             }
           ],
-          "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{load:Function}"
         }
       }
     }
@@ -1589,9 +1591,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "app/api/(admin)/invoices/route.ts",
       "line": 18
     },
@@ -1601,9 +1603,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "app/api/(admin)/invoices/route.ts",
       "line": 18,
       "meta": {
@@ -1628,9 +1630,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{POST:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{POST:Function}",
       "file": "app/api/jobs/route.ts",
       "line": 14
     },
@@ -1709,9 +1711,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "app/api/reports/route.ts",
       "line": 14
     },
@@ -1721,9 +1723,9 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
-      "returns": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+      "returns": "Function",
       "file": "app/api/reports/route.ts",
       "line": 14,
       "meta": {
@@ -1936,7 +1938,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{refresh:{prototype:any;length:number;arguments:any;caller:Function;name:string};rename:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{refresh:Function;rename:Function}",
       "file": "src/components/OrdersPanel.tsx",
       "line": 12
     },
@@ -1948,7 +1950,7 @@
       "params": [
         "string"
       ],
-      "returns": "{load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{load:Function}",
       "file": "src/components/OrdersPanel.tsx",
       "line": 13
     },

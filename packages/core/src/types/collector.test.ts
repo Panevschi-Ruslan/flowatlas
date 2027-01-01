@@ -300,8 +300,19 @@ export class Api {
   maybe(on: boolean) { return { id: 'x', ...(on ? { extra: 1 } : {}) }; }
   partial(body: Partial<Order>): Partial<Order> { return body; }
   order(): Order { return null as never; }
+  required(): Required<Cart> { return null as never; }
+  written(): { [K in keyof Cart]-?: Cart[K] } { return null as never; }
+  picked(): Pick<Cart, 'note' | 'id'> { return null as never; }
 }
+export class Cart { id!: string; note?: string; gift?: string | null }
 `;
+
+  it.each([true, false])('reads what a mapped type makes required as required, and keeps the rest (R256, strict %s)', (strict) => {
+    const read = collect(SOURCE, strict);
+    expect(read('required')).toMatch(/^\{id:string;note:string;gift:(?:null\|string|string\|null)\}$/);
+    expect(read('written')).toBe(read('required'));
+    expect(read('picked')).toBe('{id:string;note?:string}');
+  });
 
   it('keeps the properties written beside a spread, not only what the spread brings', () => {
     const read = collect(SOURCE, true);

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { openChokidar, openProbe, type FileWatcher, type WatchDirectory } from './watch.js';
 import type { WatchEventName } from './watch-surroundings.js';
@@ -80,19 +80,21 @@ describe('the probe that says a watcher is listening', () => {
     probe.close();
   });
 
-  it('starts one more watch each time it is asked, and only the newest one answers', async () => {
+  it('starts a watch on a directory of its own each time it is asked, and only the newest one answers', async () => {
     // The first watch keeps reporting; the one started after it never does.
     const fake = fakeDirectoryWatches([0, undefined]);
     const probe = openProbe({ watchDirectory: fake.watchDirectory, everyMs: 10, withinMs: 120 });
     expect(await probe.heard()).toBe(true);
     expect(await probe.heard()).toBe(false);
-    // One directory of its own, watched twice.
+    // Another directory, and not one below the first: the stream of events from before covers that one and all in it (R265).
+    const [first, second] = fake.dirs as [string, string];
     expect(fake.dirs).toHaveLength(2);
-    expect(fake.dirs[1]).toBe(fake.dirs[0]);
+    expect(second).not.toBe(first);
+    expect(dirname(second)).toBe(dirname(first));
     probe.close();
   });
 
-  it('closes every watch it started and removes its directory when it is closed', async () => {
+  it('closes every watch it started and removes their directories when it is closed', async () => {
     const fake = fakeDirectoryWatches([0, 0]);
     const probe = openProbe({ watchDirectory: fake.watchDirectory, everyMs: 10 });
     await probe.heard();
@@ -100,7 +102,7 @@ describe('the probe that says a watcher is listening', () => {
     expect(fake.closed()).toBe(0);
     probe.close();
     expect(fake.closed()).toBe(2);
-    expect(existsSync(fake.dirs[0] as string)).toBe(false);
+    expect(fake.dirs.map((dir) => existsSync(dir))).toEqual([false, false]);
   });
 
   it('says it did not hear when it cannot start a watch, and leaves nothing behind', async () => {
@@ -126,7 +128,7 @@ describe('chokidar, as a watch opens it', () => {
   afterEach(async () => {
     await watcher?.close();
     watcher = undefined;
-  });
+  }, 60_000);
 
   /** The first event for a path, however long the platform takes: the test's timeout bounds it. */
   const nextEventFor = (opened: FileWatcher, path: string): Promise<WatchEventName> =>

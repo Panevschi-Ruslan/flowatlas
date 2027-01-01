@@ -31,6 +31,7 @@ import { Requests } from './requests.js';
 import { Tables } from './tables.js';
 import { Tasks } from './tasks.js';
 import { Values } from './settings.js';
+import { MethodsNamed } from './unread-messages.js';
 
 /** The name this reading has among the entry adapters. */
 export const FASTAPI_ROUTES = 'fastapi-routes';
@@ -110,6 +111,7 @@ class Writing {
   readonly #queries: Queries;
   readonly #events: Events;
   readonly #tasks: Tasks;
+  readonly #methods: MethodsNamed;
   readonly listen: readonly ListenPort[];
   readonly #asking: Asking;
   readonly #served: Served[] = [];
@@ -151,6 +153,7 @@ class Writing {
     this.#queries = new Queries(values, new Tables(values, options.modules, classes), this.#calls, options);
     this.#events = new Events(values, options.modules, new Channels(this.#calls, options), new MessageTypes(values, requestTypes, annotations, this.#shapes));
     this.#tasks = new Tasks(values, options.modules, this.#calls, options);
+    this.#methods = new MethodsNamed(values, options.modules, options.builder, this.#calls);
     this.listen = listensOf(values);
     this.#asking = values.asking;
   }
@@ -177,6 +180,7 @@ class Writing {
     this.#queries.write();
     this.#events.write();
     this.#tasks.write();
+    this.#methods.write();
     this.#shapes.write(this.options.builder);
     this.#rowsOfModels();
     const { taken, most, limit, ranOut } = this.#asking;

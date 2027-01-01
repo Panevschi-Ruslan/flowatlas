@@ -20,7 +20,7 @@
  * - `refusesUndeclared`: a request with a field that is not among these is refused.
  * - `unread`: why nothing of it is known.
  */
-import type { TypeEntry, TypeRefAst } from '@flowatlas/core';
+import { hasBrandName, type TypeEntry, type TypeRefAst } from '@flowatlas/core';
 
 type Meta = Readonly<Record<string, unknown>> | undefined;
 
@@ -49,6 +49,13 @@ export const isOpen = (meta: Meta): boolean => meta?.['open'] === true;
 export const isChecked = (meta: Meta): boolean => meta?.['wireShape'] === true;
 export const refusesUndeclared = (meta: Meta): boolean => meta?.['refusesUndeclared'] === true;
 export const isPresenceUnread = (meta: Meta): boolean => meta?.['presence'] === 'unread';
+
+/** Whether the reader found a field to be a brand among data, which an object cast to the type does not have (R257). */
+export const isMaybeBrand = ({ optional, meta }: { readonly optional: boolean; readonly meta: Meta }): boolean => optional && meta?.['optionalBy'] === 'brand';
+
+/** The same of a type written in place, whose text has no room for what was found: it says the name, the one value and that the field may be left out, which is what a brand is found by. */
+export const isBrandInPlace = ({ name, optional, type }: { readonly name: string; readonly optional: boolean; readonly type: TypeRefAst }): boolean =>
+  optional && hasBrandName(name) && (type.kind === 'literal' || (type.kind === 'primitive' && type.name === 'symbol'));
 
 const textsIn = (value: unknown): readonly string[] => (Array.isArray(value) ? value.filter((each): each is string => typeof each === 'string') : []);
 

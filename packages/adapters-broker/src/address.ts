@@ -17,12 +17,15 @@ import {
 } from '@flowatlas/core';
 import { Node, VariableDeclarationKind, type Node as TsNode, type ParameterDeclaration } from 'ts-morph';
 import {
+  foldedNames,
   isResolved,
   resolveChannelName,
+  withoutEmptyNames,
   type ChannelResolution,
   type ChannelVia,
   type ResolvedChannel,
 } from './channel-name.js';
+import { quoteOf } from './row-site.js';
 
 /**
  * Reading an address that may be written in parts, and once per element of a list.
@@ -130,6 +133,15 @@ export interface AddressedElement {
    */
   readonly heldIn?: string;
 }
+
+/** `withoutEmptyNames` for each: an empty name beside others is an element of its own that was not read. */
+export const withoutEmptyElements = (elements: readonly AddressedElement[]): readonly AddressedElement[] =>
+  elements.flatMap((element) => {
+    const resolution = withoutEmptyNames(element.resolution);
+    if (resolution === element.resolution) return [element];
+    const lost = isResolved(resolution) ? (resolution.beside ?? []) : [];
+    return [{ ...element, resolution }, ...lost.map((each): AddressedElement => ({ resolution: each }))];
+  });
 
 /**
  * The name inside a longer spelling of it - the core's, because the linker
@@ -436,7 +448,7 @@ export const readWritten = (
   config: Pick<FlowatlasConfig, 'sharedPackages'>,
 ): AddressedElement => {
   const parts: readonly AddressPart[] = Array.isArray(part) ? part : [part as AddressPart];
-  const text = expression.getText().slice(0, 60);
+  const text = quoteOf(expression);
   const readings = parts.map((each) => readPart(each, 'literal' in each ? [] : [[{ expression, reached: true }]], 0, config, text));
   const awaiting = awaitingOf(parts, readings);
   const grantable = readings.every((reading) => isResolved(reading)) ? undefined : grantableOf(parts, readings);
@@ -453,13 +465,5 @@ export const readWritten = (
  * edge per channel: every name any element reached, or the first refusal when
  * none reached one.
  */
-export const collapsed = (elements: readonly AddressedElement[]): ChannelResolution => {
-  const resolved = elements
-    .map((element) => element.resolution)
-    .filter((resolution): resolution is ResolvedChannel => isResolved(resolution));
-  const [first] = resolved;
-  if (first === undefined) {
-    return elements[0]?.resolution ?? { unresolved: 'channel-dynamic', text: '' };
-  }
-  return { ...first, names: [...new Set(resolved.flatMap((resolution) => resolution.names))] };
-};
+export const collapsed = (elements: readonly AddressedElement[]): ChannelResolution =>
+  foldedNames(elements.map(({ resolution }) => resolution)) ?? { unresolved: 'channel-dynamic', text: '' };

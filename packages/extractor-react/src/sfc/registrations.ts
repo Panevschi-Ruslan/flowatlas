@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { configValueAt, hasDependency, normalizeFilePath, packageOfSpecifier, parseSyntax, resolveFrom, startLineOf, type PackageJson } from '@flowatlas/core';
+import { configValueAt, hasDependency, normalizeFilePath, packageOfSpecifier, parseSyntax, quoteInId, quoteOnOneLine, resolveFrom, startLineOf, type PackageJson } from '@flowatlas/core';
 import { nuxtApplicationOf, VITE_CONFIGS } from '@flowatlas/adapters-entry';
 import type { Node as TsNode, SourceFile } from 'ts-morph';
 import { Node, SyntaxKind, ts } from 'ts-morph';
@@ -263,7 +263,7 @@ const receiverName = (expression: TsNode): string => {
   for (let callee = Node.isCallExpression(at) ? at.getExpression() : undefined; callee !== undefined && Node.isPropertyAccessExpression(callee); callee = Node.isCallExpression(at) ? at.getExpression() : undefined) {
     at = callee.getExpression();
   }
-  return Node.isCallExpression(at) ? `${at.getExpression().getText()}(...)` : at.getText();
+  return Node.isCallExpression(at) ? `${quoteInId(at.getExpression(), Number.POSITIVE_INFINITY)}(...)` : quoteInId(at, Number.POSITIVE_INFINITY);
 };
 
 /**
@@ -297,7 +297,7 @@ export const installedPlugins = (pkg: PackageJson, sources: readonly SourceFile[
         return;
       }
       if (PLUGINS_WITHOUT_COMPONENTS.has(name)) return;
-      unknown.push({ written: `${receiverName(callee.getExpression())}.use(${plugin.getText().replace(/\s+/g, ' ').slice(0, 40)})`, file: normalizeFilePath(sourceFile.getFilePath(), repoDir), line: startLineOf(node) });
+      unknown.push({ written: `${receiverName(callee.getExpression())}.use(${quoteOnOneLine(plugin, 40)})`, file: normalizeFilePath(sourceFile.getFilePath(), repoDir), line: startLineOf(node) });
     });
   }
   // A prefix the application sets is the library's names (P262); one written as code names nothing, and is said.

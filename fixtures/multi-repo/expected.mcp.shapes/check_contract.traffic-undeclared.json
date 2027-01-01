@@ -18,7 +18,7 @@
       "from": "ui_api_call:web#src/app/orders-api.service.ts:95:12",
       "request": {
         "status": "unchecked",
-        "left": "object",
+        "left": "Record<string,never>",
         "right": "string",
         "note": "the sending side declares no named type"
       },
@@ -27,12 +27,8 @@
         "left": "unknown",
         "right": "type:axios#AxiosResponse<type:@fx/contracts#OrderDto>",
         "note": "the sending side declares no named type"
-      },
-      "unsettled": "no named type on both ends, and no field read on either"
+      }
     }
   ],
-  "complete": true,
-  "next": [
-    "get_type({type: \"type:axios#AxiosResponse<type:@fx/contracts#OrderDto>\"})"
-  ]
+  "complete": true
 }

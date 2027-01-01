@@ -19,8 +19,10 @@ import { WORDS_SQL } from './words.js';
  * 2 stores each row's kind and a finding's risk on `unresolved` (P208).
  * 3 stores every name's words in `words`, an FTS5 table (P383); a reader of an
  * older database indexes them in memory on its first search.
+ * 4 stores the parameters of a generic in `types.type_params` (R244), and
+ * holds no password: a reader cleans what an older one kept (R249).
  */
-export const GRAPH_DB_FORMAT_VERSION = 3;
+export const GRAPH_DB_FORMAT_VERSION = 4;
 
 export const SCHEMA_SQL = `-- Projection of the project graph, rebuilt from scratch on every build.
 -- The JSON graph stays the canonical artefact; this exists so that questions
@@ -67,7 +69,10 @@ CREATE TABLE types (
   -- back out of here is an empty set, and two enums that have drifted apart
   -- compare as though they agreed.
   members         TEXT NOT NULL DEFAULT '[]',
-  meta            TEXT NOT NULL DEFAULT '{}'
+  meta            TEXT NOT NULL DEFAULT '{}',
+  -- The names a generic is written with (R244). Without them a field of its
+  -- parameter reads as a type of that name.
+  type_params     TEXT NOT NULL DEFAULT '[]'
 );
 
 CREATE TABLE unresolved (

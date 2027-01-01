@@ -134,9 +134,9 @@ const refersTo = (node: TsNode, declarations: readonly TsNode[]): boolean => {
   return false;
 };
 
-/** The name a member or a name is known by. */
+/** The name a member or a name is known by, and what it is where it has none: its code is a whole declaration's, with the values in it. */
 const nameOfDeclaration = (declaration: TsNode): string =>
-  (declaration as unknown as { getName?: () => string | undefined }).getName?.() ?? declaration.getText().slice(0, 40);
+  (declaration as unknown as { getName?: () => string | undefined }).getName?.() ?? `(${declaration.getKindName()})`;
 
 /** One way the subject is reached: a declaration whose value is it, or is made of what reaches it. */
 interface Exposure {

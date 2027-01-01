@@ -1,0 +1,7 @@
+{
+  "services": [
+    { "name": "catalog", "repo": "./catalog", "type": "nestjs", "baseUrlEnv": ["CATALOG_URL"] },
+    { "name": "orders", "repo": "./orders", "type": "nestjs" }
+  ],
+  "output": ".flowatlas"
+}

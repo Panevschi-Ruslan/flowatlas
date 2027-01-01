@@ -25,7 +25,7 @@ export const runHotspots = (options: HotspotsOptions): HotspotsRun => {
     const top = options.top === undefined ? 20 : Math.max(Number(options.top), 1);
     const edgeTypes = options.edge === undefined || options.edge.length === 0 ? HOTSPOT_EDGES : options.edge;
 
-    const graph = loadGraph(db, { edgeTypes });
+    const graph = loadGraph(db, { edgeTypes, withoutUnreachedTakes: true });
     const ranked = inDegree(graph, {
       ...(options.type === undefined ? {} : { types: options.type }),
       ...(options.crossService === true ? { crossService: true } : {}),

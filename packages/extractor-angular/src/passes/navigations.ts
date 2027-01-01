@@ -1,4 +1,4 @@
-import { lineOf, makeSymbolId, methodBodies, moduleFunctions, NAVIGATES_META, normalizePath, type NamedFunction } from '@flowatlas/core';
+import { lineOf, makeSymbolId, methodBodies, moduleFunctions, NAVIGATES_META, normalizePath, quoteOnOneLine, type NamedFunction } from '@flowatlas/core';
 import type { CallExpression, ClassDeclaration, Node as TsNode } from 'ts-morph';
 import { Node } from 'ts-morph';
 import type { AngularExtractContext, RouteEntry } from '../context.js';
@@ -81,13 +81,13 @@ const writtenOf = (method: string, argument: TsNode | undefined, extras: TsNode 
       .join('/')
       .replace(/\/{2,}/g, '/');
   }
-  if (path === undefined) return { code: argument.getText().replace(/\s+/g, ' ').slice(0, 60) };
+  if (path === undefined) return { code: quoteOnOneLine(argument) };
   // `{ relativeTo: this.route }`: under the route the component is shown at, which is not read here.
   const relative = extras !== undefined && Node.isObjectLiteralExpression(extras) && extras.getProperty('relativeTo') !== undefined && !path.startsWith('/');
   if (relative) return { relative: path };
   // An address that is nothing but values read at run time (`[entry.route]`) names no route to look for: code (P370).
   if (path.includes(':param') && path.split('/').every((segment) => segment === '' || segment === ':param')) {
-    return { code: argument.getText().replace(/\s+/g, ' ').slice(0, 60) };
+    return { code: quoteOnOneLine(argument) };
   }
   return { path };
 };

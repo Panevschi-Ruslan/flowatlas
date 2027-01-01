@@ -365,7 +365,7 @@ describe("Strapi's routes registered in code, installed plugins and extensions o
       { 'config/plugins.js': "module.exports = {\n  built: { enabled: true, resolve: './src/plugins/built' },\n  computed: { enabled: true, resolve: pluginPath('x') },\n};\n" },
     );
     expect(read.unresolved.map((row) => `${row.reason} ${row.message}`)).toEqual([
-      "route-registry-unread The routes of the Strapi plugin computed are not read: config/plugins resolves it from pluginPath('x') not written as a path.",
+      "route-registry-unread The routes of the Strapi plugin computed are not read: config/plugins resolves it from pluginPath('…') …#c4 not written as a path.",
       "route-registry-unread The routes of src/plugins/built/strapi-server.js are not read: its server entry hands what require('./dist/server') loads at line 1, which is no file there.",
     ]);
   });
@@ -494,6 +494,15 @@ describe("Strapi plugins shipped only bundled, plugins not installed, controller
     ]);
     expect(read.entries.find((entry) => entry.label === 'GET /api/tags/tags')?.meta?.['declaredIn']).toBe('node_modules/strapi-plugin-tags/dist/server/server.js');
     expect(read.unresolved).toEqual([]);
+  });
+
+  it('says what an entry hands without the values in it (R264)', () => {
+    const read = extract(
+      strapiServerAdapter,
+      { 'src/plugins/made/strapi-server.js': "module.exports = serverFrom({ password: 'hunter2' });\n" },
+      { 'config/plugins.js': "module.exports = {\n  made: { enabled: true, resolve: './src/plugins/made' },\n};\n" },
+    );
+    expect(read.unresolved.map((row) => row.message)).toEqual([expect.stringMatching(/its server entry hands serverFrom\(\{ password: '…' \}\) …#[0-9a-f]{2} at line 1/)]);
   });
 
   it('says how far a bundle it cannot read was followed, and where it stopped', () => {

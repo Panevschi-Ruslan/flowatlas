@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "express-chained-app",
-  "generatedAt": "2026-11-23T14:34:49.815Z",
+  "generatedAt": "2026-12-31T03:15:40.586Z",
   "nodes": [
     {
       "id": "entry:express-chained-app:http:GET:/api/v1/items",

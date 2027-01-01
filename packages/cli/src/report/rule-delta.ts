@@ -10,18 +10,20 @@ import { ruleFailures, type DiffRules, type RulesReport, type RuleViolation } fr
 
 const keysOf = (violations: readonly RuleViolation[]): Set<string> => new Set(violations.map((item) => item.key));
 
-/** The two sides' reports read against each other. */
-export const classifyRules = (base: Pick<RulesReport, 'violations' | 'excused'>, head: Pick<RulesReport, 'violations' | 'excused'>): DiffRules => {
+/** The two sides' reports read against each other; what a base of another version alone has is not compared, as for contracts (R242). */
+export const classifyRules = (base: Pick<RulesReport, 'violations' | 'excused'>, head: Pick<RulesReport, 'violations' | 'excused'>, isOtherVersion = false): DiffRules => {
   const before = keysOf(base.violations);
   const after = keysOf(head.violations);
   // Excused on the head side, which is the side that ships: a violation a
   // person accepted on this branch is not one this branch fixed.
   const excused = keysOf(head.excused);
+  const gone = base.violations.filter((item) => !after.has(item.key) && !excused.has(item.key));
   return {
     new: head.violations.filter((item) => !before.has(item.key)),
-    fixed: base.violations.filter((item) => !after.has(item.key) && !excused.has(item.key)),
+    fixed: isOtherVersion ? [] : gone,
     existing: head.violations.filter((item) => before.has(item.key)),
     excused: [...head.excused],
+    ...(isOtherVersion ? { notCompared: gone } : {}),
   };
 };
 

@@ -39,6 +39,16 @@ describe('writeOpenapiDocument (P118)', () => {
     expect(open.paths['/orders/{id}']!['get']!['parameters']).toEqual(doc.paths['/orders/{id}']!['get']!['parameters']);
   });
 
+  it('writes the query of the type the service has, where the id is another type to another service (R256)', () => {
+    const graph = specGraph();
+    const page = (name: string) => ({ name: 'Page', kind: 'object' as const, declaredIn: '@shop/contracts', structuralHash: name, fields: [{ name, type: 'string', optional: false }] });
+    const id = 'type:@shop/contracts#Page';
+    graph.types[id] = { ...page('price'), meta: { readings: [{ in: ['orders'], type: page('place') }] } };
+    for (const edge of graph.edges) if (edge.meta?.['query'] !== undefined) edge.meta = { ...edge.meta, query: id };
+    const open = writeOpenapiDocument(lookupOf(graph), 'orders', { publicRoutes: [] })!.document as typeof doc;
+    expect(open.paths['/orders/{id}']!['get']!['parameters']).toContainEqual({ name: 'place', in: 'query', required: true, schema: { type: 'string' } });
+  });
+
   it('writes the body as it goes over the wire, through the contract check\'s wire rules (D1)', () => {
     const body = doc.components.schemas['CreateOrder']!;
     const properties = body['properties'] as Record<string, unknown>;

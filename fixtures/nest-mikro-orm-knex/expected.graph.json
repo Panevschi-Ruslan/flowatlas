@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-mikro-orm-knex",
-  "generatedAt": "2026-11-23T14:44:04.080Z",
+  "generatedAt": "2026-12-31T03:22:43.609Z",
   "nodes": [
     {
       "id": "db_query:nest-mikro-orm-knex#src/inventory/inventory-level.repository.ts:24:12",
@@ -18,7 +19,7 @@
         ],
         "package": "knex",
         "method": "select",
-        "receiver": "super\n      .getActiveManager<SqlEntityManager>()\n      .getKnex()({ il: 'invent",
+        "receiver": "super\n      .getActiveManager<SqlEntityManager>()\n      .getKnex()({ il: '…' }) …#50",
         "source": "string-arg"
       }
     },
@@ -37,7 +38,7 @@
         ],
         "package": "knex",
         "method": "select",
-        "receiver": "knex('inventory_level')",
+        "receiver": "knex('…') …#50",
         "source": "string-arg"
       }
     },
@@ -56,7 +57,7 @@
         ],
         "package": "knex",
         "method": "first",
-        "receiver": "knex\n      .select('location_id')\n      .from('reservation_item')\n      .where('",
+        "receiver": "knex\n      .select('…')\n      .from('reservation_item')\n      .where('…', itemId …#43",
         "source": "string-arg"
       }
     },
@@ -75,7 +76,7 @@
         ],
         "package": "knex",
         "method": "update",
-        "receiver": "this.em\n      .getKnex()('inventory_level')\n      .where('inventory_item_id', it",
+        "receiver": "this.em\n      .getKnex()('…')\n      .where('…', itemId) …#5c",
         "source": "string-arg"
       }
     },

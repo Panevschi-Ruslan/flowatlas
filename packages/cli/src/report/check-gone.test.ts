@@ -182,7 +182,101 @@ describe('a crossing handed over by a call', () => {
     expect(goneIn(compare(deployed, candidate))).toEqual(gone);
   });
 
+  // The handler is wrapped in the same deploy: each end is asked by itself (R246).
+  const wrapped = (publishes: Publish[], calls: Array<[string, string]> = [], more: Partial<Side> = {}): Side => ({ publishes, to: 'Alerts.handle', calls: [...calls, ...toBoth], ...more });
+  const led: Array<[string, string]> = [[PLACE, TELL]];
+  it.each<[name: string, deployed: Side, candidate: Side, gone: string[]]>([
+    ['is gone where the one it calls published before', { publishes: [place, tell], calls: led }, wrapped([tell], led), [idOf(place)]],
+    ['is gone where the one it calls published before, on another line now', { publishes: [place, tell], calls: led }, wrapped([{ ...tell, line: 38 }], led), [idOf(place)]],
+    ['is gone where the one that called it published before', { publishes: [tell, place], calls: led }, wrapped([place]), [idOf(tell)]],
+    ['is there in a method the old one calls', { publishes: [place] }, wrapped([tell], led), []],
+    ['is there where the one it calls has both now', { publishes: [place, tell], calls: led }, wrapped([tell, { ...tell, line: 44 }], led), []],
+    ['is there for both that publish still', { publishes: [place, tell], calls: led }, wrapped([place, tell], led), []],
+    ['is gone where the one it calls sends another type, as before', { publishes: [{ ...place, kind: 'Sold' }, { ...tell, kind: 'Held' }], calls: led }, wrapped([{ ...tell, kind: 'Held' }], led), [idOf(place)]],
+    ['is gone where the one it calls published before, and hands that on', { publishes: [place, again], calls: [[PLACE, `shop#${A}:Orders.again`]] }, wrapped([tell], [[PLACE, `shop#${A}:Orders.again`], [`shop#${A}:Orders.again`, TELL]]), [idOf(place)]],
+    ['is there where the one it calls hands on both', { publishes: [place, again], calls: [[PLACE, `shop#${A}:Orders.again`]] }, wrapped([tell, { ...tell, line: 44 }], [[PLACE, `shop#${A}:Orders.again`], [`shop#${A}:Orders.again`, TELL]]), []],
+    ['is there where both call a new one', { publishes: [place, again], calls: [[PLACE, `shop#${A}:Orders.again`]] }, wrapped([tell], [[PLACE, `shop#${A}:Orders.again`], [`shop#${A}:Orders.again`, TELL], [PLACE, TELL]]), []],
+    ['is there where the one it calls sends its type now as well', { publishes: [{ ...place, kind: 'Sold' }, { ...tell, kind: 'Held' }], calls: led }, wrapped([{ ...tell, kind: 'Held', line: 50 }, { ...tell, kind: 'Sold' }], led), []],
+    ['is there in a method of another name', { publishes: [place] }, wrapped([{ ...place, method: 'Orders.sell' }]), []],
+    ['is there for both in methods of other names', { publishes: [place, again] }, wrapped([{ ...place, method: 'Orders.sell' }, { ...again, method: 'Orders.repeat' }]), []],
+    ['is gone in a method of another name, where the new handler does not call the old', { publishes: [place] }, { publishes: [{ ...place, method: 'Orders.sell' }], to: 'Alerts.handle', calls: [[alerts('Alerts.other'), alerts('Alerts.on')]] }, [idOf(place)]],
+    ['is gone where the other name was there', { publishes: [place], others: [[A, 'Orders.sell']] }, wrapped([{ ...place, method: 'Orders.sell' }]), [idOf(place)]],
+    ['is gone for one of two where one method has another name', { publishes: [place, again] }, wrapped([{ ...place, method: 'Orders.sell' }]), [idOf(again)]],
+    // As without the wrapped handler: the new method is what the other one calls, and nothing says that it is the renamed one.
+    ['is gone with its method, where the new one is what another calls', { publishes: [place, again] }, wrapped([tell], led), [idOf(again)]],
+    ['is there in a method of another name that its callers call', { publishes: [place, again], calls: [[list, `shop#${A}:Orders.again`]] }, wrapped([tell], [...led, [list, TELL]]), []],
+  ])('with the handler wrapped as well, %s', (_name, deployed, candidate, gone) => {
+    expect(goneIn(compare(deployed, candidate))).toEqual(gone);
+  });
+
+  it('is gone at the end that takes it, where the publish moved into a new method as well', () => {
+    const [on, log] = [consumer('Alerts.on'), consumer('Alerts.log')];
+    const calls: Array<[string, string]> = [[alerts('Alerts.log'), alerts('Alerts.on')]];
+    const sideOf = (publish: Publish, takers: string[], more: Array<[string, string]> = []) => {
+      const graph = graphOf({ publishes: [publish], calls: [...calls, ...more] });
+      const crossings = takers.map((to): Crossing => ({ exchange: { edge: { from: idOf(publish), to, type: 'emits' }, symbols: [`shop#${A}:${publish.method}`, to] }, isExcused: false }));
+      return { crossings, graph: { ...graph, nodes: [...graph.nodes, node(log, 'src/alerts.ts', 'alerts')], edges: [...graph.edges.filter((each) => each.type !== 'consumes'), ...takers.map((to) => edge('channel:sold', 'consumes', to))] } };
+    };
+    const was = sideOf(place, [on, log]);
+    for (const now of [sideOf(place, [log]), sideOf(tell, [log], led)]) {
+      const compared = compareCrossings({ deployed: was.crossings, candidate: now.crossings }, { deployed: was.graph, candidate: now.graph }, []);
+      expect(compared.gone.map(({ crossing }) => crossing.exchange.edge.to)).toEqual([on]);
+    }
+  });
+
+  it('is gone at the end that takes it, where the other handler called that one before and is wrapped', () => {
+    const [on, log, handle] = ['Alerts.on', 'Alerts.log', 'Alerts.handle'];
+    const sideOf = (takers: string[], calls: Array<[string, string]>) => {
+      const graph = graphOf({ publishes: [place], calls: calls.map(([from, to]) => [alerts(from), alerts(to)]) });
+      const crossings = takers.map((to): Crossing => ({ exchange: { edge: { from: idOf(place), to: consumer(to), type: 'emits' }, symbols: [PLACE, consumer(to)] }, isExcused: false }));
+      return { crossings, graph: { ...graph, edges: [...graph.edges.filter((each) => each.type !== 'consumes'), ...takers.map((to) => edge('channel:sold', 'consumes', consumer(to)))] } };
+    };
+    const goneTo = (was: ReturnType<typeof sideOf>, now: ReturnType<typeof sideOf>): string[] =>
+      compareCrossings({ deployed: was.crossings, candidate: now.crossings }, { deployed: was.graph, candidate: now.graph }, []).gone.map(({ crossing }) => crossing.exchange.edge.to);
+    const was = sideOf([on, log], [[on, log]]);
+    expect(goneTo(was, sideOf([handle], [[handle, on], [on, log]]))).toEqual([consumer(log)]);
+    expect(goneTo(was, sideOf([handle], [[handle, on], [on, log], [handle, log]]))).toEqual([]);
+    expect(goneTo(was, sideOf([handle, 'Alerts.page'], [[handle, on], [on, log], ['Alerts.page', log]]))).toEqual([]);
+  });
+
+  // The new one calls the one that stays, so it is not the other under a new name (R246).
+  it.each<[name: string, stays: string, went: string, calls: Array<[string, string]>, before: Array<[string, string]>, gone: string[]]>([
+    ['the one it does not call', 'Alerts.on', 'Alerts.log', [['Alerts.handle', 'Alerts.on']], [], ['Alerts.log']],
+    ['the one it does not call, the other way round', 'Alerts.log', 'Alerts.on', [['Alerts.handle', 'Alerts.log']], [], ['Alerts.on']],
+    ['neither, where it calls both', 'Alerts.on', 'Alerts.log', [['Alerts.handle', 'Alerts.on'], ['Alerts.on', 'Alerts.log']], [], []],
+    ['the one that stays, where the other called it before and may be the new one', 'Alerts.on', 'Alerts.log', [['Alerts.handle', 'Alerts.on']], [['Alerts.log', 'Alerts.on']], ['Alerts.on']],
+  ])('is gone at the end that takes it, where one of two handlers is wrapped and the other dropped: %s', (_name, stays, went, calls, before, gone) => {
+    const sideOf = (publish: Publish, takers: string[], pairs: Array<[string, string]>) => {
+      const graph = graphOf({ publishes: [publish], to: takers[0]!, calls: pairs.map(([from, to]) => [alerts(from), alerts(to)]) });
+      const crossings = takers.map((to): Crossing => ({ exchange: { edge: { from: idOf(publish), to: consumer(to), type: 'emits' }, symbols: [`shop#${A}:${publish.method}`, consumer(to)] }, isExcused: false }));
+      return { crossings, graph: { ...graph, nodes: [...graph.nodes, ...takers.map((to) => node(consumer(to), 'src/alerts.ts', 'alerts'))], edges: [...graph.edges.filter((each) => each.type !== 'consumes'), ...takers.map((to) => edge('channel:sold', 'consumes', consumer(to)))] } };
+    };
+    const was = sideOf(place, [stays, went], before);
+    for (const publish of [place, { ...place, method: 'Orders.sell' }]) {
+      const now = sideOf(publish, ['Alerts.handle'], calls);
+      const compared = compareCrossings({ deployed: was.crossings, candidate: now.crossings }, { deployed: was.graph, candidate: now.graph }, []);
+      expect(compared.gone.map(({ crossing }) => crossing.exchange.edge.to)).toEqual(gone.map(consumer));
+    }
+  });
+
+  // Before and after the other by name, which is the order they are asked in.
+  it.each(['Alerts.add', 'Alerts.on'])('is gone with its handler %s, where the one it called takes it as before, and is there where that one took none', (on) => {
+    const log = 'Alerts.log';
+    const sideOf = (takers: string[], calls: Array<[string, string]>) => {
+      const graph = graphOf({ publishes: [place], to: takers[0]!, calls: calls.map(([from, to]) => [alerts(from), alerts(to)]) });
+      const crossings = takers.map((to): Crossing => ({ exchange: { edge: { from: idOf(place), to: consumer(to), type: 'emits' }, symbols: [PLACE, consumer(to)] }, isExcused: false }));
+      return { crossings, graph: { ...graph, edges: [...graph.edges.filter((each) => each.type !== 'consumes'), ...takers.map((to) => edge('channel:sold', 'consumes', consumer(to)))] } };
+    };
+    const now = sideOf([log], []);
+    const goneFrom = (was: ReturnType<typeof sideOf>): string[] =>
+      compareCrossings({ deployed: was.crossings, candidate: now.crossings }, { deployed: was.graph, candidate: now.graph }, []).gone.map(({ crossing }) => crossing.exchange.edge.to);
+    expect(goneFrom(sideOf([on, log], [[on, log]]))).toEqual([consumer(on)]);
+    expect(goneFrom(sideOf([on], [[on, log]]))).toEqual([]);
+  });
+
   it.each<[name: string, deployed: Side, candidate: Side, places: Array<string | undefined>]>([
+    ['in the old method, with the handler wrapped as well', { publishes: [place, tell], calls: led }, wrapped([tell], led, { gaps: [cast(A, 9, 'Orders.place')] }), [idOf(place)]],
+    ['in a new method, with the publish in another new one and the handler wrapped', { publishes: [place] }, wrapped([{ ...place, method: 'Orders.sell' }], [], { gaps: [cast(A, 30, 'Orders.offer')] }), [idOf(place)]],
     ['in the old method, which is asked about', { publishes: [place] }, { publishes: [tell], calls: [[PLACE, TELL]], gaps: [cast(A, 9, 'Orders.place')] }, [idOf(place)]],
     ['in another method it calls now', { publishes: [place] }, { publishes: [tell], calls: [[PLACE, TELL], [PLACE, list]], gaps: [cast(A, 50, 'Orders.list')] }, [idOf(place)]],
     ['in the method that has it, or another', { publishes: [place], others: [[A, 'Orders.list']] }, { publishes: [tell], calls: [[PLACE, TELL]], gaps: [cast(A, 41, 'Orders.tell'), cast(A, 50, 'Orders.list')] }, [undefined, undefined]],
@@ -204,6 +298,65 @@ describe('a crossing handed over by a call', () => {
     expect(placesIn(lost)).toEqual([idOf(place)]);
     const other = compare({ publishes: [again], others: [[A, 'Orders.again']], gaps: [gap] }, { publishes: [], others: [[A, 'Orders.again']], calls: [[PLACE, TELL]], gaps: [moved] });
     expect([goneIn(other), placesIn(other)]).toEqual([[idOf(again)], [undefined]]);
+  });
+});
+
+describe('many publishers merged into one while the handlers are wrapped', () => {
+  /** How often a map or a set was asked, which no slow machine changes. */
+  const lookupsOf = (run: () => void): number => {
+    const { get } = Map.prototype;
+    const { has } = Set.prototype;
+    let count = 0;
+    Map.prototype.get = function (key: unknown): unknown {
+      count += 1;
+      return get.call(this, key);
+    };
+    Set.prototype.has = function (value: unknown): boolean {
+      count += 1;
+      return has.call(this, value);
+    };
+    try {
+      run();
+    } finally {
+      Map.prototype.get = get;
+      Set.prototype.has = has;
+    }
+    return count;
+  };
+  type Calls = Array<[from: string, to: string]>;
+  const shop = (method: string): string => `shop#${A}:${method}`;
+  const alerts = (method: string): string => `alerts#src/alerts.ts:${method}`;
+  const sideOf = (publishes: Publish[], handlers: string[], calls: Calls): { graph: SideGraph; crossings: Crossing[] } => {
+    const sides = handlers.map((to): Side => ({ publishes, to, calls }));
+    const graphs = sides.map(graphOf);
+    return { graph: { nodes: graphs.flatMap(({ nodes }) => nodes), edges: graphs.flatMap(({ edges }) => edges), unresolved: [] }, crossings: sides.flatMap(crossingsOf) };
+  };
+  const merged = (count: number, handlers: number, isChain: boolean): { gone: number; lookups: number } => {
+    const publishes = Array.from({ length: count }, (_, at): Publish => ({ method: `Items.p${at}`, file: A, line: at + 1 }));
+    const takers = Array.from({ length: handlers }, (_, at) => `Alerts.on${at}`);
+    const chain: Calls = isChain ? publishes.slice(1).map(({ method }, at) => [shop(publishes[at]!.method), shop(method)]) : [];
+    const was = sideOf(publishes, takers, chain);
+    const now = sideOf(
+      [{ method: 'Items.tell', file: A, line: 9000 }],
+      takers.map((name) => `${name}Wrapped`),
+      [...chain, ...publishes.map(({ method }): Calls[number] => [shop(method), shop('Items.tell')]), ...takers.map((name): Calls[number] => [alerts(`${name}Wrapped`), alerts(name)])],
+    );
+    let gone = -1;
+    const lookups = lookupsOf(() => {
+      gone = compareCrossings({ deployed: was.crossings, candidate: now.crossings }, { deployed: was.graph, candidate: now.graph }, []).gone.length;
+    });
+    return { gone, lookups };
+  };
+
+  it.each<[name: string, handlers: number, isChain: boolean, growth: number]>([
+    ['one handler', 1, false, 2.5],
+    ['four handlers', 4, false, 2.5],
+    ['one handler, each publisher calling the next', 1, true, 4.5],
+    ['four handlers, each publisher calling the next', 4, true, 4.5],
+  ])('costs no more than a walk for each publisher: %s', (_name, handlers, isChain, growth) => {
+    const [few, many] = [merged(40, handlers, isChain), merged(80, handlers, isChain)];
+    expect([few.gone, many.gone]).toEqual([0, 0]);
+    expect(many.lookups / few.lookups).toBeLessThan(growth);
   });
 });
 

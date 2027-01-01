@@ -1,0 +1,2789 @@
+{
+  "schemaVersion": 8,
+  "builtAt": "2026-12-31T09:41:39.870Z",
+  "services": [
+    {
+      "name": "catalog",
+      "repo": "./catalog",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    },
+    {
+      "name": "orders",
+      "repo": "./orders",
+      "type": "nestjs",
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController",
+      "type": "provider",
+      "label": "PricesController",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 20,
+      "kind": "controller"
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.boxes",
+      "type": "method",
+      "label": "PricesController.boxes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 32,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#PriceBox"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.indexes",
+      "type": "method",
+      "label": "PricesController.indexes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 52,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#PriceIndex"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 54,
+            "why": "handed to Object.keys"
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.maps",
+      "type": "method",
+      "label": "PricesController.maps",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 37,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#PriceMap"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "byCode",
+            "line": 39
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.pairs",
+      "type": "method",
+      "label": "PricesController.pairs",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 22,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#PricePair"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.rows",
+      "type": "method",
+      "label": "PricesController.rows",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 27,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#PriceRow"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.sides",
+      "type": "method",
+      "label": "PricesController.sides",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 47,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#PriceSides"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "sides.left.amount",
+            "line": 49
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:PricesController.tables",
+      "type": "method",
+      "label": "PricesController.tables",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 42,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#PriceTable"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "table",
+            "line": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController",
+      "type": "provider",
+      "label": "StocksController",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 59,
+      "kind": "controller"
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.boxes",
+      "type": "method",
+      "label": "StocksController.boxes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 71,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#StockBox"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.indexes",
+      "type": "method",
+      "label": "StocksController.indexes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 91,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#StockIndex"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [],
+        "fieldsUnread": [
+          {
+            "line": 93,
+            "why": "handed to Object.keys"
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.maps",
+      "type": "method",
+      "label": "StocksController.maps",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 76,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#StockMap"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "byCode",
+            "line": 78
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.pairs",
+      "type": "method",
+      "label": "StocksController.pairs",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 61,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#StockPair"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.rows",
+      "type": "method",
+      "label": "StocksController.rows",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 66,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:catalog#StockRow"
+        },
+        "fieldsRead": []
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.sides",
+      "type": "method",
+      "label": "StocksController.sides",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 86,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#StockSides"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "sides.left.units",
+            "line": 88
+          }
+        ]
+      }
+    },
+    {
+      "id": "catalog#src/forms.controller.ts:StocksController.tables",
+      "type": "method",
+      "label": "StocksController.tables",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 81,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:catalog#StockTable"
+            }
+          ],
+          "returns": "number"
+        },
+        "fieldsRead": [
+          {
+            "field": "table",
+            "line": 83
+          }
+        ]
+      }
+    },
+    {
+      "id": "config_key:orders#CATALOG_URL",
+      "type": "config_key",
+      "label": "CATALOG_URL",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 30,
+      "meta": {
+        "key": "CATALOG_URL",
+        "source": "config.get"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/prices/boxes",
+      "type": "entry",
+      "label": "GET /prices/boxes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 32,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/prices/boxes",
+        "rawPath": "/prices/boxes",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/prices/pairs",
+      "type": "entry",
+      "label": "GET /prices/pairs",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 22,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/prices/pairs",
+        "rawPath": "/prices/pairs",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/prices/rows",
+      "type": "entry",
+      "label": "GET /prices/rows",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 27,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/prices/rows",
+        "rawPath": "/prices/rows",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/stocks/boxes",
+      "type": "entry",
+      "label": "GET /stocks/boxes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 71,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stocks/boxes",
+        "rawPath": "/stocks/boxes",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/stocks/pairs",
+      "type": "entry",
+      "label": "GET /stocks/pairs",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 61,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stocks/pairs",
+        "rawPath": "/stocks/pairs",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:GET:/stocks/rows",
+      "type": "entry",
+      "label": "GET /stocks/rows",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 66,
+      "kind": "http",
+      "meta": {
+        "method": "GET",
+        "path": "/stocks/rows",
+        "rawPath": "/stocks/rows",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/prices/indexes",
+      "type": "entry",
+      "label": "POST /prices/indexes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 52,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/prices/indexes",
+        "rawPath": "/prices/indexes",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/prices/maps",
+      "type": "entry",
+      "label": "POST /prices/maps",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 37,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/prices/maps",
+        "rawPath": "/prices/maps",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/prices/sides",
+      "type": "entry",
+      "label": "POST /prices/sides",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 47,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/prices/sides",
+        "rawPath": "/prices/sides",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/prices/tables",
+      "type": "entry",
+      "label": "POST /prices/tables",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 42,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/prices/tables",
+        "rawPath": "/prices/tables",
+        "controller": "PricesController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/stocks/indexes",
+      "type": "entry",
+      "label": "POST /stocks/indexes",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 91,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stocks/indexes",
+        "rawPath": "/stocks/indexes",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/stocks/maps",
+      "type": "entry",
+      "label": "POST /stocks/maps",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 76,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stocks/maps",
+        "rawPath": "/stocks/maps",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/stocks/sides",
+      "type": "entry",
+      "label": "POST /stocks/sides",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 86,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stocks/sides",
+        "rawPath": "/stocks/sides",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "entry:catalog:http:POST:/stocks/tables",
+      "type": "entry",
+      "label": "POST /stocks/tables",
+      "repo": "catalog",
+      "file": "src/forms.controller.ts",
+      "line": 81,
+      "kind": "http",
+      "meta": {
+        "method": "POST",
+        "path": "/stocks/tables",
+        "rawPath": "/stocks/tables",
+        "controller": "StocksController",
+        "adapter": "nestjs-http"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:30:43",
+      "type": "http_out",
+      "label": "GET /prices/pairs",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 30,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/prices/pairs",
+        "path": "/prices/pairs",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#PricePair",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:35:43",
+      "type": "http_out",
+      "label": "GET /prices/rows",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 35,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/prices/rows",
+        "path": "/prices/rows",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#PriceRow",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:40:43",
+      "type": "http_out",
+      "label": "GET /prices/boxes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 40,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/prices/boxes",
+        "path": "/prices/boxes",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#PriceBox",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:45:26",
+      "type": "http_out",
+      "label": "POST /prices/maps",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 45,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/prices/maps",
+        "path": "/prices/maps",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#PriceMap",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:49:26",
+      "type": "http_out",
+      "label": "POST /prices/tables",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 49,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/prices/tables",
+        "path": "/prices/tables",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#PriceTable",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:53:26",
+      "type": "http_out",
+      "label": "POST /prices/sides",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 53,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/prices/sides",
+        "path": "/prices/sides",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#PriceSides",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:57:26",
+      "type": "http_out",
+      "label": "POST /prices/indexes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 57,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/prices/indexes",
+        "path": "/prices/indexes",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#PriceIndex",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:69:43",
+      "type": "http_out",
+      "label": "GET /stocks/pairs",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 69,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/stocks/pairs",
+        "path": "/stocks/pairs",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#StockPair",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:74:43",
+      "type": "http_out",
+      "label": "GET /stocks/rows",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 74,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/stocks/rows",
+        "path": "/stocks/rows",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#StockRow",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:79:43",
+      "type": "http_out",
+      "label": "GET /stocks/boxes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 79,
+      "meta": {
+        "method": "GET",
+        "url": "${CATALOG_URL}/stocks/boxes",
+        "path": "/stocks/boxes",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "type:orders#StockBox",
+        "bodyType": null,
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:84:26",
+      "type": "http_out",
+      "label": "POST /stocks/maps",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 84,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/stocks/maps",
+        "path": "/stocks/maps",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#StockMap",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:88:26",
+      "type": "http_out",
+      "label": "POST /stocks/tables",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 88,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/stocks/tables",
+        "path": "/stocks/tables",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#StockTable",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:92:26",
+      "type": "http_out",
+      "label": "POST /stocks/sides",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 92,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/stocks/sides",
+        "path": "/stocks/sides",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#StockSides",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "http_out:orders#src/catalog.client.ts:96:26",
+      "type": "http_out",
+      "label": "POST /stocks/indexes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 96,
+      "meta": {
+        "method": "POST",
+        "url": "${CATALOG_URL}/stocks/indexes",
+        "path": "/stocks/indexes",
+        "baseUrlEnv": "CATALOG_URL",
+        "responseType": "number",
+        "bodyType": "type:orders#StockIndex",
+        "bodyFrom": "value",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/axios:HttpService",
+      "type": "provider",
+      "label": "HttpService",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/axios",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/axios",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#node_modules/@nestjs/config:ConfigService",
+      "type": "provider",
+      "label": "ConfigService",
+      "repo": "orders",
+      "file": "node_modules/@nestjs/config",
+      "kind": "external",
+      "meta": {
+        "package": "@nestjs/config",
+        "external": true
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient",
+      "type": "provider",
+      "label": "PricesClient",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 22,
+      "kind": "injectable"
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.boxes",
+      "type": "method",
+      "label": "PricesClient.boxes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 39,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#PriceBox"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.indexes",
+      "type": "method",
+      "label": "PricesClient.indexes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 56,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#PriceIndex"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.maps",
+      "type": "method",
+      "label": "PricesClient.maps",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 44,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#PriceMap"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.pairs",
+      "type": "method",
+      "label": "PricesClient.pairs",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 29,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#PricePair"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.rows",
+      "type": "method",
+      "label": "PricesClient.rows",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 34,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#PriceRow"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.sides",
+      "type": "method",
+      "label": "PricesClient.sides",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 52,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#PriceSides"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:PricesClient.tables",
+      "type": "method",
+      "label": "PricesClient.tables",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 48,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#PriceTable"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient",
+      "type": "provider",
+      "label": "StocksClient",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 61,
+      "kind": "injectable"
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.boxes",
+      "type": "method",
+      "label": "StocksClient.boxes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 78,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#StockBox"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.indexes",
+      "type": "method",
+      "label": "StocksClient.indexes",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 95,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#StockIndex"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.maps",
+      "type": "method",
+      "label": "StocksClient.maps",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 83,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#StockMap"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.pairs",
+      "type": "method",
+      "label": "StocksClient.pairs",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 68,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#StockPair"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.rows",
+      "type": "method",
+      "label": "StocksClient.rows",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 73,
+      "meta": {
+        "signature": {
+          "params": [],
+          "returns": "type:orders#StockRow"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.sides",
+      "type": "method",
+      "label": "StocksClient.sides",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 91,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#StockSides"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "orders#src/catalog.client.ts:StocksClient.tables",
+      "type": "method",
+      "label": "StocksClient.tables",
+      "repo": "orders",
+      "file": "src/catalog.client.ts",
+      "line": 87,
+      "meta": {
+        "signature": {
+          "params": [
+            {
+              "name": "body",
+              "type": "type:orders#StockTable"
+            }
+          ],
+          "returns": "void"
+        }
+      }
+    },
+    {
+      "id": "repo:catalog",
+      "type": "repo",
+      "label": "catalog",
+      "repo": "catalog",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {}
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    },
+    {
+      "id": "repo:orders",
+      "type": "repo",
+      "label": "orders",
+      "repo": "orders",
+      "meta": {
+        "stats": {
+          "files": 2,
+          "filesRead": 2,
+          "filesUnreadable": 0,
+          "classes": 2,
+          "skippedExternalCalls": {
+            "@nestjs/axios": 14,
+            "@nestjs/config": 14
+          }
+        },
+        "adapters": {
+          "entry": [
+            "nestjs-http"
+          ]
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "entry:catalog:http:GET:/prices/boxes",
+      "to": "catalog#src/forms.controller.ts:PricesController.boxes",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#PriceBox",
+      "file": "src/forms.controller.ts",
+      "line": 32
+    },
+    {
+      "from": "entry:catalog:http:GET:/prices/pairs",
+      "to": "catalog#src/forms.controller.ts:PricesController.pairs",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#PricePair",
+      "file": "src/forms.controller.ts",
+      "line": 22
+    },
+    {
+      "from": "entry:catalog:http:GET:/prices/rows",
+      "to": "catalog#src/forms.controller.ts:PricesController.rows",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#PriceRow",
+      "file": "src/forms.controller.ts",
+      "line": 27
+    },
+    {
+      "from": "entry:catalog:http:GET:/stocks/boxes",
+      "to": "catalog#src/forms.controller.ts:StocksController.boxes",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#StockBox",
+      "file": "src/forms.controller.ts",
+      "line": 71
+    },
+    {
+      "from": "entry:catalog:http:GET:/stocks/pairs",
+      "to": "catalog#src/forms.controller.ts:StocksController.pairs",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#StockPair",
+      "file": "src/forms.controller.ts",
+      "line": 61
+    },
+    {
+      "from": "entry:catalog:http:GET:/stocks/rows",
+      "to": "catalog#src/forms.controller.ts:StocksController.rows",
+      "type": "handles",
+      "confidence": "static",
+      "params": [],
+      "returns": "type:catalog#StockRow",
+      "file": "src/forms.controller.ts",
+      "line": 66
+    },
+    {
+      "from": "entry:catalog:http:POST:/prices/indexes",
+      "to": "catalog#src/forms.controller.ts:PricesController.indexes",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceIndex"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 52,
+      "meta": {
+        "body": "type:catalog#PriceIndex"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/prices/maps",
+      "to": "catalog#src/forms.controller.ts:PricesController.maps",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceMap"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 37,
+      "meta": {
+        "body": "type:catalog#PriceMap"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/prices/sides",
+      "to": "catalog#src/forms.controller.ts:PricesController.sides",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceSides"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 47,
+      "meta": {
+        "body": "type:catalog#PriceSides"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/prices/tables",
+      "to": "catalog#src/forms.controller.ts:PricesController.tables",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#PriceTable"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 42,
+      "meta": {
+        "body": "type:catalog#PriceTable"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/stocks/indexes",
+      "to": "catalog#src/forms.controller.ts:StocksController.indexes",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#StockIndex"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 91,
+      "meta": {
+        "body": "type:catalog#StockIndex"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/stocks/maps",
+      "to": "catalog#src/forms.controller.ts:StocksController.maps",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#StockMap"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 76,
+      "meta": {
+        "body": "type:catalog#StockMap"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/stocks/sides",
+      "to": "catalog#src/forms.controller.ts:StocksController.sides",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#StockSides"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 86,
+      "meta": {
+        "body": "type:catalog#StockSides"
+      }
+    },
+    {
+      "from": "entry:catalog:http:POST:/stocks/tables",
+      "to": "catalog#src/forms.controller.ts:StocksController.tables",
+      "type": "handles",
+      "confidence": "static",
+      "params": [
+        "type:catalog#StockTable"
+      ],
+      "returns": "number",
+      "file": "src/forms.controller.ts",
+      "line": 81,
+      "meta": {
+        "body": "type:catalog#StockTable"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:30:43",
+      "to": "entry:catalog:http:GET:/prices/pairs",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 30,
+      "returns": "type:orders#PricePair",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:35:43",
+      "to": "entry:catalog:http:GET:/prices/rows",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 35,
+      "returns": "type:orders#PriceRow",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:40:43",
+      "to": "entry:catalog:http:GET:/prices/boxes",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 40,
+      "returns": "type:orders#PriceBox",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:45:26",
+      "to": "entry:catalog:http:POST:/prices/maps",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 45,
+      "params": [
+        "type:orders#PriceMap"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:49:26",
+      "to": "entry:catalog:http:POST:/prices/tables",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 49,
+      "params": [
+        "type:orders#PriceTable"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:53:26",
+      "to": "entry:catalog:http:POST:/prices/sides",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 53,
+      "params": [
+        "type:orders#PriceSides"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:57:26",
+      "to": "entry:catalog:http:POST:/prices/indexes",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 57,
+      "params": [
+        "type:orders#PriceIndex"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:69:43",
+      "to": "entry:catalog:http:GET:/stocks/pairs",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 69,
+      "returns": "type:orders#StockPair",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:74:43",
+      "to": "entry:catalog:http:GET:/stocks/rows",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 74,
+      "returns": "type:orders#StockRow",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:79:43",
+      "to": "entry:catalog:http:GET:/stocks/boxes",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 79,
+      "returns": "type:orders#StockBox",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:84:26",
+      "to": "entry:catalog:http:POST:/stocks/maps",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 84,
+      "params": [
+        "type:orders#StockMap"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:88:26",
+      "to": "entry:catalog:http:POST:/stocks/tables",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 88,
+      "params": [
+        "type:orders#StockTable"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:92:26",
+      "to": "entry:catalog:http:POST:/stocks/sides",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 92,
+      "params": [
+        "type:orders#StockSides"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "http_out:orders#src/catalog.client.ts:96:26",
+      "to": "entry:catalog:http:POST:/stocks/indexes",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 96,
+      "params": [
+        "type:orders#StockIndex"
+      ],
+      "returns": "number",
+      "meta": {
+        "via": "baseUrlEnv",
+        "targetService": "catalog"
+      }
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient",
+      "to": "orders#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 25
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient",
+      "to": "orders#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 26
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.boxes",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 40
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.boxes",
+      "to": "http_out:orders#src/catalog.client.ts:40:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 40
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.indexes",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 57
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.indexes",
+      "to": "http_out:orders#src/catalog.client.ts:57:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 57
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.maps",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 45
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.maps",
+      "to": "http_out:orders#src/catalog.client.ts:45:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 45
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.pairs",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 30
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.pairs",
+      "to": "http_out:orders#src/catalog.client.ts:30:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 30
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.rows",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 35
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.rows",
+      "to": "http_out:orders#src/catalog.client.ts:35:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 35
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.sides",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 53
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.sides",
+      "to": "http_out:orders#src/catalog.client.ts:53:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 53
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.tables",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 49
+    },
+    {
+      "from": "orders#src/catalog.client.ts:PricesClient.tables",
+      "to": "http_out:orders#src/catalog.client.ts:49:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 49
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient",
+      "to": "orders#node_modules/@nestjs/axios:HttpService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 64
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient",
+      "to": "orders#node_modules/@nestjs/config:ConfigService",
+      "type": "injects",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 65
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.boxes",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 79
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.boxes",
+      "to": "http_out:orders#src/catalog.client.ts:79:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 79
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.indexes",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 96
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.indexes",
+      "to": "http_out:orders#src/catalog.client.ts:96:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 96
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.maps",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 84
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.maps",
+      "to": "http_out:orders#src/catalog.client.ts:84:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 84
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.pairs",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 69
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.pairs",
+      "to": "http_out:orders#src/catalog.client.ts:69:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 69
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.rows",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 74
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.rows",
+      "to": "http_out:orders#src/catalog.client.ts:74:43",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 74
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.sides",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 92
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.sides",
+      "to": "http_out:orders#src/catalog.client.ts:92:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 92
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.tables",
+      "to": "config_key:orders#CATALOG_URL",
+      "type": "reads_config",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 88
+    },
+    {
+      "from": "orders#src/catalog.client.ts:StocksClient.tables",
+      "to": "http_out:orders#src/catalog.client.ts:88:26",
+      "type": "calls",
+      "confidence": "static",
+      "file": "src/catalog.client.ts",
+      "line": 88
+    }
+  ],
+  "types": {
+    "type:catalog#Box": {
+      "name": "Box",
+      "kind": "generic",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "281648ba3b89f725",
+      "fields": [
+        {
+          "name": "held",
+          "type": "T",
+          "optional": false
+        }
+      ],
+      "typeParams": [
+        "T"
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#Box<[type:catalog#Price,type:catalog#Price]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "ad1c49ae1165d8a2",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:catalog#Price,type:catalog#Price]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:catalog#Price,type:catalog#Price]"
+        ]
+      }
+    },
+    "type:catalog#Box<[type:catalog#Price,type:catalog#Price|undefined]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "ad1c49ae1165d8a2",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:catalog#Price,type:catalog#Price]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:catalog#Price,type:catalog#Price|undefined]"
+        ],
+        "known": {
+          "fields": {
+            "held": "[type:catalog#Price,type:catalog#Price|undefined]"
+          }
+        },
+        "knownHash": "d0fb7d3cc247da67"
+      }
+    },
+    "type:catalog#Box<[type:catalog#Stock,type:catalog#Stock]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "ec364febd4a88a57",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:catalog#Stock,type:catalog#Stock]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:catalog#Stock,type:catalog#Stock]"
+        ]
+      }
+    },
+    "type:catalog#Box<[type:catalog#Stock,type:catalog#Stock|undefined]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "ec364febd4a88a57",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:catalog#Stock,type:catalog#Stock]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:catalog#Stock,type:catalog#Stock|undefined]"
+        ],
+        "known": {
+          "fields": {
+            "held": "[type:catalog#Stock,type:catalog#Stock|undefined]"
+          }
+        },
+        "knownHash": "8dcce2ea88bc96c5"
+      }
+    },
+    "type:catalog#Price": {
+      "name": "Price",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "fe1facfc23710e30",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#PriceBox": {
+      "name": "PriceBox",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "b1cc146404c94e82",
+      "fields": [
+        {
+          "name": "box",
+          "type": "type:catalog#Box<[type:catalog#Price,type:catalog#Price]>",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "box": "type:catalog#Box<[type:catalog#Price,type:catalog#Price|undefined]>"
+          }
+        },
+        "knownHash": "c231a2bbbac95a19"
+      }
+    },
+    "type:catalog#PriceIndex": {
+      "name": "PriceIndex",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "4b1997b5476f1369",
+      "fields": [],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "open": true,
+        "known": {
+          "index": "type:catalog#Price"
+        },
+        "knownHash": "c7181220769528f9"
+      }
+    },
+    "type:catalog#PriceMap": {
+      "name": "PriceMap",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "fb58eeb8ae1ff489",
+      "fields": [
+        {
+          "name": "byCode",
+          "type": "object",
+          "optional": false
+        },
+        {
+          "name": "lists",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "byCode": "Record<string,type:catalog#Price>",
+            "lists": "Record<string,type:catalog#Price[]>"
+          }
+        },
+        "knownHash": "2ce04bbd72a21c12"
+      }
+    },
+    "type:catalog#PricePair": {
+      "name": "PricePair",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "bcac873f4e757822",
+      "fields": [
+        {
+          "name": "pair",
+          "type": "[string,type:catalog#Price]",
+          "optional": false
+        },
+        {
+          "name": "pairs",
+          "type": "[string,type:catalog#Price][]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#PriceRow": {
+      "name": "PriceRow",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "eb4d083f40abb751",
+      "fields": [
+        {
+          "name": "row",
+          "type": "[type:catalog#Price,type:catalog#Price]",
+          "optional": false
+        },
+        {
+          "name": "last",
+          "type": "[string,type:catalog#Price]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "row": "[type:catalog#Price,...type:catalog#Price[]]",
+            "last": "[...string[],type:catalog#Price]"
+          }
+        },
+        "knownHash": "4abd41296139b358"
+      }
+    },
+    "type:catalog#PriceSides": {
+      "name": "PriceSides",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "43a34b7707821e9b",
+      "fields": [
+        {
+          "name": "sides",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "sides": "{left:type:catalog#Price;right:type:catalog#Price}"
+          }
+        },
+        "knownHash": "0ec27220ae5221dd"
+      }
+    },
+    "type:catalog#PriceTable": {
+      "name": "PriceTable",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "518f2f49d5e3056c",
+      "fields": [
+        {
+          "name": "table",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "table": "Record<string,Record<string,type:catalog#Price>>"
+          }
+        },
+        "knownHash": "37e2299ce888eea3"
+      }
+    },
+    "type:catalog#Stock": {
+      "name": "Stock",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "6cd99c619dcdc05b",
+      "fields": [
+        {
+          "name": "units",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "shelf",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#StockBox": {
+      "name": "StockBox",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "181905b084177bac",
+      "fields": [
+        {
+          "name": "box",
+          "type": "type:catalog#Box<[type:catalog#Stock,type:catalog#Stock]>",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "box": "type:catalog#Box<[type:catalog#Stock,type:catalog#Stock|undefined]>"
+          }
+        },
+        "knownHash": "1cf3b7458205fa18"
+      }
+    },
+    "type:catalog#StockIndex": {
+      "name": "StockIndex",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "4b1997b5476f1369",
+      "fields": [],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "open": true,
+        "known": {
+          "index": "type:catalog#Stock"
+        },
+        "knownHash": "f8ffa0d138c85077"
+      }
+    },
+    "type:catalog#StockMap": {
+      "name": "StockMap",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "fb58eeb8ae1ff489",
+      "fields": [
+        {
+          "name": "byCode",
+          "type": "object",
+          "optional": false
+        },
+        {
+          "name": "lists",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "byCode": "Record<string,type:catalog#Stock>",
+            "lists": "Record<string,type:catalog#Stock[]>"
+          }
+        },
+        "knownHash": "7be5231853d6df60"
+      }
+    },
+    "type:catalog#StockPair": {
+      "name": "StockPair",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "a1d7a75873c3504a",
+      "fields": [
+        {
+          "name": "pair",
+          "type": "[string,type:catalog#Stock]",
+          "optional": false
+        },
+        {
+          "name": "pairs",
+          "type": "[string,type:catalog#Stock][]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:catalog#StockRow": {
+      "name": "StockRow",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "1bab8d42532c1443",
+      "fields": [
+        {
+          "name": "row",
+          "type": "[string,type:catalog#Stock]",
+          "optional": false
+        },
+        {
+          "name": "last",
+          "type": "[string,type:catalog#Stock]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "row": "[string,...type:catalog#Stock[]]",
+            "last": "[...string[],type:catalog#Stock]"
+          }
+        },
+        "knownHash": "33c00f80db9cbec1"
+      }
+    },
+    "type:catalog#StockSides": {
+      "name": "StockSides",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "43a34b7707821e9b",
+      "fields": [
+        {
+          "name": "sides",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "sides": "{left:type:catalog#Stock;right:type:catalog#Stock}"
+          }
+        },
+        "knownHash": "ad0fb47285b120f3"
+      }
+    },
+    "type:catalog#StockTable": {
+      "name": "StockTable",
+      "kind": "object",
+      "declaredIn": "catalog#src/shapes.ts",
+      "structuralHash": "518f2f49d5e3056c",
+      "fields": [
+        {
+          "name": "table",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "table": "Record<string,Record<string,type:catalog#Stock>>"
+          }
+        },
+        "knownHash": "e09d5fbc86d00d72"
+      }
+    },
+    "type:orders#Box": {
+      "name": "Box",
+      "kind": "generic",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "281648ba3b89f725",
+      "fields": [
+        {
+          "name": "held",
+          "type": "T",
+          "optional": false
+        }
+      ],
+      "typeParams": [
+        "T"
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#Box<[type:orders#Price,type:orders#Price]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "ad1c49ae1165d8a2",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:orders#Price,type:orders#Price]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:orders#Price,type:orders#Price]"
+        ]
+      }
+    },
+    "type:orders#Box<[type:orders#Price,type:orders#Price|undefined]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "ad1c49ae1165d8a2",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:orders#Price,type:orders#Price]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:orders#Price,type:orders#Price|undefined]"
+        ],
+        "known": {
+          "fields": {
+            "held": "[type:orders#Price,type:orders#Price|undefined]"
+          }
+        },
+        "knownHash": "d0fb7d3cc247da67"
+      }
+    },
+    "type:orders#Box<[type:orders#Stock,type:orders#Stock]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "5c2d443e2f440f42",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:orders#Stock,type:orders#Stock]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:orders#Stock,type:orders#Stock]"
+        ]
+      }
+    },
+    "type:orders#Box<[type:orders#Stock,type:orders#Stock|undefined]>": {
+      "name": "Box",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "5c2d443e2f440f42",
+      "fields": [
+        {
+          "name": "held",
+          "type": "[type:orders#Stock,type:orders#Stock]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "typeArgs": [
+          "[type:orders#Stock,type:orders#Stock|undefined]"
+        ],
+        "known": {
+          "fields": {
+            "held": "[type:orders#Stock,type:orders#Stock|undefined]"
+          }
+        },
+        "knownHash": "c583f0af7cb35ef1"
+      }
+    },
+    "type:orders#Price": {
+      "name": "Price",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "fe1facfc23710e30",
+      "fields": [
+        {
+          "name": "amount",
+          "type": "number",
+          "optional": false
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#PriceBox": {
+      "name": "PriceBox",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "b1cc146404c94e82",
+      "fields": [
+        {
+          "name": "box",
+          "type": "type:orders#Box<[type:orders#Price,type:orders#Price]>",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "box": "type:orders#Box<[type:orders#Price,type:orders#Price|undefined]>"
+          }
+        },
+        "knownHash": "c231a2bbbac95a19"
+      }
+    },
+    "type:orders#PriceIndex": {
+      "name": "PriceIndex",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "4b1997b5476f1369",
+      "fields": [],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "open": true,
+        "known": {
+          "index": "type:orders#Price"
+        },
+        "knownHash": "c7181220769528f9"
+      }
+    },
+    "type:orders#PriceMap": {
+      "name": "PriceMap",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "fb58eeb8ae1ff489",
+      "fields": [
+        {
+          "name": "byCode",
+          "type": "object",
+          "optional": false
+        },
+        {
+          "name": "lists",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "byCode": "Record<string,type:orders#Price>",
+            "lists": "Record<string,type:orders#Price[]>"
+          }
+        },
+        "knownHash": "2ce04bbd72a21c12"
+      }
+    },
+    "type:orders#PricePair": {
+      "name": "PricePair",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "bcac873f4e757822",
+      "fields": [
+        {
+          "name": "pair",
+          "type": "[string,type:orders#Price]",
+          "optional": false
+        },
+        {
+          "name": "pairs",
+          "type": "[string,type:orders#Price][]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#PriceRow": {
+      "name": "PriceRow",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "eb4d083f40abb751",
+      "fields": [
+        {
+          "name": "row",
+          "type": "[type:orders#Price,type:orders#Price]",
+          "optional": false
+        },
+        {
+          "name": "last",
+          "type": "[string,type:orders#Price]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "row": "[type:orders#Price,...type:orders#Price[]]",
+            "last": "[...string[],type:orders#Price]"
+          }
+        },
+        "knownHash": "4abd41296139b358"
+      }
+    },
+    "type:orders#PriceSides": {
+      "name": "PriceSides",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "43a34b7707821e9b",
+      "fields": [
+        {
+          "name": "sides",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "sides": "{left:type:orders#Price;right:type:orders#Price}"
+          }
+        },
+        "knownHash": "0ec27220ae5221dd"
+      }
+    },
+    "type:orders#PriceTable": {
+      "name": "PriceTable",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "518f2f49d5e3056c",
+      "fields": [
+        {
+          "name": "table",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "table": "Record<string,Record<string,type:orders#Price>>"
+          }
+        },
+        "knownHash": "37e2299ce888eea3"
+      }
+    },
+    "type:orders#Stock": {
+      "name": "Stock",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "d9a0aaf00a26c717",
+      "fields": [
+        {
+          "name": "units",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "shelf",
+          "type": "string",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#StockBox": {
+      "name": "StockBox",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "516f47ebbba8fcdb",
+      "fields": [
+        {
+          "name": "box",
+          "type": "type:orders#Box<[type:orders#Stock,type:orders#Stock]>",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "box": "type:orders#Box<[type:orders#Stock,type:orders#Stock|undefined]>"
+          }
+        },
+        "knownHash": "7e5e0ace365f1fbd"
+      }
+    },
+    "type:orders#StockIndex": {
+      "name": "StockIndex",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "4b1997b5476f1369",
+      "fields": [],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "open": true,
+        "known": {
+          "index": "type:orders#Stock"
+        },
+        "knownHash": "6f9e0c881333b0a1"
+      }
+    },
+    "type:orders#StockMap": {
+      "name": "StockMap",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "fb58eeb8ae1ff489",
+      "fields": [
+        {
+          "name": "byCode",
+          "type": "object",
+          "optional": false
+        },
+        {
+          "name": "lists",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "byCode": "Record<string,type:orders#Stock>",
+            "lists": "Record<string,type:orders#Stock[]>"
+          }
+        },
+        "knownHash": "4b261c0f537c5869"
+      }
+    },
+    "type:orders#StockPair": {
+      "name": "StockPair",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "2deb01e6b90754a7",
+      "fields": [
+        {
+          "name": "pair",
+          "type": "[string,type:orders#Stock]",
+          "optional": false
+        },
+        {
+          "name": "pairs",
+          "type": "[string,type:orders#Stock][]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true
+      }
+    },
+    "type:orders#StockRow": {
+      "name": "StockRow",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "0b69f3990e333b0d",
+      "fields": [
+        {
+          "name": "row",
+          "type": "[string,type:orders#Stock]",
+          "optional": false
+        },
+        {
+          "name": "last",
+          "type": "[string,type:orders#Stock]",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "row": "[string,...type:orders#Stock[]]",
+            "last": "[...string[],type:orders#Stock]"
+          }
+        },
+        "knownHash": "af454215d591b92e"
+      }
+    },
+    "type:orders#StockSides": {
+      "name": "StockSides",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "43a34b7707821e9b",
+      "fields": [
+        {
+          "name": "sides",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "sides": "{left:type:orders#Stock;right:type:orders#Stock}"
+          }
+        },
+        "knownHash": "9d6fec1fa64501f5"
+      }
+    },
+    "type:orders#StockTable": {
+      "name": "StockTable",
+      "kind": "object",
+      "declaredIn": "orders#src/shapes.ts",
+      "structuralHash": "518f2f49d5e3056c",
+      "fields": [
+        {
+          "name": "table",
+          "type": "object",
+          "optional": false
+        }
+      ],
+      "meta": {
+        "declKind": "interface",
+        "exported": true,
+        "known": {
+          "fields": {
+            "table": "Record<string,Record<string,type:orders#Stock>>"
+          }
+        },
+        "knownHash": "01d08a51b647f211"
+      }
+    }
+  },
+  "unresolved": [
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "catalog"
+    },
+    {
+      "file": "src/shapes.ts",
+      "line": 14,
+      "reason": "type-generic-uninstantiated",
+      "level": "info",
+      "hint": "The type argument is not known here, so the reference names the parameter.",
+      "symbol": "T",
+      "service": "catalog"
+    },
+    {
+      "file": "src/main.ts",
+      "line": 1,
+      "reason": "bootstrap-not-found",
+      "hint": "Set services[].bootstrap in the configuration, or pass --bootstrap, so globals can be read.",
+      "symbol": "bootstrap",
+      "service": "orders"
+    },
+    {
+      "file": "src/shapes.ts",
+      "line": 14,
+      "reason": "type-generic-uninstantiated",
+      "level": "info",
+      "hint": "The type argument is not known here, so the reference names the parameter.",
+      "symbol": "T",
+      "service": "orders"
+    }
+  ]
+}

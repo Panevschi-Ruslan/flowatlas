@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { DiffReport } from '@flowatlas/linker';
+import { otherConfigurationSaid, otherVersionSaid, type DiffReport } from '@flowatlas/linker';
 import { verdictOf } from '@flowatlas/mcp';
 import { contractBreaks } from './contract-delta.js';
 import { ruleBreaks } from './rule-delta.js';
@@ -40,6 +40,10 @@ export interface CommentFacts {
   ruleBreaks: number;
   staleDocs: number;
   verdict: string;
+  /** Said where another version of flowatlas built the base (R242). */
+  otherVersion?: string;
+  /** Said where a part of the base was read under another configuration (R261). */
+  otherConfiguration?: string;
   /**
    * The API documents compared (P390), asked for or not (R240): the changes a consumer
    * in the project feels (an error from use), the ones to check (a warning),
@@ -55,6 +59,8 @@ export const commentFacts = (report: DiffReport, docs: StaleDocs | undefined, fa
   ruleBreaks: ruleBreaks(report.rules, failOnHeuristic).length,
   staleDocs: docs?.madeStale.length ?? 0,
   verdict: verdictOf(report).verdict,
+  ...(otherVersionSaid(report) === undefined ? {} : { otherVersion: otherVersionSaid(report) as string }),
+  ...(otherConfigurationSaid(report) === undefined ? {} : { otherConfiguration: otherConfigurationSaid(report) as string }),
   ...(report.spec === null
     ? {}
     : {
@@ -78,6 +84,8 @@ export const commentHeader = (facts: CommentFacts): string[] => [
         `${facts.api.breaks === 0 ? 'No API change a consumer here feels' : `**${plural(facts.api.breaks, 'API change')} a consumer here feels**`} · ${facts.api.toCheck === 0 ? 'none to check' : `${facts.api.toCheck} to check`}${facts.api.coverage === undefined ? '' : ` (${facts.api.coverage})`}`,
       ]),
   `Verdict: **${facts.verdict}** (\`what_changed({verdict: true})\` says why).`,
+  ...(facts.otherVersion === undefined ? [] : [`Note: ${facts.otherVersion}.`]),
+  ...(facts.otherConfiguration === undefined ? [] : [`Note: ${facts.otherConfiguration}.`]),
 ];
 
 /** The comment's whole text: the marker, the header, and the report. */

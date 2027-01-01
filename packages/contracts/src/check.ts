@@ -8,19 +8,26 @@
  * nothing it could not check is left out of it.
  */
 import {
+  BUILD_AGAIN_META,
   DATA_REACH,
   formatTypeRef,
   idWithoutCredentials,
   makeTypeId,
   namesKey,
   parseTypeRef,
+  readingFor,
+  shapeHashOf,
+  writtenAt,
   type ProjectGraph,
   type TypeEntry,
   type TypeRefAst,
+  type Written,
 } from '@flowatlas/core';
 import { boundaries, namesAShape, TRANSPORT_BODIES, type Exchange } from './boundary.js';
-import { diffRefs } from './compare.js';
-import { endsOf, isUnderOtherName, reachOver, type Ends, type ReachOf } from './declarations.js';
+import { diffRefs, TOO_MANY_TYPES, type CompareOptions, type SharedReadings } from './compare.js';
+import { comparedInput } from './compared-input.js';
+import { endsOf, inOneState, isUnderOtherName, isWantedUnseen, listedBehind, reachOver, writtenOutOf, type WrittenOut, type Ends, type OneState, type ReachOf } from './declarations.js';
+import { segmentsOf } from './field-path.js';
 import { findingKey } from './key.js';
 import { asLookup } from './lookup.js';
 import { describeDiff } from './message.js';
@@ -105,11 +112,11 @@ const skewOf = (entry: TypeEntry | undefined): Skew[] => {
   return Array.isArray(versions) ? (versions as Skew[]) : [];
 };
 
-const entryUnder = (lookup: GraphLookup, ref: string): TypeEntry | undefined => {
+const entryUnder = (lookup: GraphLookup, ref: string, service: string): TypeEntry | undefined => {
   let ast = parse(ref);
   while (ast.kind === 'array') ast = ast.element;
   if (ast.kind !== 'id') return undefined;
-  return lookup.type(formatTypeRef(ast)) ?? lookup.type(ast.id);
+  return readingFor(lookup.type(formatTypeRef(ast)) ?? lookup.type(ast.id), service);
 };
 
 interface Verdict {
@@ -119,7 +126,53 @@ interface Verdict {
   blocked?: { reason: UncheckedReason; subject: string; detail?: string };
   /** What was compared, where it was. */
   ends?: Ends;
+  /** All that decided what is said of them, beside the two types. */
+  asked?: CompareOptions;
+  /** Which ids were read as which others, of the ends and of the same with one state. */
+  readAs?: ReadonlyArray<readonly unknown[]>;
+  /** The services to build again before the whole of it can be compared. */
+  behind?: readonly string[];
+  /** The same comparison with one state of what the ends read in two. */
+  oneState?: OneState & { readonly diffs: readonly FieldDiff[] };
 }
+
+/** Said of a place that nothing was found at, and that the ends read in two states (R262). */
+const TWO_STATES = 'two-states:';
+const inTwoStates = (path: string): string => `${TWO_STATES}${path === '' ? '.' : path}`;
+
+const isCutShort = (rule: string): boolean => rule.startsWith(`${TOO_MANY_TYPES}:`);
+
+/** Every place a finding is at: two types that are compared once are said at the nearest (R259). */
+const placesOf = ({ path, places }: FieldDiff): string[] => [...new Set([path, ...(places?.all ?? [])])];
+
+/** The finding at some of its places alone; nothing where it is at none of them. */
+const onlyAt = (diff: FieldDiff, isThere: (place: string) => boolean): FieldDiff[] => {
+  const all = placesOf(diff);
+  const [path, ...others] = all.filter(isThere);
+  if (path === undefined) return [];
+  if (others.length === all.length - 1) return [diff];
+  const { elsewhere: _elsewhere, ...rest } = diff;
+  return [{ ...rest, path, ...(others.length === 0 ? {} : { elsewhere: others.length }), places: { all: [path, ...others], isMore: diff.places?.isMore === true } }];
+};
+
+/**
+ * What a comparison of ends in two states of the code and one in a single state
+ * both found, what only the first did, and where only the second did (R262).
+ * The nearest place of the same two types may be another in each. A place that
+ * is wrong both times is, whatever is wrong with it: a field of another type in
+ * one state may be gone in the other. One field more is a thing of its own.
+ */
+const inBoth = (inTwo: readonly FieldDiff[], inOne: readonly FieldDiff[]): { both: FieldDiff[]; once: FieldDiff[]; unsaid: FieldDiff[] } => {
+  const keyOf = ({ kind }: FieldDiff) => (place: string): string => `${kind === 'extra_field' ? kind : 'wrong'}|${place}`;
+  const keysIn = (diffs: readonly FieldDiff[]): ReadonlySet<string> => new Set(diffs.flatMap((diff) => placesOf(diff).map(keyOf(diff))));
+  const [two, one] = [keysIn(inTwo), keysIn(inOne)];
+  const parts = (diffs: readonly FieldDiff[], isThere: (key: string) => boolean): FieldDiff[] => diffs.flatMap((diff) => onlyAt(diff, (place) => isThere(keyOf(diff)(place))));
+  return {
+    both: parts(inOne, (key) => two.has(key)),
+    once: parts(inTwo, (key) => !one.has(key)),
+    unsaid: parts(inOne, (key) => !two.has(key)),
+  };
+};
 
 /**
  * Whether a route runs a validation pipe that strips undecorated properties.
@@ -153,6 +206,64 @@ export const rejectsUndecorated = (lookup: GraphLookup, entryId: string): boolea
     return said.whitelist === true && said.forbidNonWhitelisted === true;
   });
 
+/** What an end of an exchange declares, with all that is known of it at the function that does (R259). */
+export const writtenWhole = (lookup: Pick<GraphLookup, 'type'>, { edge, direction, sender, receiver }: Pick<ContractFinding, 'edge' | 'direction' | 'sender' | 'receiver'>, end: 'sender' | 'receiver', ref: string): Written => {
+  const { service, symbol } = end === 'sender' ? sender : receiver;
+  const isHandler = (direction === 'response') === (end === 'sender');
+  return writtenAt((id) => lookup.type(id), service, ref, symbol, { isSent: end === 'sender', isHandler, ...(isHandler ? {} : { call: edge.from }) });
+};
+
+/**
+ * Why a crossing with a type at both ends was not compared to its end: there are too many types, it is not known which
+ * of several is written at an end, or a mismatch is there in one state of what the ends read in two alone (R262).
+ */
+export type LeftOpen = 'many' | 'place' | 'states';
+
+/** What would be wrong once some services are built again, by its places, and which services those are. */
+export interface OnceBuilt {
+  readonly at: readonly string[];
+  readonly build: readonly string[];
+}
+
+/** One crossing of a report, compared or not. */
+export interface Crossing extends Pick<Exchange, 'edge' | 'direction' | 'sender' | 'receiver' | 'channel'> {
+  readonly left?: LeftOpen;
+  /** Set where `left` is `states`. */
+  readonly onceBuilt?: OnceBuilt;
+  /** All it would be compared by, where it was left open: one that is alike before and after has nothing new in it. */
+  readonly input?: () => string;
+}
+
+const crossings = new WeakMap<ContractReport, readonly Crossing[]>();
+
+/** Every crossing a report was made of, those that could not be compared among them. */
+export const crossingsOf = (report: ContractReport): readonly Crossing[] => crossings.get(report) ?? [];
+
+const UNTYPED_ENDS: ReadonlySet<UncheckedReason> = new Set(['no-type-on-sender', 'no-type-on-receiver']);
+
+/** Whether it is not known which of several types is written at an end, and the other end says something to compare it with. */
+const isNotPlaced = (lookup: GraphLookup, exchange: Exchange, verdict: Verdict): boolean => {
+  if (exchange.blocked !== undefined || (verdict.blocked !== undefined && !UNTYPED_ENDS.has(verdict.blocked.reason))) return false;
+  const ends = (['sender', 'receiver'] as const).map((end) => {
+    const ref = exchange[end].typeId;
+    return ref === null ? undefined : { ref, whole: writtenWhole(lookup, exchange, end, ref) };
+  });
+  return ends.every((end) => end !== undefined && (end.whole.may !== undefined || namesAShape(end.whole.ref))) && ends.some((end) => end?.whole.may !== undefined);
+};
+
+const crossingOf = (lookup: GraphLookup, exchange: Exchange, verdict: Verdict, options: CheckOptions, onceBuilt?: OnceBuilt): Crossing => {
+  const { edge, direction, sender, receiver, channel } = exchange;
+  const about = { edge, direction, sender, receiver, ...(channel === undefined ? {} : { channel }) };
+  const isCut = verdict.rulesApplied.some(isCutShort);
+  const left: LeftOpen | undefined = isCut ? 'many' : isNotPlaced(lookup, exchange, verdict) ? 'place' : onceBuilt === undefined ? undefined : 'states';
+  if (left === undefined || excusedBy(lookup, exchange, options) !== null) return about;
+  const input = (): string => {
+    const refs = [sender.typeId ?? '', receiver.typeId ?? ''] as const;
+    return comparedInput((id) => lookup.type(id), refs, [writtenWhole(lookup, exchange, 'sender', refs[0]), writtenWhole(lookup, exchange, 'receiver', refs[1])], [verdict.asked ?? {}, exchange.rulesApplied ?? []], verdict.readAs);
+  };
+  return { ...about, left, ...(left === 'states' ? { onceBuilt } : {}), input };
+};
+
 /**
  * How well the two ends of one exchange agree.
  *
@@ -161,7 +272,7 @@ export const rejectsUndecorated = (lookup: GraphLookup, entryId: string): boolea
  * step that answers stops the ones after it, which is what keeps a project with
  * a proper shared package cheap to check.
  */
-const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, options: CheckOptions): Verdict => {
+const judge = (lookup: GraphLookup, reachOf: ReachOf, readings: SharedReadings, exchange: Exchange, options: CheckOptions): Verdict => {
   const nothing = { diffs: [], rulesApplied: [] };
   const sentRef = exchange.sender.typeId ?? undefined;
   const wantRef = exchange.receiver.typeId ?? undefined;
@@ -169,14 +280,17 @@ const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, option
   if (exchange.blocked !== undefined) {
     return { status: 'unchecked', ...nothing, blocked: exchange.blocked };
   }
-  if (!namesAShape(sentRef)) {
+  const writtenBy = (end: 'sender' | 'receiver', ref: string): string => writtenWhole(lookup, exchange, end, ref).ref;
+  // The text of a record is `object`, and what it holds is known where it is written (R259).
+  const isShapeAt = (end: 'sender' | 'receiver', ref: string | undefined): ref is string => namesAShape(ref) || (ref !== undefined && namesAShape(writtenBy(end, ref)));
+  if (!isShapeAt('sender', sentRef)) {
     return {
       status: 'unchecked',
       ...nothing,
       blocked: { reason: 'no-type-on-sender', subject: exchange.sender.symbol },
     };
   }
-  if (!namesAShape(wantRef)) {
+  if (!isShapeAt('receiver', wantRef)) {
     return {
       status: 'unchecked',
       ...nothing,
@@ -228,11 +342,11 @@ const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, option
   }
 
   for (const party of [exchange.sender, exchange.receiver]) {
-    const why = whyUnread(entryUnder(lookup, party.typeId ?? ''));
+    const why = whyUnread(entryUnder(lookup, party.typeId ?? '', party.service));
     if (why !== undefined) return { status: 'unchecked', ...nothing, blocked: { reason: 'type-unread', subject: party.symbol, detail: why } };
   }
 
-  const ends = endsOf(lookup, reachOf, { service: exchange.sender.service, ref: parse(sentRef) }, { service: exchange.receiver.service, ref: parse(wantRef) });
+  const ends = endsOf(lookup, reachOf, { service: exchange.sender.service, ref: parse(writtenBy('sender', sentRef)) }, { service: exchange.receiver.service, ref: parse(writtenBy('receiver', wantRef)) });
   const sentId = idIn(ends.sent);
   const wantId = idIn(ends.want);
   const sentEntry = sentId === undefined ? undefined : ends.typeOf(sentId);
@@ -260,9 +374,14 @@ const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, option
   }
 
   const whitelist = exchange.direction === 'request' && stripsUndecorated(lookup, exchange.edge.to);
+  // What the exchange left out of the comparison before it began, and why (P265).
+  const listed = listedBehind(ends).length === 0 ? [] : [inTwoStates('')];
+  const leftOut = [...(exchange.rulesApplied ?? []), ...listed].sort();
   const compare = (status: ContractStatus): Verdict => {
-    const compared = diffRefs(ends.sent, ends.want, ends.typeOf, {
+    const asked: CompareOptions = {
       depth: options.depth ?? DEFAULT_DEPTH,
+      ...(options.isWhole === true ? { isWhole: true } : {}),
+      ...(options.mostPairs === undefined ? {} : { mostPairs: options.mostPairs }),
       ...(options.disableRules === undefined ? {} : { disableRules: options.disableRules }),
       ...(whitelist ? { whitelist } : {}),
       ...(whitelist && rejectsUndecorated(lookup, exchange.edge.to) ? { forbid: true } : {}),
@@ -271,10 +390,23 @@ const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, option
       ...(exchange.missingRules === undefined ? {} : { missingRules: exchange.missingRules }),
       ...(exchange.converts === undefined ? {} : { converts: exchange.converts }),
       ...(exchange.isWire === undefined ? {} : { isWire: exchange.isWire }),
-    });
-    // What the exchange left out of the comparison before it began, and why (P265).
-    const rulesApplied = exchange.rulesApplied === undefined ? compared.rulesApplied : [...new Set([...compared.rulesApplied, ...exchange.rulesApplied])].sort();
-    return { status, diffs: compared.diffs, rulesApplied, ends };
+    };
+    const diffsOf = ({ sent, want, typeOf, readAs }: Ends): ReturnType<typeof diffRefs> => diffRefs(sent, want, typeOf, { ...asked, shared: { readings, of: readAs } });
+    const compared = diffsOf(ends);
+    const one = inOneState(ends);
+    const again = one === undefined ? undefined : diffsOf(one.ends);
+    // One of the two that was not compared to its end leaves the whole open.
+    const more = [...leftOut, ...(again?.rulesApplied ?? []).filter(isCutShort)];
+    const readAs = [ends, one?.ends].flatMap((each) => (each === undefined ? [] : each.readAs === '' ? [[]] : (JSON.parse(each.readAs) as unknown[][])));
+    return {
+      status,
+      diffs: compared.diffs,
+      rulesApplied: more.length === 0 ? compared.rulesApplied : [...new Set([...compared.rulesApplied, ...more])].sort(),
+      ends,
+      asked,
+      readAs,
+      ...(one === undefined || again === undefined ? {} : { oneState: { ...one, diffs: again.diffs } }),
+    };
   };
 
   if (sentId !== undefined && sentId === wantId) {
@@ -284,8 +416,12 @@ const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, option
     const versions = skewOf(sentEntry);
     if (versions.length < 2) {
       const shared = sentEntry?.meta?.['sharedPackage'];
-      return { status: typeof shared === 'string' ? 'shared' : 'identical', ...nothing };
+      return { status: typeof shared === 'string' ? 'shared' : 'identical', diffs: [], rulesApplied: listed };
     }
+    // Not two copies but one file, which some service read before it was written anew (R262).
+    const before = sentEntry?.meta?.[BUILD_AGAIN_META] as string[] | undefined;
+    const behind = [...new Set([exchange.sender.service, exchange.receiver.service])].filter((service) => before?.includes(service) === true);
+    if (before !== undefined && behind.length === 0) return { status: 'shared', ...nothing };
     const seen = versions.map((version) => `${version.repo} ${version.structuralHash}`).join(', ');
     const diff: FieldDiff = {
       kind: 'type_mismatch',
@@ -293,26 +429,27 @@ const judge = (lookup: GraphLookup, reachOf: ReachOf, exchange: Exchange, option
       expected: sentEntry?.name ?? sentId,
       actual: sentEntry?.name ?? sentId,
       rule: null,
-      note: `both ends import it, and the repositories do not hold the same copy of it (${seen})`,
+      note: before === undefined ? `both ends import it, and the repositories do not hold the same copy of it (${seen})` : `both ends import it, and it was read in two states (${seen})`,
       message: '',
     };
     return {
       status: 'hash_differs',
       diffs: [{ ...diff, message: describeDiff(diff) }],
       rulesApplied: [],
+      behind,
     };
   }
 
   if (
     sentEntry !== undefined &&
     wantEntry !== undefined &&
-    sentEntry.structuralHash === wantEntry.structuralHash
+    shapeHashOf(sentEntry) === shapeHashOf(wantEntry)
   ) {
     // Two declarations with one shape. Still walked when either is annotated,
     // because the hash deliberately ignores what the annotations do (P02).
     return { ...compare('identical') };
   }
-  if (sentRef === wantRef) return { status: 'identical', diffs: [], rulesApplied: [...(exchange.rulesApplied ?? [])].sort() };
+  if (formatTypeRef(ends.sent) === formatTypeRef(ends.want)) return { status: 'identical', diffs: [], rulesApplied: leftOut };
 
   return compare('hash_differs');
 };
@@ -388,16 +525,30 @@ const unreachedCaller = (lookup: GraphLookup, exchange: Exchange): string | null
   return lookup.edgesTo(caller).length === 0 ? caller : null;
 };
 
+/** Why a finding is no error until some services are built again (R262). Which of two read the earlier state is not always known. */
+const behindNote = ([one, other]: readonly string[]): string => {
+  if (one === undefined) return '';
+  return other === undefined
+    ? `; both ends have a type from one file, which ${one} read at an earlier build, when it or a file it leads to was not what it is now: build ${one} again to compare them`
+    : `; both ends have a type from one file, which ${one} and ${other} read in two states of it or of a file it leads to: build ${one} and ${other} from one commit to compare them`;
+};
+
+/** Why an error may be one of an earlier state all the same: a type written out of a class keeps the fields the class had then (R262). */
+const writtenOutNote = ({ of, service, isBoth }: WrittenOut): string =>
+  isBoth
+    ? `; both services read the file of \`${of}\` in two states: if what ${service} has there is written out of \`${of}\`, build both from one commit`
+    : `; ${service} read the file of \`${of}\` at an earlier build: if what it has there is written out of \`${of}\`, build ${service} again`;
+
 const findingOf = (
   exchange: Exchange,
   diff: FieldDiff,
   ignoredBy: string | null,
   unreached: string | null = null,
   impact?: StripImpact,
-  isRenamed = false,
+  { isRenamed = false, isUnseen = false, behind = [], writtenOut }: { isRenamed?: boolean; isUnseen?: boolean; behind?: readonly string[]; writtenOut?: WrittenOut | undefined } = {},
 ): ContractFinding => ({
   severity:
-    (unreached !== null || isRenamed || claimedEnd(exchange)) && severityOf(diff.kind, diff.rule, impact, diff.optionalOn) === 'error'
+    (unreached !== null || isRenamed || isUnseen || behind.length > 0 || claimedEnd(exchange) || exchange.guess !== undefined) && severityOf(diff.kind, diff.rule, impact, diff.optionalOn) === 'error'
       ? 'warning'
       : severityOf(diff.kind, diff.rule, impact, diff.optionalOn),
   kind: diff.kind,
@@ -412,6 +563,7 @@ const findingOf = (
   actual: diff.actual,
   rule: diff.rule,
   ...(impact === undefined ? {} : { impact }),
+  ...(diff.elsewhere === undefined ? {} : { elsewhere: diff.elsewhere }),
   message:
     describeDiff(diff, {
       sender: exchange.sender.service,
@@ -426,12 +578,34 @@ const findingOf = (
     }) +
     (unreached === null ? '' : `; nothing in the project calls ${unreached}`) +
     (isRenamed ? '; both ends have the class, an annotation on it renames this field, and whether a transform runs where it is written decides the name' : '') +
+    (isUnseen ? `; ${exchange.receiver.service} has the class from its package's build, which shows no annotations, so one that makes this field optional would not be seen` : '') +
+    behindNote(behind) +
+    (writtenOut === undefined ? '' : writtenOutNote(writtenOut)) +
     (exchange.via ?? []).map((clause) => `; ${clause}`).join('') +
+    (exchange.guess === undefined ? '' : `; ${exchange.guess}`) +
     declaredNote(exchange) +
     claimedNote(exchange),
   ignored: ignoredBy !== null,
   ignoredBy,
 });
+
+/** Where a finding stands: in which type of the receiver, and by which places that is reached. */
+export interface FoundAt {
+  readonly within: string;
+  readonly places: readonly string[];
+  /** There are more places than are kept. */
+  readonly isMore: boolean;
+}
+
+const foundAt = new WeakMap<ContractFinding, FoundAt>();
+
+/** Kept beside a finding and not in it, for whoever compares two reports: a list as long as this tells a reader nothing. */
+export const foundAtOf = (finding: ContractFinding): FoundAt | undefined => foundAt.get(finding);
+
+const withPlace = (finding: ContractFinding, { within, places }: FieldDiff): ContractFinding => {
+  if (within !== undefined && places !== undefined) foundAt.set(finding, { within, places: places.all, isMore: places.isMore });
+  return finding;
+};
 
 /** Whether either end's type is only what a cast in the code says (P29). */
 const claimedEnd = (exchange: Exchange): boolean =>
@@ -558,15 +732,6 @@ const keysUnder = (
   const entry = typeOf(ast.id);
   return entry === undefined ? undefined : keysOfEntry(entry);
 };
-
-/** Index and element markers, which name no key of anything. */
-const NOT_A_KEY = /(\[[^\]]*\])+$/;
-
-const segmentsOf = (field: string): string[] =>
-  field
-    .split('.')
-    .map((segment) => segment.replace(NOT_A_KEY, ''))
-    .filter((segment) => segment !== '');
 
 /** What one document has to say about one path: three answers, not two. */
 type Declares = 'declares' | 'absent' | 'unreadable';
@@ -705,9 +870,12 @@ export const checkContracts = (
   };
 
   const reachOf = reachOver(lookup);
+  const readings: SharedReadings = new Map();
+  const met: Crossing[] = [];
   for (const exchange of boundaries(lookup)) {
-    const verdict = judge(lookup, reachOf, exchange, options);
+    const verdict = judge(lookup, reachOf, readings, exchange, options);
     if (verdict.blocked !== undefined) {
+      met.push(crossingOf(lookup, exchange, verdict, options));
       const { reason, subject, detail } = verdict.blocked;
       const note = uncheckedNote(reason, subject, exchange.direction, detail, exchange.described === true, exchange.statusUnknown, exchange.procedure === true);
       unchecked.push({
@@ -724,13 +892,28 @@ export const checkContracts = (
 
     const ignoredBy = excusedBy(lookup, exchange, options);
     const unreached = unreachedCaller(lookup, exchange);
-    const isRenamed = ({ kind, path }: FieldDiff): boolean =>
+    const isRenamed = ({ kind, path }: FieldDiff, ends: Ends | undefined): boolean =>
       (kind === 'missing_required' || kind === 'extra_field') &&
-      verdict.ends !== undefined &&
-      isUnderOtherName(lookup, verdict.ends, segmentsOf(path), kind === 'missing_required' ? 'sender' : 'receiver');
-    const found = verdict.diffs
-      .filter((diff) => isSent(exchange, diff) && worthSaying(exchange, diff))
-      .map((diff) =>
+      ends !== undefined &&
+      isUnderOtherName(lookup, ends, segmentsOf(path), kind === 'missing_required' ? 'sender' : 'receiver');
+    const said = (diffs: readonly FieldDiff[]): FieldDiff[] => diffs.filter((diff) => isSent(exchange, diff) && worthSaying(exchange, diff));
+    const { oneState } = verdict;
+    const { both, once, unsaid } = oneState === undefined ? { both: [], once: said(verdict.diffs), unsaid: [] } : inBoth(said(verdict.diffs), said(oneState.diffs));
+    const rulesApplied = unsaid.length === 0 ? verdict.rulesApplied : [...new Set([...verdict.rulesApplied, ...unsaid.map(({ path }) => inTwoStates(path))])].sort();
+    const status = rulesApplied.some((rule) => rule.startsWith(TWO_STATES)) ? 'hash_differs' : verdict.status;
+    interface Judged {
+      readonly diff: FieldDiff;
+      readonly ends: Ends | undefined;
+      readonly behind: readonly string[];
+    }
+    const judged: Judged[] = [
+      // What is there in one state of the code as in two is what a full build finds, and is judged as it (R262).
+      ...both.map((diff) => ({ diff, ends: oneState?.ends, behind: [] })),
+      ...once.map((diff) => ({ diff, ends: verdict.ends, behind: verdict.behind ?? oneState?.behind ?? [] })),
+    ];
+    if (both.length > 0) judged.sort((a, b) => cmp(a.diff.path, b.diff.path) || cmp(a.diff.kind, b.diff.kind));
+    const foundOf = ({ diff, ends, behind }: Judged): ContractFinding =>
+      withPlace(
         findingOf(
           exchange,
           diff,
@@ -741,20 +924,30 @@ export const checkContracts = (
           diff.rule === 'whitelist-strip' && exchange.direction === 'request'
             ? stripImpact(writesOf(exchange.edge.to), diff.path, (id) => lookup.type(id))
             : undefined,
-          isRenamed(diff),
+          {
+            isRenamed: isRenamed(diff, ends),
+            isUnseen: diff.kind === 'missing_required' && ends !== undefined && isWantedUnseen(ends, segmentsOf(diff.path)),
+            behind,
+            ...(ends === undefined || behind.length > 0 || severityOf(diff.kind, diff.rule, undefined, diff.optionalOn) !== 'error' ? {} : { writtenOut: writtenOutOf(ends, segmentsOf(diff.path)) }),
+          },
         ),
+        diff,
       );
-    edges.push({
+    const found = judged.map(foundOf);
+    const wrongOnceBuilt = unsaid.filter((diff) => foundOf({ diff, ends: oneState?.ends, behind: [] }).severity !== 'info').map(({ path }) => path);
+    met.push(crossingOf(lookup, exchange, verdict, options, wrongOnceBuilt.length === 0 ? undefined : { at: [...new Set(wrongOnceBuilt)].sort(), build: oneState?.behind ?? [] }));
+    const result: ContractEdgeResult = {
       edge: exchange.edge,
       edgeKey: exchange.edgeKey,
       direction: exchange.direction,
-      status: verdict.status,
+      status,
       sender: exchange.sender,
       receiver: exchange.receiver,
       findings: found,
-      rulesApplied: verdict.rulesApplied,
-    });
-    summary[verdict.status] += 1;
+      rulesApplied,
+    };
+    edges.push(result);
+    summary[status] += 1;
     for (const finding of found) {
       if (finding.ignored) {
         ignored.push(finding);
@@ -776,7 +969,7 @@ export const checkContracts = (
   }
 
   summary.edges = edges.length;
-  return {
+  const report: ContractReport = {
     contractsFormatVersion: CONTRACTS_FORMAT_VERSION,
     schemaVersion: options.schemaVersion ?? lookup.schemaVersion?.() ?? 0,
     generatedAt: options.generatedAt ?? new Date().toISOString(),
@@ -786,6 +979,8 @@ export const checkContracts = (
     unchecked,
     summary,
   };
+  crossings.set(report, met);
+  return report;
 };
 
 /** Findings that would fail a build: errors, never the excused ones. */

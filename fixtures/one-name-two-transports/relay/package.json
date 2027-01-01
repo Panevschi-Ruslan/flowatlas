@@ -1,0 +1,10 @@
+{
+  "name": "one-name-two-transports-relay",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "kafkajs": "^2.2.4",
+    "ioredis": "^5.4.0"
+  }
+}

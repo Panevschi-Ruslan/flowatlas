@@ -105,31 +105,37 @@ export function createPageContext(data) {
     return nodes[a][LB] < nodes[b][LB] ? -1 : 1;
   });
 
+  /* The graph as graph.js reads it: what the drawing, the details, search and
+     the steps all ask. */
+  const model = createModel(data);
+
   /* The ways in that leave a service, computed from the graph in hand rather
      than named: walk the forward edges backwards from every crossing, and
      whatever the walk reaches gets there. The first view opens on one, and
      Start here picks among them (P98). Naming a route would only fit one
      project. */
   const reachesCrossing = (() => {
-    const back = nodes.map(() => []);
     const reached = new Uint8Array(nodes.length);
+    const met = new Set();
     const queue = [];
-    for (const e of data.edges) {
-      const name = edgeTypes[e[2]];
-      if (FORWARD.has(name)) back[e[1]].push(e[0]);
-      if (CROSSES.has(name) && !reached[e[0]]) { reached[e[0]] = 1; queue.push(e[0]); }
-    }
+    // `came` is the edge the walk stepped back along: a channel's handler is not reached by every publish on it (R254).
+    const meet = (v, came) => {
+      const visit = model.visitOf(v, came);
+      if (met.has(v) || met.has(visit)) return;
+      met.add(visit);
+      reached[v] = 1;
+      queue.push([v, came]);
+    };
+    for (const e of data.edges) if (CROSSES.has(edgeTypes[e[2]])) meet(e[0], -1);
     for (let head = 0; head < queue.length; head += 1) {
-      for (const prev of back[queue[head]]) {
-        if (!reached[prev]) { reached[prev] = 1; queue.push(prev); }
+      const [v, came] = queue[head];
+      for (const k of model.incoming[v]) {
+        const e = data.edges[k];
+        if (FORWARD.has(edgeTypes[e[2]]) && model.goesOn(came, e[0])) meet(e[0], k);
       }
     }
     return reached;
   })();
-
-  /* The graph as graph.js reads it: what the drawing, the details, search and
-     the steps all ask. */
-  const model = createModel(data);
 
   /* What a way in can fail with and when a job fires (P68, P71), said the
      same way on the Ways in list, the Steps header and the details panel. */

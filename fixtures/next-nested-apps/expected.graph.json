@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "next-nested-apps",
-  "generatedAt": "2026-11-23T14:45:15.898Z",
+  "generatedAt": "2026-12-31T03:24:18.575Z",
   "nodes": [
     {
       "id": "entry:next-nested-apps@.:http:GET:/api/orders",

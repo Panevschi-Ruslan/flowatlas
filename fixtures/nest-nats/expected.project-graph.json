@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T16:38:26.542Z",
+  "builtAt": "2026-12-31T03:23:03.218Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shipping",
       "repo": "./shipping",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -578,7 +580,8 @@
           {
             "field": "orderId",
             "in": "orders#src/orders/orders.service.ts:OrdersService.create",
-            "line": 17
+            "line": 17,
+            "maybeChecked": true
           }
         ],
         "fieldsUnread": [

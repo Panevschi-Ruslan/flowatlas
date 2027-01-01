@@ -20,11 +20,13 @@ import { ts } from 'ts-morph';
 import { isDeclared } from '../build/declared.js';
 import type { SinceBuild } from '../commands/build.js';
 import type { BuildAtRefResult } from './build-at-ref.js';
-import { changedSince, enclosingOf, filesBelow, ignoredOf, packagesAt, textAt } from './folder-at-ref.js';
+import { changedSince, enclosingOf, filesBelow, hasCommit, ignoredOf, packagesAt, textAt } from './folder-at-ref.js';
+import { namesInGit } from './git-names.js';
 import { real } from './worktree.js';
 import { shellPath } from '../shell-path.js';
 
-const outsideIn = (graph: RepoGraph | undefined, service: string): OutsideRead =>
+/** What the reading a graph is of reached outside the service's code. */
+export const outsideIn = (graph: RepoGraph | undefined, service: string): OutsideRead =>
   (graph?.nodes.find(({ id }) => id === `repo:${service}`)?.meta?.[OUTSIDE_META] as OutsideRead | undefined) ?? {};
 
 /** Files that say how code is written, checked or presented, and never what it is. */
@@ -65,7 +67,17 @@ const isSame = (file: string, before: string | undefined, after: string | undefi
   }
 };
 
-const LOCKFILES = /(?:^|\/)(?:pnpm-lock\.yaml|yarn\.lock|package-lock\.json|npm-shrinkwrap\.json|bun\.lockb?)$/;
+/** Whether two versions of a manifest have the same packages resolve in the same way for the folders below it. */
+export const isResolvedAlike = (before: string | undefined, after: string | undefined): boolean => {
+  const said = (text: string | undefined): string => JSON.stringify(Object.entries(JSON.parse(text ?? '') as object).filter(([field]) => field === 'devDependencies' || !TOLD.has(field)));
+  try {
+    return said(before) === said(after);
+  } catch {
+    return false;
+  }
+};
+
+export const LOCKFILES = /(?:^|\/)(?:pnpm-lock\.yaml|yarn\.lock|package-lock\.json|npm-shrinkwrap\.json|bun\.lockb?)$/;
 
 /** Where a lockfile or a manifest names a package, each line with the one after it, which is where the version may be. */
 const versionsIn = (text: string | undefined, name: string): string => {
@@ -94,7 +106,13 @@ const packageOf = (file: string, packages: ReadonlyMap<string, string>): { name:
   return undefined;
 };
 
-/** What is another on the head side, by path from the top of the repository. */
+/** A path a reading wrote down as the disk has it, as git calls it: the packages and what changed are by git's names. */
+const inGit = (top: string): ((path: string) => string) => {
+  const nameOf = namesInGit();
+  return (path) => nameOf(top, path) ?? path;
+};
+
+/** What is another on the head side, by path from the top of the repository as git has it. */
 interface Moved {
   /** Every package of the repository, by its folder. */
   readonly packages: ReadonlyMap<string, string>;
@@ -114,7 +132,7 @@ class SinceBuilt implements Moved {
     private readonly builtAt: number,
   ) {
     this.packages = packagesAt(top, null);
-    this.#moved = new Set(moved.map((path) => relative(top, path).split(sep).join('/')));
+    this.#moved = new Set(moved.map((path) => relative(top, path).split(sep).join('/')).map(inGit(top)));
   }
 
   has(file: string): boolean {
@@ -209,7 +227,12 @@ interface Reached {
   head: string | null;
   changed: Moved;
   shared: readonly string[];
+  /** The packages that are services of the configuration. */
+  services: ReadonlySet<string>;
 }
+
+const servicePackages = (loaded: LoadedConfig): ReadonlySet<string> =>
+  new Set(loaded.config.services.flatMap((service) => (isDeclared(service) ? [] : (readPackageJson(loaded.repoDir(service))?.name ?? []))));
 
 const bothOf = (outside: readonly OutsideRead[], kind: keyof OutsideRead): string[] => [...new Set(outside.flatMap((side) => side[kind] ?? []))].sort();
 
@@ -231,12 +254,13 @@ const toList = (top: string, names: readonly string[], from: readonly (string | 
 };
 
 /** What of a service was not compared, of what it reaches outside its code: said the same against a commit and against a build. */
-const leftUnread = ({ top, folder, outside, head, changed, shared }: Reached, say: Say): DiffWarning[] => {
+const leftUnread = ({ top, folder, outside, head, changed, shared, services }: Reached, say: Say): DiffWarning[] => {
   const warnings: DiffWarning[] = [];
   const manifest = shellPath(posix.join(folder, 'package.json'));
   const isMoved = (name: string): boolean => changed.in(name).length > 0;
 
-  const unread = bothOf(outside, 'unread').filter((file) => changed.has(file));
+  const toGit = inGit(top);
+  const unread = bothOf(outside, 'unread').map(toGit).filter((file) => changed.has(file));
   if (unread.length > 0) {
     const names = [...new Set(unread.map((file) => packageOf(file, changed.packages)?.name))];
     const packages = names.filter((name) => name !== undefined);
@@ -252,7 +276,7 @@ const leftUnread = ({ top, folder, outside, head, changed, shared }: Reached, sa
 
   const named = bothOf(outside, 'named');
   // A build git ignores has no change to show: its package has.
-  const behind = bothOf(outside, 'behind').flatMap((file) => {
+  const behind = bothOf(outside, 'behind').map(toGit).flatMap((file) => {
     if (changed.has(file)) return [file];
     const from = /\.d\.[cm]?ts$/.test(file) ? packageOf(file, changed.packages) : undefined;
     return from === undefined ? [] : changed.in(from.name);
@@ -260,10 +284,17 @@ const leftUnread = ({ top, folder, outside, head, changed, shared }: Reached, sa
   const files = [...new Set(behind)].sort();
   const packages = toList(top, named, files.map((file) => packageOf(file, changed.packages)?.name), changed.packages, shared);
   if (packages.length > 0) {
-    warnings.push(say(`${listed(files)} changed in this repository, and it has the types of ${listed(packages)} by name alone, so their fields were not compared`, sharingLine(packages)));
+    // A package that is a service is none to list as shared (R262).
+    const isService = packages.some((name) => services.has(name));
+    warnings.push(
+      say(
+        `${listed(files)} changed in this repository, and it has the types of ${listed(packages)} by name alone, so their fields were not compared`,
+        isService ? 'Take "localPackages": false out of "types" in the configuration, and they are read with their fields.' : sharingLine(packages),
+      ),
+    );
   }
 
-  const old = oldBuilds(top, outside.at(-1)?.built ?? [], head, changed).filter((name) => !packages.includes(name));
+  const old = oldBuilds(top, (outside.at(-1)?.built ?? []).map(toGit), head, changed).filter((name) => !packages.includes(name));
   if (old.length > 0) {
     warnings.push(say(`it takes types from a build of ${listed(old)} that is older than what changed there, so ${them(old, 'its', 'their')} types were not compared`, `Build ${listed(old)}, then compare again.`));
   }
@@ -279,7 +310,7 @@ const leftUnread = ({ top, folder, outside, head, changed, shared }: Reached, sa
 };
 
 /** A path as the disk has it, one that is gone too. */
-const realOf = (path: string): string => (existsSync(path) || dirname(path) === path ? real(path) : join(realOf(dirname(path)), basename(path)));
+export const realOf = (path: string): string => (existsSync(path) || dirname(path) === path ? real(path) : join(realOf(dirname(path)), basename(path)));
 
 /** The same against the built graph, which has no commit to ask: what the build stamped, and what was written since. */
 export const packagesNotReadSince = (loaded: LoadedConfig, since: Pick<SinceBuild, 'reached' | 'builtAt'>): DiffWarning[] =>
@@ -289,28 +320,45 @@ export const packagesNotReadSince = (loaded: LoadedConfig, since: Pick<SinceBuil
     const around = enclosingOf(loaded.repoDir(service));
     if (around === undefined) return [];
     const changed = new SinceBuilt(around.top, reached.moved.map(realOf), since.builtAt === undefined ? 0 : Date.parse(since.builtAt));
-    return leftUnread({ ...around, outside: [reached.outside], head: null, changed, shared: loaded.config.sharedPackages }, sayingOf(service.name));
+    return leftUnread({ ...around, outside: [reached.outside], head: null, changed, shared: loaded.config.sharedPackages, services: servicePackages(loaded) }, sayingOf(service.name));
   });
 
+/** What a service has by name alone, where the commit the team's graph was built at is not here to compare it with. */
+const notToldOf = (outside: readonly OutsideRead[], say: Say): DiffWarning[] => {
+  const some = [...new Set((['unread', 'named', 'copied', 'missing'] as const).flatMap((kind) => bothOf(outside, kind)))].sort();
+  if (some.length === 0) return [];
+  return [
+    say(
+      `it does not read all it imports of this repository (${listed(some)}), and the commit the team's graph was built at is not here, so whether that changed is not known`,
+      'Fetch that commit (in a shallow clone, git fetch --unshallow), or pull a graph built at one that is here.',
+    ),
+  ];
+};
+
+/** What each service imports and does not read, where it is another on the two sides. The base may be the team's graph: it has the commit of each service, and what was not read is asked of the head side alone, since no graph that is written says it. */
 export const packagesNotRead = (loaded: LoadedConfig, base: BuildAtRefResult, head: BuildAtRefResult): DiffWarning[] => {
   const known = new Map<string, Changed>();
   return loaded.config.services.flatMap((service): DiffWarning[] => {
     const [then, now] = [base.sources[service.name], head.sources[service.name]];
-    if (isDeclared(service) || then === undefined || now === undefined || then.sha === null) return [];
+    if (isDeclared(service) || then === undefined || now === undefined) return [];
+    const isPulled = then.ref === 'pulled';
+    if (then.sha === null && !isPulled) return [];
     const around = enclosingOf(loaded.repoDir(service));
     if (around === undefined) return [];
     const { top, folder } = around;
     const sides = [base.repoGraphs[service.name], head.repoGraphs[service.name]];
     const outside = sides.map((graph) => outsideIn(graph, service.name));
-    // Types of a shared package that is installed are read, and from the one install there is.
-    const shared = folder === '' ? [] : loaded.config.sharedPackages.filter((name) => sides.some((graph) => Object.keys(graph?.types ?? {}).some((id) => id.startsWith(`type:${name}#`))));
+    const notTold = isPulled ? notToldOf(outside, sayingOf(service.name)) : [];
+    if (then.sha === null || (notTold.length > 0 && !hasCommit(top, then.sha))) return notTold;
+    // Types of a shared package that is installed are read, and from the one install there is. The team's graph was read from another.
+    const shared = folder === '' || isPulled ? [] : loaded.config.sharedPackages.filter((name) => sides.some((graph) => Object.keys(graph?.types ?? {}).some((id) => id.startsWith(`type:${name}#`))));
     if (outside.every((side) => Object.keys(side).length === 0) && shared.length === 0) return [];
     const key = `${top}\0${then.sha}\0${now.sha ?? ''}`;
     const changed = known.get(key) ?? new Changed(loaded, top, then.sha, now.sha);
     known.set(key, changed);
 
     const say = sayingOf(service.name);
-    const warnings = leftUnread({ top, folder, outside, head: now.sha, changed, shared: loaded.config.sharedPackages }, say);
+    const warnings = leftUnread({ top, folder, outside, head: now.sha, changed, shared: loaded.config.sharedPackages, services: servicePackages(loaded) }, say);
     const local = new Set(changed.packages.values());
     const upgraded = shared.filter((name) => !local.has(name) && changed.hasUpgraded(name));
     if (upgraded.length > 0) {

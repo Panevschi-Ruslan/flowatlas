@@ -1,4 +1,7 @@
 import {
+  perhapsReachedOf,
+  reachesEnd,
+  visitKeyOf,
   frameworkCallOf,
   frameworkCallSaid,
   gapIdOf,
@@ -225,7 +228,7 @@ const readOnce = (db: GraphDb): GraphReads => {
 
 /** A consumer nothing read publishes to is opened from outside the graph: a way in of its own. */
 const isOutsideConsumer = (graph: GraphReads, node: GraphNode): boolean =>
-  node.type === 'consumer' && graph.edgesTo(node.id, ['consumes']).every((edge) => graph.edgesTo(edge.from, ['emits']).length === 0);
+  node.type === 'consumer' && graph.edgesTo(node.id, ['consumes']).every((edge) => !graph.edgesTo(edge.from, ['emits']).some((emit) => reachesEnd(edge, emit.from)));
 
 /** One hop back: the node it reaches, whether that node holds the code (see `walk`), and the edge, when it is one. */
 interface Step {
@@ -259,6 +262,20 @@ export interface WayInFound {
   via?: Crossing;
   /** The code that handles it on the way to the start (P374), where impact has said it: `handledBy`. */
   by?: GraphNode;
+  /** Every path from it met goes over a channel where only something not read may join the two ends (R254). */
+  guess?: true;
+}
+
+/** A node a walk back is to visit, and how it came there. */
+interface Queued {
+  node: GraphNode;
+  depth: number;
+  held: boolean;
+  via?: Crossing;
+  ran?: true;
+  consumed?: true;
+  came?: GraphEdge;
+  guess?: true;
 }
 
 /** The nodes that hold code a way in hands work to: what `by` may name. */
@@ -385,9 +402,11 @@ export interface ReachReader {
   /**
    * The ways in beyond a channel or a message type a consumer consumes: its
    * publishers, walked back past every way in as `waysIn` walks, channels
-   * beyond it crossed. Bounded by `limit` nodes, on its own budget.
+   * beyond it crossed. Bounded by `limit` nodes, on its own budget. With the
+   * consumers that take from it named, only the publishers that reach one of
+   * them (R254).
    */
-  across(from: GraphNode, limit: number): Walked;
+  across(from: GraphNode, limit: number, takers?: readonly string[]): Walked;
   /**
    * Whether the end of a chain is one an unread call or a caller outside the
    * project could reach: judged `maybe` or `outside`, or in a file with a step
@@ -573,7 +592,7 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
    * `collapse` none is either, and each consumer that would be - one no
    * screen holds (P371) - is said in `crossings` (P372).
    */
-  const walk = (starts: readonly GraphNode[], limit: number, through: boolean, channels = true, collapse = false): Walked => {
+  const walk = (starts: readonly GraphNode[], limit: number, through: boolean, channels = true, collapse = false, takers?: readonly string[]): Walked => {
     const startIds = new Set(starts.map((start) => start.id));
     const seen = new Set<string>(startIds);
     const found: WayInFound[] = [];
@@ -581,7 +600,7 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
     const met: GraphNode[] = [];
     const parents = new Map<string, WalkedFrom>();
     const crossings: ChannelCrossing[] = [];
-    const queue: Array<{ node: GraphNode; depth: number; held: boolean; via?: Crossing; ran?: true; consumed?: true }> = [];
+    const queue: Queued[] = [];
     for (const start of starts) {
       // A handler a consumer runs is held as the consumer's is: where its class or file is shown.
       const handler = graph.edgesTo(start.id, ['handles']).some((edge) => edge.from.startsWith('consumer:'));
@@ -595,9 +614,49 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
         queue.push({ node, depth: 1, held: false });
       }
     }
+    const reachesTaker = (step: Step, came: GraphEdge | undefined, isStart: boolean): boolean => {
+      const { edge } = step;
+      if (edge?.type !== 'emits') return true;
+      return isStart ? takers === undefined || takers.some((id) => reachesEnd(edge, id)) : reachesEnd(came, step.id);
+    };
+    /** Whether only something not read may bring what is published there to where the walk comes from (R254). */
+    const isGuess = ({ id, edge }: Step, came: GraphEdge | undefined, isStart: boolean): boolean => {
+      if (edge?.type !== 'emits') return false;
+      if (!isStart) return perhapsReachedOf(came).includes(id);
+      const reached = takers?.filter((taker) => reachesEnd(edge, taker)) ?? [];
+      return reached.length > 0 && reached.every((taker) => perhapsReachedOf(edge).includes(taker));
+    };
+    /** Steps that are a guess, taken once no sure one is left, so that what is reached both ways is said as sure. */
+    const guesses: Array<{ item: Queued; step: Step }> = [];
+    const take = (item: Queued, step: Step, guess: boolean): void => {
+      const visit = visitKeyOf(step.id, step.edge);
+      if (seen.has(step.id) || seen.has(visit)) return;
+      seen.add(visit);
+      const reached = graph.node(step.id);
+      if (reached === undefined) return;
+      const { node } = item;
+      if (!parents.has(step.id)) parents.set(step.id, { from: node.id, ...(step.edge === undefined ? {} : { edge: step.edge }) });
+      const via = item.via ?? crossingOf(node, step.edge);
+      const consumed = item.consumed === true || node.type === 'consumer';
+      queue.push({
+        node: reached,
+        depth: item.depth + 1,
+        held: step.held,
+        ...(step.edge === undefined ? {} : { came: step.edge }),
+        ...(via === undefined ? {} : { via }),
+        ...(step.ran === true ? { ran: true as const } : {}),
+        ...(consumed ? { consumed: true as const } : {}),
+        ...(guess ? { guess: true as const } : {}),
+      });
+    };
+    const visited = new Set<string>();
     let read = 0;
     let cut = false;
-    while (queue.length > 0) {
+    while (queue.length > 0 || guesses.length > 0) {
+      if (queue.length === 0) {
+        for (const { item, step } of guesses.splice(0)) take(item, step, true);
+        continue;
+      }
       const item = queue.shift()!;
       if (read >= limit) {
         cut = true;
@@ -606,18 +665,20 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
       read += 1;
       const { node, depth } = item;
       const isStart = startIds.has(node.id);
-      if (!isStart) met.push(node);
+      // A channel come onto from two consumers is two visits, and one node met (R254).
+      if (!isStart && !visited.has(node.id)) met.push(node);
+      visited.add(node.id);
       // A hook a consumer's handler is written in or called from (a subscription made in `onModuleInit`) runs that
       // handler when a message arrives, not at startup: reached through a consumer, it is no way in (P399).
       const wayIn = !isStart && (node.type === 'entry' || isOutsideConsumer(graph, node) || (item.consumed !== true && isFrameworkWay(node)));
       if (wayIn) {
-        found.push({ node, depth, ...(item.via === undefined ? {} : { via: item.via }) });
+        found.push({ node, depth, ...(item.via === undefined ? {} : { via: item.via }), ...(item.guess === true ? { guess: true as const } : {}) });
         if (!through) continue;
       }
       // Impact's walk lists every way in, so a handler a consumer runs is placed by what holds it alone:
       // whatever else calls the handler (the code that subscribes it, say) does not reach the consumer.
       const back = stepsBack(node, item.held, isStart, through && item.ran === true, channels).filter((step) =>
-        walksBack(node, step, isStart || !item.held),
+        walksBack(node, step, isStart || !item.held) && reachesTaker(step, item.came, isStart),
       );
       let steps = back;
       if (collapse && node.type === 'consumer') {
@@ -631,21 +692,8 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
       }
       if (!wayIn && back.length === 0) tops.push({ node, depth, ...(item.via === undefined ? {} : { via: item.via }) });
       for (const step of steps) {
-        if (seen.has(step.id)) continue;
-        seen.add(step.id);
-        const reached = graph.node(step.id);
-        if (reached === undefined) continue;
-        parents.set(step.id, { from: node.id, ...(step.edge === undefined ? {} : { edge: step.edge }) });
-        const via = item.via ?? crossingOf(node, step.edge);
-        const consumed = item.consumed === true || node.type === 'consumer';
-        queue.push({
-          node: reached,
-          depth: depth + 1,
-          held: step.held,
-          ...(via === undefined ? {} : { via }),
-          ...(step.ran === true ? { ran: true as const } : {}),
-          ...(consumed ? { consumed: true as const } : {}),
-        });
+        if (item.guess !== true && isGuess(step, item.came, isStart)) guesses.push({ item, step });
+        else take(item, step, item.guess === true);
       }
     }
     return { found, tops, met, parents, crossings, read, cut };
@@ -801,7 +849,7 @@ export const reachReader = (db: GraphDb, handle: Pick<DbHandle, 'config'> & { pa
     of,
     annotate: (row) => (detail < 1 || row.id === undefined ? (row as typeof row & RowReach) : { ...withEndLine(row, graph.node(row.id), endOf), ...of(row.id) }),
     waysIn: (starts, limit) => walk(starts, limit, true, true, true),
-    across: (from, limit) => walk([from], limit, true),
+    across: (from, limit, takers) => walk([from], limit, true, true, false, takers),
     maybeEnd: (node) => {
       const reach = reachOf(node)?.reach;
       return reach === 'maybe' || reach === 'outside' || (reach === 'alive' && gapsIn(node) !== undefined);

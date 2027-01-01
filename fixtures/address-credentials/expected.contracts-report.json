@@ -1,7 +1,7 @@
 {
   "contractsFormatVersion": 5,
   "schemaVersion": 8,
-  "generatedAt": "2026-12-28T05:46:14.857Z",
+  "generatedAt": "2026-12-29T12:49:01.470Z",
   "edges": [
     {
       "edge": {
@@ -296,6 +296,54 @@
         "type": "http_calls"
       },
       "edgeKey": "http_out:gateway#src/requests.service.ts:24:11|http_calls|entry:orders:http:GET:/defaulted",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/requests.service.ts:RequestsService.plain declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/requests.service.ts:26:11",
+        "to": "entry:orders:http:GET:/built",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/requests.service.ts:26:11|http_calls|entry:orders:http:GET:/built",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "gateway#src/requests.service.ts:RequestsService.plain declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/requests.service.ts:26:11",
+        "to": "entry:orders:http:GET:/built",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/requests.service.ts:26:11|http_calls|entry:orders:http:GET:/built",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "gateway#src/requests.service.ts:RequestsService.plain declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/requests.service.ts:27:11",
+        "to": "entry:orders:http:GET:/built",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/requests.service.ts:27:11|http_calls|entry:orders:http:GET:/built",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "gateway#src/requests.service.ts:RequestsService.plain declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "http_out:gateway#src/requests.service.ts:27:11",
+        "to": "entry:orders:http:GET:/built",
+        "type": "http_calls"
+      },
+      "edgeKey": "http_out:gateway#src/requests.service.ts:27:11|http_calls|entry:orders:http:GET:/built",
       "direction": "response",
       "reason": "no-type-on-receiver",
       "message": "gateway#src/requests.service.ts:RequestsService.plain declares no type for what it expects",
@@ -648,6 +696,30 @@
       "reason": "no-type-on-receiver",
       "message": "shop#src/Items.tsx:Items declares no type for what it expects",
       "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
+    },
+    {
+      "edge": {
+        "from": "ui_api_call:shop#src/Items.tsx:19:23",
+        "to": "entry:orders:http:GET:/built",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:shop#src/Items.tsx:19:23|hits|entry:orders:http:GET:/built",
+      "direction": "request",
+      "reason": "no-type-on-sender",
+      "message": "shop#src/Items.tsx:Items declares no type for what it sends",
+      "hint": "Pass a typed value rather than a literal, so there is a declared shape to compare."
+    },
+    {
+      "edge": {
+        "from": "ui_api_call:shop#src/Items.tsx:19:23",
+        "to": "entry:orders:http:GET:/built",
+        "type": "hits"
+      },
+      "edgeKey": "ui_api_call:shop#src/Items.tsx:19:23|hits|entry:orders:http:GET:/built",
+      "direction": "response",
+      "reason": "no-type-on-receiver",
+      "message": "shop#src/Items.tsx:Items declares no type for what it expects",
+      "hint": "Say what the call expects back: a generic on the request — `this.http.get<OrderDto>(…)`, `client.send<OrderDto>(…)` — or a typed parameter on the callback the answer is handed to."
     }
   ],
   "summary": {
@@ -655,7 +727,7 @@
     "shared": 0,
     "identical": 3,
     "hash_differs": 0,
-    "unchecked": 48,
+    "unchecked": 54,
     "errors": 0,
     "warnings": 0,
     "infos": 0,

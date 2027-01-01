@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-24T19:21:11.738Z",
+  "builtAt": "2026-12-31T03:18:50.635Z",
   "services": [
     {
       "name": "desk",
       "repo": "./desk",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1118,7 +1119,7 @@
       "line": 70,
       "reason": "function-handler-unread",
       "level": "info",
-      "message": "library-desk-archive-loan runs handlers/consumers.archiveLoan, and src/operations/archive.ts builds that export with batchHandler({ table: 'library-desk-loan-archive', batchSize: 25 }), which names no function of this repository",
+      "message": "library-desk-archive-loan runs handlers/consumers.archiveLoan, and src/operations/archive.ts builds that export with batchHandler({ table: '…', batchSize: … }) …#a3, which names no function of this repository",
       "hint": "A handler is read when it is a function, a function wrapped by calls each handed exactly one function wherever it sits among their arguments, or a function a factory of this repository returns.",
       "symbol": "entry:desk:invoke:library-desk-archive-loan",
       "adapter": "aws-lambda",

@@ -184,6 +184,9 @@ const flowatlasCalls = (context: HintContext): string | undefined => {
 };
 
 
+/** Whether the linker wrote who may be asked and how to say who is, where only the base was not read (R245). */
+const saysWhoseBase = (row: Unresolved): boolean => row.hint?.includes('services[].baseUrlAt') === true;
+
 /**
  * Hints that only the joined graph can write, which therefore beat the row's own.
  *
@@ -195,8 +198,8 @@ const flowatlasCalls = (context: HintContext): string | undefined => {
 export const SHARPENERS: Readonly<Record<string, (row: Unresolved, context: HintContext) => string | undefined>> =
   Object.freeze({
     // The decorator is TypeScript's; a Python service's row says itself what to do (P439).
-    'dynamic-http-url': (row, context) => (row.file.endsWith('.py') ? undefined : callsService(context)),
-    'api-path-dynamic': (_row, context) => flowatlasCalls(context),
+    'dynamic-http-url': (row, context) => (row.file.endsWith('.py') || saysWhoseBase(row) ? undefined : callsService(context)),
+    'api-path-dynamic': (row, context) => (saysWhoseBase(row) ? undefined : flowatlasCalls(context)),
     // A request between services whose verb a caller hands in (P91) keeps the
     // hint its reader wrote, which names the annotation a server takes.
     'api-method-dynamic': (_row, context) => (context.node?.type === 'http_out' ? undefined : flowatlasCalls(context)),
@@ -281,6 +284,9 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     'A rule matches a call a written description already reads, and the written one wins. Nothing to do if the call is read right; otherwise check the rule\'s on.receiverType, or remove it.',
   'pattern-unmatched': () =>
     'A rule matches nothing in the services it applies to. Check its on.receiverType or function and its pattern against a call (flowatlas patterns explain <file:line>), or remove it.',
+
+  'base-url-at-unmatched': () =>
+    'An entry of services[].baseUrlAt names a place where no request has an address that was not read (R245), so nothing is decided by it. Check its service, file and variable against the row of the request it is meant for, which gives the entry to copy, or remove it: a request whose address was read is joined by what was read.',
 
   // The build itself (cli/commands/build.ts)
   'service-read-nothing': () =>
@@ -538,6 +544,10 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
     "A consumer of a queue is joined to the queue's bindings read in another service of the project (R201): a binding is the broker's, so one written in a setup or publishing service feeds the queue's consumer wherever it runs. The same broker is assumed, as it is for every channel's name; each edge says the service and the place its binding was read at. Nothing to fix.",
   'exchange-type-in-another-service': () =>
     "A binding is on an exchange its own service declares nowhere, so the exchange's type is taken from the services that declare it (R201): a key is read as a pattern on a topic exchange, a name on a direct one, nothing on a fanout one. The same broker is assumed. Declare the exchange in this service too, with the same type, where the two may run against different brokers.",
+  'channel-ends-unsure': () =>
+    'One name is published on one transport and consumed on another, or is a routing key in one place and a queue in another with no binding read between them, and something that was not read may carry the messages over (R254). So the two stay joined, as a guess: a path through them is heuristic, and what a contract says of them is no error. The note names what was not read. Where that has nothing to do with it, they are different things; to have it read, install the dependencies of its service, or name the client and the channel so that they can be followed.',
+  'channel-ends-apart': () =>
+    'One name is published on one transport and consumed on another, or is a routing key in one place and a queue in another with no binding read between them (R254). They stay one channel, and no path is drawn from one end to the other. Nothing to fix where they are different things; where a relay carries the messages over, add its repository to the configuration, and where a binding does, write its queue, exchange and key as literals or constants. A hand-over through a file is not looked at, nor is one inside an installed package unless the call names both transports and the channel, so there the two do reach each other and no path says it.',
   'consumer-handler-unresolved': () =>
     'The listener does more than delegate, so the chain stops at the method that registered it. Delegate to a named method.',
   'bus-instance-unread': () =>
@@ -829,9 +839,9 @@ export const HINTS: Readonly<Record<string, HintTemplate>> = Object.freeze({
   'outside-code-unread': () =>
     'The routes and calls in code a service imports are read when a manifest makes it part of the service: a package of the workspace, declared among its dependencies. Until then they are in no graph, and a comparison answers unknown when that code changes.',
 
-  // A package of the repository `sharedPackages` does not list (core/outside-files.ts, R235), asked at doctor time.
+  // A package of the repository `sharedPackages` does not list, with `types.localPackages` off (core/outside-files.ts, R235, R256), asked at doctor time.
   'shared-package-unlisted': () =>
-    'A type of a package is read with its fields where sharedPackages in the configuration lists the package. Until then a service that takes one has its name alone, no contract is checked on its fields, and a comparison answers unknown when that package changes.',
+    'types.localPackages is off in the configuration, so a type of a package of the repository is read with its fields only where sharedPackages lists the package. Until then a service that takes one has its name alone, no contract is checked on its fields, and a comparison answers unknown when that package changes. Take the setting out, or list the package.',
 
   // A checkout that moved since the build (doctor/checkout.ts, P230), asked at doctor time.
   'checkout-moved': () =>

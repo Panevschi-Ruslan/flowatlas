@@ -2,8 +2,9 @@
  * What identifies a result across two runs (P115, D2).
  *
  * The baseline already decided what makes two findings the same after an
- * edit: `unresolvedKey`, `findingKey`, a rule violation's key, a node id with
- * its line taken off. A fingerprint is that key, hashed, under a version of
+ * edit: `unresolvedKey`, a rule violation's key, a node id with its line taken
+ * off; and `diff` did for a contract finding, `lineFreeKey`. A fingerprint is
+ * that key, hashed, under a version of
  * its own (`flowatlas/v1`, I11), so a reformat keeps an alert open and a fix
  * closes it.
  *
@@ -14,7 +15,7 @@
  * in one run, as GitHub's own does.
  */
 import { createHash } from 'node:crypto';
-import { findingKey, type ContractFinding } from '@flowatlas/contracts';
+import { lineFreeKey, type ContractFinding } from '@flowatlas/contracts';
 import type { Unresolved } from '@flowatlas/core';
 import { stableNodeKey } from '@flowatlas/linker';
 import { unresolvedKey } from '../doctor/baseline.js';
@@ -37,7 +38,7 @@ export const fingerprintOf = (kind: string, key: string): string => hash(`${kind
 export const KEYS = {
   unresolved: (row: Pick<Unresolved, 'service' | 'file' | 'symbol' | 'reason'>): string =>
     unresolvedKey(row as Unresolved),
-  contract: (finding: ContractFinding): string => findingKey(finding),
+  contract: (finding: ContractFinding): string => lineFreeKey(finding),
   /** An annotation is named by the symbol it is on, which carries no line. */
   marker: (issue: { service: string; file: string; symbol: string; code: string }): string =>
     `${issue.service}|${issue.file}|${issue.symbol}|${issue.code}`,
@@ -53,8 +54,8 @@ export const KEYS = {
 } as const;
 
 /**
- * Both partial fingerprints of a result, given how many results before it in
- * the run had the same one.
+ * Both partial fingerprints of a result, given which it is of those in the run
+ * that have the same one, in the order they are written in.
  */
 export const partialFingerprints = (fingerprint: string, occurrence: number): Record<string, string> => ({
   [FINGERPRINT_VERSION]: fingerprint,

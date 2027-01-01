@@ -120,7 +120,18 @@ export const createModel = (data) => {
     for (const way of row[ROW.ways] || []) pushTo(rowsShared, way, r);
     if (row[ROW.file] >= 0) pushTo(rowsInFile, fileKey(row[ROW.repo], row[ROW.file]), r);
   });
-  return { data, nodes, edges, outgoing, incoming, rowsOn, rowsShared, rowsInFile, fails: failsByEntry(data), haystack: null, owners: null, faces: null };
+  const farOf = (list) => new Map((list || []).map(([k, ends]) => [k, new Set(ends)]));
+  const sites = data.sites || {};
+  const apart = farOf(sites.notReached);
+  const perhaps = farOf(sites.perhapsReached);
+  // Whether the step from there to `far` is a guess, whatever its edge says: only something not read may join the two.
+  const isGuess = (came, far) => perhaps.has(came) && perhaps.get(came).has(far);
+  // Whether a walk that came onto a channel by edge `came` (-1 for none) goes on to `far`: not every end reaches every other (R254).
+  const goesOn = (came, far) => !(apart.has(came) && apart.get(came).has(far));
+  // What a walk that visits a node once keeps one it reached by edge `k` under: a channel reached by two such edges is two visits.
+  const listed = (far, k) => (far.has(k) ? [...far.get(k)].join(' ') : '');
+  const visitOf = (v, k) => (apart.has(k) || perhaps.has(k) ? v + ' ' + listed(apart, k) + ' ? ' + listed(perhaps, k) : v);
+  return { data, nodes, edges, outgoing, incoming, apart, goesOn, isGuess, visitOf, rowsOn, rowsShared, rowsInFile, fails: failsByEntry(data), haystack: null, owners: null, faces: null };
 };
 
 /** The rows on a node, and after them those that are about several ways in, this one among them. */
@@ -1870,11 +1881,16 @@ export const shortestPath = (model, options) => {
     return found;
   };
   const named = byLabel(model);
-  const ways = shortestWays({ from, to, moves, named, depth, cap });
+  const emits = model.data.dicts.edgeTypes.indexOf('emits');
+  const barred = (k) => (model.apart.has(k) && model.edges[k][EDGE.type] === emits ? [...model.apart.get(k)] : []);
+  const ways = shortestWays({ from, to, moves, named, depth, cap, ...(directed && model.apart.size > 0 ? { barred } : {}) });
 
   const base = { focus: from, from, to, directed, depth, cap, more: new Map(), expandable: false };
   if (!ways.found) {
+    const open = directed && model.apart.size > 0 ? shortestWays({ from, to, moves, named, depth, cap }) : { steps: [] };
+    const parted = open.steps.find((into) => barred(into.edge).some((far) => open.steps.some((on) => on.from === into.to && on.to === far)));
     return asDrawing(model, {
+      apart: parted === undefined ? null : parted.to,
       ...base,
       found: false,
       hops: depth,
@@ -1898,6 +1914,7 @@ export const shortestPath = (model, options) => {
     nodes: ways.kept,
     layer: ways.layer,
     edges: ways.edges,
+    notThrough: ways.notThrough || [],
     left: ways.left,
     reached: ways.onPath.length,
   }, ways.parent, options.fold);
@@ -1922,15 +1939,18 @@ export const upstream = (model, target, options = {}) => {
   const base = options.depth === undefined ? IMPACT_DEPTH : options.depth;
   const walk = (limit) => {
     const dist = new Map([[target, 0]]);
-    let frontier = [target];
+    const visited = new Set([target]);
+    let frontier = [{ u: target, came: -1 }];
     for (let d = 1; d <= limit && frontier.length > 0; d += 1) {
       const next = [];
-      for (const u of frontier) {
+      for (const { u, came } of frontier) {
         for (const k of model.incoming[u]) {
           const v = model.edges[k][EDGE.from];
-          if (dist.has(v) || !walkable.has(model.edges[k][EDGE.type])) continue;
-          dist.set(v, d);
-          next.push(v);
+          const visit = model.visitOf(v, k);
+          if (visited.has(visit) || !walkable.has(model.edges[k][EDGE.type]) || !model.goesOn(came, v)) continue;
+          visited.add(visit);
+          if (!dist.has(v)) dist.set(v, d);
+          next.push({ u: v, came: k });
         }
       }
       frontier = next;

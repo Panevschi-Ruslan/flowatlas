@@ -1,7 +1,7 @@
-import { gluedHostUnmeant, normalizePath, wasRead, type Confidence, type GraphNode } from '@flowatlas/core';
+import { gluedHostUnmeant, normalizePath, pathUnderUnread, wasRead, type Confidence, type GraphNode } from '@flowatlas/core';
 import { chooseAmongSettings, claimantsOfSetting, howChosen, settingCandidates, settingsAfter, type BaseUrlAnswer, type FoundValue, type ChoiceOrder } from './base-url-value.js';
 import { localGraphqlEndpoint, sendsOperation, unservedFinding } from './graphql-value.js';
-import { MARKER_FINDINGS, pathOfValue, unreadRouteFinding, type Finding } from './http-link.js';
+import { MARKER_FINDINGS, startOfValue, unreadRouteFinding, type Finding } from './http-link.js';
 import { portClosedFinding, portSharedFinding, type ClosedPort, type Listening, type PortAnswer } from './local-port.js';
 import { defaultPortOf, forwardedAgain, proxiedOutFinding, proxyChainFinding, PROXY_HOPS, type Forward } from './proxy-forward.js';
 import { cmp } from './order.js';
@@ -38,6 +38,8 @@ export interface UiIndex {
   baseUrlOf?(call: GraphNode): BaseUrlAnswer | undefined;
   /** The configured service a name or an alias stands for, or undefined when none answers to it (P127). */
   serviceOf?(name: string): string | undefined;
+  /** The services the configuration says a base nobody read is (R245). */
+  declaredBasesOf?(call: GraphNode): readonly string[];
   /** Every alias configured, for the row that says a name answers to none. */
   aliases?(): readonly string[];
   /**
@@ -66,7 +68,7 @@ export interface UiIndex {
  * `marker` is an annotation naming the service, `@flowatlas-calls catalog GET
  * /items`, which outranks all of them (P127).
  */
-export type UiVia = 'marker' | 'api-target' | 'base-url-env' | 'base-url-value' | 'host' | 'proxy' | 'ingress' | 'same-service' | 'unique-route' | 'graphql-path' | 'served-at' | 'same-call';
+export type UiVia = 'marker' | 'api-target' | 'base-url-env' | 'base-url-value' | 'host' | 'proxy' | 'ingress' | 'same-service' | 'unique-route' | 'graphql-path' | 'served-at' | 'same-call' | 'declared-base';
 
 /** The ways a browser's request is joined that the configuration wrote for it, which no other reading overrules. */
 export const CONFIGURED_UI_VIAS: ReadonlySet<UiVia> = new Set(['marker', 'api-target']);
@@ -402,7 +404,7 @@ const byBaseUrlValue = (ask: Ask): UiOutcome | undefined => {
   // A value with a path of its own is where the request goes, path included
   // (P91); where that answers nothing and the path alone does, the value's
   // path is a mount and the join without it stands.
-  const start = pathOfValue(answer.found);
+  const start = startOfValue(ask.call, answer.found);
   const whole = start === undefined ? undefined : within({ ...ask, path: normalizePath(`${start}/${ask.path}`) }, answer.service, 'base-url-value');
   const found = whole?.kind === 'linked' ? whole : within(ask, answer.service, 'base-url-value');
   if (found.kind === 'linked') return { ...found, baseUrl: answer.found };
@@ -595,8 +597,8 @@ const byUniqueRoute = (ask: Ask): UiOutcome | undefined => {
   // Only where the setting's values agree on that path: values that put two
   // paths in front leave the address to the route alone (P281).
   const answer = ask.env === undefined ? undefined : ask.index.baseUrlOf?.(ask.call);
-  const starts = answer?.kind === 'external' ? new Set((answer.values ?? [answer.found]).map((found) => pathOfValue(found) ?? '')) : undefined;
-  const start = answer?.kind === 'external' && starts?.size === 1 ? pathOfValue(answer.found) : undefined;
+  const starts = answer?.kind === 'external' ? new Set((answer.values ?? [answer.found]).map((found) => startOfValue(ask.call, found) ?? '')) : undefined;
+  const start = answer?.kind === 'external' && starts?.size === 1 ? startOfValue(ask.call, answer.found) : undefined;
   if (start !== undefined) {
     const whole = uniqueRoute({ ...ask, path: normalizePath(`${start}/${ask.path}`) });
     if (whole?.kind === 'linked') return whole;
@@ -647,6 +649,17 @@ const WAYS: ReadonlyArray<(ask: Ask) => UiOutcome | undefined> = [
 
 /** An address whose opening was not read and whose rest was: `/${…}/settings`. */
 const UNREAD_BASE = /^\/\$\{…\}((?:\/[^/]+)+)$/;
+
+/** A request under a base nobody read that the configuration says is one service (R245), as one between services is joined. */
+const byDeclaredBase = (call: GraphNode, path: string, index: UiIndex): UiOutcome | undefined => {
+  const under = pathUnderUnread(path);
+  const method = call.meta?.['method'];
+  if (under === undefined || typeof method !== 'string') return undefined;
+  const [service, ...others] = index.declaredBasesOf?.(call) ?? [];
+  if (service === undefined || others.length > 0) return undefined;
+  const found = within({ call, method, path: under, env: undefined, index }, service, 'declared-base');
+  return found.kind === 'noRoute' ? undefined : found;
+};
 
 /**
  * A GraphQL operation sent under a base nothing read (P266).
@@ -717,7 +730,7 @@ export const resolveUiCall = (call: GraphNode, index: UiIndex): UiOutcome => {
   // follow became an edge marked `static`. It is counted apart from an address
   // that was wholly unreadable, because this one is often a helper the tool
   // could learn to follow, and that is worth being able to measure.
-  if (!wasRead(path)) return byGraphqlPath(call, path, index) ?? byCatchAll(call, method, path, env, index) ?? { kind: 'dynamic', reason: 'api-path-partly-read' };
+  if (!wasRead(path)) return byDeclaredBase(call, path, index) ?? byGraphqlPath(call, path, index) ?? byCatchAll(call, method, path, env, index) ?? { kind: 'dynamic', reason: 'api-path-partly-read' };
   if (typeof method !== 'string') return { kind: 'dynamic', reason: 'api-method-dynamic' };
 
   const ask: Ask = { call, method, path, env: typeof env === 'string' ? env : undefined, index };

@@ -1,5 +1,5 @@
 import type { EntryAdapter, EntryNode, ExtractContext } from '@flowatlas/core';
-import { firstStringArg, getDecorator, hasAnyDependency, makeEntryId, startLineOf } from '@flowatlas/core';
+import { firstStringArg, getDecorator, hasAnyDependency, makeEntryId, quotedWithoutValues, startLineOf } from '@flowatlas/core';
 import type { ClassDeclaration, MethodDeclaration } from 'ts-morph';
 import { isSplitTableCall, tableAt, tableRouteEntries, tableRoutesIn } from '../bot-table-routes.js';
 import { fileOfNode, handlerOf, repoClasses } from '../shared.js';
@@ -168,7 +168,7 @@ const classEntries = (
             method,
             decorator: name,
             trigger: { kind: 'text', value: marker },
-            ...(resolved === undefined ? {} : { triggerText: resolved.text }),
+            ...(resolved === undefined ? {} : { triggerText: quotedWithoutValues(resolved.text, Number.POSITIVE_INFINITY) }),
             marker: true,
           }),
         );

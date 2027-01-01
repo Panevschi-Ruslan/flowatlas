@@ -32,6 +32,7 @@ import {
   makeEntryId,
   makeLeafId,
   makeSymbolId,
+  markTakesUnread,
   resolveTypeOrigin,
   type AddressPart,
   type AwaitedAddress,
@@ -81,6 +82,7 @@ import {
   type GuessMark,
   type ExchangeFacts,
   type KeySpelling,
+  type RecordedExchangeBinding,
   type RecordedQueueBinding,
   type UndeclaredBinding,
 } from '@flowatlas/core';
@@ -124,16 +126,16 @@ import {
   targetOfHandler,
   type ReceiverEvidence,
 } from './call-site.js';
-import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten, type AddressedElement } from './address.js';
+import { addressOf, appliesAt, collapsed, messageValue, readAddress, readWritten, withoutEmptyElements, type AddressedElement } from './address.js';
 import { forwardedPublish, heldAtSite, heldValues, MOST_STEPS, readOffCatch, readOffPackageError, waits, type Held } from './forwarded.js';
 import { constructsFrom, dispatchRecord, functionBehind, handedAlong, handlerInRecord, namesHandedTo, type Bound, type HandlerTarget } from './constructed.js';
 import { payloadParameter, typeAtPath } from './payload.js';
 import { composedName, computedNameOf, heldParts, unreadIn, type ComputedName } from './computed-name.js';
 import { ownDecoratorUses, useArgumentAt, type OwnDecoratorUse } from './own-decorators.js';
-import { isResolved, nameForKind, resolveChannelName, shapeChannelNames, type ChannelResolution, type ChannelVia, type ResolvedChannel } from './channel-name.js';
+import { foldedNames, isResolved, listedNames, nameForKind, resolveChannelName, shapeChannelNames, withoutEmptyNames, type ChannelResolution, type ChannelVia, type ResolvedChannel } from './channel-name.js';
 import { endpointShapingAt, isUnreadable, unreadableEndpointRow, type EndpointShaping } from './endpoint.js';
 import { pairKey, readBrokerMarkers, type TransportConsumer } from './markers.js';
-import { rowAbout, type RowSite } from './row-site.js';
+import { quoteOf, rowAbout, type RowSite } from './row-site.js';
 import { isStartPattern, startReader } from './starts.js';
 import { readMessageType } from './message-type.js';
 import { clientTransport, handlerTransport, narrowedTo, optionBoolean, optionString, readNestTransports, type NestTransports, type TransportDecision } from './nest-transports.js';
@@ -143,9 +145,10 @@ import { readTopicChoice, type TopicChoice, type TopicHandlerFunction } from './
 import { runnerOf, type OwnFunctionOf, type RunnerReading } from './runner.js';
 import { HandedBackReads } from './handed-back.js';
 import { isBrowserDrawn } from './browser-drawn.js';
+import { noteUnreadMessages } from './unread-messages.js';
 import { statedOrigin } from './stated-origin.js';
 import { bindingOn, bindingUnread, keyAddress, readExchangeTypes, serverBinding, type Binding, type ExchangeTypes } from './exchanges.js';
-import { bindingsOf, queueOf, queueSaid, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
+import { bindingsOf, queueOf, queueSaid, readExchangeBindings, readQueueBindings, type QueueBinding, type QueueRead } from './queue-bindings.js';
 
 const lineColOf = (node: TsNode): { line: number; column: number } =>
   lineAndColumnAt(node.getSourceFile(), node.getStart());
@@ -206,6 +209,14 @@ const channelAt = (
 ): ChannelResolution =>
   collapsed(readAddress(site, addressOf(pattern), undefined, context, config, fallback));
 
+/** The channel the decorator of a handler names; of a list, also where not every name in it was read (R254). */
+const decoratedChannelAt = (site: LocatorSite, channel: readonly NameLocator[], config: Parameters<typeof resolveChannelName>[1], fallback: string): ChannelResolution => {
+  const read = channelAt(site, { channel, channelArg: -1 }, {}, config, fallback);
+  if (isResolved(read)) return read;
+  const lists = channel.flatMap((locator) => locatedSlots(site, locator, {})).flatMap((slot) => (slot?.reached === true ? [slot.expression] : []));
+  return lists.map((list) => listedNames(list, config)).find((each) => each !== undefined) ?? read;
+};
+
 /** Whether an argument hands over a function: written in place, or a value of a type that can be called. */
 const handsFunction = (argument: TsNode): boolean =>
   Node.isArrowFunction(argument) || Node.isFunctionExpression(argument) || argument.getType().getCallSignatures().length > 0;
@@ -253,16 +264,17 @@ const restChannelsAt = (
   const named = args.slice(from, end < 0 ? args.length : end);
   if (named.length <= 1 && !named.some((argument) => Node.isSpreadElement(argument))) return undefined;
   const read = named.map((argument, offset): ChannelResolution => {
-    if (!Node.isSpreadElement(argument)) return channelAt(call, { channelArg: from + offset }, context, config, argument.getText().slice(0, 60));
+    if (!Node.isSpreadElement(argument)) return channelAt(call, { channelArg: from + offset }, context, config, quoteOf(argument));
     const spread = resolveChannelName(argument.getExpression(), config);
-    return isResolved(spread) ? spread : { ...spread, why: spread.why ?? `The names are spread from ${argument.getExpression().getText().slice(0, 60)}, a list the code does not state.` };
+    return isResolved(spread) ? spread : { ...spread, why: spread.why ?? `The names are spread from ${quoteOf(argument.getExpression())}, a list the code does not state.` };
   });
   const resolved = read.filter(isResolved);
   const unread = read.filter((each) => !isResolved(each));
   const [first] = resolved;
   const handler = end < 0 ? undefined : args[end];
   if (first === undefined) return { resolution: unread[0] as ChannelResolution, unread: unread.slice(1), handler };
-  return { resolution: { name: first.name, names: [...new Set(resolved.flatMap((each) => each.names))], via: first.via }, unread, handler };
+  const beside = resolved.flatMap((each) => each.beside ?? []);
+  return { resolution: { name: first.name, names: [...new Set(resolved.flatMap((each) => each.names))], via: first.via }, unread: [...unread, ...beside], handler };
 };
 
 /**
@@ -362,7 +374,7 @@ const jobsHeld = (held: Held | undefined): { jobName: string | null; jobNames?: 
   // Why it, or some of it, is not read, where it was read off an error a
   // package throws: said in a row, where it would otherwise be left out (P304).
   const why = held?.kind === 'unread' ? held.why : held?.kind === 'written' ? held.partial : undefined;
-  const unread = held === undefined || why === undefined || !readOffPackageError(why) ? {} : { jobUnread: { text: held.expression.getText().slice(0, 60), why } };
+  const unread = held === undefined || why === undefined || !readOffPackageError(why) ? {} : { jobUnread: { text: quoteOf(held.expression), why } };
   return held?.kind !== 'written' ? { jobName: null, ...unread } : { ...jobsNamed(held.choices ?? [held.expression]), ...unread };
 };
 
@@ -524,7 +536,7 @@ const decidedByHint = (
   const left = forwarded.calls.filter((hop) => !drawn.has(hop.site));
   const named = left
     .slice(0, CALLERS_NAMED)
-    .map((hop) => `${hop.site.getSourceFile().getBaseName()}:${hop.site.getStartLineNumber()} hands ${hop.argument.getText().slice(0, 60)}`);
+    .map((hop) => `${hop.site.getSourceFile().getBaseName()}:${hop.site.getStartLineNumber()} hands ${quoteOf(hop.argument)}`);
   const more = left.length > CALLERS_NAMED ? ` and ${left.length - CALLERS_NAMED} more` : '';
   const why = [
     ...(named.length === 0 ? [] : [`${named.join(', ')}${more}`]),
@@ -545,6 +557,7 @@ const decidedByHint = (
  * never speak.
  */
 export const extractBrokers = (ctx: PassContext): void => {
+  noteUnreadMessages(ctx);
   const detectedSpecs = brokerSpecsFor(ctx);
   // The transports the framework's clients and servers are registered with,
   // read once, where a description reads the shapes they share (P410).
@@ -556,6 +569,8 @@ export const extractBrokers = (ctx: PassContext): void => {
 
   /** Method and channel pairs the code itself already states. */
   const alreadyStatic = new Set<string>();
+  /** The consumers a name of what they take was not read of. */
+  const takingUnread = new Set<string>();
   /** Calls read, or not, on receivers a client handed back with its package not installed (R206). */
   const handedBack = new HandedBackReads((node) => ctx.fileOf(node));
 
@@ -706,7 +721,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const receiver = receiverOf(call);
     const provider = owner !== undefined && Node.isPropertyAccessExpression(receiver) ? ctx.di.lookup(owner, receiver.getName())?.parameter : undefined;
     const decision = clientTransport(transports as NestTransports, receiver, owner, provider);
-    const found = ownersOf(decision, { file, line: lineColOf(call).line, symbol }, `The client ${receiver.getText().slice(0, 40)}`, false);
+    const found = ownersOf(decision, { file, line: lineColOf(call).line, symbol }, `The client ${quoteOf(receiver, 40)}`, false);
     callOwners.set(call, found);
     return found;
   };
@@ -831,7 +846,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       const value = optionBoolean(options, option);
       if (value === true) return {};
       if (value === false) return { off: true };
-      if (value === 'unread') return { assumed: `the server's ${option} option is not read (${options.getText().slice(0, 60)}); taken as on` };
+      if (value === 'unread') return { assumed: `the server's ${option} option is not read (${quoteOf(options)}); taken as on` };
     }
     const [hidden] = decision.unreadOptions;
     return hidden === undefined ? { off: true } : { assumed: `the server's options are not read (${hidden}), so neither is ${option}; taken as on` };
@@ -840,7 +855,7 @@ export const extractBrokers = (ctx: PassContext): void => {
   /** A subscription by a pattern with a part not read: kept as a name, joined only to the same spelling (P409). */
   const reportUnreadPattern = (subscribed: readonly Subscribed[], written: TsNode | undefined, file: string, line: number, symbol: string, adapter: string): void => {
     if (!subscribed.some((each) => each.unread === true)) return;
-    const text = written?.getText().slice(0, 60) ?? subscribed.find((each) => each.unread === true)?.name ?? '';
+    const text = written === undefined ? (subscribed.find((each) => each.unread === true)?.name ?? '') : quoteOf(written);
     ctx.report({
       file,
       line,
@@ -938,6 +953,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const exchanges: DeclaredExchange[] = [];
     const bindings: RecordedQueueBinding[] = [];
     const spellings: KeySpelling[] = [];
+    const between: RecordedExchangeBinding[] = [];
     for (const spec of specs) {
       const routing = spec.subscriptionSpelling?.exchange;
       const syntax = spec.subscriptionSpelling?.pattern;
@@ -965,6 +981,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           line: lineColOf(binding.call).line,
         });
       }
+      between.push(...readExchangeBindings(repoSourceFiles(ctx), routing).map((each) => ({ adapter: spec.name, ...each })));
       if (syntax?.kind === 'segments') {
         spellings.push({
           adapter: spec.name,
@@ -978,11 +995,12 @@ export const extractBrokers = (ctx: PassContext): void => {
         });
       }
     }
-    if (exchanges.length === 0 && bindings.length === 0 && undeclaredSpecs.size === 0) return;
+    if (exchanges.length === 0 && bindings.length === 0 && between.length === 0 && undeclaredSpecs.size === 0) return;
     const facts: ExchangeFacts = {
       ...(exchanges.length === 0 ? {} : { exchanges }),
       ...(bindings.length === 0 ? {} : { bindings }),
       ...(spellings.length === 0 ? {} : { spellings }),
+      ...(between.length === 0 ? {} : { between }),
     };
     ctx.builder.addNode({ id: `repo:${ctx.repo}`, type: 'repo', label: ctx.repo, repo: ctx.repo, meta: { [EXCHANGE_FACTS_META]: facts } });
   };
@@ -1009,12 +1027,15 @@ export const extractBrokers = (ctx: PassContext): void => {
     exchanges: string[];
     undeclared: UndeclaredBinding[];
     exchangeUnread: boolean;
+    /** A binding whose key is not read, on no exchange another service may declare: what comes by it is not known. */
+    keyUnread: boolean;
   } => {
     const subscribed: Array<{ subscribed: Subscribed; exchange?: string; key?: string; undeclared?: string }> = [];
     const exchanges = new Set<string>();
     // The bindings on an exchange this repository declares nowhere (R201), and whether one's exchange is not read.
     const undeclared: UndeclaredBinding[] = [];
     let exchangeUnread = false;
+    let keyUnread = false;
     const said = queueSaid(queue, queueText);
     const unread = (binding: QueueBinding, what: string, meta?: Record<string, unknown>): void =>
       ctx.report({
@@ -1033,6 +1054,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       joinedBindings.add(binding.call);
       if (binding.exchange === undefined) {
         exchangeUnread = true;
+        keyUnread ||= binding.key === undefined;
         unread(
           binding,
           binding.key === undefined
@@ -1049,6 +1071,8 @@ export const extractBrokers = (ctx: PassContext): void => {
         // On an exchange this repository declares nowhere the key may not
         // matter: another service may declare the exchange fanout (R208).
         const guessOn = read.route === 'pattern' ? read.undeclared : undefined;
+        // The linker says it of such an exchange, once every service is read.
+        keyUnread ||= guessOn === undefined;
         const place = bindingPlace(binding);
         if (guessOn !== undefined) {
           undeclaredSpecs.add(spec);
@@ -1088,7 +1112,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         });
       }
     }
-    return { subscribed, exchanges: [...exchanges].sort(), undeclared, exchangeUnread };
+    return { subscribed, exchanges: [...exchanges].sort(), undeclared, exchangeUnread, keyUnread };
   };
 
   /**
@@ -1106,7 +1130,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       for (const binding of bindings) {
         if (joinedBindings.has(binding.call) || (binding.queue !== undefined && 'name' in binding.queue)) continue;
         const file = ctx.fileOf(binding.call);
-        const symbol = binding.call.getText().slice(0, 60);
+        const symbol = quoteOf(binding.call);
         ctx.report({
           file,
           line: lineColOf(binding.call).line,
@@ -1129,7 +1153,7 @@ export const extractBrokers = (ctx: PassContext): void => {
   const bindingAt = (spec: BrokerSpec, routing: ExchangeRouting, pattern: ConsumerPattern, method: MethodDeclaration, at: PatternsAt | undefined): Binding => {
     if (pattern.exchange !== undefined) {
       const site = getDecorator(method, pattern.decorator);
-      const read = site === undefined ? undefined : channelAt(site, { channel: pattern.exchange, channelArg: -1 }, {}, ctx.config, site.getText().slice(0, 60));
+      const read = site === undefined ? undefined : channelAt(site, { channel: pattern.exchange, channelArg: -1 }, {}, ctx.config, quoteOf(site));
       const [exchange] = read !== undefined && isResolved(read) ? read.names : [];
       if (read === undefined || !isResolved(read) || read.names.length !== 1 || exchange === undefined) {
         // Written and not read, the consumer says `exchange: null` (R201).
@@ -1332,7 +1356,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     if (bus?.listName === undefined || settings === undefined || argument === undefined) return undefined;
     const read = listAt(argument);
     if (read === undefined) return undefined;
-    const text = argument.getText().slice(0, 60);
+    const text = quoteOf(argument);
     const named = 'unread' in read ? read : nameOfList(read.list, bus, settings);
     if ('name' in named) return { name: named.name, names: [named.name], via: 'const' };
     return { unresolved: 'channel-dynamic', text, why: `${named.unread.charAt(0).toUpperCase()}${named.unread.slice(1)}.` };
@@ -1607,7 +1631,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         // An element read where the call is written stays as it was read there.
         if (queue === undefined) return elements[index] === undefined ? [] : [elements[index] as AddressedElement];
         const dynamic = (why: string): AddressedElement => ({
-          resolution: { unresolved: 'channel-dynamic', text: (queue.expression ?? site.site).getText().slice(0, 60), why },
+          resolution: { unresolved: 'channel-dynamic', text: quoteOf(queue.expression ?? site.site), why },
         });
         if (queue.kind === 'written' && part !== undefined) {
           const read = (queue.choices ?? [queue.expression]).map((each) => writtenAt(each, parts));
@@ -1620,7 +1644,7 @@ export const extractBrokers = (ctx: PassContext): void => {
               ? queue.why
               : site.stopped === 'budget'
                 ? `The queue is handed in from further out than the ${MOST_STEPS} calls the walk out from one publish reads.`
-                : `The queue is ${queue.expression.getText().slice(0, 60)}, handed in by nothing a call names: a function no call names by itself, such as a callback, or an instance this cannot follow to where it is made.`,
+                : `The queue is ${quoteOf(queue.expression)}, handed in by nothing a call names: a function no call names by itself, such as a callback, or an instance this cannot follow to where it is made.`,
           ),
         ];
       });
@@ -1676,8 +1700,8 @@ export const extractBrokers = (ctx: PassContext): void => {
       // as the receiver: `queue.add(job)` says nothing, and `queue` is the thing
       // a reader has to go and look at.
       pattern.channel !== undefined && pattern.address === undefined
-        ? receiver.getText()
-        : call.getText().slice(0, 60);
+        ? quoteOf(receiver)
+        : quoteOf(call);
 
     // One element per address the call is sent to: one for an ordinary publish,
     // one per entry for a call that sends a list of them.
@@ -1861,8 +1885,10 @@ export const extractBrokers = (ctx: PassContext): void => {
     const readable = !isUnreadable(shaping);
     /** Every channel reached, once, with the first element that reached it. */
     const reached = new Map<string, AddressedElement>();
+    // An empty name beside others is one more place that was not read; an empty key is the exchange's where one is named.
+    const addressed = keyAddress('', exchange) === undefined ? withoutEmptyElements(elements) : elements;
     if (readable) {
-      for (const element of elements) {
+      for (const element of addressed) {
         if (!isResolved(element.resolution)) continue;
         for (const name of shapeChannelNames(element.resolution.names, shaping)) {
           // An empty key names the exchange it is published to, and nothing
@@ -1873,11 +1899,11 @@ export const extractBrokers = (ctx: PassContext): void => {
       }
     }
     const names = [...reached.keys()];
-    const unread = elements.filter((element) => !isResolved(element.resolution));
+    const unread = addressed.filter((element) => !isResolved(element.resolution));
     // The channels read out of each field, where the receiver may be the
     // static field of either of several classes (P332): none for a field
     // whose value is not read.
-    const fields = elements.flatMap((element): [string, string[]][] =>
+    const fields = addressed.flatMap((element): [string, string[]][] =>
       element.heldIn === undefined ? [] : [[element.heldIn, readable && isResolved(element.resolution) ? [...shapeChannelNames(element.resolution.names, shaping)] : []]],
     );
     // Every name this call wrote belongs to the transport rather than to the
@@ -1896,11 +1922,11 @@ export const extractBrokers = (ctx: PassContext): void => {
     // A publish expects nothing back and is given nothing here (R151).
     const reply = kind === 'rpc' ? replyAt(call, acknowledgedKind !== undefined) : undefined;
     const replyType =
-      reply === undefined ? undefined : ctx.types.collectType(ctx.types.unwrapAsync(reply), call);
+      reply === undefined ? undefined : ctx.types.collectAnswer(ctx.types.unwrapAsync(reply), call);
 
     const producerId = makeLeafId('producer', ctx.repo, file, line, column);
     const channelName = names[0] ?? null;
-    const firstRead = elements.map((element) => element.resolution).find(isResolved);
+    const firstRead = addressed.map((element) => element.resolution).find(isResolved);
     const channelVia = firstRead === undefined ? 'unresolved' : firstRead.via;
     // An address one environment variable away from being read, said in the
     // shape a reader of the deployment completes it in: the parts it has, the
@@ -2119,18 +2145,15 @@ export const extractBrokers = (ctx: PassContext): void => {
         return at === undefined ? undefined : ({ ...locator, index: at } as NameLocator);
       });
       if (moved.length > 0 && moved.every((each) => each !== undefined)) {
-        return channelAt(application.use, { channel: moved as NameLocator[], channelArg: -1 }, {}, ctx.config, application.use.getText().slice(0, 60));
+        return decoratedChannelAt(application.use, moved as NameLocator[], ctx.config, quoteOf(application.use));
       }
       const locator = pattern.channel.find((each) => each.kind === 'argument');
       const argument = locator?.kind === 'argument' ? application.applied.getArguments()[locator.index] : undefined;
       const computed = argument === undefined ? undefined : computedNameOf(argument, application.bound);
       if (computed !== undefined) return composedName(computed, heldParts(computed, application.use), ctx.config);
-      return channelAt(application.applied, { channel: pattern.channel, channelArg: -1 }, {}, ctx.config, application.applied.getText().slice(0, 60));
+      return decoratedChannelAt(application.applied, pattern.channel, ctx.config, quoteOf(application.applied));
     });
-    const resolved = readings.filter(isResolved);
-    const [first] = resolved;
-    if (first === undefined) return readings[0] ?? { unresolved: 'channel-dynamic', text: pattern.decorator };
-    return { ...first, names: [...new Set(resolved.flatMap((each) => each.names))] };
+    return foldedNames(readings) ?? { unresolved: 'channel-dynamic', text: pattern.decorator };
   };
 
   /**
@@ -2165,14 +2188,13 @@ export const extractBrokers = (ctx: PassContext): void => {
     }
     return {
       resolution: nameForKind(
-        channelAt(
+        decoratedChannelAt(
           site,
-          { channel: pattern.channel, channelArg: -1 },
-          {},
+          pattern.channel,
           ctx.config,
           // What a reader has to go and look at is the decorator that was supposed
           // to name the channel, not the method under it.
-          site.getText().slice(0, 60),
+          quoteOf(site),
         ),
         channelKind,
       ),
@@ -2223,11 +2245,12 @@ export const extractBrokers = (ctx: PassContext): void => {
     const writtenArgument = wrapped.length > 0 ? wrappedArgument(pattern, wrapped) : getDecorator(method, pattern.decorator)?.getArguments()[0];
     // A list handed as an in-process event's name is one name (P408 D1).
     const listed = pattern.classDecorator === undefined ? listedName(spec, writtenArgument) : undefined;
-    const resolution = listed ?? read.resolution;
     const shaping = endpointShapingAt(spec, owner);
     // How the binding reads its key, where the transport binds on exchanges (P411).
     const routing = spec.subscriptionSpelling?.exchange;
     const binding = routing === undefined ? undefined : bindingAt(spec, routing, pattern, method, patternsAt);
+    const mayBeEmpty = binding?.route === 'every' || keyAddress('', binding?.exchange) !== undefined;
+    const resolution = mayBeEmpty ? (listed ?? read.resolution) : withoutEmptyNames(listed ?? read.resolution);
     const shaped = isResolved(resolution) && !isUnreadable(shaping)
       ? shapeChannelNames(resolution.names, shaping)
       : [];
@@ -2326,6 +2349,9 @@ export const extractBrokers = (ctx: PassContext): void => {
         symbol: `${className}.${method.getName()}`,
       });
     }
+    const beside = isResolved(resolution) ? (resolution.beside ?? []) : [];
+    if (beside.length > 0 || (names.length === 0 && !every)) takingUnread.add(consumerId);
+    for (const each of beside) if (!entryReaderRefused(file, line, `${className}.${method.getName()}`)) reportChannel(each, file, line, { named: `${className}.${method.getName()}` });
     if (names.length === 0 && !every) {
       const symbol = `${className}.${method.getName()}`;
       if (isUnreadable(shaping)) reportEndpoint(shaping, spec, file, line, { named: symbol });
@@ -2617,7 +2643,7 @@ export const extractBrokers = (ctx: PassContext): void => {
    */
   const reportRunner = (reading: RunnerReading, subscribe: CallExpression, method: string, file: string, line: number, symbol: string): void => {
     const callee = subscribe.getExpression();
-    const receiver = Node.isPropertyAccessExpression(callee) ? callee.getExpression().getText().slice(0, 40) : callee.getText().slice(0, 40);
+    const receiver = quoteOf(Node.isPropertyAccessExpression(callee) ? callee.getExpression() : callee, 40);
     const several = reading !== undefined && 'several' in reading ? reading.several : undefined;
     const unread = reading !== undefined && 'unread' in reading ? reading.unread : undefined;
     const stopped = reading !== undefined && 'stopped' in reading ? reading.stopped : undefined;
@@ -2686,7 +2712,7 @@ export const extractBrokers = (ctx: PassContext): void => {
         continue;
       }
       const choice = precedenceOf(matches, (match) => match.pattern.describedBy);
-      const at = { file, line: lineColOf(call).line, symbol: `${symbolName} -> ${callee.getText().slice(0, 60)}` };
+      const at = { file, line: lineColOf(call).line, symbol: `${symbolName} -> ${quoteOf(callee)}` };
       for (const row of precedenceRows(choice, at, choice.chosen[0]?.spec.name)) ctx.report(row);
       readBy.set(call, new Set(inProcessFirst(choice.chosen, at.file, at.line).map((match) => match.pattern)));
       subscriptionsRead.add(call);
@@ -2726,7 +2752,7 @@ export const extractBrokers = (ctx: PassContext): void => {
                   pattern.channel ?? (pattern.channelArg < 0 ? [] : [{ kind: 'argument', index: pattern.channelArg }]),
                   context,
                   ctx.config,
-                  call.getText().slice(0, 60),
+                  quoteOf(call),
                 )
               : undefined;
           // A list handed as an in-process event's name is one name (P408 D1).
@@ -2743,22 +2769,29 @@ export const extractBrokers = (ctx: PassContext): void => {
             along === undefined && pattern.restChannels === true && listed === undefined && topics === undefined
               ? restChannelsAt(call, pattern.channelArg, context, ctx.config)
               : undefined;
-          const resolution = nameForKind(
-            along?.resolution ??
-              listed ??
-              topics?.resolution ??
-              rest?.resolution ??
-              // A name a helper answers is read through it, as a publish's is (R221).
-              throughHelpers(call, pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined, channelAt(call, pattern, context, ctx.config, call.getText().slice(0, 60))),
-            spec.channelKind,
+          const resolution = withoutEmptyNames(
+            nameForKind(
+              along?.resolution ??
+                listed ??
+                topics?.resolution ??
+                rest?.resolution ??
+                // A name a helper answers is read through it, as a publish's is (R221).
+                throughHelpers(call, pattern.channel === undefined && pattern.channelArg >= 0 ? args[pattern.channelArg] : undefined, channelAt(call, pattern, context, ctx.config, quoteOf(call))),
+              spec.channelKind,
+            ),
           );
           const line = place === site ? lineColOf(call).line : (along?.at.line ?? lineColOf(call).line);
           /** Where the channel is drawn: the call that hands the helper its channel, read at a caller (R199). */
           const edgeAt = along?.at ?? { file, line };
+          const beside = isResolved(resolution) ? (resolution.beside ?? []) : [];
           for (const each of rest?.unread ?? []) reportChannel(each, file, line, { named: symbolName });
+          for (const each of beside) reportChannel(each, edgeAt.file, edgeAt.line, { named: symbolName });
           // Read as a subscription, so the row saying its receiver could not
           // be followed goes (P121), as a described publish's does.
           if (along === undefined) described.add(describedCallKey(file, line, call));
+          // Read here, or at each caller that hands it its channel, where one it does not read has a row.
+          const written = lineColOf(call);
+          ctx.builder.messageCalls.read(ctx.fileOf(call), written.line, written.column);
           const shaping = endpointShapingAt(spec, site.owner, callee.getExpression());
           // A queue fed by the bindings read beside it (P417): its name, the
           // one a declaration answers where it is not read in place, or the
@@ -2821,7 +2854,7 @@ export const extractBrokers = (ctx: PassContext): void => {
                 file,
                 line,
                 reason: 'consumer-handler-unresolved',
-                message: `${symbolName} hands ${callee.getText().slice(0, 60)} a function, and the client is not read, so whether it is told each message or only how the subscription went is not known; the chain stops at ${symbolName}.`,
+                message: `${symbolName} hands ${quoteOf(callee)} a function, and the client is not read, so whether it is told each message or only how the subscription went is not known; the chain stops at ${symbolName}.`,
                 hint: `Type the client, or name the function's first parameter err where it is told the outcome, or annotate the method that handles the messages with @Consumes('<channel>').`,
                 symbol: symbolName,
               });
@@ -2923,7 +2956,7 @@ export const extractBrokers = (ctx: PassContext): void => {
           const bound =
             queueRouting === undefined
               ? undefined
-              : boundSubscribed(spec, queueRouting, queue, args[pattern.channelArg]?.getText().slice(0, 60) ?? '', {
+              : boundSubscribed(spec, queueRouting, queue, args[pattern.channelArg] === undefined ? '' : quoteOf(args[pattern.channelArg] as TsNode), {
                   file,
                   line,
                   symbol: symbolName,
@@ -2975,11 +3008,18 @@ export const extractBrokers = (ctx: PassContext): void => {
               ...(pattern.describedBy === undefined ? {} : { describedBy: pattern.describedBy }),
             },
           });
+          // A queue the broker names is fed by its bindings alone: no name of it is missing.
+          const isNamedByBroker = queue !== undefined && 'holder' in queue && queue.chosenByBroker === true && (bound?.subscribed ?? []).length > 0;
+          // Regular expressions beside a name that was not read are drawn without it, so its row is said here.
+          const isNameLost = names.length === 0 && byRegex.length > 0 && topics?.onlyRegexes === false && !isResolved(resolution);
+          if (isNameLost) reportChannel(resolution, edgeAt.file, edgeAt.line, { named: symbolName });
+          const isPartlyRead = isNameLost || beside.length > 0 || (rest?.unread ?? []).length > 0 || (topics?.unread ?? []).length > 0 || bound?.keyUnread === true;
+          if (isPartlyRead || (names.length === 0 && byRegex.length === 0 && !isNamedByBroker)) takingUnread.add(consumerId);
           // A handler written in place that does more than delegate (P369):
           // the method that registered it stands for it in the graph, and the
           // function itself is read for the types it chooses, where it is written.
           if (handler !== undefined && followed === undefined && isWrittenFunction(handler)) {
-            recordSubscriptionAt(consumerId, handler, `${callee.getExpression().getText().slice(0, 40)}.${spelling}`);
+            recordSubscriptionAt(consumerId, handler, `${quoteOf(callee.getExpression(), 40)}.${spelling}`);
           }
           ctx.builder.addEdge({
             from: consumerId,
@@ -2996,10 +3036,8 @@ export const extractBrokers = (ctx: PassContext): void => {
             const symbol = symbolName;
             // Every element a regular expression not read: its row says so, and there is no name to refuse.
             if (topics?.onlyRegexes === true) continue;
-            // A queue the broker names is fed by its bindings alone: nothing
-            // sends to it by a name the code could write, so its name is no gap (P417).
-            const brokerNamed = queue !== undefined && 'holder' in queue && queue.chosenByBroker === true && boundTo.length > 0;
-            if (!brokerNamed) {
+            // Nothing sends to one the broker names by a name the code could write, so its name is no gap (P417).
+            if (!isNamedByBroker) {
               if (isUnreadable(shaping)) reportEndpoint(shaping, spec, edgeAt.file, edgeAt.line, { named: symbol });
               else reportChannel(resolution, edgeAt.file, edgeAt.line, { named: symbol });
             }
@@ -3467,7 +3505,7 @@ export const extractBrokers = (ctx: PassContext): void => {
   ): { alongs: Along[]; here: boolean } | undefined => {
     if (site.top) return undefined;
     const parts = addressOf(pattern);
-    const elements = isResolved(resolution) ? [] : readAddress(call, parts, undefined, context, ctx.config, call.getText().slice(0, 60));
+    const elements = isResolved(resolution) ? [] : readAddress(call, parts, undefined, context, ctx.config, quoteOf(call));
     // The one part of the address not written as a literal, as a publish's is followed (P267).
     const open = parts.filter((each) => !('literal' in each));
     const [part] = open;
@@ -3511,7 +3549,7 @@ export const extractBrokers = (ctx: PassContext): void => {
                   return elements[index] === undefined ? [] : [elements[index] as AddressedElement];
                 }
                 const dynamic = (why: string): AddressedElement => ({
-                  resolution: { unresolved: 'channel-dynamic', text: queue.expression.getText().slice(0, 60), why },
+                  resolution: { unresolved: 'channel-dynamic', text: quoteOf(queue.expression), why },
                 });
                 if (queue.kind === 'written') {
                   const choices = (queue.choices ?? [queue.expression]).filter((choice) => {
@@ -3532,7 +3570,7 @@ export const extractBrokers = (ctx: PassContext): void => {
                       ? queue.why
                       : each.stopped === 'budget'
                         ? `The channel is handed in from further out than the ${MOST_STEPS} calls the walk out from one subscription reads.`
-                        : `The channel is ${queue.expression.getText().slice(0, 60)}, handed in by nothing a call names: a function no call names by itself, such as a callback, or an instance this cannot follow to where it is made.`,
+                        : `The channel is ${quoteOf(queue.expression)}, handed in by nothing a call names: a function no call names by itself, such as a callback, or an instance this cannot follow to where it is made.`,
                   ),
                 ];
               }),
@@ -3821,7 +3859,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const groups = new Map<string, Group>();
     const unread: { resolution: ChannelResolution; target: HandlerTarget | undefined }[] = [];
     for (const reading of namesHandedTo(nameArg, ctx.config)) {
-      const resolution = nameForKind(reading.resolution, spec.channelKind);
+      const resolution = withoutEmptyNames(nameForKind(reading.resolution, spec.channelKind));
       const names = isResolved(resolution) ? shapeChannelNames(resolution.names, { reserved: spec.reservedChannels ?? [] }) : [];
       const [only, ...more] = names;
       const looked = record !== undefined && only !== undefined && more.length === 0 ? handlerInRecord(record, only, owner) : undefined;
@@ -3869,6 +3907,7 @@ export const extractBrokers = (ctx: PassContext): void => {
       // One consumer per handler per worker: the same function run by two
       // workers is two subscriptions, each drawn where it is made.
       const consumerId = `consumer:${makeSymbolId(ctx.repo, drawn.file, drawn.label)}@${file}:${line}`;
+      if (names.length === 0) takingUnread.add(consumerId);
       ctx.builder.addNode({
         id: consumerId,
         type: 'consumer',
@@ -4287,12 +4326,12 @@ export const extractBrokers = (ctx: PassContext): void => {
           file: ctx.fileOf(source),
           line: lineColOf(call).line,
           reason: 'subscription-unread',
-          message: `\`${call.getExpression().getText().slice(0, 60)}\` subscribes in ${place}, which this reading does not hold, so no consumer is drawn for it.`,
+          message: `\`${quoteOf(call.getExpression())}\` subscribes in ${place}, which this reading does not hold, so no consumer is drawn for it.`,
           hint:
             unnamed !== undefined
               ? "Name the class: bind it to a const, put it in a property of a const object or an element of a const array, export it (export default, export =, module.exports, exports.X), or return it as the one class a function returns; or subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>')."
               : "Subscribe in a method, a function, a constructor or the module's top, or annotate the method that handles it with @Consumes('<channel>').",
-          symbol: call.getExpression().getText().slice(0, 60),
+          symbol: quoteOf(call.getExpression()),
         });
       }
     }
@@ -4329,8 +4368,8 @@ export const extractBrokers = (ctx: PassContext): void => {
     // compiled pattern only where nothing written matches, and only where
     // it is the one pattern that does (P121). Every match is asked for only
     // once one is found, so a call nothing describes costs what it did.
-    const line = lineColOf(expression).line;
-    const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${expression.getExpression().getText().slice(0, 60)}`;
+    const { line, column } = lineColOf(expression);
+    const symbol = `${ctx.builder.getNode(scope.id)?.label ?? scope.id} -> ${quoteOf(expression.getExpression())}`;
     // A shape every transport of the framework shares is read by the
     // description of the transport the client is registered with (P410).
     const owner = (): readonly BrokerSpec[] => ownerAtCall(expression, scope.owner, scope.file, symbol);
@@ -4351,6 +4390,7 @@ export const extractBrokers = (ctx: PassContext): void => {
     const evidence = evidenceFor(pattern, expression) as NonNullable<ReturnType<typeof evidenceFor>>;
     if (evidence === 'stated') handedBack.read(expression, receiverOf(expression));
     described.add(describedCallKey(scope.file, line, expression));
+    ctx.builder.messageCalls.read(scope.file, line, column);
     // A start is read through the same pattern and address, and names an
     // entry rather than a channel.
     if (isStartPattern(pattern)) starts.read(expression, pattern, spec, scope, contextOf(receiverOf(expression), scope.owner), evidence);
@@ -4390,6 +4430,8 @@ export const extractBrokers = (ctx: PassContext): void => {
       (row) => row.reason === 'db-layer-unread' && row.symbol !== undefined && readThrough.has(`${row.file}#${row.symbol}`),
     );
   }
+
+  markTakesUnread(ctx.builder, takingUnread);
 
   // An annotation lands where the readers drew what it names (R202): a
   // handler's consumer on each transport, an in-process bus's own channel.

@@ -7,6 +7,12 @@
  */
 import {
   countsOf as rowCountsOf,
+  declaredTypesIn,
+  keptValuesBefore,
+  KNOWN_HASH_META,
+  readingFor,
+  readingsOf,
+  shapeHashOf,
   type GraphEdge,
   type GraphNode,
   type ProjectGraph,
@@ -14,9 +20,11 @@ import {
   type TypeRegistry,
   type Unresolved,
 } from '@flowatlas/core';
+import { withIdsOfToday } from './base-ids.js';
 import { compareDeclarations } from './compare-declarations.js';
 import { diffUnresolved } from './gap-refs.js';
-import { lostJoins } from './lost-joins.js';
+import type { KeptValues } from './kept-values.js';
+import { joinDiff } from './lost-joins.js';
 import {
   changedEdgeFields,
   changedNodeFields,
@@ -75,11 +83,11 @@ const sites = (unresolved: readonly Unresolved[]): UnresolvedCount => {
 const countsOf = (graph: ProjectGraph): GraphCounts => ({
   nodes: graph.nodes.length,
   edges: graph.edges.length,
-  types: Object.keys(graph.types).length,
+  types: declaredTypesIn(graph.types).length,
   unresolved: sites(graph.unresolved),
 });
 
-const diffNodes = (base: ProjectGraph, head: ProjectGraph): NodeDiff => {
+const diffNodes = (base: ProjectGraph, head: ProjectGraph, isKept: KeptValues): NodeDiff => {
   const before = indexNodes(base.nodes);
   const after = indexNodes(head.nodes);
   const added: string[] = [];
@@ -93,13 +101,9 @@ const diffNodes = (base: ProjectGraph, head: ProjectGraph): NodeDiff => {
       added.push(id);
       continue;
     }
-    if (nodeFingerprint(old) !== nodeFingerprint(node)) {
-      changed.push({
-        id,
-        service: node.repo,
-        label: node.label,
-        fields: changedNodeFields(old, node),
-      });
+    const fields = nodeFingerprint(old) === nodeFingerprint(node) ? [] : changedNodeFields(old, node, isKept(node.repo));
+    if (fields.length > 0) {
+      changed.push({ id, service: node.repo, label: node.label, fields });
       continue;
     }
     // Same in every way but where it sits. Reported, because a reviewer looking
@@ -119,7 +123,8 @@ const diffNodes = (base: ProjectGraph, head: ProjectGraph): NodeDiff => {
 
 const refOf = (edge: GraphEdge): EdgeRef => ({ from: edge.from, to: edge.to, type: edge.type });
 
-const diffEdges = (base: ProjectGraph, head: ProjectGraph): EdgeDiffResult => {
+const diffEdges = (base: ProjectGraph, head: ProjectGraph, isKept: KeptValues): EdgeDiffResult => {
+  const repoOf = new Map(head.nodes.map((node) => [node.id, node.repo]));
   const before = indexEdges(base.edges);
   const after = indexEdges(head.edges);
   const added: EdgeRef[] = [];
@@ -133,7 +138,8 @@ const diffEdges = (base: ProjectGraph, head: ProjectGraph): EdgeDiffResult => {
       continue;
     }
     if (edgeFingerprint(old) === edgeFingerprint(edge)) continue;
-    changed.push({ key, ...refOf(edge), fields: changedEdgeFields(old, edge) });
+    const fields = changedEdgeFields(old, edge, isKept(repoOf.get(edge.from)));
+    if (fields.length > 0) changed.push({ key, ...refOf(edge), fields });
   }
   for (const [key, edge] of before) if (!after.has(key)) removed.push(refOf(edge));
 
@@ -180,6 +186,35 @@ const comparator = (
     });
 };
 
+/** One type before and after, where it is another, with the two hashes that say so. */
+interface ChangedPair {
+  readonly old: TypeEntry;
+  readonly entry: TypeEntry;
+  readonly hashes: readonly [base: string, head: string];
+}
+
+/** The hashes two revisions of a type differ by; nothing where they do not. */
+const hashesApart = (old: TypeEntry, entry: TypeEntry): ChangedPair['hashes'] | undefined => {
+  if (old.structuralHash !== entry.structuralHash) return [old.structuralHash, entry.structuralHash];
+  // What the text of a type does not have is kept beside it, and not by an earlier flowatlas (R259).
+  if (old.meta?.[KNOWN_HASH_META] === undefined || entry.meta?.[KNOWN_HASH_META] === undefined) return undefined;
+  const [before, after] = [shapeHashOf(old), shapeHashOf(entry)];
+  return before === after ? undefined : [before, after];
+};
+
+/** What changed under one id: once, or once for each type that services have there where they do not have the same (R256). */
+const readingPairs = (old: TypeEntry, entry: TypeEntry): ChangedPair[] => {
+  const services = new Set([...readingsOf(old), ...readingsOf(entry)].flatMap((other) => other.in));
+  const pairs = new Map<string, ChangedPair>();
+  const add = (before: TypeEntry, after: TypeEntry): void => {
+    const hashes = hashesApart(before, after);
+    if (hashes !== undefined) pairs.set(hashes.join(' '), { old: before, entry: after, hashes });
+  };
+  add(old, entry);
+  for (const service of services) add(readingFor(old, service) as TypeEntry, readingFor(entry, service) as TypeEntry);
+  return [...pairs.values()];
+};
+
 const diffTypes = (
   base: ProjectGraph,
   head: ProjectGraph,
@@ -190,22 +225,24 @@ const diffTypes = (
   const changed: TypeChange[] = [];
   const compare = comparator(base.types, head.types, options);
 
-  for (const [id, entry] of Object.entries(head.types)) {
+  for (const id of declaredTypesIn(head.types)) {
+    const entry = head.types[id] as TypeEntry;
     const old: TypeEntry | undefined = base.types[id];
     if (old === undefined) {
       added.push(id);
       continue;
     }
-    if (old.structuralHash === entry.structuralHash) continue;
+    const [first, ...others] = readingPairs(old, entry);
+    if (first === undefined) continue;
     changed.push({
       id,
       name: entry.name,
-      baseHash: old.structuralHash,
-      headHash: entry.structuralHash,
-      fieldDiff: compare(old, entry, id),
+      baseHash: first.hashes[0],
+      headHash: first.hashes[1],
+      fieldDiff: [first, ...others].flatMap((pair) => compare(pair.old, pair.entry, id)),
     });
   }
-  for (const id of Object.keys(base.types)) if (head.types[id] === undefined) removed.push(id);
+  for (const id of declaredTypesIn(base.types)) if (head.types[id] === undefined) removed.push(id);
 
   return {
     added: added.sort(byText),
@@ -222,17 +259,21 @@ const diffTypes = (
  * one nobody can diff.
  */
 export const diffGraphs = (
-  base: ProjectGraph,
+  kept: ProjectGraph,
   head: ProjectGraph,
   options: DiffOptions = {},
-): GraphDiff => ({
-  nodes: diffNodes(base, head),
-  edges: diffEdges(base, head),
-  types: diffTypes(base, head, options),
-  unresolved: diffUnresolved(base, head),
-  joins: { lost: lostJoins(base, head) },
-  counts: { base: countsOf(base), head: countsOf(head) },
-});
+): GraphDiff => {
+  const isKept = keptValuesBefore(kept, head);
+  const base = withIdsOfToday(kept, head, isKept);
+  return {
+    nodes: diffNodes(base, head, isKept),
+    edges: diffEdges(base, head, isKept),
+    types: diffTypes(base, head, options),
+    unresolved: diffUnresolved(base, head, isKept),
+    joins: joinDiff(base, head, options),
+    counts: { base: countsOf(base), head: countsOf(head) },
+  };
+};
 
 /**
  * Every node the diff has something to say about, in the order to report them.

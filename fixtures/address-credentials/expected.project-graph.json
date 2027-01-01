@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T05:46:13.441Z",
+  "builtAt": "2026-12-31T03:12:17.874Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "gateway",
       "repo": "./gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "console",
       "repo": "./console",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1313,33 +1317,37 @@
     {
       "id": "http_out:gateway#src/requests.service.ts:26:11",
       "type": "http_out",
-      "label": "GET ?",
+      "label": "GET /built",
       "repo": "gateway",
       "file": "src/requests.service.ts",
       "line": 26,
       "meta": {
         "method": "GET",
-        "url": null,
-        "path": null,
+        "url": "http://orders.example.test/built",
+        "path": "/built",
         "baseUrlEnv": null,
         "responseType": null,
-        "bodyType": null
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
       }
     },
     {
       "id": "http_out:gateway#src/requests.service.ts:27:11",
       "type": "http_out",
-      "label": "GET ?",
+      "label": "GET /built",
       "repo": "gateway",
       "file": "src/requests.service.ts",
       "line": 27,
       "meta": {
         "method": "GET",
-        "url": null,
-        "path": null,
+        "url": "http://orders.example.test/built",
+        "path": "/built",
         "baseUrlEnv": null,
         "responseType": null,
-        "bodyType": null
+        "bodyType": null,
+        "host": "orders.example.test",
+        "targetService": "orders"
       }
     },
     {
@@ -2427,22 +2435,24 @@
     {
       "id": "ui_api_call:shop#src/Items.tsx:19:23",
       "type": "ui_api_call",
-      "label": "GET ?",
+      "label": "GET /built",
       "repo": "shop",
       "file": "src/Items.tsx",
       "line": 19,
       "kind": "http",
       "meta": {
         "method": "GET",
-        "url": null,
-        "path": null,
+        "url": "http://orders.example.test/built",
+        "path": "/built",
         "baseUrlEnv": null,
         "responseType": null,
         "bodyType": null,
         "answerRead": [],
         "package": null,
         "client": "fetch",
-        "via": null
+        "via": "literal",
+        "host": "orders.example.test",
+        "targetService": "orders"
       }
     },
     {
@@ -3243,7 +3253,7 @@
       "from": "gateway#src/requests.service.ts:RequestsService.plain",
       "to": "http_out:gateway#src/requests.service.ts:26:11",
       "type": "calls",
-      "confidence": "heuristic",
+      "confidence": "static",
       "file": "src/requests.service.ts",
       "line": 26
     },
@@ -3251,7 +3261,7 @@
       "from": "gateway#src/requests.service.ts:RequestsService.plain",
       "to": "http_out:gateway#src/requests.service.ts:27:11",
       "type": "calls",
-      "confidence": "heuristic",
+      "confidence": "static",
       "file": "src/requests.service.ts",
       "line": 27
     },
@@ -3415,6 +3425,30 @@
         "targetService": "orders",
         "baseUrl": "http://orders.example.test",
         "baseUrlFrom": "src/addresses.ts (the code’s own fallback)"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:26:11",
+      "to": "entry:orders:http:GET:/built",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 26,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
+      "from": "http_out:gateway#src/requests.service.ts:27:11",
+      "to": "entry:orders:http:GET:/built",
+      "type": "http_calls",
+      "confidence": "static",
+      "file": "src/requests.service.ts",
+      "line": 27,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
       }
     },
     {
@@ -3586,7 +3620,7 @@
       "from": "shop#src/Items.tsx:Items",
       "to": "ui_api_call:shop#src/Items.tsx:19:23",
       "type": "calls",
-      "confidence": "heuristic",
+      "confidence": "static",
       "file": "src/Items.tsx",
       "line": 19
     },
@@ -3841,6 +3875,18 @@
       }
     },
     {
+      "from": "ui_api_call:shop#src/Items.tsx:19:23",
+      "to": "entry:orders:http:GET:/built",
+      "type": "hits",
+      "confidence": "static",
+      "file": "src/Items.tsx",
+      "line": 19,
+      "meta": {
+        "via": "host",
+        "targetService": "orders"
+      }
+    },
+    {
       "from": "ui_api_call:shop#src/Items.tsx:23:20",
       "to": "consumer:shop#src/Items.tsx:Items",
       "type": "triggers",
@@ -3957,7 +4003,7 @@
       "line": 22,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(this.pick('http://orders.example.test/literal?key=…&page=4', id))",
+      "symbol": "fetch(this.pick('…', id)) …#c4",
       "service": "gateway"
     },
     {
@@ -3965,7 +4011,7 @@
       "line": 28,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(this.pick('/literal', id), { headers: { 'x-api-key': '…', accept: 'text/cs",
+      "symbol": "fetch(this.pick('…', id), { headers: { '…': '…', accept: '…' } }) …#73",
       "service": "gateway"
     },
     {
@@ -3973,7 +4019,7 @@
       "line": 29,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(this.pick('/literal', id), { headers: { Authorization: 'Bearer …' } })",
+      "symbol": "fetch(this.pick('…', id), { headers: { Authorization: '…' } }) …#b9",
       "service": "gateway"
     },
     {
@@ -3981,7 +4027,7 @@
       "line": 32,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(this.pick('/literal', id), { headers })",
+      "symbol": "fetch(this.pick('…', id), { headers }) …#da",
       "service": "gateway"
     },
     {
@@ -4091,26 +4137,10 @@
     },
     {
       "file": "src/requests.service.ts",
-      "line": 26,
-      "reason": "dynamic-http-url",
-      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(new URL('/built', 'http://orders.example.test'))",
-      "service": "gateway"
-    },
-    {
-      "file": "src/requests.service.ts",
-      "line": 27,
-      "reason": "dynamic-http-url",
-      "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(new URL('http://orders.example.test/built'))",
-      "service": "gateway"
-    },
-    {
-      "file": "src/requests.service.ts",
       "line": 29,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(orderAddress('literal'))",
+      "symbol": "fetch(orderAddress('…')) …#d7",
       "service": "gateway"
     },
     {
@@ -4126,7 +4156,7 @@
       "line": 48,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(['http://orders.example.test', id].join('/'))",
+      "symbol": "fetch(['http://orders.example.test', id].join('…')) …#8e",
       "service": "gateway"
     },
     {
@@ -4134,7 +4164,7 @@
       "line": 49,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "fetch(this.pick('http://orders.example.test/literal', id))",
+      "symbol": "fetch(this.pick('…', id)) …#0e",
       "service": "gateway"
     },
     {
@@ -4142,7 +4172,7 @@
       "line": 50,
       "reason": "dynamic-http-url",
       "hint": "The address is built at run time. Annotate the call with the service and route it reaches.",
-      "symbol": "axios.request({ url: 'http://orders.example.test/literal', method: id as 'GET' }",
+      "symbol": "axios.request({ url: 'http://orders.example.test/literal', method: id as '…' }) …#9f",
       "service": "gateway"
     },
     {
@@ -4187,14 +4217,6 @@
     },
     {
       "file": "src/Items.tsx",
-      "line": 19,
-      "reason": "api-path-dynamic",
-      "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
-      "symbol": "fetch(new URL('/built', 'http://orders.example.test'))",
-      "service": "shop"
-    },
-    {
-      "file": "src/Items.tsx",
       "line": 20,
       "reason": "api-path-dynamic",
       "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
@@ -4206,7 +4228,7 @@
       "line": 21,
       "reason": "api-path-dynamic",
       "hint": "The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.",
-      "symbol": "fetch(base + 'http://orders.example.test'.slice(1))",
+      "symbol": "fetch(base + 'http://orders.example.test'.slice(…)) …#97",
       "service": "shop"
     },
     {

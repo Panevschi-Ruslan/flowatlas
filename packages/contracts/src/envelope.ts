@@ -18,6 +18,7 @@ import {
   knownPartOf,
   parseTypeRef,
   READS_META,
+  soleReading,
   type Envelope,
   type GraphNode,
   type TypeRefAst,
@@ -79,7 +80,7 @@ const refAt = (lookup: GraphLookup, ref: string | undefined, at: readonly string
       ast = ast.fields.find((field) => field.name === step)?.type;
       continue;
     }
-    const entry = ast.kind === 'id' ? entryNamed((id) => lookup.type(id), ast) : undefined;
+    const entry = ast.kind === 'id' ? entryNamed((id) => soleReading(lookup.type(id)), ast) : undefined;
     const field = entry?.fields?.find((each) => each.name === step);
     ast = field === undefined ? undefined : parse(field.type);
   }

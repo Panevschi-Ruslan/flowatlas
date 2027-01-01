@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:46:59.656Z",
+  "builtAt": "2026-12-31T00:52:28.312Z",
   "configHash": "9b0abdd105ef",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 2,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1048,
+      "durationMs": 1547,
       "packages": {
         "name": "@shop/api",
         "runtime": [
@@ -32,7 +32,7 @@
       "edges": 18,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 1079,
+      "durationMs": 1632,
       "packages": {
         "name": "@shop/catalog",
         "runtime": [
@@ -54,7 +54,7 @@
       "edges": 2,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 1052,
+      "durationMs": 1543,
       "packages": {
         "name": "@shop/edge",
         "runtime": [
@@ -75,7 +75,7 @@
       "edges": 21,
       "types": 7,
       "unresolved": 0,
-      "durationMs": 1123,
+      "durationMs": 1849,
       "packages": {
         "name": "@shop/web",
         "runtime": [
@@ -96,7 +96,7 @@
       "edges": 27,
       "types": 1,
       "unresolved": 0,
-      "durationMs": 1367,
+      "durationMs": 2169,
       "packages": {
         "name": "@shop/worker",
         "runtime": [

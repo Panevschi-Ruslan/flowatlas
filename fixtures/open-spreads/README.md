@@ -24,9 +24,9 @@ report is the test. Every body and every answer needs a `name`, a text, and a
 | `generic/picked` | `Pick<T, 'name'>`, which names every field there is | the missing `count` |
 | `filled/*-good`, `filled/box-default`, `desk.box-good` | a generic with the right argument in it, or its default | nothing |
 | `filled/*-bad`, `filled/box-inside`, `desk.box-bad` | the same with a wrong one | the field the argument is in |
-| `filled/box-unfilled` | `Box<T>`, of a parameter of the function | `name`, which is false: the database does not know that `T` is a parameter (R244) |
+| `filled/box-unfilled` | `Box<T>`, of a parameter of the function | nothing: `type-parameter-skip` (R244) |
 | `harder/*-good` | an argument with a way to go: swapped parameters, a default that is another parameter, a method's own `T`, another name, an interface that extends it, a record | nothing |
-| `harder/*-bad`, `harder/alias-number` | the same with a wrong one, and a choice with one wrong | the field the argument is in; nothing for `record-bad`, since a record is any object |
+| `harder/*-bad`, `harder/alias-number` | the same with a wrong one, and a choice with one wrong | the field the argument is in; `counts.*` for `record-bad`, which is what is under any key (R259) |
 | `harder/package` | a generic of a package that was not read | nothing: `type-missing` |
 | `platform/error`, `platform/errors`, `platform/alone`, `platform/answers`, `desk.error` | an `Error`, which is a type and no parameter | the field, or the body |
 | `platform/url` | a `URL`, which is text in JSON | nothing: `url-string` |

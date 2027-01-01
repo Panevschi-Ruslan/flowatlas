@@ -62,8 +62,7 @@ describe('a generic whose argument has a way to go', () => {
     ['a choice of two of them, one wrong', 'either-bad', wrong('name')],
     ['a choice for an argument, one wrong', 'mixed-bad', wrong('name')],
     ['a record of it', 'record-good', []],
-    // Wrong, and not noticed: a record is `object` in the graph, whatever is in it.
-    ['a record of it, wrong', 'record-bad', []],
+    ['a record of it, wrong', 'record-bad', wrong('counts.*')],
     ['one of a package that was not read', 'package', [], ['type-missing:.']],
   ])('%s: harder/%s', (_form, route, found, rules = []) => {
     expect(said(fromDatabase, `harder/${route}`)).toEqual({ found, rules });
@@ -72,11 +71,14 @@ describe('a generic whose argument has a way to go', () => {
 });
 
 describe('a generic with nothing put in for its parameter', () => {
-  // R244: the database does not keep which names are parameters, so the command
-  // still takes `T` for a type, as 0.8.1 did. Once it does, both say the same.
-  it('is a mismatch to `flowatlas contracts`, and none to the graph', () => {
-    expect(said(fromDatabase, 'filled/box-unfilled')).toEqual({ found: wrong('name'), rules: [] });
+  // The database keeps which names are parameters (R244), so both say the same.
+  it('is no mismatch, and is said to be compared in part', () => {
+    expect(said(fromDatabase, 'filled/box-unfilled')).toEqual({ found: [], rules: ['type-parameter-skip:name'] });
     expect(said(fromGraph, 'filled/box-unfilled')).toEqual({ found: [], rules: ['type-parameter-skip:name'] });
+  });
+
+  it('gives every crossing the same answer from the database as from the graph', () => {
+    expect(fromDatabase.edges).toEqual(fromGraph.edges);
   });
 
   it('is none to either where the parameter stands by itself', () => {

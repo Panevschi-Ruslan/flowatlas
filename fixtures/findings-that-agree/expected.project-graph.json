@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:13:05.750Z",
+  "builtAt": "2026-12-31T03:16:05.113Z",
   "services": [
     {
       "name": "catalog-api",
       "repo": "./catalog-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "back-office",
       "repo": "./back-office",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "ops-web",
       "repo": "./ops-web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -333,7 +336,8 @@
           {
             "field": "message.text",
             "in": "catalog-api#src/chat/chat-bot.ts:ChatBot.handleUpdate",
-            "line": 22
+            "line": 22,
+            "guarded": true
           }
         ]
       }

@@ -1,5 +1,7 @@
 import {
   applicationOfFile,
+  BASE_PATH_DROPPED_META,
+  BASE_UNREAD_META,
   builtQueryInAddress,
   builtQueryOf,
   forEachCall,
@@ -31,7 +33,9 @@ import {
   responseHeadersRead,
   precedenceOf,
   precedenceRows,
-  quotedCode,
+  quoteOf,
+  quoteOfCallee,
+  quoteOfRequest,
   toPosixPath,
   type DescribedRequest,
   type TypeOrigin,
@@ -234,7 +238,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
     const [written] = call.getTypeArguments();
     return written === null || written === undefined
       ? null
-      : ctx.types.collectType(written.getType(), call);
+      : ctx.types.collectAnswer(written.getType(), call);
   };
 
   /**
@@ -468,7 +472,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         line: siteOf(unread.at).line,
         reason: 'api-client-base-unread',
         hint: `The base of this ${instance.factory.client.name} instance: ${unread.why}. ${after}`,
-        symbol: quotedCode(unread.at.getText(), 80),
+        symbol: quoteOf(unread.at, 80),
       });
     };
     if (instance.unread !== undefined) {
@@ -498,7 +502,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
       line: siteOf(unread.at).line,
       reason: 'api-client-base-unread',
       hint: `The base of this ${hooked.factory.client.name} request: ${unread.why}. It is recorded with an opening not read, \`\${…}\` before the path the call writes, and joins nothing. Set the base unconditionally or under a test of the address, to a literal, a settings key or a constant.`,
-      symbol: quotedCode(unread.at.getText(), 80),
+      symbol: quoteOf(unread.at, 80),
     });
   };
 
@@ -528,7 +532,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         level: 'action',
         message: reading.why,
         hint: 'Hand the helper a document written as a gql template, a string or a .graphql file, so the fields it asks for can be joined.',
-        symbol: request.through ?? network.getExpression().getText(),
+        symbol: request.through ?? quoteOfCallee(network.getExpression()),
       });
       return undefined;
     }
@@ -628,6 +632,8 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         ...(address.baseUrlEnv === null || address.baseUrlAlso === undefined ? {} : { baseUrlAlso: address.baseUrlAlso }),
         ...(address.baseUrlEnv === null || address.baseUrlEither === undefined ? {} : { baseUrlEither: address.baseUrlEither }),
         ...(address.baseUrlEnv === null || address.baseUrlAlsoTiers === undefined ? {} : { baseUrlAlsoTiers: address.baseUrlAlsoTiers }),
+        ...(address.basePathDropped === undefined ? {} : { [BASE_PATH_DROPPED_META]: address.basePathDropped }),
+        ...(address.baseUnread === undefined ? {} : { [BASE_UNREAD_META]: address.baseUnread }),
         responseType: typeOfResponse(network),
         bodyType: body.type,
         ...(body.type === null ? {} : { bodyFrom: 'literal' }),
@@ -678,7 +684,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
       from: site.ownerId,
       to: id,
       type: 'calls',
-      confidence: address.path === null || verb === null || found.described?.evidence === 'stated' ? 'heuristic' : 'static',
+      confidence: address.path === null || verb === null || address.basePathDropped === 'last' || found.described?.evidence === 'stated' ? 'heuristic' : 'static',
       file: site.file,
       line: at.line,
     });
@@ -708,7 +714,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the function with /** @flowatlas-calls METHOD /path */.',
-        symbol: quotedCode(network.getText(), 80),
+        symbol: quoteOfRequest(network),
       });
     } else if (address.host !== null && (address.path === UNREAD_SPAN || address.path.startsWith(`/${UNREAD_SPAN}`))) {
       // `'https://shop.example' + path` where no caller hands the path in a
@@ -721,17 +727,17 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         reason: 'api-path-dynamic',
         message: `The path after ${address.host} is a value nothing here reads, and no caller hands it one that is read.`,
         hint: 'Call the function with the path written out, or annotate it with /** @flowatlas-calls METHOD /path */.',
-        symbol: quotedCode(network.getText(), 80),
+        symbol: quoteOfRequest(network),
       });
     }
-    if (address.portWithoutColon !== undefined) ctx.report(portWithoutColonRow(address.portWithoutColon, site.file, at.line, network.getText()));
+    if (address.portWithoutColon !== undefined) ctx.report(portWithoutColonRow(address.portWithoutColon, site.file, at.line, quoteOfRequest(network)));
     if (written?.kind === 'unread') {
       ctx.report({
         file: site.file,
         line: at.line,
         reason: 'api-base-override-unread',
         hint: `The call writes ${written.name} of its own and it could not be read, so the address is recorded as the path alone rather than under the client's default, which this call says is not the base. Write the base as a literal or a constant.`,
-        symbol: quotedCode(network.getText(), 80),
+        symbol: quoteOfRequest(network),
       });
     }
     if (verb === null) {
@@ -740,7 +746,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-method-dynamic',
         hint: 'The verb comes from an options object assembled elsewhere. Annotate the function with /** @flowatlas-calls METHOD /path */.',
-        symbol: quotedCode(network.getText(), 80),
+        symbol: quoteOfRequest(network),
       });
     }
     if (
@@ -753,7 +759,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-base-unknown',
         hint: `Add ${address.baseUrlEnv} to services[].apiBaseEnv, and services[].apiTarget to say which service answers it.`,
-        symbol: quotedCode(network.getText(), 80),
+        symbol: quoteOfRequest(network),
       });
     }
   };
@@ -961,10 +967,10 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-client-base-unread',
         hint:
-          `The receiver is a prop that ${spread.getText().slice(0, 60)} at ${ctx.fileOf(spread)}:${where.line} may hand, and what it spreads could not be followed, ` +
+          `The receiver is a prop that ${quoteOf(spread)} at ${ctx.fileOf(spread)}:${where.line} may hand, and what it spreads could not be followed, ` +
           `so the ${client.name} instance it hands, and its base, are not read; the request is read from the instances handed by name. ` +
           'Hand the prop by name, or spread an object or props this reader can follow.',
-        symbol: quotedCode(node.getText(), 80),
+        symbol: quoteOfRequest(node),
         meta: { spread: { file: ctx.fileOf(spread), line: where.line } },
       });
     }
@@ -1102,7 +1108,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
       line: at.line,
       reason: 'api-client-base-unread',
       hint: `The receiver is handed ${found.client.name} instances made with different bases, and the method the request is made in is called by ${framework}, on an instance no code read hands it, so the request is placed at each function that makes an instance. Register the instance where the code makes it, or write one base.`,
-      symbol: quotedCode(found.call.getText(), 80),
+      symbol: quoteOfRequest(found.call),
     });
   };
 
@@ -1114,7 +1120,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
       line: at.line,
       reason: 'api-client-base-unread',
       hint: `The receiver is handed ${held.length} ${found.client.name} instances made with different bases ${where}, so the request is recorded under the path it writes. Hand each instance from a function of its own, or write one base.`,
-      symbol: quotedCode(found.call.getText(), 80),
+      symbol: quoteOfRequest(found.call),
     });
   };
 
@@ -1229,7 +1235,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         line: at.line,
         reason: 'api-client-base-unread',
         hint: `${name}'s instances are each given their own base outside the class, and which instance this receiver holds could not be followed to where it is made, so the request is recorded under the path it writes. Hand the receiver an instance made where this reader can follow it, or give the class one base.`,
-        symbol: quotedCode(found.call.getText(), 80),
+        symbol: quoteOfRequest(found.call),
       });
       return found;
     }
@@ -1328,7 +1334,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
           `${reading.typeName} declares ${verb} and this reader could not follow it to a request. ` +
           `Add ${JSON.stringify(reading.typeName)} to adapters.frontend.localClientClasses in ` +
           'flowatlas.config.json if it is a client of your own; nothing is needed if it is not.',
-        symbol: quotedCode(node.getText(), 80),
+        symbol: quoteOfRequest(node),
       });
       return undefined;
     }
@@ -1350,7 +1356,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
     if (clients.length === 0) return undefined;
     const matches = describedRequestsAt(node, clients);
     if (matches.length === 0) return undefined;
-    const at = { file: ctx.fileOf(node), line: siteOf(node).line, symbol: quotedCode(node.getExpression().getText(), 60) };
+    const at = { file: ctx.fileOf(node), line: siteOf(node).line, symbol: quoteOf(node.getExpression()) };
     const choice = builtIn
       ? { chosen: [], shadowed: [...new Set(matches.flatMap((match) => match.client.describedBy ?? []))], ambiguous: [] }
       : precedenceOf(matches, (match) => match.client.describedBy);
@@ -1399,7 +1405,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
       line: siteOf(node).line,
       reason: 'api-client-global-undeclared',
       message:
-        `${quotedCode(callee.getText(), 60)}(…) calls ${name}, the global ${factory.client.name}'s browser build leaves, and nothing says the page has it, so it is not read as a request` +
+        `${quoteOf(callee)}(…) calls ${name}, the global ${factory.client.name}'s browser build leaves, and nothing says the page has it, so it is not read as a request` +
         (unfollowed.length === 0 ? '' : `; the linter configuration names what was not followed: ${unfollowed.join('; ')}`),
       hint:
         `Nothing imports ${name}, loads ${factory.modules.join(' or ')} by a script tag of a page, or declares the global - a /* global ${name} */ comment, ` +
@@ -1407,7 +1413,7 @@ export const httpPass = definePass('http', (ctx: ReactExtractContext) => {
         (unfollowed.length === 0
           ? ''
           : ' A configuration the linter configuration names was not followed and may be what declares it: install it inside the repository, or name it by a path, an import or members that are read.'),
-      symbol: quotedCode(node.getText(), 80),
+      symbol: quoteOfRequest(node),
       meta: { cause: 'api-client-global-undeclared', client: factory.client.name, global: name, ...(unfollowed.length === 0 ? {} : { unfollowedConfigs: unfollowed }) },
     });
   };

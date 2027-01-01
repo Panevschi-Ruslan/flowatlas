@@ -17,6 +17,7 @@ import {
   FANOUT_VIA,
   makeRepoId,
   type DeclaredExchange,
+  type RecordedExchangeBinding,
   type RecordedQueueBinding,
   type SubscriptionPattern,
   type UndeclaredBinding,
@@ -89,6 +90,7 @@ const quoted = (text: string): string => `'${text}'`;
 export class Rabbit {
   readonly #exchanges = new Map<string, Declared[]>();
   readonly #bindings: Binding[] = [];
+  readonly #exchangesBound: RecordedExchangeBinding[] = [];
   readonly #byQueue = new Map<string, Binding[]>();
   /** What `queue_unbind` and `unbind` take away. */
   readonly #undone: Binding[] = [];
@@ -137,6 +139,10 @@ export class Rabbit {
         case 'queue_bind':
         case 'bind':
           for (const binding of this.#boundBy(each)) this.bind(binding);
+          this.#between(each);
+          break;
+        case 'exchange_bind':
+          this.#between(each);
           break;
         case 'queue_unbind':
         case 'unbind':
@@ -293,6 +299,21 @@ export class Rabbit {
     return all.flatMap(({ value, isCertain }) => (value.isKnown && value.binding.exchange !== undefined ? [isCertain ? value.binding : { ...value.binding, exchange: null, key: undefined }] : []));
   }
 
+  /** One exchange bound to another: by pika on its channel, by aio-pika on the one bound. */
+  #between({ call, on, method, place }: Asking): void {
+    const isPika = method === 'exchange_bind';
+    if (!isPika && (method !== 'bind' || this.reading.knownAt(on, place, method)?.known.role !== 'exchange')) return;
+    const nameOf = (located: Located | undefined): string | null => {
+      if (located === undefined) return null;
+      const thing = this.reading.values.of(located.value, located.place);
+      const isThing = knownAs(pathOfThing(thing) ?? '')?.role === 'exchange';
+      return (isThing ? this.#exchangeOf(thing) : this.#exchangeNamed(located)).exchange?.name ?? null;
+    };
+    const to = isPika ? argumentAt(call, place, 0, 'destination') : { value: on, place };
+    const from = argumentAt(call, place, isPika ? 1 : 0, isPika ? 'source' : 'exchange');
+    this.#exchangesBound.push({ adapter: ADAPTER, from: nameOf(from), to: nameOf(to) });
+  }
+
   /** Where a binding is taken away again, whenever that runs; what of it was not read may be this one. */
   #undoneAt({ queue, exchange, key }: Binding): string | undefined {
     const found = this.#undone.find(
@@ -358,6 +379,7 @@ export class Rabbit {
     const exchanges = new Set<string>();
     const undeclared: UndeclaredBinding[] = [];
     let isUnread = false;
+    let isKeyUnread = false;
     const bindings = queue === undefined ? [] : (this.#byQueue.get(queue.key) ?? []);
     const said = queue?.text ?? 'it';
     for (const each of bindings) {
@@ -371,6 +393,7 @@ export class Rabbit {
       if (each.exchange === null || each.exchange === undefined) {
         isUnread = true;
         lost(each.key === undefined ? `on the exchange ${each.exchangeText} by the key ${each.keyText}, neither of which is read: it is joined to nothing` : `on the exchange ${each.exchangeText}, which is not read: its key is joined as a name, and as a pattern only as a guess`);
+        isKeyUnread ||= each.key === undefined;
         if (each.key === undefined || each.key === '') continue;
         const assumed = `the exchange the queue ${said} is bound on (${each.exchangeText}) is not read`;
         const pattern = isWords(each.key) ? segments(each.key, { adapter: ADAPTER }, assumed) : undefined;
@@ -383,6 +406,8 @@ export class Rabbit {
       const why = declared === undefined ? 'it is declared nowhere this reads' : declared.type === undefined ? declared.why : undefined;
       const assumed = route !== undefined ? undefined : why === undefined ? `the exchange ${exchange} is of the type ${declared?.type ?? '?'}, which routes in a way this does not read` : `the type of the exchange ${exchange} is not read: ${why}`;
       if (each.key === undefined && route !== 'every') {
+        // Of an exchange declared nowhere here the linker says it, once every service is read.
+        isKeyUnread ||= declared !== undefined;
         if (declared === undefined) {
           this.#isUndeclared = true;
           undeclared.push({ exchange, key: null, keyText: each.keyText, at: place, ...beside });
@@ -409,7 +434,10 @@ export class Rabbit {
       if (route === 'exact' || route === 'headers' || !isWords(address)) add(address, meta);
       else add(route === 'pattern' ? `${address} (exchange ${exchange})` : address, meta, segments(address, { adapter: ADAPTER, exchange }, assumed));
     }
-    if (own === undefined && to.length === 0) this.channels.rowOfName(name, file, at, text, 'consumes');
+    if (own === undefined && to.length === 0) {
+      this.channels.rowOfName(name, file, at, text, 'consumes');
+      this.channels.takesUnread(handler, known);
+    }
     if (to.length === 0) return;
     const all = [...exchanges].sort();
     const [first, more] = all;
@@ -422,6 +450,7 @@ export class Rabbit {
       known,
       to,
       type,
+      takesMore: isKeyUnread,
       meta: {
         ...(first === undefined ? (isUnread ? { exchange: null } : {}) : more === undefined ? { exchange: first } : { exchanges: all }),
         ...(own === undefined ? {} : { [CONSUMED_QUEUE_META]: own }),
@@ -442,8 +471,9 @@ export class Rabbit {
     const bindings = this.#bindings.filter((each) => this.#undoneAt(each) === undefined).flatMap(({ queue, exchange, exchangeText, key, keyText, file, line }): RecordedQueueBinding[] =>
       queue?.name === undefined ? [] : [{ adapter: ADAPTER, queue: queue.name, exchange: exchange?.name ?? null, exchangeText, key: key ?? null, keyText, file, line }],
     );
-    if (exchanges.length === 0 && bindings.length === 0 && !this.#isUndeclared) return;
-    const facts = { ...(exchanges.length === 0 ? {} : { exchanges }), ...(bindings.length === 0 ? {} : { bindings }), spellings: [{ adapter: ADAPTER, channelKind: CHANNEL_KIND, ...WORDS }] };
+    const between = this.#exchangesBound;
+    if (exchanges.length === 0 && bindings.length === 0 && between.length === 0 && !this.#isUndeclared) return;
+    const facts = { ...(exchanges.length === 0 ? {} : { exchanges }), ...(bindings.length === 0 ? {} : { bindings }), spellings: [{ adapter: ADAPTER, channelKind: CHANNEL_KIND, ...WORDS }], ...(between.length === 0 ? {} : { between }) };
     const { builder, service } = this.channels.options;
     builder.addNode({ id: makeRepoId(service), type: 'repo', label: service, repo: service, meta: { [EXCHANGE_FACTS_META]: facts } });
   }

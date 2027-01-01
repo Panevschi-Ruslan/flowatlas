@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:32:26.791Z",
+  "builtAt": "2026-12-31T10:40:00.680Z",
   "services": [
     {
       "name": "loans",
       "repo": "./loans",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -560,7 +561,7 @@
           },
           {
             "line": 10,
-            "why": "handed to res.status(201).json"
+            "why": "handed to res.status(…).json …#80"
           }
         ]
       }
@@ -1061,7 +1062,22 @@
             "@aws-sdk/client-eventbridge": 6,
             "express": 13,
             "@aws-sdk/client-sqs": 3
-          }
+          },
+          "messageCallsUnread": [
+            {
+              "end": "subscribe",
+              "package": "@aws-sdk/client-sqs",
+              "transport": "aws-sqs",
+              "calls": 1,
+              "at": [
+                {
+                  "file": "api/returns/returns-queue.ts",
+                  "line": 47,
+                  "call": "sqs.send"
+                }
+              ]
+            }
+          ]
         },
         "adapters": {
           "entry": [
@@ -1840,22 +1856,58 @@
     },
     "type:notify-borrower#LoanDue": {
       "name": "LoanDue",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "notify-borrower",
-      "structuralHash": "0e887b2ed02239c7",
+      "structuralHash": "5aa9c93766558bef",
+      "fields": [
+        {
+          "name": "loanId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "borrowerId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "dueOn",
+          "type": "string",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "notify-borrower"
+        "declKind": "interface",
+        "exported": true,
+        "sharedPackage": "notify-borrower"
       }
     },
     "type:send-reminder#Reminder": {
       "name": "Reminder",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "send-reminder",
-      "structuralHash": "92884ab73d8c38c9",
+      "structuralHash": "74f748e803641f5b",
+      "fields": [
+        {
+          "name": "borrowerId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "itemId",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "dueOn",
+          "type": "string",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "send-reminder"
+        "declKind": "interface",
+        "exported": true,
+        "sharedPackage": "send-reminder"
       }
     }
   },

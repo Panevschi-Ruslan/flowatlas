@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:46:06.192Z",
+  "builtAt": "2026-12-31T00:50:36.834Z",
   "configHash": "ccd53b9607aa",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 1,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1233,
+      "durationMs": 2404,
       "packages": {
         "name": "api",
         "runtime": [
@@ -30,7 +30,7 @@
       "edges": 9,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1317,
+      "durationMs": 2459,
       "packages": {
         "name": "cms",
         "runtime": [
@@ -50,7 +50,7 @@
       "edges": 1,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1282,
+      "durationMs": 2323,
       "packages": {
         "name": "gateway",
         "runtime": [
@@ -69,7 +69,7 @@
       "edges": 16,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1275,
+      "durationMs": 2309,
       "packages": {
         "name": "poller",
         "runtime": [
@@ -87,7 +87,7 @@
       "edges": 4,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1271,
+      "durationMs": 2352,
       "packages": {
         "name": "site",
         "runtime": [
@@ -107,7 +107,7 @@
       "edges": 2,
       "types": 0,
       "unresolved": 1,
-      "durationMs": 1311,
+      "durationMs": 2387,
       "packages": {
         "name": "workers",
         "runtime": [

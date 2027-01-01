@@ -52,7 +52,7 @@ describe('TanStack Start server functions (P270)', () => {
       import { requireSession } from './auth';
       export const listOrders = createServerFn().handler(async () => []);
       export const placeOrder = createServerFn({ method: 'post' })
-        .middleware([requireSession])
+        .middleware([requireSession, limitBy({ key: 'hunter2' })])
         .validator((data: { sku: string }) => data)
         .handler(async ({ data }) => data);
       async function archive() { return 0; }
@@ -64,7 +64,7 @@ describe('TanStack Start server functions (P270)', () => {
     expect([...byName.keys()].sort()).toEqual(['archiveOrders', 'listOrders', 'placeOrder']);
     expect(byName.get('listOrders')).toMatchObject({ kind: 'rpc', key: 'serverfn:src/main.ts#listOrders', meta: { method: 'GET', viaImport: true } });
     expect(byName.get('placeOrder')?.meta?.['method']).toBe('POST');
-    expect(byName.get('placeOrder')?.wrapping?.map((one) => one.label)).toEqual(['requireSession']);
+    expect(byName.get('placeOrder')?.wrapping?.map((one) => one.label)).toEqual(['requireSession', expect.stringMatching(/^limitBy\(\{ key: '…' \}\) …#[0-9a-f]{2}$/)]);
     expect(byName.get('archiveOrders')?.handler).toMatchObject({ functionName: 'archive' });
     expect(byName.get('archiveOrders')?.meta?.['exported']).toBe(false);
   });

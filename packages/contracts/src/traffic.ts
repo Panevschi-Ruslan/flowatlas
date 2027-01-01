@@ -33,6 +33,7 @@ import {
   formatTypeRef,
   knownPartOf,
   parseTypeRef,
+  readingFor,
   shapeAt,
   TRAFFIC_TYPE_PREFIX,
   trafficTypeOf,
@@ -326,7 +327,7 @@ const compareSide = (
   options: { depth: number; disable: readonly string[]; whitelist: boolean; minSamples: number; label: string },
 ): TrafficSide => {
   const { ref, types } = trafficTypeOf(shape, options.label);
-  const resolve = (id: string): TypeEntry | undefined => (Object.hasOwn(types, id) ? types[id] : lookup.type(id));
+  const resolve = (id: string): TypeEntry | undefined => (Object.hasOwn(types, id) ? types[id] : readingFor(lookup.type(id), against.service));
   const result = diffRefs(parseTypeRef(ref), parseTypeRef(against.typeId), resolve, {
     depth: options.depth,
     ...(options.disable.length === 0 ? {} : { disableRules: options.disable }),

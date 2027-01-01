@@ -13,6 +13,7 @@ import {
   placeIdOf,
   readAccepted,
   wasMissed,
+  withoutMarks,
   type CantFollow,
   type CantFollowSample,
   type PackageCover,
@@ -272,9 +273,9 @@ const gapOfPlace = (cause: CantFollowWire['causes'][number]): string | undefined
  */
 const draftFor = (cause: CantFollowWire['causes'][number]): string | undefined => {
   const symbol = cause.packages.flatMap((pkg) => pkg.samples).map((place) => place.symbol).find((each) => each?.includes(' -> ') === true);
-  const callee = symbol?.split(' -> ')[1]?.trim();
-  const method = callee?.match(/\.([A-Za-z_$][\w$]*)$/)?.[1];
-  if (callee === undefined || method === undefined) return undefined;
+  const callee = withoutMarks(symbol?.split(' -> ')[1] ?? '').trim();
+  const method = callee.match(/\.([A-Za-z_$][\w$]*)$/)?.[1];
+  if (method === undefined) return undefined;
   const owner = cause.packages.find((pkg) => pkg.package !== null)?.package ?? '';
   const kind = guessPatternKind(method, `${callee} ${owner}`);
   const yaml = `- id: ${method}-starter\n  kind: ${kind}\n  on: { receiverType: TODO }\n  pattern: "$RECV.${method}($$$ARGS)"`;

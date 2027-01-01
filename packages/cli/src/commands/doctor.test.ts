@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Command } from 'commander';
@@ -7,6 +7,8 @@ import { CliError, EXIT } from '../exit.js';
 import { nearestReasons } from '../doctor/hints.js';
 import { boundDoctorReport } from '../doctor/run.js';
 import { parseDoctorReport, type DoctorReport } from '../doctor/schema.js';
+import { shellPath } from '../shell-path.js';
+import { VERSION } from '../version.js';
 import { doctorCommandForReason } from '../visualise/steps.js';
 import { DOCTOR_FILE, registerDoctor, runCantFollowCommand, runDoctorCommand, type DoctorOptions } from './doctor.js';
 
@@ -45,6 +47,40 @@ describe('what a strict run answers about growth', () => {
     expect(report.baseline.status).toBe('grew');
     expect(report.baseline.total.delta).toBeGreaterThan(0);
     expect(exitCode).toBe(EXIT.failed);
+  });
+
+  it('says beside the new rows that another version accepted the baseline, with the command that accepts them (R242)', () => {
+    const baseline = JSON.parse(readFileSync(join(FIXTURE, 'baseline.smaller.json'), 'utf8')) as { unresolved: { keys: object[] } };
+    baseline.unresolved.keys.shift();
+    const dir = mkdtempSync(join(tmpdir(), 'flowatlas-doctor-version-'));
+    const against = (flowatlasVersion: string, format = 'text', rows: object = baseline) => {
+      const path = join(dir, 'accepted.json');
+      writeFileSync(path, JSON.stringify({ ...rows, flowatlasVersion }));
+      return { path, run: runDoctorCommand({ config: CONFIG, strict: true, baseline: path, format, out: dir }, quiet) };
+    };
+    try {
+      const same = against(VERSION);
+      const { path, run } = against('0.8.0');
+      const said = `the baseline was accepted with flowatlas 0.8.0 and this is ${VERSION}, so what is new may be what this version reads and not a change in the code; look at it, then accept it: flowatlas doctor --accept --config ${shellPath(CONFIG)} --baseline ${shellPath(path)}`;
+      expect(run.report.baseline.otherVersion).toBe(said);
+      const lines = run.text.split('\n');
+      const at = lines.indexOf(`  ${said}`);
+      expect(lines.slice(0, at).findLastIndex((line) => line.startsWith('  new ('))).toBeGreaterThan(-1);
+      // The line is all there is of it: the numbers and the exit code are what they were.
+      expect([run.exitCode, lines.filter((_, index) => index !== at)]).toEqual([same.run.exitCode, same.run.text.split('\n')]);
+      expect(run.exitCode).toBe(EXIT.failed);
+      expect(against('0.8.0', 'github').run.text).toContain('0.8.0');
+      expect(parseDoctorReport(JSON.parse(against('0.8.0', 'json').run.text)).baseline.otherVersion).toBe(said);
+      // More places in a row the baseline holds is growth with no new row, and said too.
+      const more = JSON.parse(readFileSync(join(FIXTURE, 'baseline.smaller.json'), 'utf8')) as object;
+      const { report: grown } = against('0.8.0', 'text', more).run;
+      expect([grown.baseline.status, grown.baseline.newKeys, grown.baseline.otherVersion]).toEqual(['grew', [], said]);
+      // With no new row there is nothing to say it beside.
+      const accepted = JSON.parse(readFileSync(join(FIXTURE, 'baseline.accepted.json'), 'utf8')) as object;
+      expect(against('0.8.0', 'text', accepted).run.report.baseline.otherVersion).toBeUndefined();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('refuses to answer at all with no baseline to answer against', () => {

@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "trpc-inferred-context",
-  "generatedAt": "2026-11-23T14:50:05.399Z",
+  "generatedAt": "2026-12-31T03:30:03.068Z",
   "nodes": [
     {
       "id": "db_query:trpc-inferred-context#src/procedures.ts:10:23",

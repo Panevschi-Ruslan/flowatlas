@@ -29,6 +29,7 @@ import { cannotRun, CliError, EXIT } from '../exit.js';
 import { readObservedBeside } from '../observe/store.js';
 import { processIo, type QueryIo } from '../query/answer.js';
 import { renderSpecAgainstText, specAgainstLines } from '../report/spec.js';
+import { unlistedLine } from '../report/unlisted.js';
 import { againstFailures, againstReport, configuredCommitted, withChanges } from './spec-against.js';
 import {
   renderContractsJson,
@@ -259,7 +260,7 @@ export const runContracts = (options: ContractsOptions, io: QueryIo = processIo)
     // A graph with no types in it cannot answer this question at all, and a
     // build that was told not to collect them looks exactly like a project with
     // no shapes. Saying which one it is beats answering "nothing is broken".
-    if (db.counts().types === 0) {
+    if (!db.hasDeclaredTypes()) {
       throw cannotRun('0 types in the registry, so there is nothing to compare', [
         'Rebuild without --no-types.',
       ]);
@@ -329,12 +330,17 @@ export const runContracts = (options: ContractsOptions, io: QueryIo = processIo)
       text = deliverSarif(log, options, io);
     } else {
       // The JSON is contracts.json's format and stays it; the documents' answer is spec-against.json.
+      const unlisted =
+        format === 'json' || settings.loaded === undefined
+          ? undefined
+          : unlistedLine(db, view.findings.filter((finding) => SEVERITY_RANK[finding.severity] <= SEVERITY_RANK[severity]), settings.loaded.config.sharedPackages);
+      const said = unlisted === undefined ? '' : `\n${unlisted}\n`;
       text =
         format === 'json'
           ? renderContractsJson(view, drawn)
           : format === 'markdown'
-            ? `${renderContractsMarkdown(view, drawn)}${documentsShown === undefined ? '' : `\n${specAgainstLines(documentsShown, documentsDrawn).join('\n')}\n`}`
-            : `${renderContractsText(view, drawn)}${documentsShown === undefined ? '' : `\n${renderSpecAgainstText(documentsShown, documentsDrawn)}`}`;
+            ? `${renderContractsMarkdown(view, drawn)}${said}${documentsShown === undefined ? '' : `\n${specAgainstLines(documentsShown, documentsDrawn).join('\n')}\n`}`
+            : `${renderContractsText(view, drawn)}${said}${documentsShown === undefined ? '' : `\n${renderSpecAgainstText(documentsShown, documentsDrawn)}`}`;
       io.out(text);
     }
     const documentsFail = documentsShown !== undefined && failOn !== 'none' && againstFailures(documentsShown, failOn).length > 0;

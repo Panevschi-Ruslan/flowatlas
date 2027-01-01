@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:16:06.376Z",
+  "builtAt": "2026-12-31T03:30:28.756Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "vue",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -461,7 +463,7 @@
       "meta": {
         "signature": {
           "params": [],
-          "returns": "{orders:unknown;load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{orders:unknown;load:Function}"
         }
       }
     },
@@ -762,7 +764,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{orders:unknown;load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{orders:unknown;load:Function}",
       "file": "src/views/OrdersView.vue",
       "line": 26
     },
@@ -780,7 +782,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [],
-      "returns": "{orders:unknown;load:{prototype:any;length:number;arguments:any;caller:Function;name:string}}",
+      "returns": "{orders:unknown;load:Function}",
       "file": "src/views/OrdersView.vue",
       "line": 26
     }

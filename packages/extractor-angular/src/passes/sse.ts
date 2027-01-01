@@ -9,7 +9,8 @@ import {
   makeLeafId,
   methodBodies,
   methodNamedOn,
-  quotedCode,
+  quoteOf,
+  quoteOfRequest,
   recordStreamConsumer,
   recordSubjectSubscribers,
   siteOf,
@@ -66,6 +67,8 @@ export const ssePass = definePass('sse', (ctx: AngularExtractContext) => {
     choice?: string,
   ): string => {
     const { call: site, methodId, file } = request;
+    // What a caller hands a wrapper may be anything, and no address.
+    const asked = site === network ? quoteOfRequest(network) : quoteOf(site, 80);
     const at = siteOf(site);
     const leaf = makeLeafId('ui_api_call', ctx.repo, file, at.line, at.column);
     const id = requestIdOf(leaf, network, { frames, ...(choice === undefined ? {} : { choice }) });
@@ -135,7 +138,7 @@ export const ssePass = definePass('sse', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-path-dynamic',
         hint: 'The address is built at run time. Annotate the method with /** @flowatlas-calls GET /path */.',
-        symbol: quotedCode(site.getText(), 80),
+        symbol: asked,
       });
     }
     if (
@@ -148,7 +151,7 @@ export const ssePass = definePass('sse', (ctx: AngularExtractContext) => {
         line: at.line,
         reason: 'api-base-unknown',
         hint: `Add ${address.baseUrlEnv} to services[].apiBaseEnv, and services[].apiTarget to say which service answers it.`,
-        symbol: quotedCode(site.getText(), 80),
+        symbol: asked,
       });
     }
     return id;

@@ -6,6 +6,7 @@ import {
   EXCHANGE_UNDECLARED_META,
   guessMarksOf,
   SUBSCRIBED_PATTERN_META,
+  takesUnread,
   type DeclaredExchange,
   type ExchangeFacts,
   type GraphEdge,
@@ -281,6 +282,7 @@ describe('a key not read, on an exchange its service declares nowhere (R208)', (
     expect(joined?.meta?.['exchangeDeclaredIn']).toEqual(['shop']);
     expect(byId.get(worker.id)?.meta?.['exchange']).toBe('broadcasts');
     expect(byId.get(worker.id)?.meta?.[EXCHANGE_UNDECLARED_META]).toBeUndefined();
+    expect(takesUnread(byId.get(worker.id)!)).toBe(false);
     expect(readerRows.map((row) => row.message)).toEqual(['Worker.start consumes the queue billing.lost, which is bound elsewhere']);
     expect(rows.map((row) => `${row.reason}: ${row.message}`)).toEqual([
       'exchange-type-in-another-service: Worker.onWire is bound on the exchange broadcasts, which billing declares nowhere; it is read as fanout, as shop declares it, the same broker assumed',
@@ -298,6 +300,7 @@ describe('a key not read, on an exchange its service declares nowhere (R208)', (
       'Worker.start consumes the queue billing.wire, which src/worker.ts:12 binds on the exchange orders by the key settings.key, which is not read: it is joined to nothing; orders is a topic exchange, as shop declares it, so the key decides what reaches the queue',
     );
     expect(readerRows[1]?.meta).toMatchObject({ type: 'topic', declaredIn: ['shop'] });
+    expect(takesUnread(byId.get(worker.id)!)).toBe(true);
     expect(readerRows[0]?.message).toBe('Worker.start consumes the queue billing.lost, which is bound elsewhere');
     expect(byId.get(worker.id)?.meta?.[EXCHANGE_UNDECLARED_META]).toBeUndefined();
   });
@@ -314,7 +317,8 @@ describe('a key not read, on an exchange its service declares nowhere (R208)', (
 
     const nobody = unreadKey('broadcasts');
     const before = nobody.readerRows.map((row) => row.message);
-    run([repo('billing', {}), repo('shop', {}), nobody.worker], [], nobody.readerRows);
+    const alone = run([repo('billing', {}), repo('shop', {}), nobody.worker], [], nobody.readerRows);
+    for (const [graph, { id }] of [[byId, disagreeing.worker], [alone.byId, nobody.worker]] as const) expect(takesUnread(graph.get(id)!)).toBe(true);
     expect(nobody.readerRows.map((row) => row.message)).toEqual(before);
   });
 });

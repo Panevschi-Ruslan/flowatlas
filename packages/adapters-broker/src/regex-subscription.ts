@@ -1,7 +1,8 @@
 import { evaluateExpression, type LocatorContext, type LocatorSite, type NameLocator, locatedSlots } from '@flowatlas/core';
 import type { Node as TsNode } from 'ts-morph';
 import { Node, VariableDeclarationKind } from 'ts-morph';
-import { isResolved, resolveChannelName, type ChannelResolution } from './channel-name.js';
+import { foldedNames, isResolved, resolveChannelName, type ChannelResolution, type UnresolvedChannel } from './channel-name.js';
+import { quoteOnOneLine } from './row-site.js';
 
 /**
  * A regular expression a subscription is written with (P412): the source and
@@ -23,7 +24,7 @@ const peel = (node: TsNode): TsNode => {
 const LITERAL = /^\/(.*)\/([a-z]*)$/s;
 
 /** The text an unread expression is named by in a row. */
-const said = (node: TsNode): string => node.getText().replace(/\s+/g, ' ').slice(0, 60);
+const said = (node: TsNode): string => quoteOnOneLine(node);
 
 /** The declaration a name is bound to, through an import. */
 const declarationOf = (name: TsNode): TsNode | undefined => {
@@ -126,10 +127,9 @@ export const readWrittenTopics = (
   config: Parameters<typeof resolveChannelName>[1],
   fallback: string,
 ): WrittenTopics => {
-  const elements =
-    locators
-      .map((locator) => locatedSlots(site, locator, context).flatMap((slot) => (slot !== undefined && slot.reached ? [slot.expression] : [])))
-      .find((reached) => reached.length > 0) ?? [];
+  const slots = locators.map((locator) => locatedSlots(site, locator, context).flatMap((slot) => slot ?? [])).find((each) => each.some(({ reached }) => reached)) ?? [];
+  const elements = slots.flatMap(({ reached, expression }) => (reached ? [expression] : []));
+  const lost = slots.flatMap(({ reached, expression }): UnresolvedChannel[] => (reached ? [] : [{ unresolved: 'channel-dynamic', text: said(expression) }]));
   const regexes: { source: string; flags: string }[] = [];
   const unread: string[] = [];
   const names: ChannelResolution[] = [];
@@ -139,11 +139,10 @@ export const readWrittenTopics = (
     else if ('unread' in regex) unread.push(regex.unread);
     else if (!regexes.some((each) => each.source === regex.source && each.flags === regex.flags)) regexes.push(regex);
   }
-  const resolved = names.filter(isResolved);
-  const [first] = resolved;
+  const together = foldedNames([...names, ...lost]);
   const resolution: ChannelResolution =
-    first !== undefined
-      ? { ...first, names: [...new Set(resolved.flatMap((each) => each.names))] }
+    together !== undefined && isResolved(together)
+      ? together
       : (names[0] ?? { unresolved: 'channel-dynamic', text: elements.length === 0 ? fallback : '' });
   return { resolution, regexes, unread, onlyRegexes: elements.length > 0 && names.length === 0 };
 };

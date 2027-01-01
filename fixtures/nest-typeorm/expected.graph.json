@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "nest-typeorm",
-  "generatedAt": "2026-11-23T14:44:46.939Z",
+  "generatedAt": "2026-12-31T03:23:49.008Z",
   "nodes": [
     {
       "id": "db_query:nest-typeorm#src/orders/orders.service.ts:22:12",

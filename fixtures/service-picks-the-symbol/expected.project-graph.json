@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:14:56.278Z",
+  "builtAt": "2026-12-31T03:28:49.839Z",
   "services": [
     {
       "name": "lending-api",
       "repo": "./lending-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "lending-gateway",
       "repo": "./lending-gateway",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "reader-web",
       "repo": "./reader-web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "desk-bot",
       "repo": "./desk-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1118,7 +1122,7 @@
         "path": "/books/:param/hold",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -1142,7 +1146,7 @@
         "path": "/books/:param/renew",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -1655,7 +1659,7 @@
       "file": "src/app/books.client.ts",
       "line": 25,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {

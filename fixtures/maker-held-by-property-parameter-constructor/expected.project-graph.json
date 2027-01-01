@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T05:55:31.698Z",
+  "builtAt": "2026-12-31T03:19:51.967Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -96,7 +99,7 @@
           {
             "in": "api#src/orders.routes.ts:mountOrders",
             "line": 13,
-            "why": "handed to res.status(201).json"
+            "why": "handed to res.status(…).json …#80"
           }
         ]
       }
@@ -954,7 +957,7 @@
               {
                 "file": "src/orders.routes.ts",
                 "line": 13,
-                "symbol": "POST /@12 -> res.status(201).json"
+                "symbol": "POST /@12 -> res.status(…).json …#80"
               }
             ],
             "files": [

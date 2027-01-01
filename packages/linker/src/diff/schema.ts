@@ -14,7 +14,7 @@ import type { CheckReport, DiffReport } from './report.js';
 import { ruleViolationSchema } from '../rules/schema.js';
 import { specDiffReportSchema } from '../spec-diff/schema.js';
 import { FLOW_SIDES, PARTICIPANT_KINDS, STEP_KINDS, STEP_STATUSES } from './sequence.js';
-import { DIFF_FORMAT_VERSION, GAP_REF_KINDS, LOST_JOIN_KINDS, TYPE_FIELD_CHANGES } from './types.js';
+import { DIFF_FORMAT_VERSION, GAP_REF_KINDS, LOST_JOIN_KINDS, PERHAPS_JOIN_KINDS, SETTLED_JOIN_KINDS, TYPE_FIELD_CHANGES } from './types.js';
 
 const edgeRefSchema = z.strictObject({
   from: z.string().min(1),
@@ -98,11 +98,17 @@ const sourceSchema = z.strictObject({
   ref: z.string().nullable(),
   cached: z.boolean(),
   nodeModules: z.enum(['linked', 'present', 'missing']),
+  /** As on a side, for a service another version read (R242). */
+  flowatlasVersion: z.string().nullable().optional(),
+  /** For a service another configuration had read (R261). */
+  configuration: z.enum(['another', 'unknown']).optional(),
 });
 
 const sideSchema = z.strictObject({
   ref: z.string().nullable(),
   services: z.record(z.string(), sourceSchema),
+  /** Optional, as `notCompared` is, and written only where another version built or read a part of what is compared (R242). */
+  flowatlasVersion: z.string().nullable().optional(),
 });
 
 const warningSchema = z.strictObject({
@@ -134,6 +140,25 @@ const lostJoinSchema = z.strictObject({
   targetService: z.string().nullable(),
   now: z.string().min(1),
   targetRemoved: z.boolean(),
+});
+
+const settledJoinSchema = z.strictObject({
+  kind: z.enum(SETTLED_JOIN_KINDS),
+  channel: z.string().min(1),
+  publishers: z.array(z.string().min(1)),
+  consumers: z.array(z.string().min(1)),
+  gone: z.array(z.string().min(1)).optional(),
+});
+
+const perhapsJoinSchema = z.strictObject({
+  kind: z.enum(PERHAPS_JOIN_KINDS),
+  channel: z.string().min(1),
+  publishers: z.array(z.string().min(1)),
+  consumers: z.array(z.string().min(1)),
+  calls: z.array(z.string().min(1)),
+  still: z.literal(true).optional(),
+  left: z.literal(true).optional(),
+  unkept: z.literal(true).optional(),
 });
 
 const participantSchema = z.strictObject({
@@ -209,6 +234,7 @@ const formatOneShape = {
     fixed: z.array(contractFindingSchema),
     preexisting: z.array(contractFindingSchema),
     ignored: z.array(contractFindingSchema),
+    notCompared: z.array(contractFindingSchema).optional(),
   }),
   warnings: z.array(warningSchema),
   timing: z.strictObject({
@@ -222,7 +248,7 @@ const formatOneShape = {
 /** The sections format 2 added (P96), which every later format keeps. */
 const formatTwoShape = {
   unresolved: z.strictObject({ added: z.array(gapRefSchema), removed: z.array(gapRefSchema) }),
-  joins: z.strictObject({ lost: z.array(lostJoinSchema) }),
+  joins: z.strictObject({ lost: z.array(lostJoinSchema), settled: z.array(settledJoinSchema).optional(), perhaps: z.array(perhapsJoinSchema).optional() }),
 };
 
 /** The section format 3 added (P116), which every later format keeps. */
@@ -237,6 +263,7 @@ const formatFourShape = {
     fixed: z.array(ruleViolationSchema),
     existing: z.array(ruleViolationSchema),
     excused: z.array(ruleViolationSchema),
+    notCompared: z.array(ruleViolationSchema).optional(),
   }),
 };
 

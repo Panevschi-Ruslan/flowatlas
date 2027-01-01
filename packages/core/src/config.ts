@@ -129,6 +129,22 @@ const serviceEntrySchema = z.strictObject({
   type: z.string().min(1).optional(),
   /** Environment variables that hold this service's own base URL. */
   baseUrlEnv: z.array(z.string().min(1)).optional(),
+  /**
+   * Requests whose base nobody can read from the code and which go to this
+   * service (R245): an address kept in a database, or handed in. Each entry
+   * names the requests by the service that makes them, by file (a path from
+   * its directory, or a glob) and by what the code calls the address (`url`,
+   * `this.baseUrl`); a request every given key fits is joined here, as
+   * declared. Only a request that is unread is asked: this never overrules an
+   * address the code says.
+   */
+  baseUrlAt: z
+    .array(
+      z
+        .strictObject({ service: z.string().min(1).optional(), file: z.string().min(1).optional(), variable: z.string().min(1).optional() })
+        .refine(({ file, variable }) => file !== undefined || variable !== undefined, { message: 'Name the file, the variable, or both.' }),
+    )
+    .optional(),
   /** Settings keys a frontend reads its API base URL from. */
   apiBaseEnv: z.array(z.string().min(1)).optional(),
   /**
@@ -1624,6 +1640,12 @@ export const flowatlasConfigSchema = z
       .strictObject({
         /** How deep nested type structures are expanded before falling back to a reference. */
         maxDepth: z.number().int().min(1).default(DEFAULT_TYPE_MAX_DEPTH),
+        /**
+         * Whether the types of the repository's own packages are read with
+         * their fields though `sharedPackages` does not list them (R256). On
+         * unless `false`, which leaves such a type its name alone.
+         */
+        localPackages: z.boolean().optional(),
       })
       .default({ maxDepth: DEFAULT_TYPE_MAX_DEPTH }),
     /**
@@ -1777,6 +1799,14 @@ export const flowatlasConfigSchema = z
           code: 'custom',
           path: ['services', index, 'apiTarget', key],
           message: `${JSON.stringify(target)} is not a configured service.`,
+        });
+      }
+      for (const [at, { service: from }] of (service.baseUrlAt ?? []).entries()) {
+        if (from === undefined || names.has(from)) continue;
+        ctx.addIssue({
+          code: 'custom',
+          path: ['services', index, 'baseUrlAt', at, 'service'],
+          message: `${JSON.stringify(from)} is not a configured service.`,
         });
       }
     });

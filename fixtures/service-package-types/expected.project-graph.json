@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:48:12.231Z",
+  "builtAt": "2026-12-31T10:57:46.268Z",
   "services": [
     {
       "name": "api",
       "repo": "./apps/api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "storefront",
       "repo": "./apps/storefront",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "backoffice",
       "repo": "./apps/backoffice",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -872,12 +875,31 @@
   "types": {
     "type:@shop/api#Order": {
       "name": "Order",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "@shop/api",
-      "structuralHash": "744611438ebc5344",
+      "structuralHash": "9b6c96ba536215ea",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "@shop/api"
+        "declKind": "class",
+        "exported": true,
+        "declared": {
+          "shape": "ae3850c14e37ff85",
+          "text": "fb90b9fddd1dc85c",
+          "at": "fixtures/service-package-types/apps/api/src/orders/order.model.ts",
+          "reading": "05e23d28f6154e48"
+        },
+        "sharedPackage": "@shop/api"
       }
     },
     "type:api#Order": {
@@ -899,7 +921,17 @@
       ],
       "meta": {
         "declKind": "class",
-        "exported": true
+        "exported": true,
+        "declared": {
+          "shape": "ae3850c14e37ff85",
+          "text": "fb90b9fddd1dc85c",
+          "annotated": true,
+          "at": "fixtures/service-package-types/apps/api/src/orders/order.model.ts",
+          "reading": "05e23d28f6154e48",
+          "takenBy": [
+            "backoffice"
+          ]
+        }
       }
     }
   },

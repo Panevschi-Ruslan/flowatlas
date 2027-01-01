@@ -18,7 +18,8 @@ Verdict: **unsafe** (`what_changed({verdict: true})` says why).
 
 ## Warnings
 
-- **ref-not-found** — gateway: ref HEAD~1 not found, so it was read as it stands and assumed unchanged Pass --service, or use a ref that exists in every repository.
+- **ref-not-found** — gateway: ref HEAD~1 not found, so it was read as it stands and assumed unchanged. Pass --service, or use a ref that exists in every repository.
+- **service-read-in-part** — billing was read in part: @nestjs/axios is not installed, so a request from it to gateway or orders may be missing here (src/invoices/orders.client.ts:10). Install it in billing, then run flowatlas build
 
 ## Impact
 

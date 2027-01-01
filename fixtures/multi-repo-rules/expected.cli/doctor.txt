@@ -1,6 +1,6 @@
 unresolved: total=12 (skipped) · markers: errors=0 warnings=0 · desync=4 · contracts: errors=0 ignored=0 · rules: errors=4 new=5 · exit=0
 
-unresolved: 12 to act on · missed: 10 · notes: 0 · findings: 4
+unresolved: 12 to act on · missed: 10 · notes: 1 · findings: 4
   2 missed places static reading cannot see, folded into 2 rows
   4 findings: 4 routes with no guard
   Probably missing: a repository for "payments" — 1 kind of evidence, 1 place
@@ -40,6 +40,9 @@ unresolved: 12 to act on · missed: 10 · notes: 0 · findings: 4
   dynamic-http-url (info): 1 row
     The address is built at run time, and an annotation on this method already says where it goes — billing. Nothing to do here.
       gateway/src/clients/billing.client.ts:33  this.http.post<InvoiceDto>(this.registry.invoicesUrl(), { orderId: order.i
+  outside-code-unread (note): 1 row
+    Declare the package it is in among the service's dependencies, or make it a package of the workspace first, and it is read as part of the service.
+      ../../packages/markers/src/index.ts:1  files
 
 markers: none
 
@@ -50,7 +53,7 @@ desync: 4:
   target-route-not-found  web src/app/orders-api.service.ts:26       GET /orders/:param/receipt  apiUrl        Route renamed? Check gateway's controllers, or annotate the method with /** @flowatlas-calls GET /orders/:param/receipt */.
   target-route-not-found  web src/app/orders-api.service.ts:106      POST /orders/:param/:param  gateway       The segment is written as a closed set of values and one of them has no route. A renamed or missing handler looks exactly like this; check the ones named.
 
-contracts: no errors, 0 excused, 18 boundary directions nothing could be compared on
+contracts: no errors, 0 excused, 17 boundary directions nothing could be compared on
 
 rules: 6 configured · 4 errors, 0 warnings, 0 info · 5 new · 0 excused
   new  typo-rule (error): not checked (to): service "biling" names nothing in this graph; did you mean billing? (rule-matches-nothing)

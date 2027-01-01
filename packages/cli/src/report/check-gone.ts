@@ -15,7 +15,7 @@
  * back to those that called it.
  */
 import { causePartsOf, isMessageTypeNode, wasMissed, type GraphEdge, type GraphNode, type Unresolved } from '@flowatlas/core';
-import type { LostJoin } from '@flowatlas/linker';
+import type { LostJoin, PerhapsJoin, SettledJoin } from '@flowatlas/linker';
 import type { Crossing, OpenOptions } from './check-open.js';
 
 export interface SideGraph {
@@ -46,6 +46,9 @@ const methodOf = (id: string): Method => {
   const [, service, file, name] = /^(?:[a-z_]+:)?([^:#]+)#([^:]+)(?::(.*))?$/.exec(lineless(id)) ?? [];
   return service === undefined || file === undefined ? { service: id.split(':')[1] ?? '', file: '', name: id } : { service, file, name: name ?? '' };
 };
+
+/** The other end of what has none, such as a gap. */
+const NOWHERE: Method = { service: '', file: '', name: '' };
 
 const memberOf = (name: string): string => name.slice(name.lastIndexOf('.') + 1);
 const classOf = (name: string): string => name.slice(0, Math.max(0, name.lastIndexOf('.')));
@@ -109,13 +112,21 @@ class Relation {
 const isAlike = (was: Method, now: Method): boolean =>
   was.name === now.name || memberOf(was.name) === memberOf(now.name) || (classOf(was.name) !== '' && classOf(was.name) === classOf(now.name));
 
-const said = ({ service, file, name }: Method): string => `${service}|${file}|${name}`;
+const names = new WeakMap<Method, string>();
+/** Written once for each method: a busy channel asks for the same ones over and over. */
+const said = (method: Method): string => {
+  let name = names.get(method);
+  if (name === undefined) names.set(method, (name = `${method.service}|${method.file}|${method.name}`));
+  return name;
+};
 
 /** Who calls whom on one side, by method. */
 class Calls {
   readonly #to = new Map<string, Map<string, Method>>();
   readonly #from = new Map<string, Map<string, Method>>();
   readonly #reached = new Map<string, ReadonlySet<string>>();
+  /** By where a way ends, and then by where it starts. */
+  readonly #over = new Map<string, Map<string, ReadonlySet<string>>>();
 
   constructor(edges: readonly GraphEdge[]) {
     const add = (map: Map<string, Map<string, Method>>, key: string, method: Method): void => {
@@ -155,6 +166,55 @@ class Calls {
 
   leads(from: Method, to: Method): boolean {
     return this.reachedFrom(from).has(said(to));
+  }
+
+  /**
+   * The methods every way from one to the other goes over, the other among
+   * them; none where there is no way. Found in one walk: along the shortest
+   * way, one is passed by all where nothing before it leads further than it.
+   */
+  overAll(from: Method, to: Method): ReadonlySet<string> {
+    const [start, target] = [said(from), said(to)];
+    const known = this.#over.get(target)?.get(start);
+    if (known !== undefined) return known;
+    const over = new Set<string>();
+    const cameFrom = new Map<string, string>();
+    if (start !== target && this.reachedFrom(from).has(target)) {
+      cameFrom.set(start, '');
+      const open = [start];
+      for (const key of open) {
+        if (key === target) break;
+        for (const next of this.#to.get(key)?.keys() ?? []) {
+          if (cameFrom.has(next)) continue;
+          cameFrom.set(next, key);
+          open.push(next);
+        }
+      }
+      const way = [target];
+      while (way[way.length - 1] !== start) way.push(cameFrom.get(way[way.length - 1]!)!);
+      way.reverse();
+      const places = new Map(way.map((key, at) => [key, at]));
+      const seen = new Set<string>();
+      let furthest = 0;
+      way.slice(0, -1).forEach((passed, at) => {
+        const walk = [passed];
+        for (let key = walk.pop(); key !== undefined; key = walk.pop()) {
+          for (const next of this.#to.get(key)?.keys() ?? []) {
+            const place = places.get(next);
+            if (place !== undefined) furthest = Math.max(furthest, place);
+            else if (!seen.has(next)) {
+              seen.add(next);
+              walk.push(next);
+            }
+          }
+        }
+        if (furthest === at + 1) over.add(way[at + 1]!);
+      });
+    }
+    const held = this.#over.get(target);
+    if (held === undefined) this.#over.set(target, new Map([[start, over]]));
+    else held.set(start, over);
+    return over;
   }
 }
 
@@ -311,6 +371,8 @@ interface Row {
   over: string;
   /** What a lost join may name it by. */
   targets: readonly string[];
+  /** The same without the types of message on them. */
+  media: readonly string[];
 }
 
 const crossingId = ({ exchange: { edge } }: Crossing): string => `${edge.from}|${edge.type}|${edge.to}`;
@@ -341,7 +403,7 @@ const rowsOf = (crossings: readonly Crossing[], { nodes, edges }: SideGraph): Ro
     const targets = edge.type === 'emits' ? channels : [edge.to];
     // A type of message is on its channel, and may be called otherwise at both ends at once.
     const media = targets.filter((target) => !types.has(target));
-    rows.set(id, { crossing, id, from: methodOf(from), to: methodOf(to), over: [edge.type, ...[...media].sort()].join('|'), targets });
+    rows.set(id, { crossing, id, from: methodOf(from), to: methodOf(to), over: [edge.type, ...[...media].sort()].join('|'), targets, media });
   }
   return [...rows.values()];
 };
@@ -363,6 +425,7 @@ const surenessOf = (relation: Relation, was: Row, now: Row): readonly number[] |
 /* ── handed over ── */
 
 const isSame = (a: Method, b: Method): boolean => said(a) === said(b);
+const NONE: ReadonlySet<string> = new Set();
 
 /**
  * Where the code of a method may be now that is not in it any more: in a method
@@ -375,6 +438,7 @@ class Handover {
   /** What the crossings say of names: each method that was renamed, and each class. */
   readonly #renamed: ReadonlyMap<string, Method>;
   readonly #classes: ReadonlyMap<string, string>;
+  readonly #nows = new Map<string, readonly Method[]>();
 
   constructor(relation: Relation, { deployed, candidate }: Sides, renames: ReadonlyArray<readonly [Method, Method]>, classes: ReadonlyArray<readonly [service: string, was: string, now: string]>) {
     this.#relation = relation;
@@ -385,7 +449,14 @@ class Handover {
   }
 
   /** The method itself in what ships, wherever it is and whatever it is called; none where it is gone. */
-  nowOf(was: Method): Method[] {
+  nowOf(was: Method): readonly Method[] {
+    const key = said(was);
+    let nows = this.#nows.get(key);
+    if (nows === undefined) this.#nows.set(key, (nows = this.#findNow(was)));
+    return nows;
+  }
+
+  #findNow(was: Method): readonly Method[] {
     const { were, are } = this.#relation;
     if (are.has(was)) return [was];
     const freshOf = (name: string): Method[] => [...are.filesOf({ ...was, name })].map((file) => ({ ...was, name, file })).filter((method) => !were.has(method));
@@ -417,6 +488,28 @@ class Handover {
     return nows.length > 0 ? nows.some((each) => this.#are.leads(each, now)) : this.heirsOf(was).some((heir) => isSame(heir.now, now)) || this.isNewlyLed(was, now);
   }
 
+  /**
+   * Whether what stands for one crossing stands for another alone: the first is led to it only over the method of the
+   * other, which it called before as well and which had a crossing of its own. So the one of its own is gone.
+   */
+  isOnlyOf(other: Row, row: Row, now: Row): boolean {
+    const isBetween = (outer: Method, inner: Method): boolean => !isSame(outer, inner) && this.#were.leads(outer, inner) && !this.#were.leads(inner, outer);
+    if (isSame(row.to, other.to) && isBetween(row.from, other.from)) {
+      const nows = this.nowOf(row.from);
+      return nows.length > 0 && nows.every((from) => this.nowOf(other.from).some((over) => this.#are.overAll(from, now.from).has(said(over))));
+    }
+    if (!isSame(row.from, other.from) || !isBetween(other.to, row.to)) return false;
+    const nows = this.nowOf(row.to);
+    return nows.length > 0 && nows.every((to) => this.nowOf(other.to).some((over) => this.#are.overAll(now.to, to).has(said(over))));
+  }
+
+  /** The methods, as they are now, that the other of {@link isOnlyOf} can have at the end that sends it, and at the end that takes it. */
+  overBoth(row: Row, now: Row): { from: ReadonlySet<string>; to: ReadonlySet<string> } {
+    const [from] = this.nowOf(row.from);
+    const [to] = this.nowOf(row.to);
+    return { from: from === undefined ? NONE : this.#are.overAll(from, now.from), to: to === undefined ? NONE : this.#are.overAll(now.to, to) };
+  }
+
   /** Whether everything that called a method calls this one now. */
   isCalledFor(was: Method, now: Method): boolean {
     const callers = this.#were.callersOf(was);
@@ -426,16 +519,20 @@ class Handover {
   /**
    * The crossing of what ships that stands for one that is gone. A method that
    * already led to it before has lost its own all the same; with the method
-   * gone, each of its callers has to have it, or one lost it.
+   * gone, each of its callers has to have it, or one lost it. Each end is asked
+   * by itself: a handover at one does not excuse a loss at the other.
    */
   standsFor(row: Row, among: Arrivals, taken: ReadonlySet<Row>): Row | undefined {
     const known = new Map<string, Row | undefined>();
     const open = new Set<string>();
     const isIt = (was: Method, now: Row, before: Row | undefined): boolean => {
       if (taken.has(now)) return false;
-      if (this.#isHeard(row.to, now, before)) return true;
-      const wasLed = before !== undefined && (isSame(was, before.from) || this.#were.leads(was, before.from));
-      return !wasLed && this.#relation.of(row.to, now.to) !== undefined;
+      const isHeard = this.#isHeard(row.to, now, before ?? among.takerBefore(now));
+      if (!isHeard && this.#relation.of(row.to, now.to) === undefined) return false;
+      const sent = (isHeard ? undefined : before) ?? among.senderBefore(now);
+      // With another at the end that takes it, its own publish is no pair of crossings and still its own.
+      const isOwn = sent !== undefined && sent !== before && senderOf(sent) === senderOf(row);
+      return sent === undefined || isOwn || !(isSame(was, sent.from) || this.#were.leads(was, sent.from));
     };
     const ofCallers = (was: Method): Row | undefined => {
       open.add(said(was));
@@ -455,6 +552,12 @@ class Handover {
     return from(row.from);
   }
 
+  /** The crossing whose publish is that of one that is gone, in a method of another name, where the handler was handed over as well. */
+  renamedInto(row: Row, among: Arrivals, taken: ReadonlySet<Row>): Row | undefined {
+    if (this.nowOf(row.from).length > 0) return undefined;
+    return among.sentAs(row).find((now) => !taken.has(now) && this.#isHeard(row.to, now, among.before(now) ?? among.takerBefore(now)));
+  }
+
   /** The same at the end that takes it: a new method that takes it and calls the old one, or, with that gone, one it called. */
   #isHeard(was: Method, now: Row, before: Row | undefined): boolean {
     if (was.service !== now.to.service || isSame(was, now.to)) return false;
@@ -464,18 +567,63 @@ class Handover {
   }
 }
 
+const senderOf = ({ crossing: { exchange: { edge } } }: Row): string => edge.from;
+const takerOf = ({ crossing: { exchange: { edge } } }: Row): string => edge.to;
+
+/** For one end of a crossing that ships, a crossing with that end as it was, whoever was at the other. */
+const endsBefore = (relation: Relation, were: readonly Row[], are: readonly Row[], idOf: (row: Row) => string, methodAt: (row: Row) => Method): ((now: Row) => Row | undefined) => {
+  const over = (row: Row): string => `${row.over}|${row.targets.join('|')}`;
+  const keyOf = (row: Row): string => `${over(row)}|${idOf(row)}`;
+  const once = (rows: readonly Row[]): Row[] => [...groupBy(rows, keyOf).values()].map((same) => same[0]!);
+  const pairs = pairOff(relation, once(were), once(are), [(row) => `${over(row)}|${said(methodAt(row))}`, (row) => `${row.over}|${said(methodAt(row))}`, (row) => row.over], {
+    endsOf: (row) => [methodAt(row), NOWHERE],
+    idOf,
+    isExcused: ({ crossing }) => crossing.isExcused,
+    fits: () => true,
+  });
+  const before = new Map([...pairs].map(([was, now]) => [keyOf(now), was]));
+  return (now) => before.get(keyOf(now));
+};
+
 /** The crossings of what ships by route or channel and the method they are from, each with the one it was. */
 class Arrivals {
   readonly #rows = new Map<string, Map<string, Row[]>>();
   readonly #before: ReadonlyMap<Row, Row>;
+  readonly #ends: (end: 'from' | 'to') => (now: Row) => Row | undefined;
+  #senders: ((now: Row) => Row | undefined) | undefined;
+  #takers: ((now: Row) => Row | undefined) | undefined;
+  readonly #all: readonly Row[];
+  #sent: ReadonlyMap<string, readonly Row[]> | undefined;
 
-  constructor(rows: readonly Row[], pairs: ReadonlyMap<Row, Row>) {
+  constructor(relation: Relation, were: readonly Row[], rows: readonly Row[], pairs: ReadonlyMap<Row, Row>) {
+    this.#all = rows;
+    this.#ends = (end) => endsBefore(relation, were, rows, end === 'from' ? senderOf : takerOf, (row) => row[end]);
     this.#before = new Map([...pairs].map(([was, now]) => [now, was]));
     for (const [over, same] of groupBy(rows, (row) => row.over)) this.#rows.set(over, groupBy(same, (row) => said(row.from)));
   }
 
   before(row: Row): Row | undefined {
     return this.#before.get(row);
+  }
+
+  /** What its publish was, whoever took it. Paired when first asked: most comparisons never do. */
+  senderBefore(row: Row): Row | undefined {
+    return (this.#senders ??= this.#ends('from'))(row);
+  }
+
+  /** What its handler was, whoever published. */
+  takerBefore(row: Row): Row | undefined {
+    return (this.#takers ??= this.#ends('to'))(row);
+  }
+
+  /** What ships of a publish that ran, by {@link senderBefore}, over the same route or channel. */
+  sentAs(was: Row): readonly Row[] {
+    const keyOf = (row: Row): string => `${row.over}|${senderOf(row)}`;
+    this.#sent ??= groupBy(
+      this.#all.filter((now) => !now.crossing.isExcused && this.senderBefore(now) !== undefined),
+      (now) => keyOf(this.senderBefore(now)!),
+    );
+    return this.#sent.get(keyOf(was)) ?? [];
   }
 
   /** The first from one of these methods that is it. One that is excused never stands for one that is not. */
@@ -491,6 +639,132 @@ class Arrivals {
     return undefined;
   }
 }
+
+/**
+ * The crossings that are gone and that one of what ships stands for, by their
+ * ends: hundreds may be merged into one, and each is asked about all others.
+ */
+class Claims {
+  /** Each with its place in the order they came in. */
+  readonly rows = new Map<Row, number>();
+  /** By the method at the one end, and then by what the one at the other is called now. */
+  readonly #bySender = new Map<string, Map<string, Row[]>>();
+  readonly #byTaker = new Map<string, Map<string, Row[]>>();
+  readonly #handover: Handover;
+  readonly #now: Row;
+  #count = 0;
+
+  constructor(handover: Handover, now: Row) {
+    this.#handover = handover;
+    this.#now = now;
+  }
+
+  add(row: Row): void {
+    this.rows.set(row, (this.#count += 1));
+    const put = (map: Map<string, Map<string, Row[]>>, end: Method, other: Method): void => {
+      let held = map.get(said(end));
+      if (held === undefined) map.set(said(end), (held = new Map()));
+      for (const now of this.#handover.nowOf(other)) {
+        const rows = held.get(said(now));
+        if (rows === undefined) held.set(said(now), [row]);
+        else rows.push(row);
+      }
+    };
+    put(this.#bySender, row.to, row.from);
+    put(this.#byTaker, row.from, row.to);
+  }
+
+  /** The first of the others that this one is only of. */
+  otherOf(row: Row): Row | undefined {
+    if (this.rows.size < 2) return undefined;
+    const over = this.#handover.overBoth(row, this.#now);
+    let first: Row | undefined;
+    let at = Infinity;
+    for (const [held, keys] of [[this.#bySender.get(said(row.to)), over.from], [this.#byTaker.get(said(row.from)), over.to]] as const) {
+      if (held === undefined || held.size < 2) continue;
+      for (const key of keys) {
+        for (const each of held.get(key) ?? []) {
+          const place = this.rows.get(each);
+          if (place === undefined || place >= at || !this.#handover.isOnlyOf(each, row, this.#now)) continue;
+          first = each;
+          at = place;
+        }
+      }
+    }
+    return first;
+  }
+}
+
+/**
+ * Where one crossing that ships stands for two and is one of them's alone
+ * ({@link Handover.isOnlyOf}), another is looked for, for either; with none,
+ * the crossing it is not is gone. Several that were merged into one, each of
+ * them calling it, are left as they are.
+ */
+const eachItsOwn = (handed: Map<Row, Row>, handover: Handover, arrivals: Arrivals): void => {
+  const stoodFor = new Map<Row, Claims>();
+  const open: Row[] = [];
+  const queued = new Set<Row>();
+  const give = (row: Row, now: Row): void => {
+    handed.set(row, now);
+    let claims = stoodFor.get(now);
+    if (claims === undefined) stoodFor.set(now, (claims = new Claims(handover, now)));
+    claims.add(row);
+    if (queued.has(now)) return;
+    queued.add(now);
+    open.push(now);
+  };
+  const looked = new Map<Row, { passed: Set<Row>; found: Row | undefined }>();
+  const anotherFor = (row: Row, now: Row): Row | undefined => {
+    const before = looked.get(row);
+    if (before?.passed.has(now) === true) return before.found;
+    const passed = (before?.passed ?? new Set<Row>()).add(now);
+    const found = handover.standsFor(row, arrivals, passed);
+    looked.set(row, { passed, found });
+    return found;
+  };
+  for (const [row, now] of [...handed]) give(row, now);
+  for (let now = open.pop(); now !== undefined; now = open.pop()) {
+    queued.delete(now);
+    const claims = stoodFor.get(now)!;
+    for (const row of claims.rows.keys()) {
+      for (let other = claims.otherOf(row); other !== undefined; other = claims.otherOf(row)) {
+        const its = anotherFor(row, now);
+        const others = its === undefined ? anotherFor(other, now) : undefined;
+        const [moves, to] = others === undefined ? [row, its] : [other, others];
+        claims.rows.delete(moves);
+        if (to === undefined) handed.delete(moves);
+        else give(moves, to);
+        if (moves === row) break;
+      }
+    }
+  }
+};
+
+/**
+ * Of two handlers of one publish, one went and a new one takes it that calls
+ * the other: it wraps that other, and is not the one that went under a new
+ * name (R246). So the pair is the other's, and the one that went is gone. One
+ * that kept its own part of the name is renamed all the same, and one that
+ * called the other before may be.
+ */
+const giveToWrapped = (pairs: Map<Row, Row>, were: readonly Row[], relation: Relation, { deployed, candidate }: Sides): void => {
+  const publishOf = (row: Row): string => `${row.over}|${senderOf(row)}`;
+  const left = groupBy(were.filter((row) => !pairs.has(row) && !row.crossing.isExcused && relation.are.has(row.to)), publishOf);
+  if (left.size === 0) return;
+  let calls: { were: Calls; are: Calls } | undefined;
+  for (const [was, now] of [...pairs]) {
+    const others = left.get(publishOf(was));
+    if (others === undefined || relation.of(was.to, now.to) !== RENAMED || memberOf(was.to.name) === memberOf(now.to.name)) continue;
+    calls ??= { were: new Calls(deployed.edges), are: new Calls(candidate.edges) };
+    const { were: before, are: after } = calls;
+    const at = others.findIndex((other) => after.leads(now.to, other.to) && !before.leads(was.to, other.to));
+    if (at < 0) continue;
+    pairs.delete(was);
+    pairs.set(others[at]!, now);
+    others.splice(at, 1);
+  }
+};
 
 /* ── gaps ── */
 
@@ -522,9 +796,6 @@ interface Sites {
   /** Those past a folded row's samples, by service and reason. */
   counted: Map<string, { sites: number; files: string[] }>;
 }
-
-/** The other end of a gap, which has none. */
-const NOWHERE: Method = { service: '', file: '', name: '' };
 
 const bucketOf = ({ service, reason }: { service: string; reason: string }): string => `${service}|${reason}`;
 
@@ -625,7 +896,10 @@ export interface Comparison {
   at: (gap: Gap, taken: ReadonlySet<Gone>) => { gone: Gone; crossing: Crossing } | undefined;
 }
 
-export const compareCrossings = (crossings: OpenOptions['crossings'], { deployed, candidate }: Sides, lost: readonly LostJoin[]): Comparison => {
+/** Two ends of a channel something else is said of already: that they are apart, or that nobody can say (R254). */
+type EndsSaid = Pick<SettledJoin | PerhapsJoin, 'kind' | 'channel' | 'publishers' | 'consumers'>;
+
+export const compareCrossings = (crossings: OpenOptions['crossings'], { deployed, candidate }: Sides, lost: readonly LostJoin[], settled: readonly EndsSaid[] = []): Comparison => {
   // By id, so that the order they come in never says which is named.
   const inIdOrder = (rows: Row[]): Row[] => rows.sort((a, b) => inOrder(a.id, b.id));
   const were = inIdOrder(rowsOf(crossings?.deployed ?? [], deployed));
@@ -644,6 +918,7 @@ export const compareCrossings = (crossings: OpenOptions['crossings'], { deployed
   };
   const relation = new Relation(methodsOf(deployed, were, sitesWere), methodsOf(candidate, are, sitesAre));
   const pairs = pairOff(relation, were, are, [(row) => `${row.over}|${said(row.from)}|${said(row.to)}`, (row) => row.over], CROSSING);
+  giveToWrapped(pairs, were, relation, { deployed, candidate });
 
   const renames = [
     ...new Map([...pairs].flatMap(([was, now]) => [[was.from, now.from], [was.to, now.to]] as const).filter(([was, now]) => was.name !== now.name).map((each) => [`${said(each[0])}|${said(each[1])}`, each])).values(),
@@ -655,18 +930,31 @@ export const compareCrossings = (crossings: OpenOptions['crossings'], { deployed
 
   // What no method has under its own name or a new one may have been handed over, several to one.
   const handover = new Handover(relation, { deployed, candidate }, renames, classes);
-  const arrivals = new Arrivals(are, pairs);
+  const arrivals = new Arrivals(relation, were, are, pairs);
   const handed = new Map<Row, Row>();
+  /** Those of them whose publish is in a method of another name. */
+  const sentByOther = new Set<Row>();
   const takenBy = new Map<string, Set<Row>>();
   for (const row of were) {
     if (pairs.has(row) || row.crossing.isExcused) continue;
     // Two of one method are two: one it calls now stands for one of them.
     const key = `${said(row.from)}|${said(row.to)}`;
     const taken = takenBy.get(key) ?? new Set();
-    const now = handover.standsFor(row, arrivals, taken);
+    const stands = handover.standsFor(row, arrivals, taken);
+    const now = stands ?? handover.renamedInto(row, arrivals, taken);
     if (now === undefined) continue;
+    if (stands === undefined) sentByOther.add(row);
     takenBy.set(key, taken.add(now));
     handed.set(row, now);
+  }
+  eachItsOwn(handed, handover, arrivals);
+  // Taken for renamed, and what another handed over: nothing says that it is the renamed one. Where all that called the
+  // old one call it, it stood for it already.
+  const claimedBy = groupBy([...handed], ([, now]) => now.id);
+  for (const row of sentByOther) {
+    const now = handed.get(row);
+    if (now === undefined) continue;
+    if ((claimedBy.get(now.id) ?? []).some(([other]) => said(other.from) !== said(row.from))) handed.delete(row);
   }
   // It was taken for one renamed, and is another's: the renamed one is that only where its callers call it.
   for (const now of new Set(handed.values())) {
@@ -701,8 +989,22 @@ export const compareCrossings = (crossings: OpenOptions['crossings'], { deployed
   const isLost = ({ crossing: { exchange: { edge } }, targets }: Row): boolean =>
     lost.some((join) => targets.includes(join.target) && [edge.from, edge.to].some((id) => lineless(id) === lineless(join.caller)));
 
+  /** Both ends are there, and what is said of the two says it already (R254). */
+  const isSettled = ({ crossing: { exchange: { edge } }, media }: Row): boolean =>
+    edge.type === 'emits' &&
+    media.length > 0 &&
+    media.every((channel) =>
+      settled.some(
+        (each) =>
+          each.channel === channel &&
+          each.kind !== 'gone' &&
+          each.publishers.some((id) => lineless(id) === lineless(edge.from)) &&
+          each.consumers.some((id) => lineless(id) === lineless(edge.to)),
+      ),
+    );
+
   const goneAs = (row: Row): Gone => ({ crossing: row.crossing, isLost: isLost(row) });
-  const left = were.filter((row) => !pairs.has(row) && !handed.has(row) && !row.crossing.isExcused);
+  const left = were.filter((row) => !pairs.has(row) && !handed.has(row) && !row.crossing.isExcused && !isSettled(row));
   const paired = new Map([...groupBy([...pairs].filter(([was]) => !was.crossing.isExcused), ([was]) => was.over)].map(([over, rows]) => [over, [...groupBy(rows, ([, now]) => said(now.from)).values()]]));
   const gone = left.map((row) => {
     let rows: Row[] | undefined;
@@ -745,7 +1047,7 @@ export const compareCrossings = (crossings: OpenOptions['crossings'], { deployed
    * new: that one may be the method under its new name, and the crossing not
    * read any more.
    */
-  const doubted = [...pairs]
+  const doubted = [...pairs, ...[...handed].filter(([was]) => sentByOther.has(was))]
     .filter(([was, now]) => !was.crossing.isExcused && (relation.of(was.from, now.from) === RENAMED || relation.of(was.to, now.to) === RENAMED))
     .map(([was, now]) => ({ gone: { crossing: was.crossing, isLost: isLost(was) }, was, now }));
   const isDoubtedAt = ({ was, now }: (typeof doubted)[number], gap: Gap & Partial<Site>): boolean => {

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-23T14:44:52.820Z",
+  "builtAt": "2026-12-31T10:53:33.268Z",
   "services": [
     {
       "name": "api",
       "repo": "./api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -224,12 +225,25 @@
   "types": {
     "type:@acme/db#Order": {
       "name": "Order",
-      "kind": "external",
+      "kind": "object",
       "declaredIn": "@acme/db",
-      "structuralHash": "23d1cca572c34c9b",
+      "structuralHash": "e752b571a9fb0fb7",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string",
+          "optional": false
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "optional": false
+        }
+      ],
       "meta": {
-        "declKind": "external",
-        "package": "@acme/db"
+        "declKind": "interface",
+        "exported": true,
+        "sharedPackage": "@acme/db"
       }
     }
   },

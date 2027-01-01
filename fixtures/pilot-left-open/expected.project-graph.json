@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:48:47.668Z",
+  "builtAt": "2026-12-31T03:25:59.797Z",
   "services": [
     {
       "name": "desk-api",
       "repo": "./desk-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "push-worker",
       "repo": "./push-worker",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "staff-web",
       "repo": "./staff-web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -76,7 +79,7 @@
             {
               "service": "push-worker",
               "loc": "src/push/push.service.ts:21",
-              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
+              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['…', 'STEP_READ",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
             {
@@ -146,7 +149,7 @@
             {
               "service": "push-worker",
               "loc": "src/push/push.service.ts:21",
-              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
+              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['…', 'STEP_READ",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
             {
@@ -216,7 +219,7 @@
             {
               "service": "push-worker",
               "loc": "src/push/push.service.ts:21",
-              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
+              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['…', 'STEP_READ",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
             {
@@ -286,7 +289,7 @@
             {
               "service": "push-worker",
               "loc": "src/push/push.service.ts:21",
-              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
+              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['…', 'STEP_READ",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
             {
@@ -384,7 +387,7 @@
             {
               "service": "push-worker",
               "loc": "src/live/event-sets.ts:2",
-              "text": "export const OTHER_EVENTS: ReadonlySet<string> = new Set(['ORDER_MOVED', 'TABLE_",
+              "text": "export const OTHER_EVENTS: ReadonlySet<string> = new Set(['ORDER_MOVED', '…']);",
               "why": "ORDER_MOVED is written here; the graph read no choice of it"
             }
           ],
@@ -470,7 +473,7 @@
             {
               "service": "push-worker",
               "loc": "src/push/push.service.ts:21",
-              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['CALL_STAFF', '",
+              "text": "private static readonly RELEVANT: ReadonlySet<string> = new Set(['…', 'STEP_READ",
               "why": "STEP_READY is written here; the graph read no choice of it"
             },
             {
@@ -552,7 +555,7 @@
             {
               "service": "push-worker",
               "loc": "src/live/event-sets.ts:2",
-              "text": "export const OTHER_EVENTS: ReadonlySet<string> = new Set(['ORDER_MOVED', 'TABLE_",
+              "text": "export const OTHER_EVENTS: ReadonlySet<string> = new Set(['…', 'TABLE_MOVED']);",
               "why": "TABLE_MOVED is written here; the graph read no choice of it"
             }
           ],
@@ -932,7 +935,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1962,7 +1965,7 @@
             },
             {
               "name": "handler",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -3190,7 +3193,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/steps/steps.controller.ts",
@@ -3880,7 +3883,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/bot/chat-bot.service.ts",
@@ -3909,7 +3912,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/live/live-feed.service.ts",
@@ -4021,7 +4024,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/push/push.service.ts",
@@ -4054,7 +4057,7 @@
       "confidence": "static",
       "params": [
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/session/session-audit.service.ts",

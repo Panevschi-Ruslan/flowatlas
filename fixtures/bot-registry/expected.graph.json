@@ -1,7 +1,8 @@
 {
   "schemaVersion": 8,
+  "valuesLeftOut": true,
   "repo": "bot-registry",
-  "generatedAt": "2026-11-25T12:46:49.997Z",
+  "generatedAt": "2026-12-31T03:13:11.957Z",
   "nodes": [
     {
       "id": "bot-registry#src/actions/cancel-order.action.ts:callbacks:keep_order@19",

@@ -1,12 +1,13 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T21:19:33.975Z",
+  "builtAt": "2026-12-31T03:28:06.871Z",
   "services": [
     {
       "name": "relay",
       "repo": "./relay",
       "type": "lambda",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1209,7 +1210,7 @@
               {
                 "file": "src/workers.ts",
                 "line": 14,
-                "symbol": "archive -> Buffer.from(record.kinesis.data, 'base64').toString"
+                "symbol": "archive -> Buffer.from(record.kinesis.data, '…').toString …#fe"
               }
             ]
           },
@@ -1220,7 +1221,7 @@
               {
                 "file": "src/dispatcher.ts",
                 "line": 11,
-                "symbol": "discover -> url.split('/').pop"
+                "symbol": "discover -> url.split('…').pop …#8e"
               },
               {
                 "file": "src/dispatcher.ts",

@@ -11,6 +11,7 @@ import {
   checkoutTopOf,
   isDeclarationName,
   isWithinDir,
+  quotedWithoutValues,
   readConfigLiteral,
   readResolvedPackageJson,
   scriptFilesIn,
@@ -417,8 +418,8 @@ const placeLayer = (
   entry: unknown,
   bounds: readonly string[],
 ): { dir: string; name: string } | { text: string; why: UnreadLayer } => {
-  if (entry instanceof NotLiteral) return { text: entry.text, why: 'dynamic' };
-  if (!(entry instanceof ConfigPath) && typeof entry !== 'string') return { text: JSON.stringify(entry) ?? String(entry), why: 'dynamic' };
+  if (entry instanceof NotLiteral) return { text: quotedWithoutValues(entry.text, Number.POSITIVE_INFINITY), why: 'dynamic' };
+  if (!(entry instanceof ConfigPath) && typeof entry !== 'string') return { text: quotedWithoutValues(JSON.stringify(entry) ?? String(entry), Number.POSITIVE_INFINITY), why: 'dynamic' };
   const text = entry instanceof ConfigPath ? fromRepo(root, entry.path) : entry;
   if (typeof entry === 'string' && REMOTE_LAYER.test(entry)) return { text, why: 'remote' };
   let dir: string;
@@ -478,7 +479,7 @@ export const nuxtLayersOf = (repoDir: string, pkg: PackageJson = {}, environment
     const written = configValueAt(layer.layout.config?.value, 'extends');
     if (written === undefined) return;
     if (written instanceof NotLiteral) {
-      rows.push(unreadRow(layer, written.text, 'dynamic'));
+      rows.push(unreadRow(layer, quotedWithoutValues(written.text, Number.POSITIVE_INFINITY), 'dynamic'));
       return;
     }
     for (const entry of Array.isArray(written) ? written : [written]) {

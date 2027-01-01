@@ -15,7 +15,7 @@ import { weakest } from '../analysis/graph.js';
 import type { TypeFieldChange } from '../diff/types.js';
 import { cmp, type SpecCaller, type SpecOperation, type WrittenSpec } from '../document/written.js';
 import { UNREAD_KEY, type JsonSchema } from '../document/write-shapes.js';
-import { compareSchemas, fieldIn, schemaSaid, type FieldHeld, type SchemaSide, type UnreadShape } from './compare.js';
+import { compareSchemas, fieldIn, schemaSaid, type FieldHeld, type FoundChange, type SchemaSide, type UnreadShape } from './compare.js';
 import {
   NO_CALLER_NOTE,
   SPEC_CHANGE_KINDS,
@@ -37,6 +37,12 @@ export interface SpecDiffOptions {
   callers?: (operation: SpecOperation) => SpecCaller[];
   /** How far into nested shapes fields are compared. */
   depth?: number;
+  /** Compares below that depth too, each pair of shapes once, for documents that follow every type (R259). */
+  isWhole?: boolean;
+  /** The base side was read by an earlier flowatlas, which kept less of a type (R259). */
+  isEarlier?: boolean;
+  /** Whether everybody at the other end declares the same behind the end of a reading, so that what changed there breaks nobody (R259). */
+  isAgreed?: (operation: SpecOperation, field: string) => boolean;
   /**
    * What each change does to the code that uses it (P390), read off the
    * graphs by a caller that holds them; its level becomes the change's.
@@ -155,7 +161,11 @@ interface Context {
   useOf?: SpecDiffOptions['useOf'];
   /** Told of each part of a pair whose fields were not compared (R240). */
   unread?: (at: UnreadShape) => void;
+  isWhole?: boolean;
+  isEarlier?: boolean;
 }
+
+const baseOf = ({ isEarlier }: Context, { document }: WrittenSpec, schema: JsonSchema | undefined): SchemaSide => ({ document, schema, ...(isEarlier === true ? { isEarlier } : {}) });
 
 const make = (
   context: Context,
@@ -197,10 +207,32 @@ const make = (
   return use === undefined ? change : { ...change, level: use.level, use };
 };
 
-const fieldChanges = (context: Context, part: Part, changes: readonly TypeFieldChange[]): SpecChange[] =>
+const levelOf = ({ level }: SpecChange): number => SPEC_CHANGE_LEVELS.indexOf(level);
+
+/**
+ * A change of a type is one change however many places it stands at (R259),
+ * and code may read any of them: it is said at the nearest, with what the use
+ * of the one that is used most does. Where not every place is known, that none
+ * of them is used proves nothing.
+ */
+const fieldChanges = (context: Context, part: Part, changes: readonly FoundChange[]): SpecChange[] =>
   changes.flatMap((change) => {
     const kind = KIND_OF[part](change);
-    return kind === undefined ? [] : [make(context, kind, change.field, { base: change.base, head: change.head }, change.message)];
+    if (kind === undefined) return [];
+    const madeAt = (field: string): SpecChange => make(context, kind, field, { base: change.base, head: change.head }, change.message);
+    const nearest = madeAt(change.field);
+    const elsewhere = change.elsewhere === undefined ? {} : { elsewhere: change.elsewhere };
+    if (nearest.use === undefined || SPEC_CHANGE_KINDS[kind].level === 'info') return [{ ...nearest, ...elsewhere }];
+    const loudest = change.places.all.slice(1).map(madeAt).reduce((one, other) => (levelOf(other) < levelOf(one) ? other : one), nearest);
+    const isOpen = change.places.isMore && loudest.level === 'info' && nearest.callers.length > 0;
+    return [
+      {
+        ...nearest,
+        ...elsewhere,
+        level: isOpen ? 'warning' : loudest.level,
+        ...(loudest.use === undefined ? {} : { use: isOpen ? { ...loudest.use, level: 'warning', verdict: `${loudest.use.verdict}, at the places that were looked at; there are more` } : loudest.use }),
+      },
+    ];
   });
 
 const isSuccess = (status: string): boolean => /^2/.test(status);
@@ -230,7 +262,7 @@ const compareRoutes = (context: Context, base: WrittenSpec, head: WrittenSpec, d
   const h = routeParts(now);
   const found: SpecChange[] = [];
   const sides = (left: JsonSchema | undefined, right: JsonSchema | undefined) => [
-    { document: base.document, schema: left },
+    baseOf(context, base, left),
     { document: head.document, schema: right },
   ] as const;
 
@@ -239,7 +271,7 @@ const compareRoutes = (context: Context, base: WrittenSpec, head: WrittenSpec, d
   } else if (b.body !== undefined && h.body === undefined) {
     found.push(make(context, 'request-property-removed', 'body', { base: schemaSaid(base.document, b.body), head: null }, 'the request takes no body any more; callers still send one'));
   } else if (b.body !== undefined && h.body !== undefined) {
-    found.push(...fieldChanges(context, 'request', compareSchemas(...sides(b.body, h.body), 'body', depth, context.unread)));
+    found.push(...fieldChanges(context, 'request', compareSchemas(...sides(b.body, h.body), 'body', depth, context.unread, context.isWhole)));
   }
 
   for (const [name, param] of h.parameters) {
@@ -251,7 +283,7 @@ const compareRoutes = (context: Context, base: WrittenSpec, head: WrittenSpec, d
     if (param.required && !before.required) {
       found.push(make(context, 'request-property-became-required', name, { base: schemaSaid(base.document, before.schema), head: schemaSaid(head.document, param.schema) }, `\`${name}\` could be left out in base and is required in head`));
     }
-    found.push(...fieldChanges(context, 'request', compareSchemas(...sides(before.schema, param.schema), name, depth, context.unread)));
+    found.push(...fieldChanges(context, 'request', compareSchemas(...sides(before.schema, param.schema), name, depth, context.unread, context.isWhole)));
   }
   for (const [name, param] of b.parameters) {
     if (h.parameters.has(name)) continue;
@@ -260,7 +292,7 @@ const compareRoutes = (context: Context, base: WrittenSpec, head: WrittenSpec, d
 
   for (const status of Object.keys(b.responses).filter(isSuccess)) {
     if (Object.hasOwn(h.responses, status)) {
-      found.push(...fieldChanges(context, 'response', compareSchemas(...sides(jsonOf(b.responses[status]), jsonOf(h.responses[status])), 'response', depth, context.unread)));
+      found.push(...fieldChanges(context, 'response', compareSchemas(...sides(jsonOf(b.responses[status]), jsonOf(h.responses[status])), 'response', depth, context.unread, context.isWhole)));
       continue;
     }
     const replaced = Object.keys(h.responses).filter(isSuccess);
@@ -380,7 +412,7 @@ const compareMessages = (context: Context, base: WrittenSpec, head: WrittenSpec,
   if (context.operation.kind !== 'send') return [];
   const was = payloadOf(base, context.operation);
   const now = payloadOf(head, context.head as SpecOperation);
-  return fieldChanges(context, 'message', compareSchemas({ document: base.document, schema: was }, { document: head.document, schema: now }, 'payload', depth, context.unread));
+  return fieldChanges(context, 'message', compareSchemas(baseOf(context, base, was), { document: head.document, schema: now }, 'payload', depth, context.unread, context.isWhole));
 };
 
 const removedKind = (operation: SpecOperation, head: WrittenSpec | undefined): SpecChangeKind => {
@@ -499,7 +531,7 @@ export const diffSpecs = (base: readonly WrittenSpec[], head: readonly WrittenSp
       changes.push(make({ spec: other as WrittenSpec, operation, callers: [], side: 'head', ...useOf }, 'endpoint-added', null, { base: null, head: operation.key }, 'added on the head side'));
     }
     for (const [was, now] of pairs) {
-      const context: Context = { spec, operation: was, head: now, callers: callersOf(was), ...useOf };
+      const context: Context = { spec, operation: was, head: now, callers: callersOf(was), ...useOf, ...(options.isWhole === true ? { isWhole: true } : {}), ...(options.isEarlier === true ? { isEarlier: true } : {}) };
       const open: UnreadShape[] = [];
       context.unread = (at) => open.push(at);
       if (was.route !== undefined && now.route !== undefined && was.route !== now.route) {
@@ -509,7 +541,8 @@ export const diffSpecs = (base: readonly WrittenSpec[], head: readonly WrittenSp
       changes.push(...(was.kind === 'http' ? compareRoutes(context, spec, other as WrittenSpec, depth) : compareMessages(context, spec, other as WrittenSpec, depth)));
       const found = options.newUseOf === undefined ? undefined : newUseIn(context, other as WrittenSpec, published, options.newUseOf, { before: callersOf(was), now: callersOf(now) });
       // Read now and not before: what each end does now is known, and settles it. What callers send is the contract's.
-      const isSettled = ({ side, field }: UnreadShape): boolean => side === 'base' && found !== undefined && (found.fits || !/^(?:response|payload)/.test(field));
+      const isSettled = ({ side, field, behind }: UnreadShape): boolean =>
+        behind === undefined ? side === 'base' && found !== undefined && (found.fits || !/^(?:response|payload)/.test(field)) : options.isAgreed?.(now, field) === true;
       open.filter((each) => !isSettled(each)).forEach(unreadIn(context));
       if (found === undefined) continue;
       // A publish is written once for its channel and once for its type of message: the same read is said once.

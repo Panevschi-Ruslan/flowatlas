@@ -1,18 +1,20 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-03T11:41:25.967Z",
+  "builtAt": "2026-12-31T03:30:31.196Z",
   "services": [
     {
       "name": "inventory",
       "repo": "./inventory",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "alerts",
       "repo": "./alerts",
       "type": "worker",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -2829,7 +2831,27 @@
           "classes": 6,
           "skippedExternalCalls": {
             "nats": 2
-          }
+          },
+          "messageCallsUnread": [
+            {
+              "end": "subscribe",
+              "package": "nats",
+              "transport": "nats",
+              "calls": 2,
+              "at": [
+                {
+                  "file": "src/loaders.ts",
+                  "line": 34,
+                  "call": "nc.subscribe"
+                },
+                {
+                  "file": "src/loaders.ts",
+                  "line": 40,
+                  "call": "nc.subscribe"
+                }
+              ]
+            }
+          ]
         },
         "bootstrap": "src/main.ts",
         "adapters": {

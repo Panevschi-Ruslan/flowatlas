@@ -1,24 +1,27 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-28T13:26:09.821Z",
+  "builtAt": "2026-12-31T03:18:06.594Z",
   "services": [
     {
       "name": "store-api",
       "repo": "./store-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "store-web",
       "repo": "./store-web",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "store-bot",
       "repo": "./store-bot",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -2237,7 +2240,7 @@
         "path": "/api/orders",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "queryType": "{shopId:string}",
@@ -2291,7 +2294,7 @@
         "path": "/api/tickets/:param/ack",
         "baseUrlEnv": "apiUrl",
         "responseType": "void",
-        "bodyType": "object",
+        "bodyType": "Record<string,never>",
         "bodyFrom": "literal",
         "bodyKeys": [],
         "answerRead": [],
@@ -3686,7 +3689,7 @@
       "file": "src/app/orders.client.ts",
       "line": 13,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {
@@ -3715,7 +3718,7 @@
       "file": "src/app/ticket-board.service.ts",
       "line": 13,
       "params": [
-        "object"
+        "Record<string,never>"
       ],
       "returns": "void",
       "meta": {

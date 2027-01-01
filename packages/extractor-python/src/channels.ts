@@ -6,7 +6,7 @@
  * A name says nothing of its transport in the id of a channel, for either
  * reader; what the transport is, is kept beside it.
  */
-import { AWAITING_META, makeChannelId, makeEntryId, makeLeafId, SUBSCRIBED_PATTERN_META, type GraphBuilder, type SubscriptionPattern } from '@flowatlas/core';
+import { AWAITING_META, makeChannelId, makeEntryId, makeLeafId, markTakesUnread, SUBSCRIBED_PATTERN_META, type GraphBuilder, type SubscriptionPattern } from '@flowatlas/core';
 import { MESSAGE, TRANSPORTS, type Known } from './brokers.js';
 import type { Calls } from './calls.js';
 import type { Name } from './channel-names.js';
@@ -54,6 +54,8 @@ export interface Consumed {
   readonly to: readonly Subscribed[];
   readonly type: string | undefined;
   readonly meta?: Readonly<Record<string, unknown>>;
+  /** Whether it takes something besides, by a name that was not read. */
+  readonly takesMore?: boolean;
 }
 
 export const NAME_HINT =
@@ -66,6 +68,7 @@ const HANDLER_HINT = 'Loop over the consumer, or ask it for messages, in a funct
 export class Channels {
   readonly #ids = new Map<string, number>();
   readonly #seen = new Set<string>();
+  readonly #unread: { readonly own: string; readonly adapter: string }[] = [];
 
   constructor(
     private readonly calls: Calls,
@@ -133,10 +136,24 @@ export class Channels {
     if (payload === undefined) this.row('payload-type-unknown', file, at, text, `What ${text} sends to ${name.name} was not read as a model of this service, so it is compared with nothing.`, PAYLOAD_HINT);
   }
 
-  consume({ handler, file, at, text, spelling, known, to, type, meta = {} }: Consumed): void {
+  /** Says that a function takes something by a name that was not read, wherever it takes one that was. */
+  takesUnread(handler: FunctionInfo | undefined, known: Known): void {
+    if (handler !== undefined) this.#unread.push({ own: `consumer:${handler.id}`, adapter: TRANSPORTS[known.transport].adapter });
+  }
+
+  /** Once all are drawn. */
+  write(): void {
+    const { builder } = this.options;
+    const idOf = ({ own, adapter }: { readonly own: string; readonly adapter: string }): string => (builder.getNode(own)?.meta?.['adapter'] === adapter ? own : `${own}@${adapter}`);
+    markTakesUnread(builder, new Set(this.#unread.map(idOf)));
+  }
+
+  consume({ handler, file, at, text, spelling, known, to, type, meta = {}, takesMore = false }: Consumed): void {
     const { builder, service } = this.options;
     const { adapter } = TRANSPORTS[known.transport];
+    builder.messageCalls.read(file, at.line, at.column);
     const own = handler === undefined ? `consumer:${service}#${file}:${at.line}:${at.column}` : `consumer:${handler.id}`;
+    if (takesMore) this.#unread.push({ own, adapter });
     // One function that hears two transports is a consumer of each.
     const had = builder.getNode(own)?.meta?.['adapter'];
     const id = had === undefined || had === adapter ? own : `${own}@${adapter}`;

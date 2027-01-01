@@ -8,6 +8,7 @@ import {
   makeChannelId,
   metaOfMarks,
   SUBSCRIBED_PATTERN_META,
+  TAKES_UNREAD_META,
   undeclaredBindingsOf,
   UNREAD_PART,
   isSubscriptionPattern,
@@ -447,6 +448,8 @@ export const joinExchangeBindings = (nodes: Map<string, GraphNode>, edges: Map<s
       consumer.meta = rest.length === 0 ? meta : { ...meta, [EXCHANGE_UNDECLARED_META]: rest };
     }
     if (fanned.size > 0) withExchanges(consumer, fanned, false);
+    // What comes by a key not read is not known, but where the exchange sends everything.
+    if (guessed.some(({ key, exchange }) => key === null && !fanned.has(exchange))) consumer.meta = { ...consumer.meta, [TAKES_UNREAD_META]: true };
   }
 
   // A consumer of a queue joined to the bindings of the queue read in other services.

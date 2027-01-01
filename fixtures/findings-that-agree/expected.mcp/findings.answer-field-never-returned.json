@@ -32,6 +32,10 @@
   ],
   "total": 2,
   "heldBack": {
+    "field-never-sent": {
+      "count": 1,
+      "why": "`reason` is declared as one that may be left out"
+    },
     "answer-field-never-returned": {
       "count": 1,
       "why": "the answer to GET /reports/daily is reshaped on the way out in a way not read (TotalsInterceptor: its map(...) answers this.withTotals(report), not an object written out): `data.revenue` may be sent"

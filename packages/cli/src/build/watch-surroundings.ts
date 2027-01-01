@@ -261,7 +261,8 @@ const sourceTargets = (input: SurroundingsInput, before: readonly WatchTarget[])
     const service = input.config.services.find((each) => each.name === name);
     if (service === undefined || service.document !== undefined) continue;
     const repoDir = input.repoDirOf(service);
-    for (const key of Object.keys(entry.packages ?? {})) {
+    // Its own files too: those of a package it declares are outside its folder (R256).
+    for (const key of [...Object.keys(entry.packages ?? {}), ...Object.keys(entry.files)]) {
       const path = resolve(repoDir, key);
       if (toPosixPath(path).includes('/node_modules/') || input.seenByRepository(path)) continue;
       if (before.some((target) => isBelowDir(path, target.dir) && target.files(restOf(target.dir, path)))) continue;

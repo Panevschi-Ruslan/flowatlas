@@ -85,6 +85,23 @@ const LIVE = [
 ].join('\n');
 
 describe('a browser socket held in a field, the package not installed (R210)', () => {
+  it('says of an empty name that it is one, and of any other that it is not read', () => {
+    const { unresolved } = read({
+      '/src/live.ts': [
+        "import { io } from 'socket.io-client';",
+        "const socket = io('/live');",
+        'export const go = (of: string): void => {',
+        "  socket.emit('', 1);",
+        '  socket.emit(of.trim(), 1);',
+        '};',
+      ].join('\n'),
+    });
+    expect(unresolved.filter(({ reason }) => reason === 'channel-dynamic').map(({ hint = '' }) => hint.split('. ')[0])).toEqual([
+      'The name is an empty text, which is the name of no channel',
+      'The event name cannot be read here, so this end of the channel cannot be joined to the service that writes the other end',
+    ]);
+  });
+
   it('reads its emits under the namespace the URL handed to io() names, as stated', () => {
     const graph = read({ '/src/events.ts': EVENTS, '/src/live.ts': LIVE });
     expect(wires(graph).filter((wire) => wire.includes(' emits '))).toEqual([
@@ -127,6 +144,22 @@ describe('a browser socket held in a field, the package not installed (R210)', (
     expect(note).toMatchObject({ level: 'info', meta: { package: 'socket.io-client', classes: ['Socket'], holders: ['this.socket'] } });
     // Nothing calls `onLikeAdded`, so the listener it is handed is not read.
     expect(reasons(graph)).toContain('src/live.ts:27 consumer-handler-unresolved');
+  });
+
+  it('takes an empty name as one that was not read, and reads the one beside it', () => {
+    const graph = read({
+      '/src/socket.ts': [
+        "import { io } from 'socket.io-client';",
+        "const socket = io('/live');",
+        'export function go(): void {',
+        "  socket.emit('', 1);",
+        "  socket.emit(['hold', ''], 1);",
+        "  socket.on('', () => undefined);",
+        '}',
+      ].join('\n'),
+    });
+    expect(graph.nodes.filter(({ type }) => type === 'channel').map(({ label }) => label)).toEqual(['live/hold']);
+    expect(reasons(graph).filter((reason) => reason.includes('channel-'))).toEqual(['4', '5', '6'].map((line) => `src/socket.ts:${line} channel-dynamic`));
   });
 
   it('reads a socket a module keeps in a variable, used in a hook', () => {

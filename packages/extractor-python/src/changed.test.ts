@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { GraphNode, RepoGraph } from '@flowatlas/core';
+import { basePathDroppedOf, type GraphNode, type RepoGraph } from '@flowatlas/core';
 import { extractPythonRepo } from './index.js';
 
 /**
@@ -318,15 +318,15 @@ describe('an address over what a variable holds', () => {
   const by = (address: string): readonly string[] => asked(`${U}def load():\n    return requests.get(${address})`);
 
   it.each<[string, string, string]>([
-    ['a path from the root', 'urljoin(URL, "/orders")', '?'],
-    ['a path from the root, over a slash of its own', 'urljoin(URL + "/", "/orders")', '?'],
+    ['a path from the root', 'urljoin(URL, "/orders")', 'GET ORDERS_URL /orders'],
+    ['a path from the root, over a slash of its own', 'urljoin(URL + "/", "/orders")', 'GET ORDERS_URL /orders'],
     ['a path behind a slash of its own', 'urljoin(URL + "/", "orders")', 'GET ORDERS_URL /orders'],
     ['a path behind the variable', 'urljoin(URL, "orders")', '~GET ORDERS_URL /orders'],
     ['a path from the root over an address', 'urljoin("http://orders:3000/api/v1/", "/orders")', 'GET orders:3000 /orders'],
     ['a path behind an address', 'urljoin("http://orders:3000/api/v1/", "orders")', 'GET orders:3000 /api/v1/orders'],
     ['a path behind one with no slash', 'urljoin("http://orders:3000/api/v1", "orders")', 'GET orders:3000 /api/orders'],
     ['a default that ends in a slash', 'urljoin(os.getenv("SHOP_URL", "http://orders:3000/api/"), "orders")', '~GET SHOP_URL /orders'],
-    ['a default that does not', 'urljoin(os.getenv("SHOP_URL", "http://orders:3000/api"), "orders")', '?'],
+    ['a default that does not', 'urljoin(os.getenv("SHOP_URL", "http://orders:3000/api"), "orders")', '~GET SHOP_URL /orders'],
     ['no slash twice', 'URL.rstrip("/") + "/orders"', 'GET ORDERS_URL /orders'],
     ['a slash off both ends', 'URL.strip("/") + "/" + "/orders/".strip("/")', 'GET ORDERS_URL /orders'],
     ['something else off both ends', 'URL + "/orders".strip("s")', '?'],
@@ -338,7 +338,7 @@ describe('an address over what a variable holds', () => {
     ['a step back out of what is known', 'URL + "/../orders"', '?'],
     ['a step back at the root of an address', '"http://orders:3000/../orders"', 'GET orders:3000 /orders'],
     ['httpx.URL with another path', 'httpx.URL("http://orders:3000/api", path="/orders")', 'GET orders:3000 /orders'],
-    ['httpx.URL with another path over a variable', 'httpx.URL(URL, path="/orders")', '?'],
+    ['httpx.URL with another path over a variable', 'httpx.URL(URL, path="/orders")', 'GET ORDERS_URL /orders'],
     ['httpx.URL with another host', 'httpx.URL("http://orders:3000/orders", host="pricing")', '?'],
     ['copy_with another path', 'httpx.URL("http://orders:3000/api").copy_with(path="/orders")', 'GET orders:3000 /orders'],
   ])('%s', (_, address, expected) => {
@@ -347,12 +347,20 @@ describe('an address over what a variable holds', () => {
     expect(found !== undefined && /\$\{…\}/.test(found) ? '?' : found).toBe(expected);
   });
 
-  it('says that the path takes the place of what the variable holds', () => {
-    expect(why(`${U}def load():\n    return requests.get(urljoin(URL, "/orders"))`)).toContain('it takes the place of any path in ORDERS_URL');
+  it.each<[string, string, string | undefined]>([
+    ['all of its path', 'urljoin(URL, "/orders")', 'all'],
+    ['all of its path, with httpx.URL', 'httpx.URL(URL, path="/orders")', 'all'],
+    ['the last part of its path', 'urljoin(URL, "orders")', 'last'],
+    ['the last part of a default', 'urljoin(os.getenv("SHOP_URL", "http://orders:3000/api"), "orders")', 'last'],
+    ['none of it behind a slash', 'urljoin(URL + "/", "orders")', undefined],
+    ['none of it in text put together', 'URL + "/orders"', undefined],
+  ])('says what of the path a variable holds is dropped: %s (R248)', (_, address, dropped) => {
+    const calls = requestsIn(graphOf(`${HEAD}${U}def load():\n    return requests.get(${address})`));
+    expect(calls.map((call) => basePathDroppedOf(call))).toEqual([dropped]);
   });
 
   it.each<[string, string, string]>([
-    ['a slash over a variable', 'os.environ["ORDERS_URL"]', '?'],
+    ['a slash over a variable', 'os.environ["ORDERS_URL"]', 'GET ORDERS_URL /orders'],
     ['a slash over an address', '"http://orders:3000/api/"', 'GET orders:3000 /orders'],
   ])('aiohttp joins %s by the same rule', (_, base, expected) => {
     expect(asked(`async def load():\n    async with aiohttp.ClientSession(${base}) as s:\n        async with s.get("/orders") as r:\n            return r`)).toEqual([expected]);

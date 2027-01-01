@@ -1,36 +1,41 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T12:52:51.263Z",
+  "builtAt": "2026-12-31T03:14:20.046Z",
   "services": [
     {
       "name": "orders",
       "repo": "./orders",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "billing",
       "repo": "./billing",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "shop",
       "repo": "./shop",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "vue",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "console",
       "repo": "./console",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1255,7 +1260,7 @@
       "line": 4,
       "reason": "api-client-base-unread",
       "hint": "The base of this axios instance: baseURL is written and could not be read. Requests through it are recorded under the path each call writes, and join by their route alone. Write the base as a literal, a settings key or a constant.",
-      "symbol": "localStorage.getItem('api-base') ?? ''",
+      "symbol": "localStorage.getItem('…') ?? '' …#0f",
       "service": "shop"
     }
   ]

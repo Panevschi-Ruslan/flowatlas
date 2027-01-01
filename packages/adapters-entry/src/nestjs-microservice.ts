@@ -1,8 +1,10 @@
 import type { EntryAdapter, EntryKind, EntryNode } from '@flowatlas/core';
 import {
   decoratorArgs,
+  evaluateExpression,
   findDecorators,
   hasAnyDependency,
+  listedAt,
   makeEntryId,
   stableKey,
   startLineOf,
@@ -22,6 +24,9 @@ const PATTERN_DECORATORS: ReadonlyMap<string, EntryKind> = new Map([
   ['EventPattern', 'event'],
   ['MessagePattern', 'rpc'],
 ]);
+
+/** An empty text names nothing, by itself or in a list. */
+const isUnnamed = (pattern: unknown): boolean => (Array.isArray(pattern) ? pattern.some(isUnnamed) : typeof pattern === 'string' && pattern.trim() === '');
 
 /**
  * Handlers bound to a message pattern.
@@ -46,12 +51,19 @@ export const nestjsMicroserviceAdapter: EntryAdapter = {
           if (kind === undefined) continue;
           const [patternArg, transportArg] = decoratorArgs(decorator);
 
-          if (patternArg === undefined || !patternArg.resolved) {
+          if (patternArg === undefined || !patternArg.resolved || isUnnamed(patternArg.value)) {
+            // Of a list some names of which are read the broker reader draws an entry for each, and says which are not (R254).
+            const [written] = decorator.getArguments();
+            const names = written === undefined ? [] : (listedAt(written) ?? []).map((each) => evaluateExpression(each));
+            if (names.some((each) => each.resolved && !isUnnamed(each.value))) continue;
             ctx.builder.addUnresolved({
               file,
               line: startLineOf(method),
               reason: 'decorator-arg-dynamic',
-              hint: 'Use a literal or a const pattern; a computed one cannot be matched to a producer.',
+              hint:
+                patternArg?.resolved === true
+                  ? 'The pattern is an empty text, which no producer sends. Write the name it is to take.'
+                  : 'Use a literal or a const pattern; a computed one cannot be matched to a producer.',
               symbol: `${declaration.getName() ?? '<anonymous>'}.${method.getName()}`,
               adapter: 'nestjs-microservice',
             });

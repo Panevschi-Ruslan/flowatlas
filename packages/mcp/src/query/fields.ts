@@ -5,16 +5,23 @@ import {
   isProbableGuard,
   makeMessageTypeId,
   READS_NOTHING_META,
+  isEmptyObject,
   parseTypeRef,
+  readingFor,
+  soleReading,
+  unreadPartsOf,
   type AbsenceExit,
   type FieldRead,
   type FieldSureness,
   type FieldUnread,
   type GraphNode,
   type SwitchedOver,
+  type TypeEntry,
   type TypeRefAst,
 } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
+
+type TypeOf = (id: string) => TypeEntry | undefined;
 
 /**
  * The fields of a message or a request body each end of a crossing reads and
@@ -35,6 +42,10 @@ export interface FieldSite {
   guarded?: true;
   /** What the code does where the field is absent, where the check leaves the function (P405). */
   whenAbsent?: AbsenceExit;
+  /** It may be left out by its type, and the code counts on it unchecked (R243). */
+  countedOn?: true;
+  /** No check of it was read, and there may be one: in a function it was handed to before, or a `catch` around it (R243). */
+  maybeChecked?: true;
 }
 
 /** One use of the value the reading could not follow. */
@@ -111,6 +122,8 @@ export const readingOf = (db: GraphDb, id: string, type?: string): Reading => {
         ...(row.switched === undefined ? {} : { switched: row.switched }),
         ...(row.guarded === true ? { guarded: true as const } : {}),
         ...(row.whenAbsent === undefined ? {} : { whenAbsent: row.whenAbsent }),
+        ...(row.countedOn === true ? { countedOn: true as const } : {}),
+        ...(row.maybeChecked === true ? { maybeChecked: true as const } : {}),
       })),
     unread: (Array.isArray(unread) ? (unread as FieldUnread[]) : [])
       .filter((row) => underType(row.when, type))
@@ -174,7 +187,7 @@ const literalOf = (ast: TypeRefAst | undefined): string | undefined =>
   ast?.kind === 'literal' && typeof ast.value === 'string' ? ast.value : undefined;
 
 /** The discriminator value a shape says it is, when it says one. */
-const discriminatorOf = (db: GraphDb, ast: TypeRefAst): string | undefined => {
+const discriminatorOf = (typeOf: TypeOf, ast: TypeRefAst): string | undefined => {
   if (ast.kind === 'object') {
     for (const field of ast.fields) {
       if ((DISCRIMINATOR_FIELDS as readonly string[]).includes(field.name)) return literalOf(field.type);
@@ -182,7 +195,7 @@ const discriminatorOf = (db: GraphDb, ast: TypeRefAst): string | undefined => {
     return undefined;
   }
   if (ast.kind === 'id') {
-    for (const field of db.type(ast.id)?.fields ?? []) {
+    for (const field of typeOf(ast.id)?.fields ?? []) {
       if ((DISCRIMINATOR_FIELDS as readonly string[]).includes(field.name)) return literalOf(parse(field.type));
     }
   }
@@ -193,40 +206,82 @@ const discriminatorOf = (db: GraphDb, ast: TypeRefAst): string | undefined => {
  * The fields a shape holds, outermost, or undefined where it says none the
  * reading can name. A choice of shapes is narrowed to the one whose
  * discriminator is `type`, where one is; otherwise every member's fields.
+ * Where one id is two types it is the one `service` has, and none where that
+ * is not said (R256).
  */
-export const shapeFields = (db: GraphDb, ref: string | undefined, type?: string, depth = 0): string[] | undefined => {
-  if (ref === undefined || depth > 4) return undefined;
+export const shapeFields = (db: GraphDb, ref: string | undefined, { type, service }: { type?: string | undefined; service?: string | undefined } = {}): string[] | undefined => {
+  if (ref === undefined) return undefined;
   const ast = parse(ref);
-  return ast === undefined ? undefined : astFields(db, ast, type, depth);
+  const typeOf: TypeOf = (id) => (service === undefined ? soleReading(db.type(id)) : readingFor(db.type(id), service));
+  return ast === undefined ? undefined : astFields(typeOf, ast, type, 0);
 };
 
-const astFields = (db: GraphDb, ast: TypeRefAst, type: string | undefined, depth: number): string[] | undefined => {
+const astFields = (typeOf: TypeOf, ast: TypeRefAst, type: string | undefined, depth: number): string[] | undefined => {
   // A type made of itself (`type Json = string | Json[]`) is not walked forever: past the depth a shape is read to, it is unknown.
   if (depth > 4) return undefined;
   if (ast.kind === 'object') return ast.fields.map((field) => field.name);
+  if (isEmptyObject(ast)) return [];
   if (ast.kind === 'id') {
-    const entry = db.type(ast.id);
-    if (entry === undefined) return undefined;
+    const entry = typeOf(ast.id);
+    // Of one with fields nobody read it is not known which it has (R256).
+    if (entry === undefined || unreadPartsOf(entry).length > 0) return undefined;
     if (entry.fields !== undefined && entry.fields.length > 0) return entry.fields.map((field) => field.name);
     if (entry.members !== undefined && entry.members.length > 0) {
-      return choose(db, entry.members.map(parse).filter((member): member is TypeRefAst => member !== undefined), type, depth);
+      return choose(typeOf, entry.members.map(parse).filter((member): member is TypeRefAst => member !== undefined), type, depth);
     }
     return entry.fields === undefined ? undefined : [];
   }
-  if (ast.kind === 'union') return choose(db, ast.members, type, depth);
+  if (ast.kind === 'union') return choose(typeOf, ast.members, type, depth);
   if (ast.kind === 'intersection') {
-    const parts = ast.members.map((member) => astFields(db, member, type, depth + 1));
+    const parts = ast.members.map((member) => astFields(typeOf, member, type, depth + 1));
     return parts.some((part) => part === undefined) ? undefined : [...new Set(parts.flat() as string[])];
   }
   return undefined;
 };
 
-const choose = (db: GraphDb, members: readonly TypeRefAst[], type: string | undefined, depth: number): string[] | undefined => {
+const choose = (typeOf: TypeOf, members: readonly TypeRefAst[], type: string | undefined, depth: number): string[] | undefined => {
   const shaped = members.filter((member) => !(member.kind === 'primitive' && ['null', 'undefined'].includes(member.name)));
-  const picked = type === undefined ? [] : shaped.filter((member) => discriminatorOf(db, member) === type);
+  const picked = type === undefined ? [] : shaped.filter((member) => discriminatorOf(typeOf, member) === type);
   const from = picked.length > 0 ? picked : shaped;
-  const parts = from.map((member) => astFields(db, member, type, depth + 1));
+  const parts = from.map((member) => astFields(typeOf, member, type, depth + 1));
   return parts.some((part) => part === undefined) ? undefined : [...new Set(parts.flat() as string[])];
+};
+
+/** The fields of a shape that may be absent, as it is declared: optional, or in some of several shapes only. */
+const absentIn = (db: GraphDb, ast: TypeRefAst, service: string, depth: number): { all: Set<string>; mayLack: Set<string> } | undefined => {
+  const split = (fields: ReadonlyArray<{ name: string; optional?: boolean }>) => ({
+    all: new Set(fields.map(({ name }) => name)),
+    mayLack: new Set(fields.filter(({ optional }) => optional === true).map(({ name }) => name)),
+  });
+  if (depth > 4) return undefined;
+  if (ast.kind === 'object') return split(ast.fields);
+  const entry = ast.kind === 'id' ? readingFor(db.type(ast.id), service) : undefined;
+  if (entry?.fields !== undefined && entry.fields.length > 0) return split(entry.fields);
+  const written = entry?.members?.map(parse) ?? (ast.kind === 'union' || ast.kind === 'intersection' ? ast.members : []);
+  const isNothing = (member: TypeRefAst): boolean => member.kind === 'primitive' && ['null', 'undefined'].includes(member.name);
+  const parts = written.flatMap((member) => (member === undefined || isNothing(member) ? [] : [absentIn(db, member, service, depth + 1)]));
+  const known = parts.filter((part) => part !== undefined);
+  if (known.length === 0 || known.length < parts.length) return undefined;
+  const all = new Set(known.flatMap((part) => [...part.all]));
+  // Of parts that hold together a field is there if one says so; of a choice, if every one does.
+  const lacks = (name: string) => (part: { all: Set<string>; mayLack: Set<string> }): boolean => !part.all.has(name) || part.mayLack.has(name);
+  return { all, mayLack: new Set([...all].filter((name) => (ast.kind === 'intersection' ? known.every(lacks(name)) : known.some(lacks(name))))) };
+};
+
+/**
+ * The fields a way in's handler declares it may be handed without (R243): of
+ * the body or the message its `handles` edge names, or of its one parameter
+ * that is a shape, where it names none.
+ */
+export const mayLackOf = (db: GraphDb, from: string): ReadonlySet<string> => {
+  const edge = db.edgesFrom(from, ['handles'])[0];
+  const body = edge?.meta?.['body'];
+  const refs = typeof body === 'string' ? [body] : (edge?.params ?? []);
+  const shapes = refs.flatMap((ref) => {
+    const ast = parse(ref);
+    return ast === undefined ? [] : (absentIn(db, ast, db.node(from)?.repo ?? '', 0) ?? []);
+  });
+  return shapes.length === 1 ? shapes[0]!.mayLack : new Set();
 };
 
 /**
@@ -237,7 +292,7 @@ export const producerSends = (db: GraphDb, producer: GraphNode, channel: string,
   const typed = type === undefined ? undefined : makeMessageTypeId(channel, type);
   const edges = db.edgesFrom(producer.id, ['emits']);
   const edge = edges.find((each) => each.to === typed) ?? edges.find((each) => each.to === channel);
-  return shapeFields(db, edge?.params?.[0], type);
+  return shapeFields(db, edge?.params?.[0], { type, service: producer.repo });
 };
 
 /** One piece of code a request runs through, with what it reads of the body. */

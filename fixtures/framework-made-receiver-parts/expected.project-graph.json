@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-11-25T13:47:46.191Z",
+  "builtAt": "2026-12-31T03:16:22.492Z",
   "services": [
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     },
     {
       "name": "catalog",
       "repo": "./catalog",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "stock",
       "repo": "./stock",
       "type": "express",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "jobs",
       "repo": "./jobs",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -1546,6 +1550,7 @@
       "to": "catalog#src/index.ts:GET /panel@13",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 13,
       "meta": {
@@ -1612,6 +1617,7 @@
       "to": "stock#src/index.ts:GET /panel@13",
       "type": "handles",
       "confidence": "static",
+      "returns": "Record<string,never>",
       "file": "src/index.ts",
       "line": 13,
       "meta": {

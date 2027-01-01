@@ -1,30 +1,34 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-28T11:44:03.560Z",
+  "builtAt": "2026-12-31T03:29:18.585Z",
   "services": [
     {
       "name": "boards-api",
       "repo": "./boards-api",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "orders-worker",
       "repo": "./orders-worker",
       "type": "nestjs",
-      "extractor": "@flowatlas/extractor-nestjs"
+      "extractor": "@flowatlas/extractor-nestjs",
+      "valuesLeftOut": true
     },
     {
       "name": "admin",
       "repo": "./admin",
       "type": "angular",
-      "extractor": "@flowatlas/extractor-angular"
+      "extractor": "@flowatlas/extractor-angular",
+      "valuesLeftOut": true
     },
     {
       "name": "web",
       "repo": "./web",
       "type": "react",
-      "extractor": "@flowatlas/extractor-react"
+      "extractor": "@flowatlas/extractor-react",
+      "valuesLeftOut": true
     }
   ],
   "nodes": [
@@ -527,7 +531,7 @@
             },
             {
               "name": "select",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
           "returns": "void"
@@ -1480,7 +1484,7 @@
           "params": [
             {
               "name": "resolveDeps",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             },
             {
               "name": "asked",
@@ -1523,10 +1527,10 @@
           "params": [
             {
               "name": "resolveDeps",
-              "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+              "type": "Function"
             }
           ],
-          "returns": "{boardEvents:{prototype:any;length:number;arguments:any;caller:Function;name:string};stream:{prototype:any;length:number;arguments:any;caller:Function;name:string};crewStream:{prototype:any;length:number;arguments:any;caller:Function;name:string};health:{prototype:any;length:number;arguments:any;caller:Function;name:string}}"
+          "returns": "{boardEvents:Function;stream:Function;crewStream:Function;health:Function}"
         }
       }
     },
@@ -1753,7 +1757,7 @@
             {
               "service": "web",
               "loc": "src/screens/BoardScreen.tsx:6",
-              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['CARD_MOVED', 'CARD_ARCHIVED', ",
+              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['…', 'CARD_ARCHIVED', '…', '…']",
               "why": "CARD_ARCHIVED is written here; the graph read no choice of it"
             }
           ],
@@ -1822,7 +1826,7 @@
             {
               "service": "web",
               "loc": "src/screens/BoardScreen.tsx:6",
-              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['CARD_MOVED', 'CARD_ARCHIVED', ",
+              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['…', '…', '…', 'CARD_IMPORTED']",
               "why": "CARD_IMPORTED is written here; the graph read no choice of it"
             }
           ],
@@ -1860,7 +1864,7 @@
             {
               "service": "web",
               "loc": "src/screens/BoardScreen.tsx:6",
-              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['CARD_MOVED', 'CARD_ARCHIVED', ",
+              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['CARD_MOVED', '…', '…', '…']);",
               "why": "CARD_MOVED is written here; the graph read no choice of it"
             }
           ],
@@ -1898,7 +1902,7 @@
             {
               "service": "web",
               "loc": "src/screens/BoardScreen.tsx:6",
-              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['CARD_MOVED', 'CARD_ARCHIVED', ",
+              "text": "const REFRESH_ON: ReadonlySet<string> = new Set(['…', '…', 'CARD_PINNED', '…']);",
               "why": "CARD_PINNED is written here; the graph read no choice of it"
             }
           ],
@@ -3216,7 +3220,8 @@
             "line": 29,
             "when": [
               "SCHEDULED_ALERT"
-            ]
+            ],
+            "guarded": true
           },
           {
             "field": "orderId",
@@ -3224,7 +3229,8 @@
             "line": 33,
             "when": [
               "ORDER_PLACED"
-            ]
+            ],
+            "guarded": true
           }
         ]
       }
@@ -4036,7 +4042,7 @@
       "params": [
         "string",
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/app/live/alerts-stream.service.ts",
@@ -4089,7 +4095,7 @@
       "params": [
         "string",
         "string",
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}"
+        "Function"
       ],
       "returns": "void",
       "file": "src/app/live/crew-board-stream.service.ts",
@@ -4673,7 +4679,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+        "Function",
         "{token:string;boardId:string}"
       ],
       "returns": "type:boards-api#Decision",
@@ -4712,7 +4718,7 @@
       "type": "calls",
       "confidence": "static",
       "params": [
-        "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+        "Function",
         "{token:string;boardId:string}"
       ],
       "returns": "type:boards-api#Decision",
@@ -6557,7 +6563,7 @@
       "name": "Opened",
       "kind": "object",
       "declaredIn": "admin#src/app/live/live-stream.ts",
-      "structuralHash": "cc031d3ab821694b",
+      "structuralHash": "7d3eb5050b8968b5",
       "fields": [
         {
           "name": "url",
@@ -6571,7 +6577,7 @@
         },
         {
           "name": "select",
-          "type": "{prototype:any;length:number;arguments:any;caller:Function;name:string}",
+          "type": "Function",
           "optional": false
         }
       ],

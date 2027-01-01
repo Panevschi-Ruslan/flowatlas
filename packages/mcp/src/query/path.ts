@@ -1,5 +1,6 @@
-import { PATH_DEPTHS, shortestWays, type DetailLevel, type GraphEdge, type ShortestWays } from '@flowatlas/core';
+import { edgeAfter, notReachedOf, PATH_DEPTHS, shortestWays, type DetailLevel, type GraphEdge, type ShortestWays, type WayRow } from '@flowatlas/core';
 import type { GraphDb } from '@flowatlas/linker';
+import { apartSaid } from './apart.js';
 import { projectDetail, projectEdge } from './detail.js';
 import { FORWARD_EDGES } from './flow.js';
 import type { CompactNode, FlowNode } from './types.js';
@@ -43,6 +44,8 @@ export interface PathResult {
   unresolvedOnPath: number;
   /** Present only when no path was found directed and `to` reaches `from`. */
   reverse?: ReversePath;
+  /** Present only when no path was found and one would be, did every end of this channel reach every other (R254). */
+  apart?: { channel: string; said: string };
 }
 
 const missingNode = (id: string): CompactNode => ({ id, type: 'missing', label: id });
@@ -50,8 +53,19 @@ const missingNode = (id: string): CompactNode => ({ id, type: 'missing', label: 
 const byLine = (a: GraphEdge, b: GraphEdge): number =>
   (a.line ?? Number.MAX_SAFE_INTEGER) - (b.line ?? Number.MAX_SAFE_INTEGER) || (a.to < b.to ? -1 : a.to > b.to ? 1 : 0);
 
-/** One search over the database, along the edges `flow` and `impact` walk. */
-const search = (db: GraphDb, from: string, to: string, directed: boolean, depth: number, cap: number): ShortestWays<string, GraphEdge> => {
+/** The steps of a search between rows: where nothing parts the ways, a node is one row. */
+const turnsOf = (ways: ShortestWays<string, GraphEdge>): NonNullable<ShortestWays<string, GraphEdge>['turns']> => {
+  if (ways.turns !== undefined) return ways.turns;
+  const rows = new Map(ways.kept.map((at) => [at, { at }]));
+  return ways.steps.map((step) => ({ from: rows.get(step.from)!, to: rows.get(step.to)!, edge: step.edge }));
+};
+
+/** The first channel a way goes through whose two ends on it do not reach each other. */
+const partedAt = (ways: ShortestWays<string, GraphEdge>): string | undefined =>
+  ways.steps.find((into) => into.edge.type === 'emits' && ways.steps.some((on) => on.from === into.to && notReachedOf(into.edge).includes(on.to)))?.to;
+
+/** One search over the database, along the edges `flow` and `impact` walk; `parting` false takes every end of a channel to reach every other. */
+const search = (db: GraphDb, from: string, to: string, directed: boolean, depth: number, cap: number, parting = true): ShortestWays<string, GraphEdge> => {
   const out = new Map<string, Array<readonly [string, GraphEdge]>>();
   const back = new Map<string, Array<readonly [string, GraphEdge]>>();
   const forward = (u: string): Array<readonly [string, GraphEdge]> => {
@@ -82,6 +96,7 @@ const search = (db: GraphDb, from: string, to: string, directed: boolean, depth:
     },
     depth,
     cap,
+    ...(directed && parting ? { barred: (edge: GraphEdge) => (edge.type === 'emits' ? notReachedOf(edge) : []) } : {}),
   });
 };
 
@@ -123,18 +138,26 @@ export const findPath = (db: GraphDb, from: string, to: string, options: PathOpt
   // Walked in call order, as `get_flow` writes a tree: a kept node's row is
   // under the step that reaches it first, and under any other a reference to
   // that row. Every step is one layer further from `from`, so each way to a
-  // node is as long as the others and no cycle can be met.
-  const childrenOf = new Map<string, Array<{ to: string; edge: GraphEdge }>>();
-  for (const step of found.steps) {
+  // node is as long as the others and no cycle can be met. A channel some of
+  // whose ends do not reach each other is a row for each way in that goes on
+  // differently (R254): one row would read as a way that is not there.
+  const childrenOf = new Map<WayRow<string>, Array<{ to: WayRow<string>; edge: GraphEdge }>>();
+  const turns = turnsOf(found);
+  const cameBy = new Map<WayRow<string>, GraphEdge[]>();
+  for (const step of turns) cameBy.set(step.to, [...(cameBy.get(step.to) ?? []), step.edge]);
+  for (const step of turns) {
     const list = childrenOf.get(step.from) ?? [];
-    list.push({ to: step.to, edge: step.edge });
+    // One row stands for every way into it, so a step that is a guess for one of them is one.
+    const edge = (cameBy.get(step.from) ?? []).reduce((at, came) => edgeAfter(came, at, step.to.at), step.edge);
+    list.push({ to: step.to, edge });
     childrenOf.set(step.from, list);
   }
-  const placedUnder = new Map<string, string>();
-  const visit = (u: string, row: FlowNode): void => {
-    const steps = [...(childrenOf.get(u) ?? [])].sort((a, b) => byLine(a.edge, b.edge) || (a.to < b.to ? -1 : a.to > b.to ? 1 : 0));
-    for (const { to: v, edge } of steps) {
-      const seenAt = placedUnder.get(v);
+  const placedUnder = new Map<WayRow<string>, string>();
+  const visit = (u: WayRow<string>, row: FlowNode): void => {
+    const steps = [...(childrenOf.get(u) ?? [])].sort((a, b) => byLine(a.edge, b.edge) || (a.to.at < b.to.at ? -1 : a.to.at > b.to.at ? 1 : 0));
+    for (const { to: next, edge } of steps) {
+      const v = next.at;
+      const seenAt = placedUnder.get(next);
       const child: FlowNode =
         seenAt === undefined
           ? { node: nodeOf(v), edge: projectEdge(edge, detail), children: [] }
@@ -142,13 +165,16 @@ export const findPath = (db: GraphDb, from: string, to: string, options: PathOpt
       options.edgesOf?.set(child, edge);
       row.children.push(child);
       if (seenAt === undefined) {
-        placedUnder.set(v, u);
-        visit(v, child);
+        placedUnder.set(next, u.at);
+        visit(next, child);
       }
     }
   };
-  placedUnder.set(from, from);
-  visit(from, root);
+  const start = [...childrenOf.keys()].find((row) => row.at === from);
+  if (start !== undefined) {
+    placedUnder.set(start, from);
+    visit(start, root);
+  }
 
   const unresolvedOnPath = found.kept.filter((id) => db.node(id) === undefined || db.unresolvedFor(id).length > 0).length;
   let reverse: ReversePath | undefined;
@@ -156,6 +182,7 @@ export const findPath = (db: GraphDb, from: string, to: string, options: PathOpt
     const back = search(db, to, from, true, found.depth, cap);
     if (back.found && back.length !== null) reverse = { length: back.length, paths: back.paths };
   }
+  const apart = !found.found && directed ? partedAt(search(db, from, to, true, found.depth, cap, false)) : undefined;
   return {
     found: found.found,
     root,
@@ -166,5 +193,6 @@ export const findPath = (db: GraphDb, from: string, to: string, options: PathOpt
     left: found.left,
     unresolvedOnPath,
     ...(reverse === undefined ? {} : { reverse }),
+    ...(apart === undefined ? {} : { apart: { channel: apart, said: apartSaid(db, apart) ?? '' } }),
   };
 };

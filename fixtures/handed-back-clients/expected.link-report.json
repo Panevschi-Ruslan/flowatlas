@@ -1,6 +1,6 @@
 {
   "schemaVersion": 8,
-  "builtAt": "2026-12-01T15:45:13.064Z",
+  "builtAt": "2026-12-31T00:44:10.956Z",
   "configHash": "8ccf3c6f0b41",
   "services": [
     {
@@ -12,7 +12,7 @@
       "edges": 8,
       "types": 0,
       "unresolved": 0,
-      "durationMs": 1400,
+      "durationMs": 996,
       "packages": {
         "name": "billing",
         "runtime": [
@@ -31,7 +31,7 @@
       "edges": 4,
       "types": 0,
       "unresolved": 2,
-      "durationMs": 1374,
+      "durationMs": 1004,
       "packages": {
         "name": "orders",
         "runtime": [

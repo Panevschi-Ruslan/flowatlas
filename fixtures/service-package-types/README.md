@@ -30,5 +30,7 @@ What to watch:
   `backoffice#../../packages/formatting/src/index.ts:statusLabel` are still
   functions of the back office: code of the API's package it calls, and a
   library it declares itself.
+- `type:@shop/api#Order`, which the back office takes from the API's package, has its
+  fields, and says with `type:api#Order` that both are one file (R262).
 - Both front ends' GraphQL operations join `api`'s fields; no
   `ambiguous-route-target` row.
